@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:mithril_longsword",
+    "wildycraft:adamant_longsword",
+    "wildycraft:rune_longsword",
+    "wildycraft:black_longsword",
+    "wildycraft:white_longsword",
+    "wildycraft:dragon_longsword",
+    "wildycraft:chaotic_longsword",
+    "wildycraft:drygore_longsword",
+    "wildycraft:promethium_longsword",
+    "wildycraft:primal_longsword",
+    "wildycraft:sword_of_the_abyss",
+    "wildycraft:abyssal_whip",
+    "wildycraft:fremennik_blade",
+    "wildycraft:krils_cleaver",
+    "wildycraft:suqah_cleaver",
+    "wildycraft:bandos_godsword",
+    "wildycraft:zamorak_godsword",
+    "wildycraft:saradomin_godsword",
+    "wildycraft:armadyl_godsword",
+    "wildycraft:granite_maul",
+    "wildycraft:zamorakian_spear",
+    "wildycraft:balmung",
+    "wildycraft:silverlight",
+    "wildycraft:wolfbane_dagger",
+    "wildycraft:knife"
+  ]
+}

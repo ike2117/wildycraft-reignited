@@ -1,0 +1,1267 @@
+// Dependency-free verification of the mod's resources and release jars, applied to every version node by shared.gradle.
+//
+// common/<version>:   verifyResources   checks the processed resources (wired to check).
+// <loader>/<version>: verifyReleaseJar  checks the release jar's resources, metadata, service entry and, on Fabric,
+//                                       the mixin config and mixin remapping (wired to check and releaseJar).
+//                                       On Fabric and Forge every mixin target, injector, shadow and accessor
+//                                       must resolve in the Minecraft jar the loader runs.
+//
+// Only the content listed in ModContent below is checked exactly; other present or future content is only checked for
+// valid JSON, correct directory names and resolvable model and texture references.
+
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+import javax.imageio.ImageIO
+
+def loader = project.parent.name
+def mcVersion = stonecutter.current.version as String
+def isPlatformLoader = loader in ['fabric', 'forge', 'neoforge']
+
+class VerificationErrors {
+    final String context
+    final List<String> errors = []
+
+    VerificationErrors(String context) {
+        this.context = context
+    }
+
+    void check(boolean condition, String message) {
+        if (!condition) {
+            errors << message
+        }
+    }
+
+    void throwIfAny() {
+        if (!errors.isEmpty()) {
+            throw new GradleException("${context}: ${errors.size()} problem(s)\n  - " + errors.join('\n  - '))
+        }
+    }
+}
+
+/** The milestone content: every id, name and recipe the 1.7.10 source defines for these blocks and items. */
+class ModContent {
+    static final String NS = 'wildycraft'
+
+    // [ore, storage block, bar, required tool tag of the ore]
+    static final List<List<String>> FAMILIES = [
+            ['mithril_ore', 'mithril_block', 'mithril_bar', 'needs_iron_tool'],
+            ['adamantite_ore', 'adamant_block', 'adamant_bar', 'needs_diamond_tool'],
+            ['runite_ore', 'rune_block', 'rune_bar', 'needs_diamond_tool'],
+    ]
+
+    static final Map<String, String> BLOCK_NAMES = [
+            mithril_ore   : 'Mithril Ore',
+            adamantite_ore: 'Adamantite Ore',
+            runite_ore    : 'Runite Ore',
+            mithril_block : 'Block of Mithril',
+            adamant_block : 'Block of Adamant',
+            rune_block    : 'Block of Rune',
+    ]
+
+    static final Map<String, String> ITEM_NAMES = [
+            mithril_bar: 'Mithril Bar',
+            adamant_bar: 'Adamant Bar',
+            rune_bar   : 'Rune Bar',
+    ]
+
+    static List<String> blocks() { BLOCK_NAMES.keySet() as List }
+
+    static List<String> bars() { ITEM_NAMES.keySet() as List }
+
+    static String id(String path) { "${NS}:${path}" }
+}
+
+/** M2 equipment: ids, English names, upstream textures, model styles, recipes and vanilla tags (Wildycraft.java). */
+class Equipment {
+    static final List<String> PIECES = ['med_helm', 'platebody', 'platelegs', 'boots']
+    static final List<String> PIECE_NAMES = ['Med Helm', 'Platebody', 'Platelegs', 'Boots']
+    static final List<String> PIECE_TEXTURES = ['Helmet', 'ChestPlate', 'Leggings', 'Boots']
+    static final List<String> PIECE_TAGS = ['head_armor', 'chest_armor', 'leg_armor', 'foot_armor']
+    static final List<String> TOOLS = ['pickaxe', 'hatchet', 'shovel', 'hoe']
+    static final List<String> TOOL_NAMES = ['Pickaxe', 'Hatchet', 'Shovel', 'Hoe']
+    static final List<String> TOOL_TEXTURES = ['pick', 'axe', 'spade', 'hoe']
+    static final List<String> TOOL_TAGS = ['pickaxes', 'axes', 'shovels', 'hoes']
+
+    /** Recipe patterns of Wildycraft.java#L859-L932, trimmed the way vanilla trims shaped recipes. */
+    static final Map<String, List<String>> PATTERNS = [
+            longsword: ['X', 'X', 'Z'],
+            pickaxe  : ['XXX', ' Z ', ' Z '],
+            hatchet  : ['XX', 'XZ', ' Z'],
+            shovel   : ['X', 'Z', 'Z'],
+            hoe      : ['XX', ' Z', ' Z'],
+            med_helm : ['XXX', 'X X'],
+            platebody: ['X X', 'XXX', 'XXX'],
+            platelegs: ['XXX', 'X X', 'X X'],
+            boots    : ['X X', 'X X'],
+    ]
+
+    /** Worn armor asset name to the upstream textures/armors/<name>_<layer>.png it uses. */
+    static final Map<String, String> ARMOR_LAYERS = [
+            mithril: 'mithril', adamant: 'gold', rune: 'diamond', rune_trim: 'rune_trim', rune_gold: 'rune_gold',
+            black  : 'black', white: 'white', dragon: 'chain', bandos: 'bandos',
+    ]
+
+    /** id -> [English name, upstream item texture, model parent, vanilla item tag (null: none)] */
+    static final Map<String, List<String>> ITEMS = build()
+
+    private static Map<String, List<String>> build() {
+        def items = [:]
+        def handheld = 'minecraft:item/handheld'
+        def generated = 'minecraft:item/generated'
+        def large = 'wildycraft:item/handheld_large'
+        def armor = { String prefix, String name, String texturePrefix, String textureSuffix ->
+            PIECES.eachWithIndex { piece, i ->
+                items["${prefix}_${piece}${name.endsWith(')') ? '_' + name[-2] : ''}".toString()] = [
+                        "${name.replaceAll(/ \(.\)$/, '')} ${PIECE_NAMES[i]}${name.endsWith(')') ? name[-4..-1] : ''}".toString(),
+                        "${texturePrefix}${PIECE_TEXTURES[i]}${textureSuffix}".toString(), generated, PIECE_TAGS[i]]
+            }
+        }
+        [mithril: ['Mithril', 'mithril', 'mithril', 'Mithril'], adamant: ['Adamant', 'addy', 'adamant', 'Adamant'],
+         rune   : ['Rune', 'rune', 'rune', 'Rune'], dragon: ['Dragon', 'dragon', 'dragon', 'Dragon']].each { metal, info ->
+            def (name, swordTexture, toolTexture, armorTexture) = info
+            items["${metal}_longsword".toString()] = ["${name} Longsword".toString(), "${swordTexture}sword".toString(), handheld, 'swords']
+            TOOLS.eachWithIndex { tool, i ->
+                items["${metal}_${tool}".toString()] = ["${name} ${TOOL_NAMES[i]}".toString(), "${toolTexture}${TOOL_TEXTURES[i]}".toString(), handheld, TOOL_TAGS[i]]
+            }
+            armor(metal, name, armorTexture, '')
+        }
+        armor('rune', 'Rune (t)', 'Rune', 'Trim')
+        armor('rune', 'Rune (g)', 'Rune', 'Gold')
+        ['black', 'white'].each { color ->
+            def name = color.capitalize()
+            items["${color}_longsword".toString()] = ["${name} Longsword".toString(), "${color}sword".toString(), handheld, 'swords']
+            armor(color, name, name, '')
+        }
+        items.helm_of_neitiznot = ['Helm of Neitiznot', 'BandosHelmet', generated, 'head_armor']
+        items.bandos_chestplate = ['Bandos Chestplate', 'BandosChestPlate', generated, 'chest_armor']
+        items.bandos_tassets = ['Bandos Tassets', 'BandosLeggings', generated, 'leg_armor']
+        items.bandos_boots = ['Bandos Boots', 'BandosBoots', generated, 'foot_armor']
+        [
+                chaotic_longsword   : ['Chaotic Longsword', 'chaoticsword', handheld],
+                drygore_longsword   : ['Drygore Longsword', 'drygoresword', handheld],
+                promethium_longsword: ['Promethium Longsword', 'promethiumsword', handheld],
+                primal_longsword    : ['Primal Longsword', 'primalsword', handheld],
+                sword_of_the_abyss  : ['Sword of the Abyss', 'abyssalsword', handheld],
+                abyssal_whip        : ['Abyssal Whip', 'abyssalwhip', handheld],
+                fremennik_blade     : ['Fremennik Blade', 'fremennikBlade', large],
+                krils_cleaver       : ["K'ril Tsutsaroth's Cleaver", 'krilCleaver', large],
+                suqah_cleaver       : ['Suqah Cleaver', 'suqahCleaver', large],
+                bandos_godsword     : ['Bandos Godsword', 'bandosGodSword', large],
+                zamorak_godsword    : ['Zamorak Godsword', 'zamorakGodSword', large],
+                saradomin_godsword  : ['Saradomin Godsword', 'saradominGodSword', large],
+                armadyl_godsword    : ['Armadyl Godsword', 'armadylGodSword', large],
+                granite_maul        : ['Granite Maul', 'graniteMaul', handheld],
+                zamorakian_spear    : ['Zamorakian Spear', 'zamorakianSpear', 'wildycraft:item/handheld_spear'],
+                balmung             : ['Balmung', 'balmung', large],
+                silverlight         : ['Silverlight', 'silverlight', large],
+                wolfbane_dagger     : ['Wolfbane Dagger', 'wolfbane', handheld],
+                knife               : ['Knife', 'knife', handheld],
+        ].each { id, info -> items[id] = info + ['swords'] }
+        assert items.size() == 77
+        return items
+    }
+
+    /** The 27 bar recipes: [result id, bar, pattern]. */
+    static List<List> recipes() {
+        ['mithril', 'adamant', 'rune'].collectMany { metal ->
+            PATTERNS.collect { piece, pattern -> ["${metal}_${piece}".toString(), "${metal}_bar".toString(), pattern] }
+        }
+    }
+}
+
+/** M3 terrain blocks, trees and the Bird's Nest: ids, names, upstream art, models, recipes, loot and tags. */
+class Terrain {
+    static final Map<String, String> BLOCK_NAMES = [
+            dense_stone      : 'Dense Cobblestone',
+            gielinor_soil    : 'Gielinor Soil',
+            gielinor_farmland: 'Gielinor Farmland',
+            gielinor_sand    : 'Gielinor Sand',
+            ash              : 'Ash',
+            blood_wood       : 'Blood Wood',
+            magic_wood       : 'Magic Wood',
+            magic_leaves     : 'Magic Leaves',
+            magic_sapling    : 'Magic Sapling',
+            magic_planks     : 'Magic Wood Planks',
+    ]
+
+    static final Map<String, String> ITEM_NAMES = [
+            magic_stick  : 'Magic Wood Stick',
+            birds_nest   : "Bird's Nest",
+            sapphire_ring: 'Sapphire Ring',
+            diamond_ring : 'Diamond Ring',
+    ]
+
+    /** Packaged texture path under textures/ to the upstream file it copies. */
+    static final Map<String, String> TEXTURES = [
+            'block/dense_stone'            : 'blocks/denseStone.png',
+            'block/gielinor_soil_top'      : 'blocks/rsDirt1.png',
+            'block/gielinor_soil'          : 'blocks/rsDirt2.png',
+            'block/gielinor_farmland'      : 'blocks/rsFarmland_dry.png',
+            'block/gielinor_farmland_moist': 'blocks/rsFarmland_wet.png',
+            'block/gielinor_sand'          : 'blocks/rsSand.png',
+            'block/ash'                    : 'blocks/rsAsh.png',
+            'block/blood_wood'             : 'blocks/rsWoodSides0.png',
+            'block/blood_wood_top'         : 'blocks/rsWoodTop0.png',
+            'block/magic_wood'             : 'blocks/rsWoodSides1.png',
+            'block/magic_wood_top'         : 'blocks/rsWoodTop1.png',
+            'block/magic_sapling'          : 'blocks/magicSapling.png',
+            'block/magic_planks'           : 'blocks/magicPlank.png',
+            'item/magic_stick'             : 'items/magicStick.png',
+            'item/birds_nest'              : 'items/birdsNest.png',
+            'item/sapphire_ring'           : 'items/sapphireRing.png',
+            'item/diamond_ring'            : 'items/diamondRing.png',
+    ]
+
+    /** Magic Leaves' fixed tint, 9843450 (0x9632FA) in BlockRSLeaves, as the opaque signed ARGB int of an item definition. */
+    static final int LEAVES_TINT = -6933766
+
+    static List<String> blocks() { BLOCK_NAMES.keySet() as List }
+
+    static String id(String path) { ModContent.id(path) }
+
+    static Map blockModel(String block) {
+        def tex = { String name -> id("block/${name}") }
+        switch (block) {
+            case 'gielinor_soil': return [parent: 'minecraft:block/cube_bottom_top', textures: [bottom: tex('gielinor_soil'), side: tex('gielinor_soil'), top: tex('gielinor_soil_top')]]
+            case ['blood_wood', 'magic_wood']: return [parent: 'minecraft:block/cube_column', textures: [end: tex("${block}_top"), side: tex(block)]]
+            case 'magic_leaves': return [parent: 'minecraft:block/leaves', textures: [all: 'minecraft:block/jungle_leaves']]
+            case 'magic_sapling': return [parent: 'minecraft:block/cross', textures: [cross: tex('magic_sapling')]]
+            default: return [parent: 'minecraft:block/cube_all', textures: [all: tex(block)]]
+        }
+    }
+
+    /** Model path (without .json) to its exact content, block and item models alike. */
+    static Map<String, Map> models() {
+        def models = [:]
+        blocks().findAll { it != 'gielinor_farmland' }.each { models["block/${it}"] = blockModel(it) }
+        ['gielinor_farmland', 'gielinor_farmland_moist'].each { name ->
+            models["block/${name}"] = [parent: 'minecraft:block/template_farmland', textures: [dirt: id('block/gielinor_soil'), top: id("block/${name}")]]
+        }
+        blocks().findAll { it != 'magic_sapling' }.each { models["item/${it}"] = [parent: id("block/${it}")] }
+        models['item/magic_sapling'] = [parent: 'minecraft:item/generated', textures: [layer0: id('block/magic_sapling')]]
+        ITEM_NAMES.keySet().each { models["item/${it}"] = [parent: 'minecraft:item/generated', textures: [layer0: id("item/${it}")]] }
+        return models
+    }
+
+    static Map blockstate(String block) {
+        if (block == 'gielinor_farmland') {
+            // Dry at moisture 0, moist above, as BlockRSFarmland.getIcon.
+            return [variants: (0..7).collectEntries { ["moisture=${it}".toString(), [model: id(it == 0 ? 'block/gielinor_farmland' : 'block/gielinor_farmland_moist')]] }]
+        }
+        return [variants: ['': [model: id("block/${block}")]]]
+    }
+
+    static Map itemDefinition(String item) {
+        def model = [type: 'minecraft:model', model: id(item in BLOCK_NAMES && item != 'magic_sapling' ? "block/${item}" : "item/${item}")]
+        if (item == 'magic_leaves') {
+            model.tints = [[type: 'minecraft:constant', value: LEAVES_TINT]]
+        }
+        return [model: model]
+    }
+
+    /** Recipe path (without .json) to its exact content (Wildycraft.java#L845, #L1132-L1141, #L1347, #L1433). */
+    static Map<String, Map> recipes(VersionFormat format) {
+        def ing = { String item -> format.stringIngredients ? item : [item: item] }
+        def result = { String item, int count ->
+            def r = format.idResult ? [id: item] : [item: item]
+            count == 1 ? r : r + [count: count]
+        }
+        def recipes = [
+                dense_stone : [type: 'minecraft:crafting_shaped', category: 'building', key: [X: ing('minecraft:cobblestone')], pattern: ['XXX', 'XXX', 'XXX'], result: result(id('dense_stone'), 1)],
+                magic_planks: [type: 'minecraft:crafting_shapeless', category: 'building', ingredients: [ing(id('magic_wood'))], result: result(id('magic_planks'), 4)],
+                magic_stick : [type: 'minecraft:crafting_shaped', category: 'misc', key: [X: ing(id('magic_planks'))], pattern: ['X', 'X'], result: result(id('magic_stick'), 4)],
+                knife       : [type: 'minecraft:crafting_shaped', category: 'equipment', key: [X: ing('minecraft:iron_ingot'), Y: ing(id('magic_stick'))], pattern: ['X', 'X', 'Y'], result: result(id('knife'), 1)],
+        ]
+        ['coal', 'charcoal'].each { fuel ->
+            recipes["torch_from_${fuel}_and_magic_stick".toString()] = [type: 'minecraft:crafting_shaped', category: 'misc',
+                    key: [X: ing("minecraft:${fuel}".toString()), Y: ing(id('magic_stick'))], pattern: ['X', 'Y'], result: result('minecraft:torch', 8)]
+        }
+        // Four glass per sand. Vanilla smelting results carry a count from 1.21.2; before that, wildycraft:smelting does.
+        recipes['glass_from_smelting_gielinor_sand'] = [type: format.stringIngredients ? 'minecraft:smelting' : 'wildycraft:smelting',
+                category: 'blocks', cookingtime: 200, experience: 0.1, ingredient: ing(id('gielinor_sand')), result: result('minecraft:glass', 4)]
+        return recipes
+    }
+
+    static Map selfDrop(String block, String drop = block) {
+        [type: 'minecraft:block', pools: [[bonus_rolls: 0.0, conditions: [[condition: 'minecraft:survives_explosion']],
+                entries: [[type: 'minecraft:item', name: id(drop)]], rolls: 1.0]], random_sequence: id("blocks/${block}")]
+    }
+
+    /** Block path to its exact loot table (BlockRSLeaves.java#L266-L309 for the leaves). */
+    static Map<String, Map> lootTables(VersionFormat format) {
+        def tables = blocks().findAll { !(it in ['gielinor_farmland', 'magic_leaves']) }.collectEntries { [(it): selfDrop(it)] }
+        tables.gielinor_farmland = selfDrop('gielinor_farmland', 'gielinor_soil')
+        def shears = [condition: 'minecraft:match_tool', predicate: [items: format.idResult ? 'minecraft:shears' : ['minecraft:shears']]]
+        def silk = [condition: 'minecraft:match_tool', predicate: format.idResult
+                ? [predicates: ['minecraft:enchantments': [[enchantments: 'minecraft:silk_touch', levels: [min: 1]]]]]
+                : [enchantments: [[enchantment: 'minecraft:silk_touch', levels: [min: 1]]]]]
+        def either = [condition: 'minecraft:any_of', terms: [shears, silk]]
+        tables.magic_leaves = [type: 'minecraft:block', pools: [
+                [bonus_rolls: 0.0, entries: [[type: 'minecraft:alternatives', children: [
+                        [type: 'minecraft:item', conditions: [either], name: id('magic_leaves')],
+                        // 1/20, then 1/16, 1/12 and 1/10 with Fortune I-III; explosions do not reduce it.
+                        [type: 'minecraft:item', conditions: [[chances: [0.05, 0.0625, 0.083333336, 0.1], condition: 'minecraft:table_bonus', enchantment: 'minecraft:fortune']], name: id('magic_sapling')],
+                ]]], rolls: 1.0],
+                // An independent 1/50 nest, 1/40 with any Fortune; never with shears or Silk Touch, and never sticks.
+                [bonus_rolls: 0.0, conditions: [[condition: 'minecraft:inverted', term: either]], entries: [
+                        [type: 'minecraft:item', conditions: [[chances: [0.02, 0.025], condition: 'minecraft:table_bonus', enchantment: 'minecraft:fortune']], name: id('birds_nest')],
+                ], rolls: 1.0],
+        ], random_sequence: id('blocks/magic_leaves')]
+        return tables
+    }
+
+    /** Vanilla block tag path to the terrain blocks it must contain, exactly. */
+    static Map<String, List<String>> blockTags(VersionFormat format) {
+        def tags = [
+                'mineable/pickaxe': ['dense_stone'],
+                // Only soil and sand had a shovel harvest tool; ash and farmland were not shovel-effective.
+                'mineable/shovel' : ['gielinor_soil', 'gielinor_sand'],
+                'mineable/axe'    : ['blood_wood', 'magic_wood', 'magic_planks'],
+                'mineable/hoe'    : ['magic_leaves'],
+                'leaves'          : ['magic_leaves'],
+                'dirt'            : ['gielinor_soil'],
+                'sand'            : ['gielinor_sand'],
+                // Only Magic Wood sustains leaves; Blood Wood (meta 0) never did.
+                'logs'            : ['magic_wood'],
+                // No sapling, plank or log-burning tags: they would add vanilla recipes and behavior.
+                'planks'          : [],
+                'saplings'        : [],
+                'logs_that_burn'  : [],
+                'overworld_natural_logs': [],
+        ]
+        // From 26.1 crops read these tags; before that the loader code accepts the farmland.
+        tags['supports_crops'] = format.stringIngredients ? ['gielinor_farmland'] : []
+        tags['grows_crops'] = format.stringIngredients ? ['gielinor_farmland'] : []
+        // Flowers, saplings and stem fruit, as on vanilla farmland.
+        tags['supports_vegetation'] = format.stringIngredients ? ['gielinor_farmland'] : []
+        return tags.collectEntries { tag, blocks -> [(tag): blocks.collect { id(it) }] }
+    }
+
+    /** Vanilla item tags that must not name terrain items, so they add no vanilla recipe or fuel. */
+    static final List<String> FORBIDDEN_ITEM_TAGS = ['logs', 'logs_that_burn', 'planks', 'saplings', 'leaves', 'sand', 'dirt', 'wooden_slabs']
+}
+
+/** Directory names and JSON shapes that changed between the supported Minecraft versions. */
+class VersionFormat {
+    final boolean legacyDirs        // 1.20.x: plural data directories
+    final boolean idResult          // 1.20.5+: crafting results use "id"; smelting result is an object
+    final boolean stringIngredients // 1.21.2+: ingredients are plain item ids
+    final boolean itemDefinitions   // 1.21.4+: assets/<ns>/items/<id>.json
+    final boolean sharedItemAtlas   // before 1.21.11: items share the block atlas, so their sizes limit block mipmaps
+
+    VersionFormat(Closure<Boolean> atLeast) {
+        legacyDirs = !atLeast('1.21')
+        idResult = atLeast('1.20.5')
+        stringIngredients = atLeast('1.21.2')
+        itemDefinitions = atLeast('1.21.4')
+        sharedItemAtlas = !atLeast('1.21.11')
+    }
+
+    /** The size common/build.gradle scales an item icon to: the next multiple of 16 per dimension on a shared atlas. */
+    List<Integer> packagedIconSize(int width, int height) {
+        sharedItemAtlas ? [(width + 15) & -16, (height + 15) & -16] : [width, height]
+    }
+
+    String recipeDir() { legacyDirs ? 'recipes' : 'recipe' }
+
+    String lootDir() { legacyDirs ? 'loot_tables' : 'loot_table' }
+
+    String blockTagDir() { legacyDirs ? 'tags/blocks' : 'tags/block' }
+
+    String itemTagDir() { legacyDirs ? 'tags/items' : 'tags/item' }
+
+    /** 1.21.2+ worn armor textures live under textures/entity/equipment and are named by equipment asset. */
+    List<String> armorLayerPaths(String asset) {
+        stringIngredients
+                ? ["textures/entity/equipment/humanoid/${asset}.png", "textures/entity/equipment/humanoid_leggings/${asset}.png"]*.toString()
+                : ["textures/models/armor/${asset}_layer_1.png", "textures/models/armor/${asset}_layer_2.png"]*.toString()
+    }
+
+    List<String> wrongDataDirs() {
+        legacyDirs ? ['recipe', 'loot_table', 'tags/block', 'tags/item']
+                   : ['recipes', 'loot_tables', 'tags/blocks', 'tags/items']
+    }
+
+    def ingredient(String item) { stringIngredients ? ModContent.id(item) : [item: ModContent.id(item)] }
+
+    def craftingResult(String item, int count) {
+        def result = idResult ? [id: ModContent.id(item)] : [item: ModContent.id(item)]
+        return count == 1 ? result : result + [count: count]
+    }
+
+    def smeltingResult(String item) { idResult ? [id: ModContent.id(item)] : ModContent.id(item) }
+
+    /** Recipe path (without .json) to its exact expected content. */
+    Map<String, Map> recipes() {
+        def recipes = [:]
+        ModContent.FAMILIES.each { ore, block, bar, tag ->
+            recipes["${bar}_from_smelting_${ore}"] = [
+                    type       : 'minecraft:smelting',
+                    category   : 'misc',
+                    cookingtime: 200,
+                    experience : 1.0,
+                    ingredient : ingredient(ore),
+                    result     : smeltingResult(bar),
+            ]
+            recipes[block] = [
+                    type    : 'minecraft:crafting_shaped',
+                    category: 'building',
+                    key     : ['#': ingredient(bar)],
+                    pattern : ['###', '###', '###'],
+                    result  : craftingResult(block, 1),
+            ]
+            recipes["${bar}_from_${block}"] = [
+                    type       : 'minecraft:crafting_shapeless',
+                    category   : 'misc',
+                    ingredients: [ingredient(block)],
+                    result     : craftingResult(bar, 9),
+            ]
+        }
+        Equipment.recipes().each { item, bar, pattern ->
+            def key = ['X': ingredient(bar)]
+            if (pattern.any { it.contains('Z') }) {
+                key['Z'] = stringIngredients ? 'minecraft:stick' : [item: 'minecraft:stick']
+            }
+            recipes[item] = [
+                    type    : 'minecraft:crafting_shaped',
+                    category: 'equipment',
+                    key     : key,
+                    pattern : pattern,
+                    result  : craftingResult(item, 1),
+            ]
+        }
+        return recipes
+    }
+
+    /** Vanilla item tag path to the equipment it must contain (armor tags exist from 1.20.5). */
+    Map<String, List<String>> itemTags() {
+        def tags = [:]
+        Equipment.ITEMS.each { id, info ->
+            def tag = info[3]
+            if (tag != null && (idResult || !tag.endsWith('_armor'))) {
+                tags.computeIfAbsent(tag) { [] } << ModContent.id(id)
+            }
+        }
+        return tags
+    }
+
+    static Map lootTable(String block) {
+        [
+                type           : 'minecraft:block',
+                pools          : [[
+                                          bonus_rolls: 0.0,
+                                          conditions : [[condition: 'minecraft:survives_explosion']],
+                                          entries    : [[type: 'minecraft:item', name: ModContent.id(block)]],
+                                          rolls      : 1.0,
+                                  ]],
+                random_sequence: ModContent.id("blocks/${block}"),
+        ]
+    }
+
+    /** Vanilla block tag path to the entries it must contain. */
+    static Map<String, List<String>> blockTags() {
+        def tags = ['mineable/pickaxe': ModContent.blocks().collect { ModContent.id(it) }]
+        ModContent.FAMILIES.each { ore, block, bar, tag ->
+            tags.computeIfAbsent(tag) { [] } << ModContent.id(ore)
+        }
+        return tags
+    }
+}
+
+/** Read-only view of resources, either a directory or a jar. */
+abstract class ResourceSource {
+    abstract boolean exists(String path)
+
+    abstract byte[] bytes(String path)
+
+    abstract List<String> list()
+
+    Object json(String path) { new JsonSlurper().parse(bytes(path)) }
+
+    static ResourceSource of(File file) {
+        file.isDirectory() ? new DirSource(file) : new JarSource(file)
+    }
+}
+
+class DirSource extends ResourceSource {
+    final File root
+
+    DirSource(File root) { this.root = root }
+
+    boolean exists(String path) { new File(root, path).isFile() }
+
+    byte[] bytes(String path) { new File(root, path).bytes }
+
+    List<String> list() {
+        def paths = []
+        root.eachFileRecurse(groovy.io.FileType.FILES) { paths << root.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+        return paths
+    }
+}
+
+class JarSource extends ResourceSource {
+    final Map<String, byte[]> entries = [:]
+
+    JarSource(File jar) {
+        new ZipFile(jar).withCloseable { zip ->
+            zip.entries().each { entry ->
+                if (!entry.directory) {
+                    entries[entry.name] = zip.getInputStream(entry).bytes
+                }
+            }
+        }
+    }
+
+    boolean exists(String path) { entries.containsKey(path) }
+
+    byte[] bytes(String path) { entries[path] }
+
+    List<String> list() { entries.keySet() as List }
+}
+
+/**
+ * ASM, which Loom loads at build time. Script plugins cannot compile against the build classpath, so its classes are
+ * looked up from Loom's class loader and used dynamically.
+ */
+class Asm {
+    final ClassLoader loader
+
+    Asm(ClassLoader loader) { this.loader = loader }
+
+    Class type(String name) { Class.forName("org.objectweb.asm.${name}", true, loader) }
+
+    /** The class's tree, without code when only its members are needed. */
+    def read(byte[] bytes, boolean members = false) {
+        def reader = type('ClassReader')
+        def node = type('tree.ClassNode').getConstructor().newInstance()
+        reader.getConstructor(byte[]).newInstance([bytes] as Object[]).accept(node, members ? reader.SKIP_CODE | reader.SKIP_DEBUG | reader.SKIP_FRAMES : 0)
+        return node
+    }
+
+    Object[] argumentTypes(String desc) { type('Type').getArgumentTypes(desc) }
+
+    boolean returnsVoid(String desc) { type('Type').getReturnType(desc).sort == type('Type').VOID }
+
+    String typeDescriptor(String desc, int argument) {
+        argument < 0 ? type('Type').getReturnType(desc).descriptor : argumentTypes(desc)[argument].descriptor
+    }
+
+    static boolean isStatic(method) { (method.access & 0x0008) != 0 }
+}
+
+/** Classes of the Minecraft jar(s) a loader runs, read on demand for resolving mixin targets. */
+class GameClasses implements Closeable {
+    final Asm asm
+    final List<ZipFile> jars
+    final Map<String, Object> cache = [:]
+
+    GameClasses(Asm asm, Collection<File> files) {
+        this.asm = asm
+        jars = files.collect { new ZipFile(it) }
+    }
+
+    def get(String name) {
+        if (!cache.containsKey(name)) {
+            def zip = jars.find { it.getEntry("${name}.class") != null }
+            cache[name] = zip == null ? null : asm.read(zip.getInputStream(zip.getEntry("${name}.class")).bytes, true)
+        }
+        return cache[name]
+    }
+
+    /** The class and its supertypes that are part of the game, nearest first. */
+    List hierarchy(String name) {
+        def result = []
+        def queue = [name] as LinkedList
+        def seen = [] as Set
+        while (!queue.isEmpty()) {
+            def node = get(queue.poll())
+            if (node != null && seen.add(node.name)) {
+                result << node
+                if (node.superName) queue << node.superName
+                queue.addAll(node.interfaces ?: [])
+            }
+        }
+        return result
+    }
+
+    void close() { jars*.close() }
+}
+
+/** Reads the mixin annotations of a compiled mixin class the way Mixin does after Loom's remapping. */
+class MixinAnnotations {
+    static final String MIXIN = 'Lorg/spongepowered/asm/mixin/Mixin;'
+    static final String INJECT = 'Lorg/spongepowered/asm/mixin/injection/Inject;'
+    static final String SHADOW = 'Lorg/spongepowered/asm/mixin/Shadow;'
+    static final String ACCESSOR = 'Lorg/spongepowered/asm/mixin/gen/Accessor;'
+    static final String INVOKER = 'Lorg/spongepowered/asm/mixin/gen/Invoker;'
+    // Injector kinds this check does not resolve yet; using one fails the check so it gets support first.
+    static final List<String> UNCHECKED = ['Redirect', 'ModifyArg', 'ModifyArgs', 'ModifyVariable', 'ModifyConstant', 'Overwrite']
+            .collect { it == 'Overwrite' ? 'Lorg/spongepowered/asm/mixin/Overwrite;' : "Lorg/spongepowered/asm/mixin/injection/${it};".toString() }
+
+    static List of(node) { (node.visibleAnnotations ?: []) + (node.invisibleAnnotations ?: []) }
+
+    static find(node, String desc) { of(node).find { it.desc == desc } }
+
+    static Map values(annotation) {
+        def map = [:]
+        (annotation?.values ?: []).collate(2).each { key, value -> map[key] = value }
+        return map
+    }
+
+    static List<String> targets(mixin) {
+        def mixinValues = values(find(mixin, MIXIN))
+        (mixinValues.value ?: []).collect { it.internalName } + (mixinValues.targets ?: []).collect { it.replace('.', '/') }
+    }
+
+    /** Every [owner, name, descriptor] the class's code calls or references through a method handle. */
+    static Set<List<String>> methodReferences(Asm asm, node) {
+        def references = [] as Set
+        def methodInsn = asm.type('tree.MethodInsnNode'), indyInsn = asm.type('tree.InvokeDynamicInsnNode'), handleType = asm.type('Handle')
+        node.methods.each { method ->
+            method.instructions.each { insn ->
+                if (methodInsn.isInstance(insn)) {
+                    references << [insn.owner, insn.name, insn.desc]
+                } else if (indyInsn.isInstance(insn)) {
+                    insn.bsmArgs.findAll { handleType.isInstance(it) }.each { handle -> references << [handle.owner, handle.name, handle.desc] }
+                }
+            }
+        }
+        return references
+    }
+}
+
+/** JSON values compared the way Minecraft reads them: 1 and 1.0 are the same number. */
+def normalize
+normalize = { value ->
+    if (value instanceof Map) {
+        return value.collectEntries { k, v -> [(k): normalize(v)] }
+    } else if (value instanceof List) {
+        return value.collect { normalize(it) }
+    } else if (value instanceof Number) {
+        return new BigDecimal(value.toString()).stripTrailingZeros()
+    } else if (value instanceof GString) {
+        return value.toString()
+    }
+    return value
+}
+
+def equipmentChecksums = rootProject.file('gradle/equipment-textures.sha256')
+def terrainChecksums = rootProject.file('gradle/terrain-textures.sha256')
+// The original art in the shared resources, which the packaged copies are compared against.
+def sourceTextures = rootProject.file('common/src/main/resources/assets/wildycraft/textures')
+
+/** The nearest-neighbor upscale common/build.gradle applies, compared pixel by pixel; null when they agree. */
+def scaledMismatch = { byte[] originalPng, byte[] packagedPng ->
+    def original = ImageIO.read(new ByteArrayInputStream(originalPng))
+    def packaged = ImageIO.read(new ByteArrayInputStream(packagedPng))
+    if (original == null || packaged == null) {
+        return 'cannot be decoded'
+    }
+    int srcWidth = original.width, srcHeight = original.height, width = packaged.width, height = packaged.height
+    for (int y = 0; y < height; y++) {
+        int srcY = (int) (((long) y * srcHeight).intdiv(height))
+        for (int x = 0; x < width; x++) {
+            int srcX = (int) (((long) x * srcWidth).intdiv(width))
+            if (packaged.getRGB(x, y) != original.getRGB(srcX, srcY)) {
+                return "pixel (${x}, ${y}) is not the nearest-neighbor copy of (${srcX}, ${srcY})"
+            }
+        }
+    }
+    return null
+}
+
+def verifyContent = { ResourceSource source, VerificationErrors errors, VersionFormat format ->
+    def ns = ModContent.NS
+    def jsonAt = { String path ->
+        if (!source.exists(path)) {
+            errors.check(false, "missing ${path}")
+            return null
+        }
+        try {
+            return source.json(path)
+        } catch (Exception e) {
+            errors.check(false, "invalid JSON in ${path}: ${e.message}")
+            return null
+        }
+    }
+    def expectJson = { String path, Object expected ->
+        def actual = jsonAt(path)
+        if (actual != null) {
+            errors.check(normalize(actual) == normalize(expected), "${path} is ${actual}, expected ${expected}")
+        }
+    }
+    def expectPng = { String path, Integer width = 16, Integer height = 16 ->
+        if (!source.exists(path)) {
+            errors.check(false, "missing ${path}")
+            return
+        }
+        byte[] png = source.bytes(path)
+        def signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] as byte[]
+        errors.check(png.length > 24 && Arrays.equals(Arrays.copyOf(png, 8), signature), "${path} is not a PNG")
+        if (png.length > 24) {
+            def size = { int offset -> ((png[offset] & 0xFF) << 24) | ((png[offset + 1] & 0xFF) << 16) | ((png[offset + 2] & 0xFF) << 8) | (png[offset + 3] & 0xFF) }
+            errors.check(width == null || (size(16) == width && size(20) == height), "${path} is ${size(16)}x${size(20)}, expected ${width}x${height}")
+        }
+    }
+
+    // Every JSON file of the mod parses, and data lives in the directories this version reads.
+    source.list().findAll { it.endsWith('.json') && (it.startsWith('assets/') || it.startsWith('data/')) }.each { path ->
+        try {
+            source.json(path)
+        } catch (Exception e) {
+            errors.check(false, "invalid JSON in ${path}: ${e.message}")
+        }
+    }
+    source.list().findAll { it.startsWith('data/') }.each { path ->
+        def parts = path.split('/')
+        String dataDir = parts.length > 3 && parts[2] == 'tags' ? "tags/${parts[3]}" : (parts.length > 2 ? parts[2] : '')
+        errors.check(!(dataDir in format.wrongDataDirs()), "${path} uses a data directory this Minecraft version does not read")
+    }
+    if (!format.itemDefinitions) {
+        errors.check(!source.list().any { it.startsWith("assets/${ns}/items/") }, "assets/${ns}/items/ is only read from 1.21.4 on")
+    }
+
+    // Translations.
+    def lang = jsonAt("assets/${ns}/lang/en_us.json")
+    if (lang != null) {
+        ModContent.BLOCK_NAMES.each { block, name -> errors.check(lang["block.${ns}.${block}".toString()] == name, "en_us.json: block.${ns}.${block} must be '${name}'") }
+        ModContent.ITEM_NAMES.each { item, name -> errors.check(lang["item.${ns}.${item}".toString()] == name, "en_us.json: item.${ns}.${item} must be '${name}'") }
+        Equipment.ITEMS.each { item, info -> errors.check(lang["item.${ns}.${item}".toString()] == info[0], "en_us.json: item.${ns}.${item} must be '${info[0]}'") }
+        errors.check(lang["tooltip.${ns}.health".toString()] == 'Health +%s', "en_us.json: tooltip.${ns}.health must be 'Health +%s'")
+        errors.check(lang["tooltip.${ns}.melee_damage".toString()] == 'Melee Damage +%s%%', "en_us.json: tooltip.${ns}.melee_damage must be 'Melee Damage +%s%%'")
+    }
+
+    // Client assets.
+    ModContent.blocks().each { block ->
+        expectJson("assets/${ns}/blockstates/${block}.json", [variants: ['': [model: ModContent.id("block/${block}")]]])
+        expectJson("assets/${ns}/models/block/${block}.json", [parent: 'minecraft:block/cube_all', textures: [all: ModContent.id("block/${block}")]])
+        expectJson("assets/${ns}/models/item/${block}.json", [parent: ModContent.id("block/${block}")])
+        expectPng("assets/${ns}/textures/block/${block}.png")
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${block}.json", [model: [type: 'minecraft:model', model: ModContent.id("block/${block}")]])
+        }
+    }
+    ModContent.bars().each { bar ->
+        expectJson("assets/${ns}/models/item/${bar}.json", [parent: 'minecraft:item/generated', textures: [layer0: ModContent.id("item/${bar}")]])
+        expectPng("assets/${ns}/textures/item/${bar}.png")
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${bar}.json", [model: [type: 'minecraft:model', model: ModContent.id("item/${bar}")]])
+        }
+    }
+
+    // Pin the original art without requiring the reference checkout on the build machine.
+    def hashes = equipmentChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    def sha256 = { byte[] bytes -> java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() }
+    def checkTexture = { String path, String original ->
+        if (source.exists(path)) {
+            errors.check(sha256(source.bytes(path)) == hashes[original], "${path} differs from upstream ${original}")
+        }
+    }
+    def pngSize = { byte[] png -> png.length > 24 ? [16, 20].collect { java.nio.ByteBuffer.wrap(png, it, 4).getInt() } : [0, 0] }
+    Equipment.ITEMS.each { item, info ->
+        def (name, texture, parent) = info
+        def texturePath = "assets/${ns}/textures/item/${item}.png"
+        expectJson("assets/${ns}/models/item/${item}.json", [parent: parent, textures: [layer0: ModContent.id("item/${item}")]])
+        // The source art is the upstream file; the packaged icon is either that file or, on a shared atlas, its
+        // nearest-neighbor upscale to multiples of 16.
+        def originalFile = new File(sourceTextures, "item/${item}.png")
+        if (!originalFile.isFile()) {
+            errors.check(false, "missing source art ${originalFile}")
+            return
+        }
+        byte[] original = originalFile.bytes
+        errors.check(sha256(original) == hashes["items/${texture}.png".toString()], "source art ${originalFile} differs from upstream items/${texture}.png")
+        def (srcWidth, srcHeight) = pngSize(original)
+        def (width, height) = format.packagedIconSize(srcWidth, srcHeight)
+        expectPng(texturePath, width, height)
+        if (width == srcWidth && height == srcHeight) {
+            checkTexture(texturePath, "items/${texture}.png")
+        } else if (source.exists(texturePath)) {
+            def mismatch = scaledMismatch(original, source.bytes(texturePath))
+            errors.check(mismatch == null, "${texturePath} is not the nearest-neighbor upscale of upstream items/${texture}.png: ${mismatch}")
+        }
+        if (format.itemDefinitions && item != 'granite_maul') {
+            expectJson("assets/${ns}/items/${item}.json", [model: [type: 'minecraft:model', model: ModContent.id("item/${item}")]])
+        }
+    }
+    ['handheld_large', 'handheld_spear'].each { model ->
+        errors.check(jsonAt("assets/${ns}/models/item/${model}.json")?.parent == 'minecraft:item/handheld', "${model} must extend minecraft:item/handheld")
+    }
+    if (format.itemDefinitions) {
+        // The Granite Maul is a 3D model in hand and its icon elsewhere.
+        expectJson("assets/${ns}/items/granite_maul.json", [model: [
+                type    : 'minecraft:select',
+                property: 'minecraft:display_context',
+                cases   : [[when: ['gui', 'ground', 'fixed', 'on_shelf'], model: [type: 'minecraft:model', model: ModContent.id('item/granite_maul')]]],
+                fallback: [type: 'minecraft:model', model: ModContent.id('item/granite_maul_in_hand')],
+        ]])
+        expectPng("assets/${ns}/textures/item/granite_maul_in_hand.png", 128, 64)
+        checkTexture("assets/${ns}/textures/item/granite_maul_in_hand.png", 'weapons/GraniteMaul.png')
+        expectJson("data/${ns}/tags/item/unrepairable.json", [values: []])
+    }
+    // Worn armor: 64x32 upstream textures, placed where this version reads them.
+    Equipment.ARMOR_LAYERS.each { asset, upstream ->
+        format.armorLayerPaths(asset).eachWithIndex { relative, i ->
+            def path = "assets/${ns}/${relative}"
+            expectPng(path, 64, 32)
+            checkTexture(path, "armors/${upstream}_${i + 1}.png")
+            def originalFile = new File(sourceTextures, "models/armor/${asset}_layer_${i + 1}.png")
+            errors.check(originalFile.isFile() && sha256(originalFile.bytes) == hashes["armors/${upstream}_${i + 1}.png".toString()],
+                    "source art ${originalFile} differs from upstream armors/${upstream}_${i + 1}.png")
+        }
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/equipment/${asset}.json", [layers: [
+                    humanoid         : [[texture: ModContent.id(asset)]],
+                    humanoid_leggings: [[texture: ModContent.id(asset)]],
+            ]])
+        }
+    }
+    if (format.stringIngredients) {
+        errors.check(!source.list().any { it.startsWith("assets/${ns}/textures/models/armor/") }, "1.21.2+ must not ship textures/models/armor")
+    }
+    if (format.sharedItemAtlas) {
+        // One sprite whose size is not a multiple of 16 lowers the mip levels of the whole block atlas.
+        source.list().findAll { it ==~ /assets\/${ns}\/textures\/(item|block)\/[^\/]+\.png/ }.each { path ->
+            def (width, height) = pngSize(source.bytes(path))
+            errors.check(width > 0 && width % 16 == 0 && height % 16 == 0, "${path} is ${width}x${height}; atlas sprites must be multiples of 16")
+        }
+    }
+
+    // Every model and texture referenced from the mod's own assets resolves.
+    source.list().findAll { it.startsWith("assets/${ns}/") && it.endsWith('.json') }.each { path ->
+        def json
+        try {
+            json = source.json(path)
+        } catch (Exception ignored) {
+            return
+        }
+        def references = []
+        if (path.startsWith("assets/${ns}/blockstates/")) {
+            json.variants?.values()?.each { variant -> (variant instanceof List ? variant : [variant]).each { references << ['models', it.model] } }
+        } else if (path.startsWith("assets/${ns}/models/")) {
+            if (json.parent) {
+                references << ['models', json.parent]
+            }
+            json.textures?.values()?.findAll { !it.startsWith('#') }?.each { references << ['textures', it] }
+        } else if (path.startsWith("assets/${ns}/items/")) {
+            // A select can contain another select in any case or in its fallback.
+            def collectModels
+            collectModels = { model ->
+                if (model?.type == 'minecraft:select') {
+                    model.cases?.each { entry -> collectModels(entry.model) }
+                    collectModels(model.fallback)
+                } else if (model?.model instanceof String) {
+                    references << ['models', model.model]
+                }
+            }
+            collectModels(json.model)
+        }
+        references.each { kind, reference ->
+            if (reference instanceof String && reference.startsWith("${ns}:")) {
+                def target = "assets/${ns}/${kind}/${reference.substring(ns.length() + 1)}${kind == 'models' ? '.json' : '.png'}"
+                errors.check(source.exists(target), "${path} references missing ${target}")
+            }
+        }
+    }
+
+    // Recipes, loot tables and vanilla tool tags.
+    format.recipes().each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
+    ModContent.blocks().each { block -> expectJson("data/${ns}/${format.lootDir()}/blocks/${block}.json", VersionFormat.lootTable(block)) }
+    def metalIds = ModContent.blocks().collect { ModContent.id(it) } as Set
+    VersionFormat.blockTags().each { tag, values ->
+        def path = "data/minecraft/${format.blockTagDir()}/${tag}.json"
+        def json = jsonAt(path)
+        if (json != null) {
+            errors.check(json.replace == false, "${path} must set \"replace\": false")
+            // Check both missing and overly restrictive tiers while allowing future unrelated blocks.
+            def metalEntries = json.values instanceof List ? json.values.findAll { it in metalIds } : []
+            errors.check(metalEntries.toSet() == values.toSet(),
+                    "${path} has metal blocks ${metalEntries}, expected ${values}")
+        }
+    }
+    def equipmentIds = Equipment.ITEMS.keySet().collect { ModContent.id(it) } as Set
+    def itemTags = format.itemTags()
+    ['swords', 'pickaxes', 'axes', 'shovels', 'hoes', 'head_armor', 'chest_armor', 'leg_armor', 'foot_armor'].each { tag ->
+        def path = "data/minecraft/${format.itemTagDir()}/${tag}.json"
+        def values = itemTags[tag]
+        if (values == null) {
+            errors.check(!source.exists(path), "${path} names a tag this Minecraft version does not have")
+            return
+        }
+        def json = jsonAt(path)
+        if (json != null) {
+            errors.check(json.replace == false, "${path} must set \"replace\": false")
+            def entries = json.values instanceof List ? json.values.findAll { it in equipmentIds } : []
+            errors.check(entries.toSet() == values.toSet(), "${path} has equipment ${entries}, expected ${values}")
+        }
+    }
+    // M3 terrain: names, client assets, original art, recipes, loot tables and vanilla tags.
+    if (lang != null) {
+        Terrain.BLOCK_NAMES.each { block, name -> errors.check(lang["block.${ns}.${block}".toString()] == name, "en_us.json: block.${ns}.${block} must be '${name}'") }
+        Terrain.ITEM_NAMES.each { item, name -> errors.check(lang["item.${ns}.${item}".toString()] == name, "en_us.json: item.${ns}.${item} must be '${name}'") }
+    }
+    Terrain.blocks().each { block -> expectJson("assets/${ns}/blockstates/${block}.json", Terrain.blockstate(block)) }
+    Terrain.models().each { model, json -> expectJson("assets/${ns}/models/${model}.json", json) }
+    if (format.itemDefinitions) {
+        (Terrain.blocks() + Terrain.ITEM_NAMES.keySet()).each { item -> expectJson("assets/${ns}/items/${item}.json", Terrain.itemDefinition(item)) }
+    }
+    def terrainHashes = terrainChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    errors.check(terrainHashes.keySet() == (Terrain.TEXTURES.values() as Set), "terrain-textures.sha256 must pin exactly ${Terrain.TEXTURES.values()}")
+    Terrain.TEXTURES.each { texture, upstream ->
+        def path = "assets/${ns}/textures/${texture}.png"
+        def originalFile = new File(sourceTextures, "${texture}.png")
+        if (!originalFile.isFile()) {
+            errors.check(false, "missing source art ${originalFile}")
+            return
+        }
+        byte[] original = originalFile.bytes
+        errors.check(sha256(original) == terrainHashes[upstream], "source art ${originalFile} differs from upstream ${upstream}")
+        def (srcWidth, srcHeight) = pngSize(original)
+        // Block textures are 16x16; item icons may be upscaled on a shared atlas (the 22x22 rings).
+        def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [16, 16]
+        expectPng(path, width, height)
+        if (width == srcWidth && height == srcHeight) {
+            if (source.exists(path)) {
+                errors.check(sha256(source.bytes(path)) == terrainHashes[upstream], "${path} differs from upstream ${upstream}")
+            }
+        } else if (source.exists(path)) {
+            def mismatch = scaledMismatch(original, source.bytes(path))
+            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+        }
+    }
+    Terrain.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
+    Terrain.lootTables(format).each { block, table -> expectJson("data/${ns}/${format.lootDir()}/blocks/${block}.json", table) }
+    def terrainIds = (Terrain.blocks() + Terrain.ITEM_NAMES.keySet()).collect { ModContent.id(it) } as Set
+    Terrain.blockTags(format).each { tag, values ->
+        def path = "data/minecraft/${format.blockTagDir()}/${tag}.json"
+        if (values.isEmpty() && !source.exists(path)) {
+            return
+        }
+        def json = jsonAt(path)
+        if (json != null) {
+            errors.check(json.replace == false, "${path} must set \"replace\": false")
+            def entries = json.values instanceof List ? json.values.findAll { it in terrainIds } : []
+            errors.check(entries.toSet() == values.toSet(), "${path} has terrain blocks ${entries}, expected ${values}")
+        }
+    }
+    Terrain.FORBIDDEN_ITEM_TAGS.each { tag ->
+        def path = "data/minecraft/${format.itemTagDir()}/${tag}.json"
+        if (source.exists(path)) {
+            def json = jsonAt(path)
+            def entries = json?.values instanceof List ? json.values.findAll { it in terrainIds } : []
+            errors.check(entries.isEmpty(), "${path} must not name terrain items, found ${entries}")
+        }
+    }
+}
+
+def versionFormat = new VersionFormat({ String version -> stonecutter.eval(mcVersion, ">=${version}") })
+
+if (loader == 'common') {
+    def verifyResources = tasks.register('verifyResources') {
+        group = 'verification'
+        description = 'Checks the processed mod resources for this Minecraft version.'
+        dependsOn 'processResources'
+        def resourcesDir = tasks.named('processResources').map { it.destinationDir }
+        inputs.dir(resourcesDir)
+        inputs.file(equipmentChecksums)
+        inputs.file(terrainChecksums)
+        inputs.dir(sourceTextures)
+        doLast {
+            def errors = new VerificationErrors("Resources of ${project.path}")
+            verifyContent(ResourceSource.of(resourcesDir.get()), errors, versionFormat)
+            errors.throwIfAny()
+        }
+    }
+    tasks.named('check') { dependsOn verifyResources }
+}
+
+if (isPlatformLoader) {
+    def javaVersion = project.java_version as String
+    def obfuscated = !project.unobfuscated
+    def releaseJarFile = project.releaseJarTask.flatMap { it.archiveFile }
+    def serviceImplementation = [
+            fabric  : 'io.github.ike2117.wildycraft.fabric.FabricPlatformServices',
+            forge   : 'io.github.ike2117.wildycraft.forge.ForgePlatformServices',
+            neoforge: 'io.github.ike2117.wildycraft.neoforge.NeoForgePlatformServices',
+    ][loader]
+
+    // The Minecraft jar the loader runs: intermediary names on obfuscated Fabric, SRG members on Forge, Mojang names
+    // from 26.1 on. Mixin targets in the release jar must resolve against it.
+    def hasMixins = loader in ['fabric', 'forge']
+    def loomExtension = project.extensions.getByName('loom')
+    def runtimeGameJars = providers.provider {
+        if (!hasMixins) {
+            return []
+        }
+        def namespace = Class.forName('net.fabricmc.loom.api.mappings.layered.MappingsNamespace', true, loomExtension.getClass().classLoader)
+                .valueOf(!obfuscated ? 'NAMED' : (loader == 'forge' ? 'SRG' : 'INTERMEDIARY'))
+        loomExtension.getMinecraftJars(namespace)*.toFile()
+    }
+    def asm = { -> new Asm(loomExtension.getClass().classLoader) }
+
+    /** The knife remainder mixin per version: [target class, injected method, handler descriptor, static, used input getter]. */
+    def cir = 'Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;'
+    def knifeMixin = !obfuscated
+            ? ['net/minecraft/world/item/crafting/CraftingRecipe', 'defaultCraftingReminder', "(Lnet/minecraft/world/item/crafting/CraftingInput;${cir})V", true,
+               ['net/minecraft/world/item/crafting/CraftingInput', 'getItem', '(I)Lnet/minecraft/world/item/ItemStack;']]
+            : versionFormat.idResult
+            ? ['net/minecraft/class_1860', 'method_8111', "(Lnet/minecraft/class_9695;${cir})V", false,
+               ['net/minecraft/class_9695', 'method_59984', '(I)Lnet/minecraft/class_1799;']]
+            : ['net/minecraft/class_1860', 'method_8111', "(Lnet/minecraft/class_1263;${cir})V", false,
+               ['net/minecraft/class_1263', 'method_5438', '(I)Lnet/minecraft/class_1799;']]
+
+    def verifyMixinTargets = { ResourceSource jar, Map config, VerificationErrors errors ->
+        def refmap = config.refmap && jar.exists(config.refmap) ? jar.json(config.refmap) : null
+        def asmTypes = asm()
+        new GameClasses(asmTypes, runtimeGameJars.get()).withCloseable { game ->
+            def classNames = (config.mixins ?: []) + (config.client ?: []) + (config.server ?: [])
+            classNames.each { simpleName ->
+                def mixinName = "${config.package}.${simpleName}".replace('.', '/')
+                if (!jar.exists("${mixinName}.class")) {
+                    return
+                }
+                def mixin = asmTypes.read(jar.bytes("${mixinName}.class"))
+                def mapped = { String reference -> refmap?.mappings?.get(mixinName)?.get(reference) ?: reference }
+                def targets = MixinAnnotations.targets(mixin).collect { mapped(it) }
+                errors.check(!targets.isEmpty(), "${mixinName} has no @Mixin target")
+                targets.each { target -> errors.check(game.get(target) != null, "${mixinName} targets ${target}, which the game does not have") }
+                targets = targets.findAll { game.get(it) != null }
+
+                def inHierarchy = { String owner, String name, String desc, boolean field ->
+                    game.hierarchy(owner).any { node -> (field ? node.fields : node.methods).any { it.name == name && (desc == null || it.desc == desc) } }
+                }
+                mixin.fields.findAll { MixinAnnotations.find(it, MixinAnnotations.SHADOW) }.each { field ->
+                    targets.each { target -> errors.check(inHierarchy(target, field.name, field.desc, true), "${mixinName} shadows missing field ${target}.${field.name}:${field.desc}") }
+                }
+                mixin.methods.each { handler ->
+                    def where = "${mixinName}.${handler.name}"
+                    MixinAnnotations.UNCHECKED.each { errors.check(MixinAnnotations.find(handler, it) == null, "${where} uses ${it}, which verify.gradle cannot resolve yet") }
+                    if (MixinAnnotations.find(handler, MixinAnnotations.SHADOW)) {
+                        targets.each { target -> errors.check(inHierarchy(target, handler.name, handler.desc, false), "${where} shadows missing method ${target}.${handler.name}${handler.desc}") }
+                    }
+                    def accessor = MixinAnnotations.find(handler, MixinAnnotations.ACCESSOR)
+                    def invoker = MixinAnnotations.find(handler, MixinAnnotations.INVOKER)
+                    if (accessor || invoker) {
+                        def name = mapped(MixinAnnotations.values(accessor ?: invoker).value as String ?: '')
+                        errors.check(!name.isEmpty(), "${where} must name its ${accessor ? 'field' : 'method'} explicitly")
+                        def fieldDesc = asmTypes.typeDescriptor(handler.desc, asmTypes.argumentTypes(handler.desc).length == 1 ? 0 : -1)
+                        targets.each { target ->
+                            def found = accessor ? inHierarchy(target, name, fieldDesc, true) : inHierarchy(target, name, handler.desc, false)
+                            errors.check(found, "${where} ${accessor ? 'accesses' : 'invokes'} missing ${target}.${name}")
+                        }
+                    }
+                    def inject = MixinAnnotations.find(handler, MixinAnnotations.INJECT)
+                    if (inject) {
+                        def injectValues = MixinAnnotations.values(inject)
+                        def handlerArgs = asmTypes.argumentTypes(handler.desc)
+                        (injectValues.method ?: []).each { String selector ->
+                            def match = mapped(selector) =~ /^(?:L[^;]+;)?([^(]+)(\(.*)?$/
+                            if (!match.matches()) {
+                                errors.check(false, "${where} has an unreadable method selector ${selector}")
+                                return
+                            }
+                            def (name, desc) = [match.group(1), match.group(2)]
+                            targets.each { target ->
+                                def candidates = game.get(target).methods.findAll { it.name == name && (desc == null || it.desc == desc) }
+                                errors.check(!candidates.isEmpty(), "${where} injects into ${target}.${name}${desc ?: ''}, which the game does not have")
+                                // The handler takes the target's arguments, then its CallbackInfo, and matches its staticness.
+                                def compatible = candidates.any { method ->
+                                    def targetArgs = asmTypes.argumentTypes(method.desc)
+                                    def info = asmTypes.returnsVoid(method.desc) ? 'CallbackInfo' : 'CallbackInfoReturnable'
+                                    handlerArgs.length > targetArgs.length && handlerArgs.toList().take(targetArgs.length) == targetArgs.toList()
+                                            && handlerArgs[targetArgs.length].internalName == "org/spongepowered/asm/mixin/injection/callback/${info}"
+                                            && Asm.isStatic(handler) == Asm.isStatic(method)
+                                }
+                                errors.check(candidates.isEmpty() || compatible, "${where} does not match the arguments or staticness of ${target}.${name}")
+                            }
+                        }
+                        (injectValues.at ?: []).each { at ->
+                            def atTarget = MixinAnnotations.values(at).target as String
+                            if (atTarget) {
+                                def member = mapped(atTarget) =~ /^L([^;]+);([^(:]+)(?::(.+)|(\(.*))$/
+                                errors.check(member.matches() && inHierarchy(member.group(1), member.group(2), member.group(3) ?: member.group(4), member.group(3) != null),
+                                        "${where} has an @At target ${atTarget} the game does not have")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    def verifyReleaseJar = tasks.register('verifyReleaseJar') {
+        group = 'verification'
+        description = 'Checks the release jar for this loader and Minecraft version.'
+        dependsOn project.releaseJarTask
+        inputs.file(releaseJarFile)
+        inputs.file(equipmentChecksums)
+        inputs.file(terrainChecksums)
+        inputs.dir(sourceTextures)
+        inputs.files(runtimeGameJars).withPropertyName('runtimeGameJars')
+        doLast {
+            def jarFile = releaseJarFile.get().asFile
+            def errors = new VerificationErrors("Release jar ${jarFile.name}")
+            def jar = ResourceSource.of(jarFile)
+            verifyContent(jar, errors, versionFormat)
+
+            def classFile = { String name -> name.replace('.', '/') + '.class' }
+            def text = { String path -> jar.exists(path) ? new String(jar.bytes(path), 'UTF-8') : null }
+
+            // Common code is bundled and the loader's PlatformServices implementation is registered.
+            ['io.github.ike2117.wildycraft.WildycraftMod',
+             'io.github.ike2117.wildycraft.platform.PlatformServices',
+             'io.github.ike2117.wildycraft.registry.ModBlocks',
+             'io.github.ike2117.wildycraft.registry.ModItems',
+             'io.github.ike2117.wildycraft.registry.ModCreativeTabs',
+             'io.github.ike2117.wildycraft.config.WildycraftConfig',
+             'io.github.ike2117.wildycraft.combat.EquipmentCombatHandler',
+             'io.github.ike2117.wildycraft.item.WildyArmorItem',
+             'io.github.ike2117.wildycraft.item.WildySwordItem',
+             'io.github.ike2117.wildycraft.item.GraniteMaulItem',
+             'io.github.ike2117.wildycraft.item.KnifeItem',
+             'io.github.ike2117.wildycraft.item.BirdsNestItem',
+             'io.github.ike2117.wildycraft.block.GielinorFarmlandBlock',
+             'io.github.ike2117.wildycraft.block.MagicLeavesBlock',
+             'io.github.ike2117.wildycraft.block.MagicSaplingBlock',
+             'io.github.ike2117.wildycraft.block.MagicTreeGrower',
+             'io.github.ike2117.wildycraft.registry.ModRecipeSerializers',
+             serviceImplementation].each { errors.check(jar.exists(classFile(it)), "missing class ${it}") }
+            // Before 1.21.2 Gielinor Sand's four glass need the wildycraft:smelting serializer.
+            def countedSmelting = 'io.github.ike2117.wildycraft.recipe.CountedSmeltingRecipe'
+            errors.check(jar.exists(classFile(countedSmelting)) == !versionFormat.stringIngredients,
+                    "${countedSmelting} must ${versionFormat.stringIngredients ? 'not ' : ''}be compiled for this version")
+            def services = text('META-INF/services/io.github.ike2117.wildycraft.platform.PlatformServices')
+            errors.check(services != null && services.readLines()*.trim().findAll() == [serviceImplementation],
+                    "PlatformServices service entry must name only ${serviceImplementation}, found ${services}")
+
+            jar.list().findAll { it.endsWith('.json') || it.endsWith('.toml') || it.endsWith('.mcmeta') }.each { path ->
+                errors.check(!text(path).contains('${'), "${path} has an unexpanded placeholder")
+            }
+
+            if (loader == 'fabric') {
+                def modJson = jar.json('fabric.mod.json')
+                errors.check(modJson.id == 'wildycraft', 'fabric.mod.json id must be wildycraft')
+                errors.check(modJson.mixins == ['wildycraft.mixins.json'], 'fabric.mod.json must declare wildycraft.mixins.json')
+                errors.check(!(modJson.depends ?: [:]).keySet().any { it.startsWith('fabric') && it != 'fabricloader' }, 'fabric.mod.json must not depend on Fabric API')
+
+                def mixins = jar.json('wildycraft.mixins.json')
+                errors.check(mixins.package == 'io.github.ike2117.wildycraft.fabric.mixin', 'mixin config package is wrong')
+                errors.check(mixins.compatibilityLevel == "JAVA_${javaVersion}", "mixin compatibilityLevel must be JAVA_${javaVersion}")
+                errors.check(mixins.refmap == null || jar.exists(mixins.refmap), "mixin refmap ${mixins.refmap} is missing")
+                def mixinClasses = (mixins.mixins ?: []) + (mixins.client ?: []) + (mixins.server ?: [])
+                // The exact mixins of this version, as fabric/build.gradle lists them.
+                def atLeast = { String version -> stonecutter.eval(mcVersion, ">=${version}") }
+                def commonMixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
+                                    'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin']
+                // Counted smelting and wood fuel go through FuelValues from 1.21.2; crops read tags from 26.1.
+                commonMixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
+                if (!atLeast('26.1')) commonMixins += ['CropBlockMixin', 'FarmlandPlantsMixin']
+                errors.check((mixins.mixins ?: []) == commonMixins.sort(), "mixins must be ${commonMixins.sort()}, found ${mixins.mixins}")
+                // Before 1.20.5 armor textures are located by material name, which the client mixin namespaces. Magic
+                // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
+                // cutout layer is assigned in ItemBlockRenderTypes.
+                def clientMixins = ['BlockColorsMixin']
+                if (!versionFormat.idResult) clientMixins << 'HumanoidArmorLayerMixin'
+                if (!versionFormat.itemDefinitions) clientMixins << 'ItemColorsMixin'
+                if (!atLeast('26.1')) clientMixins << 'ItemBlockRenderTypesMixin'
+                errors.check((mixins.client ?: []) == clientMixins.sort(), "client mixins must be ${clientMixins.sort()}, found ${mixins.client}")
+                mixinClasses.each { name ->
+                    def path = classFile("${mixins.package}.${name}")
+                    if (!jar.exists(path)) {
+                        errors.check(false, "missing mixin class ${path}")
+                        return
+                    }
+                    // Release jars of obfuscated versions must target intermediary names; unobfuscated ones use Mojang names.
+                    def bytecode = new String(jar.bytes(path), 'ISO-8859-1')
+                    if (obfuscated) {
+                        errors.check(bytecode.contains('net/minecraft/class_'), "${path} is not remapped to intermediary")
+                        errors.check(!(bytecode =~ /net\/minecraft\/(world|server|core)\//), "${path} still references Mojang-named Minecraft classes")
+                    } else {
+                        errors.check(!bytecode.contains('net/minecraft/class_'), "${path} references intermediary names on an unobfuscated version")
+                    }
+                }
+                verifyMixinTargets(jar, mixins, errors)
+
+                // Before 26.1 Gielinor Farmland holds what vanilla farmland holds: BushBlock's own soil check, crops, stems,
+                // attached stems and the pitcher crop.
+                def farmlandPlantsPath = classFile("${mixins.package}.FarmlandPlantsMixin")
+                if (jar.exists(farmlandPlantsPath)) {
+                    def farmlandTargets = MixinAnnotations.targets(asm().read(jar.bytes(farmlandPlantsPath)))
+                    errors.check(farmlandTargets.size() == 5 && farmlandTargets.unique(false).size() == 5,
+                            "${farmlandPlantsPath} must target five distinct plant classes, found ${farmlandTargets}")
+                }
+
+                // The knife remainder hook moved between Minecraft versions; pin its exact target and input.
+                def knifePath = classFile("${mixins.package}.CraftingRemainderMixin")
+                if (jar.exists(knifePath)) {
+                    def (targetClass, targetMethod, handlerDesc, handlerStatic, inputGetter) = knifeMixin
+                    def knife = asm().read(jar.bytes(knifePath))
+                    errors.check(MixinAnnotations.targets(knife) == [targetClass], "${knifePath} must target ${targetClass}, found ${MixinAnnotations.targets(knife)}")
+                    def handlers = knife.methods.findAll { MixinAnnotations.find(it, MixinAnnotations.INJECT) }
+                    errors.check(handlers.size() == 1, "${knifePath} must have exactly one @Inject handler")
+                    handlers.each { handler ->
+                        def selectors = MixinAnnotations.values(MixinAnnotations.find(handler, MixinAnnotations.INJECT)).method
+                        errors.check(selectors == [targetMethod], "${knifePath} must inject into ${targetMethod}, found ${selectors}")
+                        errors.check(handler.desc == handlerDesc, "${knifePath} handler must be ${handlerDesc}, found ${handler.desc}")
+                        errors.check(Asm.isStatic(handler) == handlerStatic, "${knifePath} handler must ${handlerStatic ? '' : 'not '}be static")
+                    }
+                    errors.check(MixinAnnotations.methodReferences(asm(), knife).contains(inputGetter), "${knifePath} must read the used stacks through ${inputGetter.join(' ')}")
+                }
+            } else if (loader == 'forge') {
+                def modsToml = text('META-INF/mods.toml')
+                errors.check(modsToml != null && modsToml.contains('modId = "wildycraft"'), 'META-INF/mods.toml must declare wildycraft')
+                // Forge 1.20.1 skips a mod's resources and data without a readable pack.mcmeta.
+                def pack = jar.exists('pack.mcmeta') ? jar.json('pack.mcmeta') : null
+                errors.check(pack?.pack?.pack_format == 15, 'pack.mcmeta must declare pack_format 15 for Minecraft 1.20.1')
+                // Forge 1.20.1 has no armor hook, so armor damage handling is a mixin registered through the manifest.
+                def manifest = text('META-INF/MANIFEST.MF')
+                errors.check(manifest != null && manifest.contains('MixinConfigs: wildycraft.mixins.json'), 'MANIFEST.MF must declare MixinConfigs: wildycraft.mixins.json')
+                def mixins = jar.exists('wildycraft.mixins.json') ? jar.json('wildycraft.mixins.json') : null
+                errors.check(mixins?.package == 'io.github.ike2117.wildycraft.forge.mixin', 'Forge mixin config package is wrong')
+                errors.check(mixins?.mixins == ['LivingEntityMixin'], 'Forge mixin config must list LivingEntityMixin')
+                errors.check(mixins?.refmap == null || jar.exists(mixins.refmap), "Forge mixin refmap ${mixins?.refmap} is missing")
+                def forgeMixin = 'io/github/ike2117/wildycraft/forge/mixin/LivingEntityMixin.class'
+                errors.check(jar.exists(forgeMixin), 'missing Forge LivingEntityMixin')
+                if (mixins != null) {
+                    verifyMixinTargets(jar, mixins, errors)
+                }
+                if (jar.exists(forgeMixin)) {
+                    // Loom remaps the injector targets in place to the SRG names Forge 1.20.1 runs with.
+                    def bytecode = new String(jar.bytes(forgeMixin), 'ISO-8859-1')
+                    errors.check(bytecode.contains('m_21161_') && !bytecode.contains('getDamageAfterArmorAbsorb'),
+                            "${forgeMixin} targets are not remapped to SRG names")
+                }
+                errors.check(jar.exists('io/github/ike2117/wildycraft/forge/ForgeCombatEvents.class'), 'missing ForgeCombatEvents')
+                // Gielinor Soil tills through getToolModifiedState, after BlockToolModificationEvent; the events only set fuel.
+                ['ForgeTerrainEvents', 'ForgeGielinorSoilBlock', 'ForgeGielinorFarmlandBlock', 'ForgeClientSetup'].each { name ->
+                    errors.check(jar.exists("io/github/ike2117/wildycraft/forge/${name}.class"), "missing ${name}")
+                }
+            } else if (loader == 'neoforge') {
+                def modsToml = text('META-INF/neoforge.mods.toml')
+                errors.check(modsToml != null && modsToml.contains('modId = "wildycraft"'), 'META-INF/neoforge.mods.toml must declare wildycraft')
+                errors.check(jar.exists('io/github/ike2117/wildycraft/neoforge/NeoForgeCombatEvents.class'), 'missing NeoForgeCombatEvents')
+                // Gielinor Soil tills through getToolModifiedState, after BlockToolModificationEvent, not in an event listener.
+                ['NeoForgeGielinorSoilBlock', 'WildycraftNeoForgeClient'].each { name ->
+                    errors.check(jar.exists("io/github/ike2117/wildycraft/neoforge/${name}.class"), "missing ${name}")
+                }
+                errors.check(!jar.exists('io/github/ike2117/wildycraft/neoforge/NeoForgeTerrainEvents.class'), 'NeoForgeTerrainEvents must not exist')
+                // Before 26.1 crops ask the soil whether it sustains them; from 26.1 they read tags.
+                errors.check(jar.exists('io/github/ike2117/wildycraft/neoforge/NeoForgeGielinorFarmlandBlock.class') == !stonecutter.eval(mcVersion, '>=26.1'),
+                        'NeoForgeGielinorFarmlandBlock must exist exactly before 26.1')
+                // Wood fuel is a data map entry, not a vanilla item tag.
+                def fuels = jar.exists('data/neoforge/data_maps/item/furnace_fuels.json') ? jar.json('data/neoforge/data_maps/item/furnace_fuels.json') : null
+                def expectedFuels = [values: ['blood_wood', 'magic_wood', 'magic_planks'].collectEntries { [(ModContent.id(it)): [burn_time: 300]] }]
+                errors.check(fuels != null && normalize(fuels) == normalize(expectedFuels), "data/neoforge/data_maps/item/furnace_fuels.json must be ${expectedFuels}, found ${fuels}")
+            }
+            errors.throwIfAny()
+        }
+    }
+    tasks.named('check') { dependsOn verifyReleaseJar }
+    tasks.named('releaseJar') { dependsOn verifyReleaseJar }
+}

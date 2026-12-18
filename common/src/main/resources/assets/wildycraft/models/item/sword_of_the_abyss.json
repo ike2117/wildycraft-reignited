@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildycraft:item/sword_of_the_abyss"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wildycraft:item/helm_of_neitiznot"
+  }
+}

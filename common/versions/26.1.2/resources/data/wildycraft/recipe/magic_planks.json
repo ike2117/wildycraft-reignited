@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "wildycraft:magic_wood"
+  ],
+  "result": {
+    "id": "wildycraft:magic_planks",
+    "count": 4
+  }
+}

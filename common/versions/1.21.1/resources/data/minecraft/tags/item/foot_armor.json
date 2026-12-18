@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:mithril_boots",
+    "wildycraft:adamant_boots",
+    "wildycraft:rune_boots",
+    "wildycraft:rune_boots_t",
+    "wildycraft:rune_boots_g",
+    "wildycraft:black_boots",
+    "wildycraft:white_boots",
+    "wildycraft:dragon_boots",
+    "wildycraft:bandos_boots"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "wildycraft:block/gielinor_soil",
+    "side": "wildycraft:block/gielinor_soil",
+    "top": "wildycraft:block/gielinor_soil_top"
+  }
+}

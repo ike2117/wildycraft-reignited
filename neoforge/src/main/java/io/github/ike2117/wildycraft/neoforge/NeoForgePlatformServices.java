@@ -1,9 +1,63 @@
 package io.github.ike2117.wildycraft.neoforge;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
+import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import java.nio.file.Path;
+import java.util.function.Supplier;
+//? if >=1.20.5 && <1.21.2 {
+/*import net.minecraft.core.Holder;
+import net.minecraft.world.item.ArmorMaterial;
+*///?}
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+//? if <1.21.2 {
+/*import net.minecraft.world.item.crafting.RecipeSerializer;
+*///?}
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class NeoForgePlatformServices implements PlatformServices {
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, WildycraftMod.MOD_ID);
+    //? if >=1.20.5 && <1.21.2 {
+    /*private static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
+            DeferredRegister.create(Registries.ARMOR_MATERIAL, WildycraftMod.MOD_ID);
+    *///?}
+    //? if <1.21.2 {
+    /*private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
+    *///?}
+    private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
+
+    /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
+    static void registerModBusListeners(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        //? if >=1.20.5 && <1.21.2 {
+        /*ARMOR_MATERIALS.register(modEventBus);
+        *///?}
+        //? if <1.21.2 {
+        /*RECIPE_SERIALIZERS.register(modEventBus);
+        *///?}
+        modEventBus.addListener(NeoForgePlatformServices::buildCreativeTabContents);
+    }
+
+    private static void buildCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
+        for (Supplier<? extends ItemLike> item : CREATIVE_TAB_CONTENTS.get(event.getTabKey())) {
+            event.accept(item.get());
+        }
+    }
+
     @Override
     public String loaderName() {
         return "NeoForge";
@@ -16,5 +70,53 @@ public final class NeoForgePlatformServices implements PlatformServices {
         //?} else {
         /*return !FMLLoader.isProduction();
         *///?}
+    }
+
+    @Override
+    public Path configDir() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public <T extends Block> Supplier<T> registerBlock(String path, Supplier<T> factory) {
+        return BLOCKS.register(path, factory);
+    }
+
+    @Override
+    public <T extends Item> Supplier<T> registerItem(String path, Supplier<T> factory) {
+        return ITEMS.register(path, factory);
+    }
+
+    //? if >=1.20.5 && <1.21.2 {
+    /*@Override
+    public Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory) {
+        return ARMOR_MATERIALS.register(path, factory);
+    }
+    *///?}
+
+    //? if <1.21.2 {
+    /*@Override
+    public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory) {
+        return RECIPE_SERIALIZERS.register(path, factory);
+    }
+    *///?}
+
+    @Override
+    public Block createGielinorSoil(BlockBehaviour.Properties properties) {
+        return new NeoForgeGielinorSoilBlock(properties);
+    }
+
+    @Override
+    public GielinorFarmlandBlock createGielinorFarmland(BlockBehaviour.Properties properties) {
+        //? if <26.1 {
+        /*return new NeoForgeGielinorFarmlandBlock(properties);
+        *///?} else {
+        return new GielinorFarmlandBlock(properties);
+        //?}
+    }
+
+    @Override
+    public void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item) {
+        CREATIVE_TAB_CONTENTS.add(tabKey, item);
     }
 }

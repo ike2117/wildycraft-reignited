@@ -4,8 +4,75 @@ architectury {
     common project.enabled_platforms.split(',')
 }
 
+// Resources whose format differs per Minecraft version live in common/versions/<version>/resources;
+// shared resources stay in common/src/main/resources.
+sourceSets.main.resources.srcDir project.file('resources')
+
 dependencies {
     // Fabric Loader is only on the compile classpath for @Environment annotations,
     // which Architectury remaps per platform. Do NOT use other Fabric Loader classes here.
     add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
+}
+
+// 1.21.2+ reads worn armor from textures/entity/equipment/<layer type>/<asset>.png instead of
+// textures/models/armor/<material>_layer_<n>.png. The PNGs are shared, so move them for those versions.
+if (stonecutter.eval(stonecutter.current.version, '>=1.21.2')) {
+    processResources {
+        filesMatching('assets/*/textures/models/armor/*_layer_*.png') { details ->
+            def match = (details.name =~ /^(.+)_layer_([12])\.png$/)
+            if (match.matches()) {
+                def namespace = details.relativePath.segments[1]
+                def layerType = match.group(2) == '1' ? 'humanoid' : 'humanoid_leggings'
+                details.path = "assets/${namespace}/textures/entity/equipment/${layerType}/${match.group(1)}.png"
+            }
+        }
+        includeEmptyDirs = false
+    }
+}
+
+// Before 1.21.11 items share the block atlas, whose mip levels drop to the largest power of two that divides every
+// sprite's width and height. Some original item icons have odd sizes (e.g. 29x29), which would disable mipmaps for all
+// blocks, so for those versions the packaged copies of non-aligned item icons are upscaled by nearest neighbor to the
+// next multiple of 16 per dimension. Aligned icons and the source images stay untouched; 26.1.2 ships the originals.
+if (stonecutter.eval(stonecutter.current.version, '<1.21.11')) {
+    processResources {
+        def align = 16
+        inputs.property('atlasMipAlign', align)
+        doLast {
+            def itemTextures = new File(destinationDir, 'assets/wildycraft/textures/item')
+            itemTextures.listFiles({ File file -> file.isFile() && file.name.endsWith('.png') } as FileFilter)?.each { file ->
+                def source = javax.imageio.ImageIO.read(file)
+                if (source == null) {
+                    throw new GradleException("Cannot read ${file} as an image")
+                }
+                int srcWidth = source.width, srcHeight = source.height
+                int width = (srcWidth + align - 1) & -align, height = (srcHeight + align - 1) & -align
+                if (width == srcWidth && height == srcHeight) {
+                    return
+                }
+                def scaled = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for (int y = 0; y < height; y++) {
+                    int srcY = (int) (((long) y * srcHeight).intdiv(height))
+                    for (int x = 0; x < width; x++) {
+                        scaled.setRGB(x, y, source.getRGB((int) (((long) x * srcWidth).intdiv(width)), srcY))
+                    }
+                }
+                if (!javax.imageio.ImageIO.write(scaled, 'png', file)) {
+                    throw new GradleException("Cannot write ${file} as a PNG")
+                }
+            }
+        }
+    }
+}
+
+// Architectury Transformer shares class-hierarchy lookup state between tasks in the same build, so two Minecraft
+// versions transforming at once can recompute stack frames against the wrong game classes ("Type ... not present").
+// Run the transforms one at a time.
+abstract class ArchitecturyTransformerLock implements org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {}
+
+def transformerLock = gradle.sharedServices.registerIfAbsent('architecturyTransformerLock', ArchitecturyTransformerLock) {
+    maxParallelUsages = 1
+}
+tasks.withType(dev.architectury.plugin.TransformingTask).configureEach {
+    usesService(transformerLock)
 }

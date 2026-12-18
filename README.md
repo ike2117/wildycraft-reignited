@@ -12,6 +12,8 @@ A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecr
 > [!NOTE]
 > **You are on `legacy`.** Behavior should match the original 1.7.10 mod: no new features, no redesigns, and no additional runtime mod dependencies (including Architectury API).
 
+See the [porting plan](PORTING.md) for the implementation order, source references and gameplay checks.
+
 ## Targets
 
 Built from a single source tree using [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom:

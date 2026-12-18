@@ -1,0 +1,13 @@
+{
+  "values": {
+    "wildycraft:blood_wood": {
+      "burn_time": 300
+    },
+    "wildycraft:magic_wood": {
+      "burn_time": 300
+    },
+    "wildycraft:magic_planks": {
+      "burn_time": 300
+    }
+  }
+}

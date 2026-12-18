@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:mithril_shovel",
+    "wildycraft:adamant_shovel",
+    "wildycraft:rune_shovel",
+    "wildycraft:dragon_shovel"
+  ]
+}

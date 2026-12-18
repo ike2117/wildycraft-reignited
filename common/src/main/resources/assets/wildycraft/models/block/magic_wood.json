@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wildycraft:block/magic_wood_top",
+    "side": "wildycraft:block/magic_wood"
+  }
+}

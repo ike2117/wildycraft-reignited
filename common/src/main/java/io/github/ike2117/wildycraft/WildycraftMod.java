@@ -1,6 +1,11 @@
 package io.github.ike2117.wildycraft;
 
+import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import io.github.ike2117.wildycraft.registry.ModBlocks;
+import io.github.ike2117.wildycraft.registry.ModCreativeTabs;
+import io.github.ike2117.wildycraft.registry.ModItems;
+import io.github.ike2117.wildycraft.registry.ModRecipeSerializers;
 //? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -13,6 +18,8 @@ public final class WildycraftMod {
     public static final String MOD_ID = "wildycraft";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final String MINECRAFT_VERSION = /*$ minecraft*/ "26.1.2";
+
+    private static boolean contentRegistered;
 
     private WildycraftMod() {
     }
@@ -38,5 +45,22 @@ public final class WildycraftMod {
                 MINECRAFT_VERSION,
                 id("wildycraft")
         );
+        WildycraftConfig.load();
+        registerContent();
+    }
+
+    /**
+     * Registers blocks, items, recipe serializers and creative tab entries, once. {@link #init} calls it; Fabric without Fabric API calls it
+     * earlier, while vanilla bootstraps its registries, because they are frozen by the time mods initialize.
+     */
+    public static synchronized void registerContent() {
+        if (contentRegistered) {
+            return;
+        }
+        contentRegistered = true;
+        ModBlocks.register();
+        ModItems.register();
+        ModRecipeSerializers.register();
+        ModCreativeTabs.register();
     }
 }

@@ -8,5 +8,7 @@ import net.neoforged.fml.common.Mod;
 public final class WildycraftNeoForge {
     public WildycraftNeoForge(IEventBus modEventBus) {
         WildycraftMod.init();
+        NeoForgePlatformServices.registerModBusListeners(modEventBus);
+        NeoForgeCombatEvents.register();
     }
 }

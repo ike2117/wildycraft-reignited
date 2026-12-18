@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:rune_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "wildycraft:rune_bar"
+  }
+}

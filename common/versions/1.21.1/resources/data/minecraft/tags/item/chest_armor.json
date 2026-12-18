@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:mithril_platebody",
+    "wildycraft:adamant_platebody",
+    "wildycraft:rune_platebody",
+    "wildycraft:rune_platebody_t",
+    "wildycraft:rune_platebody_g",
+    "wildycraft:black_platebody",
+    "wildycraft:white_platebody",
+    "wildycraft:dragon_platebody",
+    "wildycraft:bandos_chestplate"
+  ]
+}

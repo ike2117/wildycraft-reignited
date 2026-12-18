@@ -1,0 +1,249 @@
+# Wildycraft legacy port
+
+Port one playable interaction at a time across the [six targets](README.md#targets).
+Keep the original progression, balance, names and art.
+
+## Reference and scope
+
+The [snapshot](upstream/README.md) declares 1.7.2. Use it to trace behavior and
+check discrepancies against the 1.7.4 release for Minecraft 1.7.10 before
+claiming parity. Record the observed behavior and the test case for any
+difference. Keep `upstream/` read-only and outside the build.
+
+The starting inventory below counts call sites with comments excluded. Some
+are conditional or register variants, so these counts measure scope only.
+
+| Area | Calls | Reference |
+| --- | ---: | --- |
+| Items | 298 | [registerItems](upstream/src/main/java/wildycraft/Wildycraft.java#L2089) |
+| Blocks | 26 | [registerBlocks](upstream/src/main/java/wildycraft/Wildycraft.java#L2054) |
+| Crafting and smelting | 201 + 10 | [load](upstream/src/main/java/wildycraft/Wildycraft.java#L828) and the `Recipes*` classes |
+| Mod entities and spawn rules | 78 + 35 | [WildycraftEntities](upstream/src/main/java/wildycraft/WildycraftEntities.java) |
+
+## First milestone — core metals
+
+A player can mine placed ore, smelt it, store the bars as blocks and unpack
+them again. This exercises registration, drops, recipes and rendering on each
+loader. Runes come later because Blood Runes need Blood Wood, Astral Runes
+need Astral Shards by default, and dispensers fire custom projectiles.
+
+[WorldGenHandler](upstream/src/main/java/wildycraft/world/WorldGenHandler.java#L49)
+restricts ore generation to Gielinor. Until stage 7, use Creative or
+`/give @s wildycraft:mithril_ore 9` and the other IDs below for testing.
+There is no temporary Overworld generation.
+
+| Ore | Minimum pickaxe | Furnace output | Storage block |
+| --- | --- | --- | --- |
+| `mithril_ore` | Iron | `mithril_bar` | `mithril_block` |
+| `adamantite_ore` | Diamond | `adamant_bar` | `adamant_block` |
+| `runite_ore` | Diamond | `rune_bar` | `rune_block` |
+
+1. Check the nine names and icons in Creative search. Place the six blocks
+   and check their textures. Switch to Survival for the remaining checks.
+2. Mine each ore at and below its minimum tier. Only a suitable pickaxe
+   should yield the ore itself. Any pickaxe should recover a storage block.
+3. [Smelt](upstream/src/main/java/wildycraft/Wildycraft.java#L1435) one ore
+   in a regular furnace for one bar and 1 XP. Check that a blast furnace
+   rejects the ore.
+4. [Craft](upstream/src/main/java/wildycraft/Wildycraft.java#L831) a full
+   3×3 grid of identical bars into one storage block. Put the block in any
+   crafting slot to recover nine bars. Mixed metals should fail.
+5. Reload the world and check that placed blocks and stored stacks survive.
+
+## Second milestone — equipment
+
+Of the 77 equipment items in this stage, 27 have
+[recipes using the existing bars](upstream/src/main/java/wildycraft/Wildycraft.java#L859).
+Each metal makes a longsword, pickaxe, hatchet, hoe, shovel, med helm,
+platebody, platelegs and boots. Compare the in-game stats with the
+[original materials](upstream/src/main/java/wildycraft/Wildycraft.java#L69).
+
+| Metal | Tool durability | Mining speed | Longsword damage | Armor defense, head to feet |
+| --- | ---: | ---: | ---: | --- |
+| Mithril | 500 | 7 | 10 | 2 / 7 / 5 / 2 |
+| Adamant | 1,000 | 10 | 17 | 3 / 8 / 6 / 3 |
+| Rune | 2,000 | 14 | 35 | 4 / 9 / 7 / 4 |
+
+Longsword damage is a fully charged, non-critical hit against an unarmored
+target. In Minecraft 1.7.10 the player contributes 1 point, the sword adds 4
+and the material supplies the rest. Armor values above are the base material
+values. [Adamant armor](upstream/src/main/java/wildycraft/item/AddyArmor.java#L37)
+also has a special damage calculation.
+
+- Check pickaxes against the stage 1 ores. Mithril should mine mithril only.
+  Adamant and rune should recover all three ores. Also test digging, chopping
+  and tilling with the other tools.
+- Check armor on a player in third person, including the separate leg layer.
+  Combine pieces from different sets, then swap and remove them. Check the
+  health effect against [RSArmor](upstream/src/main/java/wildycraft/item/RSArmor.java#L21).
+  Mithril and Adamant contribute no health boost. Full Rune grants 20 extra
+  health points, including the trimmed and gold variants.
+- Compare an unenchanted full Adamant set against Dragon and Bandos.
+  For a hit of 20 that armor can absorb, the expected damage is 2 with
+  Adamant and 0.4 with Dragon or Bandos. Check armor-bypassing damage
+  separately. Verify the [Bandos melee bonus](upstream/src/main/java/wildycraft/RSArmorEvent.java#L86)
+  with a melee hit and a projectile.
+- The snapshot [reads the balance option](upstream/src/main/java/wildycraft/Wildycraft.java#L707)
+  but never uses its value. Keep one set of stats unless release evidence
+  shows otherwise. To test the health effect, set `EnableHealthBoosts=false`
+  in `config/wildycraft.properties` on the server or in the single-player
+  instance. Restart, let any existing effect expire and equip Rune armor.
+  Maximum health should stay unchanged. Restore the default (`true`) and
+  restart to re-enable the boost.
+- The [knife recipe](upstream/src/main/java/wildycraft/Wildycraft.java#L1347)
+  needs a Magic Stick. Keep that dependency and check the returned knife's
+  damage when the first recipe that consumes its durability is available.
+
+Use Creative or commands to check the other 50 items. Keep the knife recipe
+with Magic Sticks in stage 3, the spear's Super Poison effect with potions in
+stage 5, monster-specific weapon effects and drops with their mobs in stage 8,
+and trimmed and gold Rune loot with Treasure Trails in stage 9.
+
+### Equipment differences to revisit
+
+- The server refreshes Health Boost about once per second. After removing
+  the last piece, the effect can last about 9 to 10 seconds.
+- The Bandos Godsword tracks its 20% damage increase on the server for
+  300 ticks. Modern Minecraft clamps negative Resistance levels, so the
+  port tracks the timer separately. Milk does not clear it. Revisit this
+  when porting potion effects in stage 5.
+- NeoForge calculates armor wear before applying the attacker's Bandos
+  and godsword bonuses. Compare durability loss independently of health loss.
+- The Granite Maul has a 3D model in hand on 26.1.2. The older targets use
+  the flat icon. Check the grip and scale of large weapons in both camera
+  views when comparing against the release.
+
+### Equipment textures
+
+In 1.20.1 and 1.21.1, item icons share a texture atlas with blocks. On
+Fabric, even one 31×31 icon can disable mipmapping for every block. For
+these versions the build scales 22 icons up to the next multiple of 16
+using nearest-neighbor sampling. The source PNGs and 26.1.2 assets keep
+their original dimensions.
+
+With mipmap levels set to 4, check the client log for an atlas size ending
+in `x4` on the `minecraft:textures/atlas/blocks.png-atlas` line. In Creative,
+check the Black Platebody, Knife and Bandos Godsword for clipped edges.
+
+The build checks the source art against [saved SHA-256 checksums](gradle/equipment-textures.sha256).
+To check those against the reference snapshot separately, run this from the project root.
+
+```bash
+checksums="$PWD/gradle/equipment-textures.sha256"
+(cd upstream/src/main/resources/assets/nolpfij_wildycraft/textures && sha256sum -c "$checksums")
+```
+
+## Third milestone — terrain blocks and trees
+
+Use a disposable world and Creative or commands to get the starting blocks.
+Natural terrain and tree placement belong to stage 7. Test these interactions
+in Survival as well so that drops, tool wear and ingredient counts are visible.
+
+1. Craft nine cobblestone into one Dense Cobblestone. Keep the
+   [alternate recipe](upstream/src/main/java/wildycraft/Wildycraft.java#L844)
+   with Earth Runes in stage 4.
+2. Till Gielinor Soil with air above it using both a vanilla hoe and a
+   Wildycraft hoe. An unenchanted hoe should lose two durability points
+   in Survival. The [original handler](upstream/src/main/java/wildycraft/MagicEvent.java#L38)
+   charges one and [Forge's 1.7.10 hoe patch](https://github.com/MinecraftForge/MinecraftForge/blob/1.7.10/patches/minecraft/net/minecraft/item/ItemHoe.java.patch#L29-L32)
+   charges another on `ALLOW`. Check that a blocked attempt costs nothing
+   and that vanilla dirt still costs one point. With just one durability
+   point left, the hoe should break once and the soil should still turn
+   into farmland. Test
+   [farmland hydration](upstream/src/main/java/wildycraft/block/BlockRSFarmland.java#L137)
+   with a contained water source five blocks away and two blocks higher,
+   then repeat at six blocks away in clear weather. Check that planted
+   crops survive drying and that dry, empty farmland returns to Gielinor
+   Soil. Try wheat, a melon stem, a dandelion, an oak sapling and a
+   pitcher pod. Breaking farmland or using pick block should yield soil.
+3. Grow a Magic Sapling on Gielinor Soil, then repeat under a low solid
+   ceiling. [Bone meal](upstream/src/main/java/wildycraft/MagicEvent.java#L14)
+   should attempt growth immediately. A blocked attempt should leave the
+   sapling in place. A sapling on vanilla dirt should also stay small.
+   Check the [tree shape](upstream/src/main/java/wildycraft/world/WorldGenRSMagicTree.java#L40)
+   for a trunk of six to eight blocks and four layers of purple leaves.
+   Break both kinds of wood and confirm that each drops its own item.
+   The [generator's Ash branch](upstream/src/main/java/wildycraft/world/WorldGenRSMagicTree.java#L139)
+   produces Blood Wood, but Ash cannot support a sapling in normal play.
+   Use Creative to obtain Blood Wood until stage 7 adds natural trees.
+4. Shear Magic Leaves and test their [normal and Fortune drops](upstream/src/main/java/wildycraft/block/BlockRSLeaves.java#L266)
+   separately. Replace the trunk with [Blood Wood](upstream/src/main/java/wildycraft/block/BlockRSWood.java#L59).
+   Natural leaves should decay while leaves placed by a player remain.
+   Open a [Bird's Nest](upstream/src/main/java/wildycraft/item/BirdsNest.java#L25)
+   with inventory space and again with a full inventory. The nest can
+   contain an unenchanted Sapphire Ring or Diamond Ring. Their crafting
+   recipes and equipment slots belong to stage 6.
+5. Check the [wood recipes](upstream/src/main/java/wildycraft/Wildycraft.java#L1132).
+   One Magic Wood makes four planks. Two vertically stacked planks make four
+   Magic Wood Sticks. Coal or charcoal over one stick makes eight torches.
+   Two iron ingots above a stick make the [knife](upstream/src/main/java/wildycraft/Wildycraft.java#L1347).
+   Blood Wood must not craft into Magic Wood Planks.
+6. Place Gielinor Sand over air. It should stay in place. In a regular
+   furnace, [smelt two sand](upstream/src/main/java/wildycraft/Wildycraft.java#L1433)
+   without emptying the output. Expect four glass after the first smelt
+   and eight after the second. With 61 glass already in the output slot,
+   the furnace must leave the input intact until four glass fit. Remove
+   one glass and check that the next smelt fills the stack to 64. Repeat
+   with vanilla sand to confirm that it still produces one glass.
+
+| Fortune level | Magic Sapling chance | Bird's Nest chance |
+| --- | ---: | ---: |
+| None | 1 in 20 | 1 in 50 |
+| I | 1 in 16 | 1 in 40 |
+| II | 1 in 12 | 1 in 40 |
+| III | 1 in 10 | 1 in 40 |
+
+The two drops roll independently. Shears and Silk Touch yield the leaves
+themselves. Test natural growth and leaf decay away from other logs.
+
+### Terrain differences to revisit
+
+For a melon or pumpkin stem on Gielinor Farmland, leave a block of
+Gielinor Soil beside it for the fruit. On Fabric 1.20.1, Fabric 1.21.1
+and NeoForge 1.21.1, the game checks for vanilla farmland or dirt below
+the fruit. This keeps fruit from forming directly on a second block of
+Gielinor Farmland. Check the two positions separately during stage 10.
+
+One inventory edge case differs from 1.7.10. The original could insert
+part of a reward and leave the nest available to open again. In Survival,
+the port checks that the whole reward fits before giving any of it. To
+test this, fill the inventory except for one space in a stack of eggs.
+Opening a nest should either add one egg and consume the nest or leave
+both the inventory and nest unchanged.
+
+## Implementation order
+
+| Stage | Work | How to check it |
+| --- | --- | --- |
+| 1. Core metals | Register blocks and items, add creative entries, and package assets and data for each version. | Run the metal checks above. |
+| 2. Equipment | Port the three metal tool and armor sets, then other melee gear and the knife. | Compare damage, durability, repair rules, armor values and health effects. |
+| 3. Terrain blocks and trees | Port dense stone, soil, sand, ash, leaves, saplings, planks and both wood variants. | Distinguish Blood Wood from Magic Wood and check drops. Smelt Gielinor Sand into four glass. |
+| 4. Magic | Port Astral Shards, all 13 runes, dispenser behavior, staves, projectiles and spell costs. Connect the optional quartz and alternate dense stone recipes. | Check both Soul Rune outputs, the four elemental dispensers and rune consumption on a dedicated server. |
+| 5. Food and ranged combat | Port fishing, food, bows, arrows, thrown weapons, potions and effects. | Compare healing, ammunition consumption, effect duration and projectile drops. |
+| 6. Player state | Rebuild [extended inventory](upstream/src/main/java/wildycraft/InventoryExtendedRS.java), jewelry, gloves, shields, menus and key bindings. Validate inventory actions on the server. | Equip accessories, move stacks, die and reconnect. Check two clients for lost, duplicated or stale items and effects. |
+| 7. Travel and terrain | Port the [portal](upstream/src/main/java/wildycraft/block/BlockRSPortal.java), activator and return travel with the [dimension generator](upstream/src/main/java/wildycraft/world/), six biomes, vegetation and ores. | Try both frame orientations and broken frames. Compare fixed seeds, biome boundaries, ore heights and return locations. Verify sleep and spawn settings. |
+| 8. Creatures and encounters | Add mobs by biome with AI, renderers, spawn rules and loot. Follow with familiars, summoning, traps, spawners and bosses. | Check spawn restrictions, combat, drops, ownership and persistence across chunk reloads. |
+| 9. Structures and rewards | Port [structures](upstream/src/main/java/wildycraft/structures/) from small landmarks to multi-part complexes. Include chests, spawners, treasure trails, Lunar tablets and special crafting. | Compare dimensions, orientation, placement frequency and contents at known coordinates. |
+| 10. Parity review | Reconcile recipes, configuration, event handlers and achievements with the original. | Play through from portal construction to boss rewards without commands. |
+
+## Checks for every stage
+
+- Run `./gradlew check` to validate the shared resources and the contents
+  of each release jar. For a client playtest, use a task such as
+  `./gradlew :fabric:1.20.1:runClient` with the target loader and version.
+  Use a disposable world. F2 saves a screenshot under
+  `<loader>/versions/<version>/run/screenshots/`.
+- On Fabric, test with Fabric Loader alone. Check that `/datapack list enabled`
+  includes Wildycraft, then try a recipe. The development launch groups
+  the common jar with the Fabric entrypoint, while a release jar bundles
+  the resources directly. Check both paths after changing the build.
+- Trace each interaction from registration to acquisition and use. Include event
+  handlers, client rendering and saved data. Record dependencies left for later
+  stages instead of adding temporary ways to obtain items.
+- Keep gameplay in `common/` and loader hooks behind `PlatformServices`.
+  Use stable `wildycraft` IDs and isolate version differences with Stonecutter
+  or version-specific resources. Keep the active version at `26.1.2`.
+- Run `./gradlew collectJars`. Inspect the six release jars for the resources
+  and service providers they actually ship. Run the focused checks for the
+  stage, then smoke-test client loading, dedicated server startup and the
+  interaction on each target. Record build results separately from playtests.

@@ -155,3 +155,5 @@ publishing {
         }
     }
 }
+
+apply from: rootProject.file('gradle/verify.gradle')

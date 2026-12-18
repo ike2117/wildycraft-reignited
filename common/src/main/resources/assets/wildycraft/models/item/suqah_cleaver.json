@@ -1,0 +1,6 @@
+{
+  "parent": "wildycraft:item/handheld_large",
+  "textures": {
+    "layer0": "wildycraft:item/suqah_cleaver"
+  }
+}

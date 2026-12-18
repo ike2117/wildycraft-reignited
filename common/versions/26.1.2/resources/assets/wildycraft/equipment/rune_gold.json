@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:rune_gold"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:rune_gold"
+      }
+    ]
+  }
+}
