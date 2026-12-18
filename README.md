@@ -1,15 +1,16 @@
 # WildyCraft Reignited
 
-A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern versions.
+A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecraft versions.
 
 ## Branches
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Modernization: current techniques and APIs (including Architectury API), plus new features |
+| `main` | Modernization: current Minecraft/loader APIs (including Architectury API) and new features |
 | `legacy` | Faithful port of the 1.7.10 mod with no extra runtime dependencies |
 
-**You are on `main`.** Redesigns, modern Minecraft/loader APIs (including Architectury API), and new features belong here.
+> [!NOTE]
+> **You are on `main`.** Redesigns, modern Minecraft/loader APIs (including Architectury API), and new features belong here.
 
 ## Targets
 
@@ -19,7 +20,7 @@ Built with [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom
 | --- | --- | --- | --- |
 | 26.1.2 | Fabric, NeoForge | 25 | Architectury API (plus Fabric API on Fabric) |
 
-## Project Layout
+## Project layout
 
 - `common/`: shared mod code using Architectury API
 - `fabric/`, `neoforge/`: loader entrypoints and mod metadata
@@ -34,6 +35,12 @@ Requires JDK 25 (Gradle toolchains resolve it automatically or via `~/.gradle/gr
 ./gradlew collectJars
 ```
 
-## License
+## Licensing and attribution
 
-[GPL-3.0](LICENSE). See [CREDITS.md](CREDITS.md).
+- **Source code.** WildyCraft Reignited is a hard fork of **Wildycraft**, licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).
+- **Original mod and upstream credits.**
+  - Original mod by **Miyukihime** (CurseForge uploader: **Miyukiku**).
+  - 1.7.10 port by **RedRoseWarrior1** (**DevMaster1015**).
+  - [Wildycraft on CurseForge](https://www.curseforge.com/minecraft/mc-mods/wildycraft)
+  - Upstream source copies: [Nolpfij/Wildycraft](https://github.com/Nolpfij/Wildycraft), [vhsiao96/Wildycraft](https://github.com/vhsiao96/Wildycraft).
+- **Trademarks and non-affiliation.** This is an unofficial fan project. It is not affiliated with or endorsed by Jagex Ltd. (RuneScape / Old School RuneScape), Mojang Studios, or Microsoft. RuneScape and Minecraft names, assets, and trademarks belong to their respective owners.
