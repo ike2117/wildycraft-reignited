@@ -1,15 +1,16 @@
 # WildyCraft Reignited
 
-A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern versions.
+A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecraft versions.
 
 ## Branches
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Modernization: current techniques and APIs (including Architectury API), plus new features |
+| `main` | Modernization: current Minecraft/loader APIs (including Architectury API) and new features |
 | `legacy` | Faithful port of the 1.7.10 mod with no extra runtime dependencies |
 
-**You are on `legacy`.** Behavior should match the original 1.7.10 mod: no new features, no redesigns, and no additional runtime mod dependencies (including Architectury API).
+> [!NOTE]
+> **You are on `legacy`.** Behavior should match the original 1.7.10 mod: no new features, no redesigns, and no additional runtime mod dependencies (including Architectury API).
 
 ## Targets
 
@@ -21,7 +22,7 @@ Built from a single source tree using [Stonecutter](https://stonecutter.kikugie.
 | 1.21.1 | Fabric, NeoForge | 21 |
 | 26.1.2 | Fabric, NeoForge | 25 |
 
-## Project Layout
+## Project layout
 
 - `common/`: shared mod code (uses Java `ServiceLoader` via `PlatformServices` for loader hooks; no Architectury API)
 - `fabric/`, `forge/`, `neoforge/`: loader entrypoints, platform implementations, and mod metadata
@@ -40,6 +41,13 @@ Requires JDK 17, 21, and 25 (Gradle toolchains resolve them automatically or via
 ./gradlew "Reset active project" # or :setActiveVersion tasks
 ```
 
-## License
+## Licensing and attribution
 
-[GPL-3.0](LICENSE). See [CREDITS.md](CREDITS.md).
+- **Source code.** WildyCraft Reignited is a hard fork of **Wildycraft**, licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).
+- **Original mod and upstream credits.**
+  - Original mod by **Miyukihime** (CurseForge uploader: **Miyukiku**).
+  - 1.7.10 port by **RedRoseWarrior1** (**DevMaster1015**).
+  - [Wildycraft on CurseForge](https://www.curseforge.com/minecraft/mc-mods/wildycraft)
+  - Upstream source copies: [Nolpfij/Wildycraft](https://github.com/Nolpfij/Wildycraft), [vhsiao96/Wildycraft](https://github.com/vhsiao96/Wildycraft).
+  - A read-only 1.7.10 reference snapshot lives in [`upstream/`](upstream/README.md).
+- **Trademarks and non-affiliation.** This is an unofficial fan project. It is not affiliated with or endorsed by Jagex Ltd. (RuneScape / Old School RuneScape), Mojang Studios, or Microsoft. RuneScape and Minecraft names, assets, and trademarks belong to their respective owners.
