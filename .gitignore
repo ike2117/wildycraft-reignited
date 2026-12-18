@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft dev runtime
+run/
+runs/
+logs/
+crash-reports/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Kept locally: upstream reference checkouts
+reference/
+
+# OS and secrets
+.DS_Store
+Thumbs.db
+*.log
+.env
+.claude/settings.local.json
