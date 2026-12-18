@@ -1,0 +1,61 @@
+apply from: rootProject.file('gradle/shared.gradle')
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+repositories {
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentForge.extendsFrom common
+
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+def commonNode = ":common:${stonecutter.current.project}"
+
+dependencies {
+    forge "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+
+    common(commonNamed(commonNode)) { transitive false }
+    shadowBundle project(path: commonNode, configuration: 'transformProductionForge')
+}
+
+processResources {
+    def props = [
+            mod_id         : rootProject.mod_id,
+            mod_name       : rootProject.mod_name,
+            version        : project.version,
+            minecraft_range: project.minecraft_range_forge,
+            forge_range    : project.forge_range,
+    ]
+    inputs.properties props
+
+    filesMatching('META-INF/mods.toml') {
+        expand props
+    }
+}
+
+jar {
+    archiveClassifier = 'raw'
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowBundle]
+    mergeServiceFiles()
+}

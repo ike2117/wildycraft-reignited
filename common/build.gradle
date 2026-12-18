@@ -1,0 +1,11 @@
+apply from: rootProject.file('gradle/shared.gradle')
+
+architectury {
+    common project.enabled_platforms.split(',')
+}
+
+dependencies {
+    // Fabric Loader is only on the compile classpath for @Environment annotations,
+    // which Architectury remaps per platform. Do NOT use other Fabric Loader classes here.
+    add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
+}

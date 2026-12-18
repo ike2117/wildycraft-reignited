@@ -1,0 +1,157 @@
+// Shared setup for every Minecraft version node of common, fabric, forge and neoforge.
+// Each branch's build.gradle applies this first. The node's Minecraft version is stonecutter.current.version.
+
+def loader = project.parent.name
+def isPlatformLoader = loader in ['fabric', 'forge', 'neoforge']
+
+// Per-version dependency versions live in versions/<version>/gradle.properties.
+def versionProperties = new Properties()
+rootProject.file("versions/${stonecutter.current.project}/gradle.properties").withInputStream { versionProperties.load(it) }
+versionProperties.each { key, value -> project.ext.set(key, value) }
+
+// Minecraft is obfuscated up to 1.21.11 and unobfuscated from 26.1 on.
+def unobfuscated = stonecutter.eval(stonecutter.current.version, '>=26.1')
+def javaVersion = (project.java_version as String).toInteger()
+ext.unobfuscated = unobfuscated
+ext.modImplementation = unobfuscated ? 'implementation' : 'modImplementation'
+ext.modApi = unobfuscated ? 'api' : 'modApi'
+ext.commonNamed = { String path -> unobfuscated ? project.project(path) : project.dependencies.project(path: path, configuration: 'namedElements') }
+
+// Give each loader branch a distinct group so :fabric:26.1.2 never resolves :common:26.1.2 to itself.
+group = "${rootProject.maven_group}.${loader}"
+version = "${rootProject.mod_version}+${project.minecraft_version}"
+
+// loom.platform (<loader>/versions/<version>/gradle.properties) must be set before Loom is applied.
+apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
+apply plugin: 'architectury-plugin'
+apply plugin: 'maven-publish'
+if (isPlatformLoader) {
+    apply plugin: 'com.gradleup.shadow'
+}
+
+architectury {
+    minecraft = project.minecraft_version
+}
+
+base {
+    archivesName = "$rootProject.archives_name-$loader"
+}
+
+repositories {
+    maven {
+        name = 'ParchmentMC'
+        url = 'https://maven.parchmentmc.org'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:$project.minecraft_version"
+    if (!unobfuscated) {
+        mappings loom.officialMojangMappings()
+    }
+}
+
+if (isPlatformLoader) {
+    def ideFolder = loader == 'fabric' ? 'Fabric' : (loader == 'forge' ? 'Forge' : 'NeoForge')
+    loom.runs {
+        configureEach {
+            generateRunConfig.set(true)
+            appendProjectPathToDisplayName.set(false)
+            ideConfigFolder.set(ideFolder)
+        }
+
+        named('client') {
+            displayName.set("Client:${loader}:${stonecutter.current.version}")
+        }
+
+        named('server') {
+            displayName.set("Server:${loader}:${stonecutter.current.version}")
+        }
+    }
+
+    tasks.named('ideaSyncTask').configure {
+        doLast {
+            def runConfigsDir = rootProject.file('.idea/runConfigurations')
+            if (runConfigsDir.exists()) {
+                def oldModule = "${rootProject.name}.${loader}.${project.name}.main"
+                def newModule = "${rootProject.name}.${loader}.${project.name.replace('.', '_')}.main"
+                runConfigsDir.listFiles().each { file ->
+                    if (file.name.endsWith('.xml')) {
+                        def text = file.text
+                        if (text.contains(oldModule)) {
+                            file.text = text.replace(oldModule, newModule)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+java {
+    withSourcesJar()
+
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = javaVersion
+    it.options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    zip64 = true
+}
+
+if (isPlatformLoader) {
+    def commonSourcesJar = ":common:${stonecutter.current.project}:sourcesJar"
+    tasks.named('sourcesJar') {
+        dependsOn commonSourcesJar
+        from({ zipTree(project(commonSourcesJar - ':sourcesJar').tasks.named('sourcesJar').get().archiveFile) }) {
+            exclude 'META-INF/MANIFEST.MF'
+        }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+
+    tasks.named('shadowJar') {
+        archiveClassifier = unobfuscated ? '' : 'dev-shadow'
+        filesMatching('META-INF/services/**') {
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+    }
+    if (!unobfuscated) {
+        tasks.named('remapJar') {
+            inputFile.set(tasks.named('shadowJar').flatMap { it.archiveFile })
+            dependsOn 'shadowJar'
+            archiveClassifier = ''
+        }
+    }
+    ext.releaseJarTask = tasks.named(unobfuscated ? 'shadowJar' : 'remapJar')
+    tasks.register('releaseJar') {
+        group = 'build'
+        description = 'Builds the jar to publish and install for this loader and Minecraft version.'
+        dependsOn releaseJarTask
+    }
+    tasks.named('assemble') { dependsOn 'releaseJar' }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId = rootProject.maven_group
+            artifactId = base.archivesName.get()
+            if (loader == 'common') {
+                from components.java
+            } else {
+                artifact(releaseJarTask)
+                artifact(tasks.named('sourcesJar'))
+            }
+        }
+    }
+}
