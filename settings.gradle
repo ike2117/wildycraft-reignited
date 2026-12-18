@@ -1,0 +1,39 @@
+pluginManagement {
+    repositories {
+        maven { url "https://maven.fabricmc.net/" }
+        maven { url "https://maven.architectury.dev/" }
+        maven { url "https://maven.neoforged.net/releases" }
+        maven { url "https://maven.kikugie.dev/releases" }
+        gradlePluginPortal()
+    }
+
+    // Both Loom IDs come from the same artifact: obfuscated versions (<= 1.21.11) use
+    // 'dev.architectury.loom', unobfuscated versions (26.1+) use 'dev.architectury.loom-no-remap'.
+    plugins {
+        id 'dev.architectury.loom' version '1.17-SNAPSHOT'
+        id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT'
+        id 'architectury-plugin' version '3.5-SNAPSHOT'
+        id 'com.gradleup.shadow' version '9.6.1'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    id 'dev.kikugie.stonecutter' version '0.9.8'
+}
+
+rootProject.name = 'wildycraft-reignited'
+
+stonecutter {
+    kotlinController = false
+    centralScript = 'build.gradle'
+
+    create(getRootProject()) {
+        versions '26.1.2'
+        vcsVersion = '26.1.2'
+
+        branch 'common'
+        branch 'fabric'
+        branch 'neoforge'
+    }
+}
