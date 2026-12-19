@@ -26,6 +26,28 @@ public final class ModCreativeTabs {
         add(NATURAL_BLOCKS, ModItems.MITHRIL_ORE, ModItems.ADAMANTITE_ORE, ModItems.RUNITE_ORE);
         add(BUILDING_BLOCKS, ModItems.MITHRIL_BLOCK, ModItems.ADAMANT_BLOCK, ModItems.RUNE_BLOCK);
         add(INGREDIENTS, ModItems.MITHRIL_BAR, ModItems.ADAMANT_BAR, ModItems.RUNE_BAR);
+        add(BUILDING_BLOCKS, ModItems.HALLOWEEN_CANDY_BOX,
+                ModItems.KALPHITE_SAND,
+                ModItems.KALPHITE_HIVE);
+        add(INGREDIENTS, ModItems.TOOTH_HALF,
+                ModItems.LOOP_HALF,
+                ModItems.CRYSTAL_KEY);
+        add(TOOLS_AND_UTILITIES, ModItems.CLUE_SCROLL,
+                ModItems.MONSTER_EXAMINE_BOOK,
+                ModItems.COOK_FOOD_TABLET,
+                ModItems.PLANK_MAKE_TABLET,
+                ModItems.TUNE_BANE_TABLET,
+                ModItems.CURE_OTHER_TABLET,
+                ModItems.CURE_ME_TABLET,
+                ModItems.CURE_GROUP_TABLET,
+                ModItems.FERTILE_SOIL_TABLET,
+                ModItems.INSTANT_FARM_TABLET,
+                ModItems.DISRUPTION_SHIELD_TABLET,
+                ModItems.HEAL_OTHER_TABLET,
+                ModItems.VENGEANCE_OTHER_TABLET,
+                ModItems.VENGEANCE_TABLET,
+                ModItems.VENGEANCE_GROUP_TABLET,
+                ModItems.HEAL_GROUP_TABLET);
         // Stage 3. Gielinor Farmland has no tab, as in 1.7.10.
         add(BUILDING_BLOCKS, ModItems.DENSE_STONE, ModItems.MAGIC_PLANKS);
         add(NATURAL_BLOCKS, ModItems.GIELINOR_SOIL, ModItems.GIELINOR_SAND, ModItems.ASH, ModItems.BLOOD_WOOD,

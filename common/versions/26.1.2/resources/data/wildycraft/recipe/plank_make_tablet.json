@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:plank_make_tablet",
+    "count": 1
+  },
+  "pattern": [
+    " Z ",
+    "XYX",
+    "XXX"
+  ],
+  "key": {
+    "X": "wildycraft:earth_rune",
+    "Y": "wildycraft:astral_rune",
+    "Z": "wildycraft:nature_rune"
+  }
+}

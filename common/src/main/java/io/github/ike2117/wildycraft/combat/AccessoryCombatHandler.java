@@ -178,6 +178,17 @@ public final class AccessoryCombatHandler {
             wear(defender, state, GLOVES, wear, "Your Bracelet of Inoculation has disintegrated.");
         }
 
+        if (state.vengeance() && amount > 0 && !ModDamageTypes.isReflected(source)
+                && source.getEntity() instanceof LivingEntity attacker) {
+            state.setVengeance(false);
+            hurt(attacker, ModDamageTypes.vengeance(defender.level()), Math.max(1F, amount * 0.75F));
+            Component message = Component.literal(defender.getName().getString() + ": Taste Vengeance!");
+            defender.sendSystemMessage(message);
+            if (attacker instanceof Player player && player != defender) player.sendSystemMessage(message);
+            for (Player nearby : defender.level().getEntitiesOfClass(Player.class, defender.getBoundingBox().inflate(8))) {
+                if (nearby != defender && nearby != attacker) nearby.sendSystemMessage(message);
+            }
+        }
         if (state.item(RING).is(ModItems.RING_OF_RECOIL.get()) && source.getEntity() instanceof LivingEntity attacker
                 && !ModDamageTypes.isReflected(source) && amount > 0.0F) {
             recoil(defender, state, attacker, amount);

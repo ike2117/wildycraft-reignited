@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:vengeance_tablet",
+    "count": 1
+  },
+  "pattern": [
+    "ZYZ",
+    "ZYZ",
+    "XXX"
+  ],
+  "key": {
+    "X": "wildycraft:earth_rune",
+    "Y": "wildycraft:astral_rune",
+    "Z": "wildycraft:death_rune"
+  }
+}

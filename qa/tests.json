@@ -43,6 +43,10 @@
     {"id": "m8.mobs_combat", "screenshots": ["m8-mobs.png"]},
     {"id": "m8.familiars", "screenshots": ["m8-familiars.png"]},
     {"id": "m8.encounters_traps", "screenshots": ["m8-encounters.png"]},
-    {"id": "m8.persistence", "screenshots": ["m8-restored.png"]}
+    {"id": "m8.persistence", "screenshots": ["m8-restored.png"]},
+    {"id": "m9.creative", "screenshots": ["m9-creative.png"]},
+    {"id": "m9.rewards_crafting", "screenshots": ["m9-craft-key.png", "m9-treasure-screen.png"]},
+    {"id": "m9.lunar_examine", "screenshots": ["m9-examine-book.png"]},
+    {"id": "m9.structures", "screenshots": ["m9-structures.png"]}
   ]
 }

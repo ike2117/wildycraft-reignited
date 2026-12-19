@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
+import io.github.ike2117.wildycraft.client.TreasureTrailScreen;
 import io.github.ike2117.wildycraft.client.RsInventoryScreen;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
 import io.github.ike2117.wildycraft.client.WildyAccessoryLayer;
@@ -44,6 +45,8 @@ final class ForgeClientSetup {
         modEventBus.addListener(ForgeClientSetup::onEntityRenderers);
         modEventBus.addListener(ForgeClientSetup::onAddLayers);
         modEventBus.addListener((RegisterKeyMappingsEvent event) -> event.register(WildyKeyMappings.RS_INVENTORY));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.ItemTooltipEvent event) ->
+                io.github.ike2117.wildycraft.client.BaneTuneTooltip.append(event.getItemStack(), event.getToolTip()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END) {
                 WildyKeyMappings.tick(Minecraft.getInstance());
@@ -57,6 +60,7 @@ final class ForgeClientSetup {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SINGLE_MOB_SPAWNER.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.RS_PORTAL.get(), RenderType.translucent());
+            MenuScreens.register(ModMenus.TREASURE_TRAIL.get(), TreasureTrailScreen::new);
             MenuScreens.register(ModMenus.RS_INVENTORY.get(), RsInventoryScreen::new);
             ResourceLocation pull = new ResourceLocation("pull");
             ResourceLocation pulling = new ResourceLocation("pulling");

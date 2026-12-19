@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.combat;
 
+import io.github.ike2117.wildycraft.block.EncounterData;
 import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import io.github.ike2117.wildycraft.entity.mob.WildyFearAttacker;
 import io.github.ike2117.wildycraft.item.WildyArmorSet;
@@ -83,6 +84,10 @@ public final class EquipmentCombatHandler {
     private static float modifyAttack(LivingEntity attacker, LivingEntity target, DamageSource source, float amount) {
         ItemStack weapon = attacker.getMainHandItem();
         RandomSource random = attacker.getRandom();
+        String tune = EncounterData.getString(EncounterData.customData(weapon), "BaneTune");
+        if (!tune.isEmpty() && tune.equals(EncounterData.typeId(target))) {
+            amount *= 1F + (random.nextFloat() / 2.5F + 0.1F);
+        }
         if (weapon.is(ModItems.BANDOS_GODSWORD.get()) && random.nextInt(4) == 0) {
             makeVulnerable(target);
         }

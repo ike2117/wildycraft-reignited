@@ -413,6 +413,57 @@ and Trophy drops.
 - Lunar tablets, the monster examine book, Crystal Keys and Stage 9
   structures with their spawners and chests remain deferred.
 
+### Milestone 9 — Structures and rewards checks
+
+Run `./qa/run --suite m9 --packaged` for the six clients and the release
+jar probe. In Gielinor, check all ten structures from 1.7.10
+`WorldGenHandler`: Wilderness Ruins, Black Knights' Fortress, Fremennik
+Village, Dark Wizards' Circle, Dark Wizards' Tower, Lighthouse Complex
+(with underground Dagannoth caves), Desert Pyramid, Slayer Tower,
+Volcano and Lunar Isle Complex. Confirm spawner configurations, chest
+loot and spawned mobs (Dark Wizards, Yaks, pigs, sheep, Lunar and
+Fremennik Villagers, Cyrisus).
+
+Craft the Halloween Candy Box (8 Netherrack around a Pumpkin) and check
+its Silk Touch and normal food drops. Combine Tooth Half and Loop Half
+(from mobs and the 1% Rare Drop Table roll) into a Crystal Key and use
+it in Survival to spawn a chest with a Dragonstone and loot. Follow a
+Clue Scroll from initialization through its Treasure Trail screen, each
+clue type (coordinates, block below, nearby entity, equipped armor) and
+final reward chest.
+
+Craft and test all 14 Lunar tablets and the Monster Examine Book:
+Bake Food, Plank Make (including Magic Wood, logs and crafted wooden
+items while rejecting Blood Wood), Cure Me/Other/Group, Fertile Soil
+(vanilla and Gielinor soil), Instant Farm, Disruption Shield,
+Heal Other/Group, Vengeance/Other/Group, recharging the Monster Examine
+Book while preserving recorded pages, and Tune Bane weapon tuning
+(keeping the book in the grid and boosting damage only against the
+last examined mob). Verify Lunar Villager trades include Lunar tablets,
+and confirm the unused Kalphite Sand and Kalphite Hive blocks match
+their tool tags and loot tables.
+
+### Structures and rewards differences to revisit
+
+- Structure placement uses deterministic multi-chunk planning
+  (`GielinorStructurePlanner`) and per-chunk clipping
+  (`StructureWriter`), avoiding cascading chunk generation and the
+  Y=30 lava sentinel blocks 1.7.10 used for Slayer Tower and Volcano
+  spacing.
+- The eight schematic structures are packed into compact `.wstruct`
+  resources under `common/src/main/resources/wildycraft/structures/`,
+  preserving final block states (air included), spawner NBT and chest
+  loot kinds; dungeon chest loot lives in `WildyLoot.fillDungeonChest`.
+- The Treasure Trail armor clue requires all three listed pieces to be
+  equipped instead of passing when slots are empty.
+- Heal Group checks for at least one nearby target player before
+  draining the caster's health.
+- `WildyLoot.placeChest` keeps 1.7.10's `Math.max(5, y - 1)` floor, so
+  opening a Crystal Key or completing a Clue Scroll below Y=6 places
+  the reward chest at Y=5.
+- `kalphite_hive` and `kalphite_sand` remain unused in worldgen as in
+  1.7.10.
+
 ## Implementation order
 
 | Stage | Work | How to check it |

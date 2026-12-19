@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.fabric.mixin;
 
+import io.github.ike2117.wildycraft.combat.ProtectionHandler;
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
 import io.github.ike2117.wildycraft.combat.RareDropTable;
@@ -29,6 +30,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    //? if >=1.21.2 {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$disruption(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    //?} else {
+    /*@Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$disruption(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    *///?}
+        if (ProtectionHandler.onIncomingAttack((LivingEntity) (Object) this)) cir.setReturnValue(false);
+    }
+
     @Unique
     private boolean wildycraft$applyingArmor;
 

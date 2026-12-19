@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "item": "wildycraft:tune_bane_tablet",
+    "count": 1
+  },
+  "pattern": [
+    " Y ",
+    "XYX",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "wildycraft:earth_rune"
+    },
+    "Y": {
+      "item": "wildycraft:astral_rune"
+    }
+  }
+}

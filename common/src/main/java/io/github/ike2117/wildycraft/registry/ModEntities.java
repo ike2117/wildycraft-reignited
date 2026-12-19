@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.entity.MonsterExamineSpellEntity;
+import io.github.ike2117.wildycraft.entity.TabletSpellEntity;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.entity.BaitedFishHookEntity;
 import io.github.ike2117.wildycraft.entity.ChinchompaProjectileEntity;
@@ -171,6 +173,8 @@ public final class ModEntities {
             MobCategory.CREATURE, 0.6F, 1.8F, false, LunarVillagerEntity::attributes, WildyAnimal::checkWildyAnimalSpawnRules);
     public static final Supplier<EntityType<CyrisusEntity>> CYRISUS = mob("cyrisus", CyrisusEntity::new,
             MobCategory.CREATURE, 0.6F, 1.8F, false, CyrisusEntity::attributes, WildyAnimal::checkWildyAnimalSpawnRules);
+    public static final Supplier<EntityType<TabletSpellEntity>> TABLET_SPELL = projectile("tablet_spell", TabletSpellEntity::new, 0.25F, 1);
+    public static final Supplier<EntityType<MonsterExamineSpellEntity>> MONSTER_EXAMINE_SPELL = projectile("monster_examine_spell", MonsterExamineSpellEntity::new, 0.25F, 1);
     public static final Supplier<EntityType<RSFireballEntity>> RS_FIREBALL = projectile("rs_fireball", RSFireballEntity::new, 1F, 1);
     public static final Supplier<EntityType<TDSplashEntity>> TD_SPLASH = projectile("td_splash", TDSplashEntity::new, 0.5F, 1);
     public static final Supplier<EntityType<DragonfireEntity>> DRAGONFIRE = projectile("dragonfire", DragonfireEntity::new, 0.5F, 1);

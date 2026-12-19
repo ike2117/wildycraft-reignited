@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.neoforge;
 
+import io.github.ike2117.wildycraft.combat.ProtectionHandler;
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
 import io.github.ike2117.wildycraft.combat.RareDropTable;
@@ -55,6 +56,10 @@ final class NeoForgeCombatEvents {
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (ProtectionHandler.onIncomingAttack(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         LivingEntity target = event.getEntity();
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) ->
                 EquipmentCombatHandler.armorReduction(target, container.getSource(), container.getNewDamage(), reduction));

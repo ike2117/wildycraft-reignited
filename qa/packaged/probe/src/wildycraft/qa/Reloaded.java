@@ -47,11 +47,11 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 366;
-    private static final int BLOCKS = 24;
-    private static final int ENTITIES = 77;
-    private static final int RECIPES = 190;
-    private static final int BLOCK_LOOT_TABLES = 20;
+    private static final int ITEMS = 388;
+    private static final int BLOCKS = 27;
+    private static final int ENTITIES = 79;
+    private static final int RECIPES = 211;
+    private static final int BLOCK_LOOT_TABLES = 23;
     private static final int MOB_EFFECTS = 6;
 
     HolderLookup.Provider lookup;
@@ -96,6 +96,7 @@ final class Reloaded {
         foodRangedCrafting(checks);
         playerStateCrafting(checks);
         encounterCrafting(checks);
+        rewardsCrafting(checks);
         configGatedCrafting(checks);
         smelting(checks);
         foodSmelting(checks);
@@ -140,6 +141,9 @@ final class Reloaded {
         tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:rune_block", true);
         tag(checks, Registries.BLOCK, "minecraft:infiniburn_overworld", "wildycraft:brazier", true);
         tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:trophy", true);
+        tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:halloween_candy_box", true);
+        tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:kalphite_hive", true);
+        tag(checks, Registries.BLOCK, "minecraft:mineable/shovel", "wildycraft:kalphite_sand", true);
         tag(checks, Registries.BLOCK, "minecraft:mineable/axe", "wildycraft:box_trap", true);
         tag(checks, Registries.BLOCK, "minecraft:needs_iron_tool", "wildycraft:mithril_ore", true);
         tag(checks, Registries.BLOCK, "minecraft:needs_diamond_tool", "wildycraft:runite_ore", true);
@@ -289,6 +293,32 @@ final class Reloaded {
         ItemStack rune = stack("wildycraft:rune_block");
         craft(checks, "admin box trap", grid(rune, rune, rune, rune, stack("wildycraft:box_trap"), rune, rune, rune, rune),
                 "wildycraft:admin_box_trap", "1xwildycraft:admin_box_trap");
+    }
+
+    private void rewardsCrafting(Checks checks) {
+        craft(checks, "crystal key", grid(stack("wildycraft:tooth_half"), stack("wildycraft:loop_half")),
+                "wildycraft:crystal_key", "1xwildycraft:crystal_key");
+        ItemStack nr = stack("minecraft:netherrack");
+        craft(checks, "halloween candy box", grid(nr, nr, nr, nr, stack("minecraft:pumpkin"), nr, nr, nr, nr),
+                "wildycraft:halloween_candy_box", "1xwildycraft:halloween_candy_box");
+        ItemStack cosmic = stack("wildycraft:cosmic_rune");
+        ItemStack astral = stack("wildycraft:astral_rune");
+        ItemStack mind = stack("wildycraft:mind_rune");
+        craft(checks, "cure me tablet", grid(null, astral, null, cosmic, astral, cosmic),
+                "wildycraft:cure_me_tablet", "1xwildycraft:cure_me_tablet");
+        ItemStack earth = stack("wildycraft:earth_rune");
+        craft(checks, "fertile soil tablet", grid(earth, stack("wildycraft:nature_rune"), earth,
+                earth, astral, earth, earth, earth, earth),
+                "wildycraft:fertile_soil_tablet", "4xwildycraft:fertile_soil_tablet");
+        ItemStack body = stack("wildycraft:body_rune");
+        ItemStack blood = stack("wildycraft:blood_rune");
+        craft(checks, "disruption shield tablet", grid(blood, blood, blood, body, astral, body, body, body, body),
+                "wildycraft:disruption_shield_tablet", "1xwildycraft:disruption_shield_tablet");
+        ItemStack death = stack("wildycraft:death_rune");
+        craft(checks, "vengeance tablet", grid(death, astral, death, death, astral, death, earth, earth, earth),
+                "wildycraft:vengeance_tablet", "1xwildycraft:vengeance_tablet");
+        craft(checks, "monster examine book", grid(cosmic, astral, mind, stack("minecraft:book")),
+                "wildycraft:monster_examine_book", "1xwildycraft:monster_examine_book");
     }
 
     private void foodRangedCrafting(Checks checks) {

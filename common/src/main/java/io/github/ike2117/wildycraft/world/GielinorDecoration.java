@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import io.github.ike2117.wildycraft.registry.ModBlocks;
+import io.github.ike2117.wildycraft.world.structure.GielinorStructures;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -92,6 +93,8 @@ final class GielinorDecoration {
                 if (level.isEmptyBlock(p) && Blocks.SNOW.defaultBlockState().canSurvive(level, p)) set(p, Blocks.SNOW);
             }
         }
+        // WorldGenHandler: the Wilderness ruins and the nine Gielinor structures, clipped to this chunk.
+        GielinorStructures.decorateChunk(level, terrain, new ChunkPos(x >> 4, z >> 4));
     }
 
     private BlockPos surface() {

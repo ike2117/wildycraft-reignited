@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
+import io.github.ike2117.wildycraft.client.TreasureTrailScreen;
 import io.github.ike2117.wildycraft.client.RsInventoryScreen;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
 import io.github.ike2117.wildycraft.client.WildyAccessoryLayer;
@@ -50,8 +51,11 @@ public final class WildycraftNeoForgeClient {
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
         modEventBus.addListener(WildycraftNeoForgeClient::onEntityRenderers);
         modEventBus.addListener(WildycraftNeoForgeClient::onAddLayers);
+        modEventBus.addListener((RegisterMenuScreensEvent event) -> event.register(ModMenus.TREASURE_TRAIL.get(), TreasureTrailScreen::new));
         modEventBus.addListener((RegisterMenuScreensEvent event) -> event.register(ModMenus.RS_INVENTORY.get(), RsInventoryScreen::new));
         modEventBus.addListener(WildycraftNeoForgeClient::onKeyMappings);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) ->
+                io.github.ike2117.wildycraft.client.BaneTuneTooltip.append(event.getItemStack(), event.getToolTip()));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> WildyKeyMappings.tick(Minecraft.getInstance()));
         //? if >=26.1 {
         modEventBus.addListener(WildycraftNeoForgeClient::onBlockTints);

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:cook_food_tablet",
+    "count": 4
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "ZZZ"
+  ],
+  "key": {
+    "X": {
+      "item": "wildycraft:fire_rune"
+    },
+    "Y": {
+      "item": "wildycraft:astral_rune"
+    },
+    "Z": {
+      "item": "wildycraft:water_rune"
+    }
+  }
+}

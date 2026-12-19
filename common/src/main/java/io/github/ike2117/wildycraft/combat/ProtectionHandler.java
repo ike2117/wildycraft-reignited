@@ -18,6 +18,16 @@ public final class ProtectionHandler {
     private ProtectionHandler() {
     }
 
+    public static boolean onIncomingAttack(LivingEntity target) {
+        if (!(target instanceof Player player) || player.isCreative() || player.level().isClientSide()) return false;
+        var state = io.github.ike2117.wildycraft.player.WildyPlayerState.of(player);
+        if (!state.disruptionShield()) return state.disruptionTime() > 0;
+        state.setDisruptionTime(10);
+        state.setDisruptionShield(false);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Your Disruption Shield blocked a hit."));
+        return true;
+    }
+
     public static void onTaintAttack(LivingEntity target) {
         if (!(target instanceof Player player) || player.isCreative() || player.level().isClientSide()) {
             return;

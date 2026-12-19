@@ -1,5 +1,9 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.recipe.TuneWeaponRecipe;
+import io.github.ike2117.wildycraft.recipe.ChargeMonsterExamineRecipe;
+import io.github.ike2117.wildycraft.recipe.PlankMakeRecipe;
+import io.github.ike2117.wildycraft.recipe.BakeFoodRecipe;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.recipe.AwkwardPotionRecipe;
 import io.github.ike2117.wildycraft.recipe.ConfigShapedRecipe;
@@ -38,6 +42,18 @@ public final class ModRecipeSerializers {
     /*public static final Supplier<CountedSmeltingRecipe.Serializer> SMELTING =
             PlatformServices.INSTANCE.registerRecipeSerializer("smelting", CountedSmeltingRecipe.Serializer::new);
     *///?}
+
+    public static final Supplier<RecipeSerializer<BakeFoodRecipe>> BAKE_FOOD =
+            PlatformServices.INSTANCE.registerRecipeSerializer("bake_food", BakeFoodRecipe::createSerializer);
+
+    public static final Supplier<RecipeSerializer<PlankMakeRecipe>> PLANK_MAKE =
+            PlatformServices.INSTANCE.registerRecipeSerializer("plank_make", PlankMakeRecipe::createSerializer);
+
+    public static final Supplier<RecipeSerializer<ChargeMonsterExamineRecipe>> CHARGE_MONSTER_EXAMINE =
+            PlatformServices.INSTANCE.registerRecipeSerializer("charge_monster_examine", ChargeMonsterExamineRecipe::createSerializer);
+
+    public static final Supplier<RecipeSerializer<TuneWeaponRecipe>> TUNE_WEAPON =
+            PlatformServices.INSTANCE.registerRecipeSerializer("tune_weapon", TuneWeaponRecipe::createSerializer);
 
     private ModRecipeSerializers() {
     }

@@ -58,7 +58,7 @@ def mixinsFor = { String version ->
 def clientMixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
     def mixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
-                  'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
+                  'ItemStackTooltipMixin', 'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
     // Key binding categories are strings with a fixed sort order until KeyMapping.Category (26.1).
     if (!atLeast('26.1')) mixins << 'KeyMappingAccessor'
     if (!atLeast('1.20.5')) mixins << 'HumanoidArmorLayerMixin'

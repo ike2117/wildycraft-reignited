@@ -2031,7 +2031,7 @@ if (isPlatformLoader) {
                 // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
                 // cutout layer is assigned in ItemBlockRenderTypes.
                 def clientMixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
-                                    'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
+                                    'ItemStackTooltipMixin', 'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
                 if (!atLeast('26.1')) clientMixins << 'KeyMappingAccessor'
                 if (!versionFormat.idResult) clientMixins << 'HumanoidArmorLayerMixin'
                 if (!versionFormat.itemDefinitions) clientMixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']

@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.forge;
 
+import io.github.ike2117.wildycraft.combat.ProtectionHandler;
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
 import io.github.ike2117.wildycraft.combat.RareDropTable;
@@ -23,6 +24,9 @@ final class ForgeCombatEvents {
     }
 
     static void register() {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.living.LivingAttackEvent event) -> {
+            if (ProtectionHandler.onIncomingAttack(event.getEntity())) event.setCanceled(true);
+        });
         MinecraftForge.EVENT_BUS.addListener(ForgeCombatEvents::onLivingHurt);
         MinecraftForge.EVENT_BUS.addListener(ForgeCombatEvents::onLivingDrops);
         MinecraftForge.EVENT_BUS.addListener(ForgeCombatEvents::onItemUseFinish);

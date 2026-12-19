@@ -1,5 +1,10 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.item.CrystalKeyItem;
+import io.github.ike2117.wildycraft.item.TreasureTrailItem;
+import io.github.ike2117.wildycraft.item.MonsterExamineBookItem;
+import io.github.ike2117.wildycraft.item.LunarTabletItem;
+import io.github.ike2117.wildycraft.item.LunarTabletType;
 import static io.github.ike2117.wildycraft.item.WildyAccessoryItem.line;
 
 import io.github.ike2117.wildycraft.effect.MobEffectRef;
@@ -191,6 +196,43 @@ public final class ModItems {
     public static final Supplier<BlockItem> MAGIC_LEAVES = blockItem("magic_leaves", ModBlocks.MAGIC_LEAVES);
     public static final Supplier<BlockItem> MAGIC_SAPLING = blockItem("magic_sapling", ModBlocks.MAGIC_SAPLING);
     public static final Supplier<BlockItem> MAGIC_PLANKS = blockItem("magic_planks", ModBlocks.MAGIC_PLANKS);
+
+    public static final Supplier<BlockItem> HALLOWEEN_CANDY_BOX = blockItem("halloween_candy_box", ModBlocks.HALLOWEEN_CANDY_BOX);
+    public static final Supplier<BlockItem> KALPHITE_SAND = blockItem("kalphite_sand", ModBlocks.KALPHITE_SAND);
+    public static final Supplier<BlockItem> KALPHITE_HIVE = blockItem("kalphite_hive", ModBlocks.KALPHITE_HIVE);
+    public static final Supplier<Item> TOOTH_HALF = item("tooth_half");
+    public static final Supplier<Item> LOOP_HALF = item("loop_half");
+    public static final Supplier<CrystalKeyItem> CRYSTAL_KEY = PlatformServices.INSTANCE.registerItem("crystal_key",
+            () -> new CrystalKeyItem(RegistryHelpers.itemProperties("crystal_key").stacksTo(1)));
+    public static final Supplier<TreasureTrailItem> CLUE_SCROLL = PlatformServices.INSTANCE.registerItem("clue_scroll",
+            () -> new TreasureTrailItem(RegistryHelpers.itemProperties("clue_scroll").stacksTo(1)));
+    public static final Supplier<MonsterExamineBookItem> MONSTER_EXAMINE_BOOK = PlatformServices.INSTANCE.registerItem("monster_examine_book",
+            () -> new MonsterExamineBookItem(RegistryHelpers.itemProperties("monster_examine_book").stacksTo(1)));
+    public static final Supplier<Item> COOK_FOOD_TABLET = item("cook_food_tablet");
+    public static final Supplier<Item> PLANK_MAKE_TABLET = item("plank_make_tablet");
+    public static final Supplier<Item> TUNE_BANE_TABLET = item("tune_bane_tablet");
+    public static final Supplier<LunarTabletItem> CURE_OTHER_TABLET = PlatformServices.INSTANCE.registerItem("cure_other_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("cure_other_tablet"), LunarTabletType.CURE_OTHER));
+    public static final Supplier<LunarTabletItem> CURE_ME_TABLET = PlatformServices.INSTANCE.registerItem("cure_me_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("cure_me_tablet"), LunarTabletType.CURE_ME));
+    public static final Supplier<LunarTabletItem> CURE_GROUP_TABLET = PlatformServices.INSTANCE.registerItem("cure_group_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("cure_group_tablet"), LunarTabletType.CURE_GROUP));
+    public static final Supplier<LunarTabletItem> FERTILE_SOIL_TABLET = PlatformServices.INSTANCE.registerItem("fertile_soil_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("fertile_soil_tablet"), LunarTabletType.FERTILE_SOIL));
+    public static final Supplier<LunarTabletItem> INSTANT_FARM_TABLET = PlatformServices.INSTANCE.registerItem("instant_farm_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("instant_farm_tablet"), LunarTabletType.INSTANT_FARM));
+    public static final Supplier<LunarTabletItem> DISRUPTION_SHIELD_TABLET = PlatformServices.INSTANCE.registerItem("disruption_shield_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("disruption_shield_tablet"), LunarTabletType.DISRUPTION_SHIELD));
+    public static final Supplier<LunarTabletItem> HEAL_OTHER_TABLET = PlatformServices.INSTANCE.registerItem("heal_other_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("heal_other_tablet"), LunarTabletType.HEAL_OTHER));
+    public static final Supplier<LunarTabletItem> VENGEANCE_OTHER_TABLET = PlatformServices.INSTANCE.registerItem("vengeance_other_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("vengeance_other_tablet"), LunarTabletType.VENGEANCE_OTHER));
+    public static final Supplier<LunarTabletItem> VENGEANCE_TABLET = PlatformServices.INSTANCE.registerItem("vengeance_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("vengeance_tablet"), LunarTabletType.VENGEANCE));
+    public static final Supplier<LunarTabletItem> VENGEANCE_GROUP_TABLET = PlatformServices.INSTANCE.registerItem("vengeance_group_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("vengeance_group_tablet"), LunarTabletType.VENGEANCE_GROUP));
+    public static final Supplier<LunarTabletItem> HEAL_GROUP_TABLET = PlatformServices.INSTANCE.registerItem("heal_group_tablet",
+            () -> new LunarTabletItem(RegistryHelpers.itemProperties("heal_group_tablet"), LunarTabletType.HEAL_GROUP));
 
     // ItemGeneral: crafted from Magic Wood Planks into torches and the knife.
     public static final Supplier<Item> MAGIC_STICK = item("magic_stick");

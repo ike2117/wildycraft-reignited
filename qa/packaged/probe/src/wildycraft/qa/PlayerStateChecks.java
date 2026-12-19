@@ -39,10 +39,13 @@ final class PlayerStateChecks {
                 restored.disruptionCooldown());
         var random = RandomSource.create(1234);
         int rolls = 0;
+        int keyHalves = 0;
         for (int i = 0; i < 1000; i++) {
             var drops = RareDropTable.rollTable(random);
             if (!drops.isEmpty() && drops.stream().noneMatch(ItemStack::isEmpty)) rolls++;
+            if (drops.stream().anyMatch(s -> s.is(ModItems.TOOTH_HALF.get()) || s.is(ModItems.LOOP_HALF.get()))) keyHalves++;
         }
-        checks.check("rare drops with deferred key halves", rolls > 950 && rolls < 1000, rolls);
+        checks.check("rare drops including crystal key halves", rolls == 1000 && keyHalves > 0,
+                "rolls=" + rolls + " keyHalves=" + keyHalves);
     }
 }

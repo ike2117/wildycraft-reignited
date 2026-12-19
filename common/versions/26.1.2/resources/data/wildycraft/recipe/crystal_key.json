@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:crystal_key",
+    "count": 1
+  },
+  "ingredients": [
+    "wildycraft:tooth_half",
+    "wildycraft:loop_half"
+  ]
+}

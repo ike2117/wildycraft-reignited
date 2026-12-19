@@ -22,9 +22,7 @@ import net.minecraft.world.level.ItemLike;
 /**
  * 1.7.10 {@code RSDropEvent}: a player wearing a Ring of Wealth gets a roll on the Rare Drop Table one kill in ten,
  * for mobs with at least 15 base max health. Each roll wears the ring by one point. Loaders call {@link #roll} with
- * the other mob death drops.
- *
- * <p>The 1% Crystal Key half result drops nothing until the halves are ported with the Crystal Key in stage 9.
+ * the other mob death drops. Clue scrolls and key halves roll independently of the ring.
  */
 public final class RareDropTable {
     /** The lowest base max health of a mob that rolls, as 1.7.10 gave weaker mobs no chance. */
@@ -35,28 +33,36 @@ public final class RareDropTable {
     }
 
     /**
-     * Rolls the Rare Drop Table for {@code entity}, which died on the server from {@code source}.
+     * Rolls clue, key and Ring of Wealth drops for {@code entity}, which died on the server from {@code source}.
      *
      * @return the drops to add at the entity, not yet added to the level; empty for no roll
      */
     public static List<ItemEntity> roll(LivingEntity entity, DamageSource source) {
         // Familiars and Dream World monsters never roll (RSDropEvent).
-        if (entity.level().isClientSide() || entity instanceof WildyFamiliar || entity instanceof DreamMonster
-                || !(source.getEntity() instanceof ServerPlayer killer)) {
+        if (entity.level().isClientSide() || entity instanceof WildyFamiliar || entity instanceof DreamMonster) {
             return List.of();
         }
+        AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) return List.of();
+        double health = maxHealth.getBaseValue();
+        List<ItemEntity> drops = new ArrayList<>();
+        RandomSource random = entity.getRandom();
+        if (health >= MIN_HEALTH && random.nextInt(100) == 0) {
+            addDrop(entity, drops, keyHalf(random));
+        }
+        if (random.nextDouble() < Math.pow(health, 1.15) / 40000.0) {
+            addDrop(entity, drops, new ItemStack(ModItems.CLUE_SCROLL.get()));
+        }
+        if (!(source.getEntity() instanceof ServerPlayer killer)) return drops;
+
         WildyPlayerState state = WildyPlayerState.of(killer);
         ItemStack ring = state.item(WildyExtendedInventory.SLOT_RING);
-        AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
-        if (!ring.is(ModItems.RING_OF_WEALTH.get()) || maxHealth == null || maxHealth.getBaseValue() < MIN_HEALTH
+        if (!ring.is(ModItems.RING_OF_WEALTH.get()) || health < MIN_HEALTH
                 || killer.getRandom().nextDouble() >= CHANCE) {
-            return List.of();
+            return drops;
         }
-        List<ItemEntity> drops = new ArrayList<>();
         for (ItemStack stack : rollTable(entity.getRandom())) {
-            ItemEntity drop = new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), stack);
-            drop.setDefaultPickUpDelay();
-            drops.add(drop);
+            addDrop(entity, drops, stack);
         }
         killer.sendSystemMessage(Component.literal("\u00A7eYour Ring of Wealth shines brightly!"));
         if (ring.getDamageValue() + 1 >= ring.getMaxDamage()) {
@@ -69,7 +75,7 @@ public final class RareDropTable {
         return drops;
     }
 
-    /** One roll of {@code RSDropEvent.dropRareDrop}: the stacks it drops, none for the Crystal Key half result. */
+    /** One roll of {@code RSDropEvent.dropRareDrop}: the stacks it drops. */
     public static List<ItemStack> rollTable(RandomSource random) {
         int drop = random.nextInt(100);
         int sub = random.nextInt(100);
@@ -136,8 +142,17 @@ public final class RareDropTable {
             }
             return of(ModItems.RUNE_ARROW.get(), 20);
         }
-        // A Crystal Key half, ported in stage 9.
-        return List.of();
+        return List.of(keyHalf(random));
+    }
+
+    private static ItemStack keyHalf(RandomSource random) {
+        return new ItemStack(random.nextBoolean() ? ModItems.TOOTH_HALF.get() : ModItems.LOOP_HALF.get());
+    }
+
+    private static void addDrop(LivingEntity entity, List<ItemEntity> drops, ItemStack stack) {
+        ItemEntity drop = new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), stack);
+        drop.setDefaultPickUpDelay();
+        drops.add(drop);
     }
 
     /** {@code dropItem(item, count)}: one stack of {@code count}. */

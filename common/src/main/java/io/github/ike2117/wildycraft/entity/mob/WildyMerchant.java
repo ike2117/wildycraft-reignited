@@ -162,7 +162,16 @@ abstract class WildyMerchant extends net.minecraft.world.entity.PathfinderMob im
         if (this instanceof CyrisusEntity) {
             offer(ModItems.SUQAH_HIDE.get(), 1, ModItems.SUQAH_TOOTH.get(), ModItems.DREAM_POTION.get(), 1);
         } else if (this instanceof LunarVillagerEntity) {
-            // Stage 9: lunar tablets and the monster examine book.
+            sell(ModItems.COOK_FOOD_TABLET.get(), -16, -6, 0.6F);
+            sell(ModItems.PLANK_MAKE_TABLET.get(), -10, -6, 0.6F);
+            sell(ModItems.TUNE_BANE_TABLET.get(), -6, -2, 0.6F);
+            if (chance(0.8F)) {
+                for (Item tablet : new Item[]{ModItems.CURE_OTHER_TABLET.get(), ModItems.CURE_ME_TABLET.get(),
+                        ModItems.CURE_GROUP_TABLET.get(), ModItems.FERTILE_SOIL_TABLET.get(),
+                        ModItems.INSTANT_FARM_TABLET.get(), ModItems.HEAL_OTHER_TABLET.get(), ModItems.HEAL_GROUP_TABLET.get()}) {
+                    offer(Items.EMERALD, 1, null, tablet, 6 + random.nextInt(12));
+                }
+            }
             buy(ModItems.COSMIC_RUNE.get(), 40, 56, 0.7F);
             buy(ModItems.MAGIC_PLANKS.get(), 22, 32, 0.7F);
             buy(ModItems.SAPPHIRE.get(), 3, 4, 0.6F);
@@ -175,6 +184,7 @@ abstract class WildyMerchant extends net.minecraft.world.entity.PathfinderMob im
             sell(ModItems.MOONCLAN_ARMOR.get(), 3, 4, 0.6F);
             sell(ModItems.MOONCLAN_SKIRT.get(), 2, 3, 0.6F);
             sell(ModItems.MOONCLAN_BOOTS.get(), 1, 2, 0.6F);
+            if (candidates.isEmpty()) offer(ModItems.CURE_OTHER_TABLET.get(), 1, null, Items.EMERALD, 1);
         } else {
             buy(Items.WHEAT, 18, 22, 0.9F);
             buy(Items.WHITE_WOOL, 14, 22, 0.5F);

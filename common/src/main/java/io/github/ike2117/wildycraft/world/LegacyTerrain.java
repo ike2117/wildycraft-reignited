@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /** Per-worker scratch space for ChunkProviderRS's 16 x 16 x 128 column layout. */
-final class LegacyTerrain {
+public final class LegacyTerrain {
     record Surface(float rootHeight, float heightVariation, Block top, Block filler) {}
 
     private final Surface[] surfaces = {
@@ -21,7 +21,7 @@ final class LegacyTerrain {
             new Surface(0, 0.025F, Blocks.SAND, Blocks.SAND),
             new Surface(0.2F, 0.3F, Blocks.MYCELIUM, Blocks.DIRT)
     };
-    final long seed;
+    public final long seed;
     private final GielinorBiomeLayers layers;
     private final LegacyNoiseGeneratorOctaves noiseGen1, noiseGen2, noiseGen3, noiseGen4, noiseGen5, noiseGen6, mobSpawnerNoise;
     private double[] noiseArray, noise1, noise2, noise3, noise5, noise6, stoneNoise;
@@ -29,7 +29,7 @@ final class LegacyTerrain {
     private final Surface[] biomesForGeneration = new Surface[100];
     private int[] biomeIds;
 
-    LegacyTerrain(long seed, GielinorBiomeLayers layers) {
+    public LegacyTerrain(long seed, GielinorBiomeLayers layers) {
         this.seed = seed;
         this.layers = layers;
         Random random = new Random(seed);
@@ -40,6 +40,20 @@ final class LegacyTerrain {
         noiseGen5 = new LegacyNoiseGeneratorOctaves(random, 10);
         noiseGen6 = new LegacyNoiseGeneratorOctaves(random, 16);
         mobSpawnerNoise = new LegacyNoiseGeneratorOctaves(random, 8);
+    }
+
+    /**
+     * The chunk's blocks in ChunkProviderRS's (x * 16 + z) * 128 + y layout after terrain, surface and carvers, as
+     * GielinorChunkGenerator builds them. Gielinor structure planning reads the 1.7.10 surface checks from this.
+     */
+    public Block[] carvedChunk(int cx, int cz) {
+        Block[] blocks = new Block[32768];
+        generateTerrain(cx, cz, blocks);
+        replaceSurface(cx, cz, blocks);
+        selectChunk(cx, cz);
+        new MapGenCavesRS().generate(this, cx, cz, blocks);
+        new MapGenRavineRS().generate(this, cx, cz, blocks);
+        return blocks;
     }
 
     void selectChunk(int cx, int cz) {

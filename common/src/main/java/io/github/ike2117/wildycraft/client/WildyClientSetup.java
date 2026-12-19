@@ -44,6 +44,8 @@ public final class WildyClientSetup {
     }
 
     public static void registerEntityRenderers(RendererRegistrar registrar) {
+        io.github.ike2117.wildycraft.item.MonsterExamineBookItem.openScreen = stack ->
+                net.minecraft.client.Minecraft.getInstance().setScreen(new MonsterExamineScreen(stack));
         registrar.register(ModEntities.IMP.get(), ctx -> new WildyMobRenderer<>(ctx, new ImpMobModel(),
                 mob -> "textures/entity/mob/imp.png", 0.25F));
         registrar.register(ModEntities.IMP_HUNTER.get(), ctx -> new WildyMobRenderer<>(ctx, new ImpHunterMobModel(),
@@ -143,6 +145,8 @@ public final class WildyClientSetup {
                 mob -> "textures/entity/mob/lunar_villager.png", 0.3F));
         registrar.register(ModEntities.CYRISUS.get(), ctx -> new WildyMobRenderer<>(ctx, new RSVillagerMobModel(),
                 mob -> "textures/entity/mob/cyrisus.png", 0.3F));
+        registrar.register(ModEntities.TABLET_SPELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        registrar.register(ModEntities.MONSTER_EXAMINE_SPELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         registrar.register(ModEntities.RS_FIREBALL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         registrar.register(ModEntities.DAGANNOTH_MOTHER.get(), ctx -> new WildyMobRenderer<>(ctx, new DagannothMotherMobModel(),
                 mob -> mob.texture(), 0.5F, 1F, (mob, anim) -> {}, false));

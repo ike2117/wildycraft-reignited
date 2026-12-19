@@ -43,6 +43,18 @@ public final class ModBlocks {
                     .sound(SoundType.STONE)
                     .strength(4.0F, 18.0F)
                     .requiresCorrectToolForDrops()));
+    public static final Supplier<Block> HALLOWEEN_CANDY_BOX = PlatformServices.INSTANCE.registerBlock("halloween_candy_box",
+            () -> new Block(RegistryHelpers.blockProperties("halloween_candy_box").mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
+                    .strength(1.0F, 0.6F).requiresCorrectToolForDrops()));
+    public static final Supplier<Block> KALPHITE_SAND = PlatformServices.INSTANCE.registerBlock("kalphite_sand",
+            () -> new Block(RegistryHelpers.blockProperties("kalphite_sand").mapColor(MapColor.SAND)
+                    .instrument(NoteBlockInstrument.SNARE).sound(SoundType.SAND)
+                    .strength(30.0F, 30.0F)));
+    public static final Supplier<Block> KALPHITE_HIVE = PlatformServices.INSTANCE.registerBlock("kalphite_hive",
+            () -> new Block(RegistryHelpers.blockProperties("kalphite_hive").mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
+                    .strength(50.0F, 60.0F).requiresCorrectToolForDrops()));
     // BlockRSDirt, Material.ground. Its 1.7.10 canSustainPlant accepted every bush; the dirt tag covers vanilla plants.
     public static final Supplier<Block> GIELINOR_SOIL = PlatformServices.INSTANCE.registerBlock("gielinor_soil",
             () -> PlatformServices.INSTANCE.createGielinorSoil(RegistryHelpers.blockProperties("gielinor_soil")

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:cure_me_tablet",
+    "count": 1
+  },
+  "pattern": [
+    " Y ",
+    "XYX"
+  ],
+  "key": {
+    "X": "wildycraft:cosmic_rune",
+    "Y": "wildycraft:astral_rune"
+  }
+}
