@@ -4,11 +4,11 @@
 
 - At the start of every thread in T3 Code, load the `parallelize` skill so we can see whether it's effective for the task at hand.
 
-<!-- Comment out the line below to disable automatic Neon–Opus/Astra orchestration -->
-- At the start of every top-level thread in T3 Code, and again after a mid-thread model switch, load the `neon-opus-orchestrator` skill — **except** on a built-in Antigravity Orchestrator model (any model ID containing `orchestrator` in `<runtime_info>`), where the native Orchestrator handles planning and execution unless explicitly asked otherwise.
+<!-- Comment out the line below to disable automatic orchestration -->
+- At the start of every top-level thread in T3 Code, and again after a mid-thread model switch, load the `orchestrator` skill — **except** on a built-in Antigravity Orchestrator model (any model ID containing `orchestrator` in `<runtime_info>`), where the native Orchestrator handles planning and execution unless explicitly asked otherwise.
 
 <!-- Comment out the line below to turn off the quick routing comparison -->
-- In a top-level thread, briefly pick one route before starting: **inline** for Q&A and small/tightly coupled edits; **Gemini Helium (`medium`/`high`)** for a single-thread routine feature; **`parallelize`** for 2+ independent parts in separate files; or **`neon-opus-orchestrator`** for intensive work (substantial features, refactors, game dev, or UX-heavy UI). If intensive work splits cleanly, stay with `neon-opus-orchestrator` and fan out its implementation step. Only route to a loaded skill; otherwise work inline.
+- In a top-level thread, briefly pick one route before starting: **inline** for Q&A and small/tightly coupled edits; **Gemini Helium (`medium`/`high`)** for a single-thread routine feature; **`parallelize`** for 2+ independent parts in separate files; or **`orchestrator`** for intensive work (substantial features, refactors, game dev, or UX-heavy UI). If intensive work splits cleanly, stay with `orchestrator` and fan out its implementation step. Only route to a loaded skill; otherwise work inline.
 
 ## Project context (`legacy`)
 

@@ -1,9 +1,9 @@
 ---
-name: neon-opus-orchestrator
+name: orchestrator
 description: Orchestrates intensive coding tasks in a plan-implement-review loop modeled on Antigravity Orchestrator models — Gemini 4 Neon (high thought) researches, plans, and selects the best implementer; either Claude Opus 5.5 (medium effort) or GPT-6.3 Astra (medium effort) implements the code; and Gemini 4 Neon (high thought) reviews and verifies the output. Use for real intensive work — substantial features, cross-cutting refactors, creative/game dev or UI/UX systems, or tricky bug fixes — where separating planning/review from high-quality implementation pays off. Skip for trivial edits, pure Q&A, single-thread routine features (use Gemini Helium instead), or when already running on a built-in Antigravity Orchestrator model (any model ID containing orchestrator, e.g. gemini-pro-orchestrator-neon).
 ---
 
-# Neon–Opus/Astra Orchestrator
+# Orchestrator
 
 A cross-provider orchestrator loop modeled on Antigravity's Orchestrator models: **Gemini 4 Neon (High)** acts as the brain (research, architecture, implementer selection, and final review) and either **Claude Opus 5.5 (Medium)** or **GPT-6.3 Astra (Medium)** acts as the hands.
 
