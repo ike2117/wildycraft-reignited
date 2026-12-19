@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "wildycraft_qa_probe",
+  "version": "1.0.0",
+  "name": "Wildycraft packaged-jar QA probe (test only, never distributed)",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["wildycraft.qa.PackagedProbe"]
+  },
+  "depends": {
+    "wildycraft": "*"
+  }
+}

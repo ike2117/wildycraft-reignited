@@ -157,3 +157,4 @@ publishing {
 }
 
 apply from: rootProject.file('gradle/verify.gradle')
+apply from: rootProject.file('gradle/qa.gradle')

@@ -1,0 +1,40 @@
+package io.github.ike2117.wildycraft.qa;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Every gameplay test by id, in the order of qa/tests.json. */
+final class QaTests {
+    @FunctionalInterface
+    interface Test {
+        void run(QaContext q) throws Exception;
+    }
+
+    private QaTests() {
+    }
+
+    static Map<String, Test> all() {
+        Map<String, Test> tests = new LinkedHashMap<>();
+        tests.put("m1.creative", M1Tests::creative);
+        tests.put("m1.blocks", M1Tests::blocks);
+        tests.put("m1.mining", M1Tests::mining);
+        tests.put("m1.smelting", M1Tests::smelting);
+        tests.put("m1.crafting", M1Tests::crafting);
+        tests.put("m1.persistence", M1Tests::persistence);
+        tests.put("m2.creative", M2Tests::creative);
+        tests.put("m2.weapons", M2Tests::weapons);
+        tests.put("m2.armor", M2Tests::armor);
+        tests.put("m2.tools", M2Tests::tools);
+        tests.put("m2.crafting", M2Tests::crafting);
+        tests.put("m3.scene", M3Tests::scene);
+        tests.put("m3.hoes", M3Tests::hoes);
+        tests.put("m3.plants", M3Tests::plants);
+        tests.put("m3.hydration", M3Tests::hydration);
+        tests.put("m3.trees", M3Tests::trees);
+        tests.put("m3.leaves", M3Tests::leaves);
+        tests.put("m3.nest_drops", M3Tests::nestDrops);
+        tests.put("m3.crafting", M3Tests::crafting);
+        tests.put("m3.smelting", M3Tests::smelting);
+        return tests;
+    }
+}

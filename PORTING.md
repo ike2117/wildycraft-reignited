@@ -228,6 +228,10 @@ both the inventory and nest unchanged.
 
 ## Checks for every stage
 
+- Run the [gameplay suite](qa/README.md) across all six targets before
+  marking a milestone complete. Inspect the screenshots and compare
+  the results with the interaction checks above. After a fix, rerun the
+  affected tests on every target that uses the changed code.
 - Run `./gradlew check` to validate the shared resources and the contents
   of each release jar. For a client playtest, use a task such as
   `./gradlew :fabric:1.20.1:runClient` with the target loader and version.

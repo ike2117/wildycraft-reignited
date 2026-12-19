@@ -1,0 +1,118 @@
+package io.github.ike2117.wildycraft.qa.agent;
+
+import java.lang.instrument.ClassFileTransformer;
+import java.lang.instrument.Instrumentation;
+import java.security.ProtectionDomain;
+import java.util.Map;
+import java.util.Set;
+import java.util.jar.JarFile;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * Test-only Java agent for the Wildycraft gameplay harness. It is never part of a release jar or a normal launch: only
+ * the QA launch specs written by {@code ./gradlew qaPrepare} add {@code -javaagent}, and even then it does nothing unless
+ * {@code -Dwildycraft.qa.spec} names a run spec.
+ *
+ * <p>The agent appends the one-class bridge jar to the bootstrap class path, so every loader's game class loader can
+ * see it. {@code Minecraft.tick()} calls {@code QaBridge.onClientTick(this)} before each return and
+ * {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first.
+ */
+public final class QaAgent {
+    static final String BRIDGE = "io/github/ike2117/wildycraft/qa/bootstrap/QaBridge";
+    private static final String MINECRAFT = "net/minecraft/client/Minecraft";
+
+    private QaAgent() {
+    }
+
+    public static void premain(String args, Instrumentation inst) throws Exception {
+        if (System.getProperty("wildycraft.qa.spec") == null) {
+            return;
+        }
+        String bridge = System.getProperty("wildycraft.qa.bridge");
+        if (bridge == null) {
+            throw new IllegalStateException("wildycraft.qa.bridge is not set");
+        }
+        inst.appendToBootstrapClassLoaderSearch(new JarFile(bridge));
+        inst.addTransformer(new TickHook(inst));
+    }
+
+    private static void callBridge(MethodVisitor mv, String method) {
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, method, "(Ljava/lang/Object;)V", false);
+    }
+
+    private static final class TickHook implements ClassFileTransformer {
+        private final Instrumentation inst;
+        private volatile boolean done;
+
+        TickHook(Instrumentation inst) {
+            this.inst = inst;
+        }
+
+        @Override
+        public byte[] transform(Module module, ClassLoader loader, String name, Class<?> redefined,
+                                ProtectionDomain domain, byte[] bytes) {
+            if (done || redefined != null || !MINECRAFT.equals(name)) {
+                return null;
+            }
+            try {
+                if (module != null && module.isNamed()) {
+                    // Named game modules (ModLauncher) must read the bootstrap loader's unnamed module.
+                    Module boot = Class.forName(BRIDGE.replace('/', '.'), false, null).getModule();
+                    if (!module.canRead(boot)) {
+                        inst.redefineModule(module, Set.of(boot), Map.of(), Map.of(), Set.of(), Map.of());
+                    }
+                }
+                ClassReader reader = new ClassReader(bytes);
+                ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+                boolean[] patched = {false, false};
+                reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String method, String desc, String signature,
+                                                     String[] exceptions) {
+                        MethodVisitor mv = super.visitMethod(access, method, desc, signature, exceptions);
+                        if ("tick".equals(method) && "()V".equals(desc)) {
+                            patched[0] = true;
+                            // After each client tick: game-state steps of the running test.
+                            return new MethodVisitor(Opcodes.ASM9, mv) {
+                                @Override
+                                public void visitInsn(int opcode) {
+                                    if (opcode == Opcodes.RETURN) {
+                                        callBridge(mv, "onClientTick");
+                                    }
+                                    super.visitInsn(opcode);
+                                }
+                            };
+                        }
+                        if ("runTick".equals(method) && "(Z)V".equals(desc)) {
+                            patched[1] = true;
+                            // Before each frame, after the previous one was rendered: screenshots.
+                            return new MethodVisitor(Opcodes.ASM9, mv) {
+                                @Override
+                                public void visitCode() {
+                                    super.visitCode();
+                                    callBridge(mv, "onFrame");
+                                }
+                            };
+                        }
+                        return mv;
+                    }
+                }, 0);
+                if (!patched[0] || !patched[1]) {
+                    throw new IllegalStateException("Minecraft.tick()V or runTick(Z)V not found");
+                }
+                done = true;
+                return writer.toByteArray();
+            } catch (Throwable t) {
+                System.err.println("[wildycraft-qa] FATAL: cannot hook Minecraft.tick: " + t);
+                t.printStackTrace();
+                Runtime.getRuntime().halt(70);
+                return null;
+            }
+        }
+    }
+}

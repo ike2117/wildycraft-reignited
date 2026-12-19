@@ -29,6 +29,7 @@ Built from a single source tree using [Stonecutter](https://stonecutter.kikugie.
 - `common/`: shared mod code (uses Java `ServiceLoader` via `PlatformServices` for loader hooks; no Architectury API)
 - `fabric/`, `forge/`, `neoforge/`: loader entrypoints, platform implementations, and mod metadata
 - `versions/<mc>/gradle.properties`: per-Minecraft-version dependency and toolchain versions
+- `qa/`: development-only [gameplay tests and benchmarks](qa/README.md)
 - `upstream/`: read-only reference snapshot of the 1.7.10 Wildycraft source (excluded from Gradle)
 
 ## Building
@@ -42,6 +43,13 @@ Requires JDK 17, 21, and 25 (Gradle toolchains resolve them automatically or via
 # Switch the active Stonecutter version in src/ for IDE editing
 ./gradlew "Reset active project" # or :setActiveVersion tasks
 ```
+
+## Gameplay tests
+
+Run `./qa/run` on a Linux development machine with Python 3, Xvfb and an
+OpenGL driver. The [QA guide](qa/README.md) covers software rendering,
+focused retests and where to find screenshots. The build commands above
+work independently of the gameplay tests.
 
 ## Licensing and attribution
 

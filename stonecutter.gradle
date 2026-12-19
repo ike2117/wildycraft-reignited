@@ -28,3 +28,6 @@ tasks.register('collectJars', Copy) {
     }
     into layout.buildDirectory.dir('libs')
 }
+
+// Test-only gameplay harness (qaPrepare); see gradle/qa.gradle.
+apply from: rootProject.file('gradle/qa.gradle')

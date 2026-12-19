@@ -1,0 +1,195 @@
+// Packaged-jar regression probe for the Fabric 26.1.2 release jar, without Fabric API. See qa/packaged/README.md.
+//
+//   ./gradlew -I qa/packaged/probe.gradle :fabric:26.1.2:qaPackaged [-PqaPackagedOutput=<new absolute dir>]
+//
+// Only applied through -I: normal builds, check and collectJars never see these tasks or the probe sources.
+
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+final String NODE = ':fabric:26.1.2'
+final long DEFAULT_TIMEOUT_SECONDS = 300
+
+gradle.afterProject { Project p ->
+    if (p.path != NODE) {
+        return
+    }
+    File qaDir = new File(p.rootDir, 'qa/packaged')
+    def java = p.extensions.getByType(JavaPluginExtension)
+    def toolchains = p.extensions.getByType(JavaToolchainService)
+    def releaseJar = p.releaseJarTask.flatMap { it.archiveFile }
+    // Libraries only: every project output (the common project and this node's classes) is left out.
+    def libraries = p.configurations.runtimeClasspath.incoming.artifactView {
+        componentFilter { !(it instanceof ProjectComponentIdentifier) }
+    }.files
+    def work = p.layout.buildDirectory.dir('qaPackaged')
+
+    def compile = p.tasks.register('qaPackagedCompile', JavaCompile) {
+        description = 'Compiles the test-only packaged probe mod against the release jar.'
+        source = p.fileTree(new File(qaDir, 'probe/src'))
+        classpath = p.files(releaseJar) + libraries
+        destinationDirectory = work.map { it.dir('classes') }
+        javaCompiler = toolchains.compilerFor(java.toolchain)
+        options.encoding = 'UTF-8'
+    }
+    def probeJar = p.tasks.register('qaPackagedProbeJar', Zip) {
+        description = 'Packages the test-only packaged probe mod.'
+        from(compile)
+        from(new File(qaDir, 'probe/fabric.mod.json'))
+        destinationDirectory = work
+        archiveFileName = 'wildycraft-qa-probe.jar'
+    }
+
+    p.tasks.register('qaPackaged') {
+        group = 'verification'
+        description = 'Runs the packaged-jar probe on a dedicated-server bootstrap with only the verified release jar.'
+        dependsOn 'releaseJar', probeJar
+        notCompatibleWithConfigurationCache('Starts a game process and writes a fresh report every run')
+        outputs.upToDateWhen { false }
+
+        doLast {
+            long timeout = (p.findProperty('qaPackagedTimeout') ?: DEFAULT_TIMEOUT_SECONDS) as long
+            if (timeout <= 0) {
+                throw new GradleException('qaPackagedTimeout must be a positive number of seconds')
+            }
+            File out = outputDir(p)
+            File log = new File(out, 'qa-packaged.log')
+            File resultJson = new File(out, 'result.json')
+            // Reserve the report before staging anything, even if two callers chose the same empty folder.
+            if (!resultJson.createNewFile()) {
+                throw new GradleException("Another probe already claimed ${out}")
+            }
+            List<Map> checks = []
+            def check = { String name, boolean passed, Object detail ->
+                checks << [name: name, passed: passed, detail: String.valueOf(detail)]
+                log << "QA ${passed ? 'PASS' : 'FAIL'} ${name} :: ${detail}\n"
+                passed
+            }
+            def report = { ->
+                boolean passed = !checks.isEmpty() && checks.every { it.passed }
+                resultJson.text = JsonOutput.prettyPrint(JsonOutput.toJson([passed: passed, checks: checks, node: NODE,
+                        releaseJar: releaseJar.get().asFile.absolutePath, log: log.name]))
+                passed
+            }
+            // Fail closed: until the probe finishes, the report says it did not pass.
+            resultJson.text = JsonOutput.toJson([passed: false, checks: [[name: 'probe finished', passed: false, detail: 'incomplete']]])
+
+            File jar = releaseJar.get().asFile
+            File run = new File(out, 'run')
+            File mods = new File(run, 'mods')
+            mods.mkdirs()
+            new File(out, 'tmp').mkdirs()
+            File stagedJar = new File(mods, jar.name)
+            stagedJar.bytes = jar.bytes
+            new File(mods, 'wildycraft-qa-probe.jar').bytes = probeJar.get().archiveFile.get().asFile.bytes
+            File results = new File(run, 'probe-results.tsv')
+            String nonce = UUID.randomUUID().toString()
+
+            List<File> cp = libraries.files as List
+            String root = p.rootDir.canonicalPath + File.separator
+            def inProject = cp.findAll { it.canonicalPath.startsWith(root) }
+            def fabricApi = cp.findAll { it.name.startsWith('fabric-api') }
+            String launcher = toolchains.launcherFor(java.toolchain).get().executablePath.asFile.absolutePath
+            List<String> command = [launcher, '-Xmx2G',
+                    '-Dfabric.development=false',
+                    "-Djava.io.tmpdir=${new File(out, 'tmp').absolutePath}",
+                    "-Dwildycraft.qa.results=${results.absolutePath}",
+                    "-Dwildycraft.qa.nonce=${nonce}",
+                    "-Dwildycraft.qa.releaseJar=${stagedJar.absolutePath}",
+                    "-Dwildycraft.qa.version=${p.version}",
+                    "-Dwildycraft.qa.projectDir=${p.rootDir.absolutePath}",
+                    '-cp', cp*.absolutePath.join(File.pathSeparator),
+                    'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui']*.toString()
+            log.text = """Wildycraft packaged-jar probe (${NODE})
+release jar: ${jar.absolutePath}
+sha256:      ${sha256(jar)}
+java:        ${launcher}
+run folder:  ${run.absolutePath}
+command:     ${command.join(' ')}
+
+----- server output -----
+"""
+            check('release jar staged unchanged', sha256(jar) == sha256(stagedJar), "${stagedJar.name} sha256=${sha256(stagedJar)}")
+            check('class path has no project output', inProject.isEmpty(), inProject ? inProject.join(', ') : "${cp.size()} library jars")
+            check('class path has no Fabric API', fabricApi.isEmpty(), fabricApi ? fabricApi*.name.join(', ') : 'none')
+
+            if (checks.every { it.passed }) {
+                def process = new ProcessBuilder(command).directory(run).redirectErrorStream(true)
+                        .redirectOutput(ProcessBuilder.Redirect.appendTo(log)).start()
+                boolean finished
+                try {
+                    finished = process.waitFor(timeout, TimeUnit.SECONDS)
+                } finally {
+                    if (process.isAlive()) {
+                        process.descendants().forEach { it.destroyForcibly() }
+                        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+                    }
+                }
+                log << '\n----- checks -----\n'
+                check('server exited within timeout', finished, "timeout=${timeout}s")
+                if (finished) {
+                    check('server exit code 0', process.exitValue() == 0, "exit=${process.exitValue()}")
+                }
+                readResults(results, nonce, check)
+            }
+
+            boolean passed = report()
+            def failed = checks.findAll { !it.passed }
+            log << "\nQA ${passed ? 'PASSED' : 'FAILED'}: ${checks.size() - failed.size()}/${checks.size()} checks passed\n"
+            println "Packaged probe: ${checks.size() - failed.size()}/${checks.size()} checks passed. Report: ${resultJson}"
+            if (!passed) {
+                throw new GradleException("Packaged probe failed ${failed.size()} check(s), see ${log}:\n"
+                        + failed.collect { "  - ${it.name}: ${it.detail.readLines().take(3).join(' ')}" }.join('\n'))
+            }
+        }
+    }
+}
+
+/** -PqaPackagedOutput, else a new folder under build/qa/packaged. Never reuses a folder that has files in it. */
+File outputDir(Project p) {
+    String requested = p.findProperty('qaPackagedOutput')
+    File out = requested ? new File(requested)
+            : new File(p.rootDir, "build/qa/packaged/${new Date().format('yyyyMMdd-HHmmss')}-${UUID.randomUUID().toString().take(8)}")
+    if (!out.absolute) {
+        throw new GradleException("qaPackagedOutput must be an absolute path: ${requested}")
+    }
+    if (out.exists() && (!out.directory || out.list().length > 0)) {
+        throw new GradleException("qaPackagedOutput must be a new or empty folder: ${out}")
+    }
+    out.mkdirs()
+    out
+}
+
+/** Adds the probe's own checks; a missing, stale, truncated or empty result file fails. */
+void readResults(File results, String nonce, Closure check) {
+    if (!check('probe result written', results.file, results.file ? results.name : "missing ${results}")) {
+        return
+    }
+    List<String> lines = results.readLines('UTF-8')
+    List<String> end = lines ? lines.last().split('\t', -1) as List : []
+    List<String> body = lines ? lines.dropRight(1) : []
+    boolean complete = end.size() == 3 && end[0] == 'end' && end[2] == "${body.size()}" && body.size() > 0
+    if (!check('probe result complete', complete, "${body.size()} checks, end line: ${end.join(' ')}")) {
+        return
+    }
+    if (!check('probe result is from this run', end[1] == nonce, "nonce=${end[1]} expected ${nonce}")) {
+        return
+    }
+    body.each { line ->
+        List<String> f = line.split('\t', -1) as List
+        if (f.size() != 4 || f[0] != 'check' || !(f[1] in ['PASS', 'FAIL'])) {
+            check('probe result line is well formed', false, line)
+        } else {
+            check(unescape(f[2]), f[1] == 'PASS', unescape(f[3]))
+        }
+    }
+}
+
+String unescape(String s) {
+    s.replaceAll(/\\(.)/) { all, c -> [t: '\t', n: '\n', r: '\r'][c] ?: c }
+}
+
+String sha256(File f) {
+    MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString()
+}

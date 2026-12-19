@@ -1113,6 +1113,13 @@ if (isPlatformLoader) {
             def classFile = { String name -> name.replace('.', '/') + '.class' }
             def text = { String path -> jar.exists(path) ? new String(jar.bytes(path), 'UTF-8') : null }
 
+            // The gameplay test harness (gradle/qa.gradle) and packaged probe must never ship.
+            def qaEntries = jar.list().findAll {
+                it.startsWith('io/github/ike2117/wildycraft/qa/') || it.startsWith('qa/')
+                        || it.startsWith('wildycraft/qa/') || it.startsWith('wildycraft-qa/')
+            }
+            errors.check(qaEntries.isEmpty(), "contains QA test harness entries ${qaEntries.take(5)}")
+
             // Common code is bundled and the loader's PlatformServices implementation is registered.
             ['io.github.ike2117.wildycraft.WildycraftMod',
              'io.github.ike2117.wildycraft.platform.PlatformServices',
