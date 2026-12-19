@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:ghoul_slayer",
+  "display": {
+    "icon": {
+      "item": "wildycraft:dragon_platelegs"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.good_legs.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.good_legs.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

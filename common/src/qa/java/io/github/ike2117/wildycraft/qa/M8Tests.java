@@ -347,12 +347,12 @@ final class M8Tests {
         q.setblock(brazier.getX(), brazier.getY(), brazier.getZ(), "minecraft:air");
     }
 
-    private interface Body {
+    interface Body {
         void run() throws Exception;
     }
 
     /** Runs a test on Normal difficulty, which new QA worlds before 26.1 lack, so monsters stay. */
-    private static void withMonsters(QaContext q, Body body) throws Exception {
+    static void withMonsters(QaContext q, Body body) throws Exception {
         Difficulty original = q.server(() -> q.level().getDifficulty());
         if (original != Difficulty.NORMAL) q.cmd("difficulty normal");
         try {

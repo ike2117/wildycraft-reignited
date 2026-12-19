@@ -1,6 +1,7 @@
 package wildycraft.qa;
 
 import com.mojang.serialization.Lifecycle;
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -53,6 +54,8 @@ final class Reloaded {
     private static final int RECIPES = 211;
     private static final int BLOCK_LOOT_TABLES = 23;
     private static final int MOB_EFFECTS = 6;
+    /** The "Wildycraft" root and the 40 achievements of 1.7.10. */
+    private static final int ADVANCEMENTS = 41;
 
     HolderLookup.Provider lookup;
     private List<RecipeHolder<?>> recipes;
@@ -89,6 +92,7 @@ final class Reloaded {
         checks.check("loaded wildycraft block loot tables", blockLoot.size() == BLOCK_LOOT_TABLES,
                 blockLoot.size() + " (expected " + BLOCK_LOOT_TABLES + ")");
 
+        advancements(checks, resources);
         tags(checks);
         magicDamageType(checks);
         crafting(checks);
@@ -104,11 +108,40 @@ final class Reloaded {
         checks.check("no crafting recipe failed to match", matchErrors.isEmpty(), matchErrors);
     }
 
+    /** Every achievement loads as an advancement of one "Wildycraft" tree, which only the root starts. */
+    private void advancements(Checks checks, ReloadableServerResources resources) {
+        var manager = resources.getAdvancements();
+        List<String> loaded = manager.getAllAdvancements().stream().map(h -> h.id().toString())
+                .filter(id -> id.startsWith("wildycraft:")).sorted().toList();
+        List<String> expected = WildyAdvancements.ALL_IDS.stream().map(id -> "wildycraft:" + id).sorted().toList();
+        checks.check("loaded wildycraft advancements", loaded.equals(expected) && loaded.size() == ADVANCEMENTS,
+                loaded.size() + " " + loaded);
+        List<String> roots = new ArrayList<>();
+        for (var node : manager.tree().roots()) {
+            if (node.holder().id().getNamespace().equals("wildycraft")) roots.add(node.holder().id().toString());
+        }
+        var root = manager.tree().get(Identifier.fromNamespaceAndPath("wildycraft", "root"));
+        List<String> unreachable = new ArrayList<>();
+        for (String id : expected) {
+            var node = manager.tree().get(Identifier.parse(id));
+            if (node == null || node.root() != root) unreachable.add(id);
+        }
+        checks.check("wildycraft:root is the only wildycraft advancement root", roots.equals(List.of("wildycraft:root"))
+                && unreachable.isEmpty(), "roots=" + roots + " outside the tree=" + unreachable);
+        var display = root == null ? null : root.advancement().display().orElse(null);
+        checks.check("wildycraft:root shows a Dense Stone tab", display != null && display.getBackground().isPresent()
+                        && display.getIcon().item().value() == BuiltInRegistries.ITEM.getValue(Identifier.parse("wildycraft:dense_stone"))
+                        && !display.shouldShowToast(), display);
+    }
+
     /** The server start-up reload, as MinecraftServer does it, through ReloadableServerResources. */
     private ReloadableServerResources reload(PackRepository packs, Checks checks) throws Exception {
         try (var listing = new MultiPackResourceManager(PackType.SERVER_DATA, packs.openAllSelected())) {
             int recipeFiles = listing.listResources("recipe", id -> id.getNamespace().equals("wildycraft")).size();
             int lootFiles = listing.listResources("loot_table/blocks", id -> id.getNamespace().equals("wildycraft")).size();
+            int advancementFiles = listing.listResources("advancement", id -> id.getNamespace().equals("wildycraft")).size();
+            checks.check("wildycraft advancement files in the pack stack", advancementFiles == ADVANCEMENTS,
+                    advancementFiles + " (expected " + ADVANCEMENTS + ")");
             checks.check("wildycraft recipe files in the pack stack", recipeFiles == RECIPES, recipeFiles + " (expected " + RECIPES + ")");
             checks.check("wildycraft block loot files in the pack stack", lootFiles == BLOCK_LOOT_TABLES,
                     lootFiles + " (expected " + BLOCK_LOOT_TABLES + ")");

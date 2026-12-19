@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:master_archer",
+  "display": {
+    "icon": {
+      "item": "wildycraft:dragon_med_helm"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.good_helmet.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.good_helmet.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

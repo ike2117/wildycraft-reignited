@@ -63,6 +63,8 @@ final class QaTests {
         tests.put("m9.rewards_crafting", M9Tests::rewardsCrafting);
         tests.put("m9.lunar_examine", M9Tests::lunarExamine);
         tests.put("m9.structures", M9Tests::structures);
+        tests.put("m10.advancements", M10Tests::advancements);
+        tests.put("m10.parity", M10Tests::parity);
         return tests;
     }
 }

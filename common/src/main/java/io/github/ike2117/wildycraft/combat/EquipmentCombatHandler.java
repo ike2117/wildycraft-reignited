@@ -11,6 +11,7 @@ import io.github.ike2117.wildycraft.registry.ModEffects;
 import io.github.ike2117.wildycraft.registry.ModItems;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +41,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  * Worn armor also refreshes the health boost through {@link #tickWornArmor}.
  */
 public final class EquipmentCombatHandler {
+    //? if >=1.21.2 {
+    private static final DustParticleOptions FREEZING_AURA = new DustParticleOptions(0xFFFFFF, 1.0F);
+    //?} else {
+    /*private static final DustParticleOptions FREEZING_AURA = new DustParticleOptions(new org.joml.Vector3f(1.0F, 1.0F, 1.0F), 1.0F);
+    *///?}
+
     private static final int HEALTH_BOOST_DURATION = 200;
     /** Refresh the boost once it has run this low, instead of every tick, to keep packets down. */
     private static final int HEALTH_BOOST_REFRESH_AT = 180;
@@ -324,6 +331,9 @@ public final class EquipmentCombatHandler {
      * cancels fall damage.
      */
     public static void tickLiving(LivingEntity entity) {
+        if (entity.level().isClientSide()) {
+            spawnFreezingAura(entity);
+        }
         if (!entity.getItemBySlot(ArmorPiece.HELMET.slot()).is(ModItems.MOONCLAN_HAT.get())) {
             return;
         }
@@ -338,6 +348,22 @@ public final class EquipmentCombatHandler {
             entity.setDeltaMovement(motion.x, motion.y * 0.6, motion.z);
             entity.fallDistance = 0;
         }
+    }
+
+    /**
+     * {@code RSParticleEffects}: a client-side dust particle around every entity wearing the full Blue d'hide set, each
+     * tick, unless EnableRunescapeParticleEffects is off. 1.7.10 spawned "reddust" with red 0, which EntityReddustFX
+     * turns into white dust. Its height was {@code posY + [0.5, 2) - 2}, where a player's {@code posY} was at eye level.
+     */
+    private static void spawnFreezingAura(LivingEntity entity) {
+        if (!WildycraftConfig.enableRunescapeParticleEffects() || !wearsFullSet(entity, WildyArmorSet.BLUE_DHIDE)) {
+            return;
+        }
+        RandomSource random = entity.getRandom();
+        double height = random.nextDouble() * 1.5 + 0.12;
+        double angle = random.nextDouble() * Math.PI * 2.0;
+        entity.level().addParticle(FREEZING_AURA, entity.getX() + Math.cos(angle) / 2.0, entity.getY() + height,
+                entity.getZ() + Math.sin(angle) / 2.0, 0.0, 0.0, 0.0);
     }
 
     /**

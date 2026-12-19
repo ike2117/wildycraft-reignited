@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:maxed_player_get",
+  "display": {
+    "icon": {
+      "id": "wildycraft:dragon_platebody"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.good_chestplate.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.good_chestplate.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

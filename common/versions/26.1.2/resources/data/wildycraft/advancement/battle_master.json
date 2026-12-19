@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:traveler",
+  "display": {
+    "icon": {
+      "id": "wildycraft:fire_battlestaff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.battle_master.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.battle_master.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

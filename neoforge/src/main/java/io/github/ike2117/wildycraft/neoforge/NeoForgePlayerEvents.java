@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import io.github.ike2117.wildycraft.client.WildyClientNetworking;
 import io.github.ike2117.wildycraft.network.OpenRsInventoryPayload;
 import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
@@ -50,6 +51,11 @@ final class NeoForgePlayerEvents {
         NeoForge.EVENT_BUS.addListener(NeoForgePlayerEvents::onClone);
         NeoForge.EVENT_BUS.addListener(NeoForgePlayerEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(NeoForgePlayerEvents::onStartTracking);
+        // CraftingHandler: the crafting and smelting advancements.
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.ItemCraftedEvent event) ->
+                WildyAdvancements.onCrafted(event.getEntity(), event.getCrafting()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.ItemSmeltedEvent event) ->
+                WildyAdvancements.onSmelted(event.getEntity(), event.getSmelting()));
         // Last, so a mod that cancels the death keeps the items worn.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, NeoForgePlayerEvents::onDeath);
     }

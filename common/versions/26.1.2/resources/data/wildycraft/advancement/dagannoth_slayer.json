@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:traveler",
+  "display": {
+    "icon": {
+      "id": "wildycraft:chaotic_longsword"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.dagannoth_slayer.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.dagannoth_slayer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

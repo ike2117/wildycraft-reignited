@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import io.github.ike2117.wildycraft.network.WildyNetworking;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import net.minecraft.core.Direction;
@@ -41,6 +42,11 @@ final class ForgePlayerEvents {
         MinecraftForge.EVENT_BUS.addListener(ForgePlayerEvents::onClone);
         MinecraftForge.EVENT_BUS.addListener(ForgePlayerEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(ForgePlayerEvents::onStartTracking);
+        // CraftingHandler: the crafting and smelting advancements.
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.ItemCraftedEvent event) ->
+                WildyAdvancements.onCrafted(event.getEntity(), event.getCrafting()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.ItemSmeltedEvent event) ->
+                WildyAdvancements.onSmelted(event.getEntity(), event.getSmelting()));
         // Last, so a mod that cancels the death keeps the items worn.
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ForgePlayerEvents::onDeath);
     }

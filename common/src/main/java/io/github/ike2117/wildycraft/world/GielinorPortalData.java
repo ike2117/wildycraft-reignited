@@ -6,6 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+//? if >=1.21 {
+import net.minecraft.util.datafix.DataFixTypes;
+//?}
 //? if >=26.1 {
 import io.github.ike2117.wildycraft.WildycraftMod;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -25,7 +28,7 @@ public final class GielinorPortalData extends SavedData {
                 var data = new GielinorPortalData();
                 data.portals.addAll(list);
                 return data;
-            }, data -> java.util.List.copyOf(data.portals)), null);
+            }, data -> java.util.List.copyOf(data.portals)), DataFixTypes.SAVED_DATA_FORCED_CHUNKS);
     //?} else {
     /*private static GielinorPortalData load(CompoundTag tag) {
         var data = new GielinorPortalData();
@@ -49,7 +52,7 @@ public final class GielinorPortalData extends SavedData {
         return level.getDataStorage().computeIfAbsent(TYPE);
         //?} else if >=1.21 {
         /*return level.getDataStorage().computeIfAbsent(new Factory<>(GielinorPortalData::new,
-                (tag, lookup) -> load(tag), null), "wildycraft_portals");
+                (tag, lookup) -> load(tag), DataFixTypes.SAVED_DATA_FORCED_CHUNKS), "wildycraft_portals");
         *///?} else {
         /*return level.getDataStorage().computeIfAbsent(GielinorPortalData::load, GielinorPortalData::new, "wildycraft_portals");
         *///?}

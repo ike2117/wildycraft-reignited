@@ -77,7 +77,7 @@ and a flat icon on the older versions.
 
 ## Coverage and manual checks
 
-The [manifest](tests.json) lists 44 scenarios and 69 screenshots per
+The [manifest](tests.json) lists 50 scenarios and 76 screenshots per
 client. Tests use a single-player world and reset the player and test
 area between scenarios. They set up fixtures with commands, send input
 through the client, and check outcomes on the integrated server.
@@ -87,11 +87,11 @@ through the client, and check outcomes on the integrated server.
 | `m1` | Creative tabs and search, placement, mining tiers and drops, furnace output and XP, packing and unpacking bars, save and reload |
 | `m2` | Equipment search, weapon damage and knockback, armor and health, tool use and crafting |
 | `m3` | Terrain and trees, tilling, planting, irrigation, leaf decay, nest rewards and inventory space, drops, crafting and smelting |
+| `m10` | Every Wildycraft advancement earned in Survival, the advancements tab, Freezing Aura particles, spawn cap options and death messages |
 
-The farm test checks fruit on adjacent Gielinor Soil everywhere. It also
-checks fruit on adjacent Gielinor Farmland on Forge 1.20.1 and both
-26.1.2 clients. See [the terrain differences](../PORTING.md#terrain-differences-to-revisit)
-for the other three targets. Random ticks are accelerated for growth
+The farm test checks fruit on adjacent Gielinor Soil and adjacent
+Gielinor Farmland on every target. See [the terrain differences](../PORTING.md#terrain-differences-to-revisit)
+for how each loader allows it. Random ticks are accelerated for growth
 and decay. Timing natural growth and measuring Fortune drop rates require
 separate checks. The packaged probe covers every nest roll and amount.
 In the client, the partial egg stack test checks what happens on up to

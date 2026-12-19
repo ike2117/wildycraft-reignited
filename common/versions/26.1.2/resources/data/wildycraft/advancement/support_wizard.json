@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:experienced_runecrafter",
+  "display": {
+    "icon": {
+      "id": "wildycraft:body_staff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.support_wizard.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.support_wizard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

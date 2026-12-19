@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.item;
 
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import io.github.ike2117.wildycraft.entity.SpellBlastEntity;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import java.util.List;
@@ -189,6 +190,8 @@ public class MagicStaffItem extends BowItem {
             RandomSource random = player.getRandom();
             boolean burst = spec.shots() > 1;
             boolean firedAny = false;
+            // The staff can break on the last blast; the advancement still belongs to the staff that cast.
+            Item staff = stack.getItem();
 
             for (int i = 0; i < spec.shots(); i++) {
                 if (!creative && (!burst || i % 3 == 0)) {
@@ -234,6 +237,9 @@ public class MagicStaffItem extends BowItem {
             }
             if (firedAny && !creative) {
                 syncInventory(player);
+            }
+            if (firedAny) {
+                WildyAdvancements.onSpellCast(player, staff);
             }
             return firedAny;
         }

@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.entity.mob;
 
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -45,6 +46,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 public abstract class WildyMonster extends Monster {
     private static final EntityDataAccessor<Integer> VARIANT =
             SynchedEntityData.defineId(WildyMonster.class, EntityDataSerializers.INT);
+
+    /** The killing blow while {@link #dropWildyLoot} runs, for the rare drop advancements. */
+    private DamageSource lootSource;
 
     protected WildyMonster(EntityType<? extends WildyMonster> type, Level level) {
         super(type, level);
@@ -117,7 +121,22 @@ public abstract class WildyMonster extends Monster {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         ServerLevel level = (ServerLevel) level();
     *///?}
-        dropWildyLoot(level, source, recentlyHit);
+        lootSource = source;
+        try {
+            dropWildyLoot(level, source, recentlyHit);
+        } finally {
+            lootSource = null;
+        }
+    }
+
+    /** Awards the kill advancements after the drops, as the 1.7.10 {@code onDeath} overrides did after {@code super.onDeath}. */
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && dead && !level().isClientSide()) {
+            WildyAdvancements.onMobKilled(this, source);
+        }
     }
 
     protected abstract void dropWildyLoot(ServerLevel level, DamageSource source, boolean recentlyHit);
@@ -127,6 +146,7 @@ public abstract class WildyMonster extends Monster {
     }
 
     protected void dropStack(ServerLevel level, ItemStack stack) {
+        WildyAdvancements.onMobDrop(this, lootSource, stack);
         //? if >=1.21.2 {
         spawnAtLocation(level, stack);
         //?} else {

@@ -200,11 +200,12 @@ themselves. Test natural growth and leaf decay away from other logs.
 
 ### Terrain differences to revisit
 
-For a melon or pumpkin stem on Gielinor Farmland, leave a block of
-Gielinor Soil beside it for the fruit. On Fabric 1.20.1, Fabric 1.21.1
-and NeoForge 1.21.1, the game checks for vanilla farmland or dirt below
-the fruit. This keeps fruit from forming directly on a second block of
-Gielinor Farmland. Check the two positions separately during stage 10.
+Melon and pumpkin stems fruit onto adjacent Gielinor Farmland on all six
+targets, as 1.7.10's `canSustainPlant` check allowed. Forge 1.20.1 asks
+the soil block, and 26.1.2 reads block tags. On Fabric 1.20.1, Fabric
+1.21.1 and NeoForge 1.21.1, `StemBlockMixin` replaces the random tick of
+a fully grown stem with the vanilla one plus Gielinor Farmland under the
+fruit. A growing stem keeps the vanilla tick.
 
 One inventory edge case differs from 1.7.10. The original could insert
 part of a reward and leave the nest available to open again. In Survival,
@@ -323,8 +324,6 @@ both the inventory and nest unchanged.
   timer made healing depend on the number of wearers.
 - The left hand omits the snapshot's first-person rendering of non-shield
   items. An off-hand sword still contributes melee damage.
-- Crystal Key halves await stage 9. Their 1% rare-table roll yields no
-  item until then.
 
 ### Milestone 7 — Travel and terrain checks
 
@@ -366,8 +365,8 @@ experimental.
   Its Blood Wood ground check rejected `rsAsh`. The port explicitly selects
   giant trees on Ash, Tainted Earth and Basalt. Blood Wood joins the block
   log tag so the generated oak leaves can maintain their distance to wood.
-- Stage 9 structures remain deferred. Compare their placement separately
-  when that stage lands.
+- Stage 9 structures landed with the planner described under
+  [Structures and rewards differences](#structures-and-rewards-differences-to-revisit).
 
 ### Milestone 8 — Creatures and encounters checks
 
@@ -410,8 +409,8 @@ and Trophy drops.
 - The Inadequacy appears at the Brazier's corner, as in 1.7.10. Single Mob
   Spawner presets are a `preset` block state, and only the first preset
   is in the creative inventory.
-- Lunar tablets, the monster examine book, Crystal Keys and Stage 9
-  structures with their spawners and chests remain deferred.
+- Lunar tablets, the Monster Examine Book, Crystal Keys and the Stage 9
+  structures with their spawners and chests landed in Milestone 9.
 
 ### Milestone 9 — Structures and rewards checks
 
@@ -463,6 +462,69 @@ their tool tags and loot tables.
   the reward chest at Y=5.
 - `kalphite_hive` and `kalphite_sand` remain unused in worldgen as in
   1.7.10.
+
+### Milestone 10 — Parity review checks
+
+Run `./qa/run --suite m10 --test m3.plants --packaged` for the six
+clients and the release jar probe. The probe loads the 41 advancements
+and checks the new options against `MobCategory.CREATURE`.
+
+The 40 achievements of `Wildycraft.initializeAchievements` are
+advancements under `data/wildycraft/advancement` (`advancements` on
+1.20.1). Each one has a single `minecraft:impossible` criterion,
+`triggered`. `WildyAdvancements` awards it where 1.7.10 called
+`addStat`, as follows:
+
+- Crafting and smelting use Forge's and NeoForge's `ItemCraftedEvent`
+  and `ItemSmeltedEvent`, or Fabric's `ResultSlot` and
+  `FurnaceResultSlot`.
+- Breaking Runite Ore awards Expert Miner, in any game mode, like
+  `BlockRuniteOre.onBlockHarvested`.
+- Every portal transfer, in either direction, awards Traveler.
+- A blast fired from a staff awards that staff's spell achievement.
+- Killing a mob with a player's blow, after its loot drops, awards
+  the kill achievement. A rare drop from that blow awards the drop
+  achievement.
+
+The `wildycraft:root` advancement stands for the "Wildycraft"
+achievement page. Its `minecraft:tick` criterion completes on the
+player's first tick. Its tab shows the Dense Stone background.
+
+In Survival without commands, craft Dense Stone and the Portal
+Activator, travel through the portal and back, and mine and smelt
+Runite Ore. Smith the five rune pieces, then craft runes and staves.
+Cast each elemental, Weaken, Blood, Smoke and Polypore spell and kill
+each achievement mob. Open the advancements screen (`L`) and check the
+tab layout. The automated test drives the six rare drops through
+`WildyAdvancements.onMobDrop`, because their 1–8% rolls make real drops
+unreliable.
+
+Test three options from `Wildycraft.java#L720-L724`:
+
+- `EnableRunescapeParticleEffects` (default `true`) shows the Freezing
+  Aura dust around anyone wearing full Blue d'hide.
+- `OverrideVanillaSpawnCaps` (default `false`) and `Animal Spawn Cap`
+  (default `10`) replace the creature category's per-chunk cap.
+- The key contains spaces, so the file stores it as
+  `Animal\ Spawn\ Cap=10`.
+
+Check that the Recoil, Vengeance and Taint damage types have a
+`.player` death message.
+
+### Parity review differences to revisit
+
+- Like 1.7.10's `StatFileWriter.canUnlockAchievement`, an advancement is
+  awarded only after its parent. Loot dropped before the kill was
+  recorded, so a rare drop on the first kill of a mob does not award its
+  achievement. A Dark Archer kill by any player blow awards "Feel my
+  arrows!", as `EntityDarkArcher.onDeath` did.
+- 1.7.10 spawned the Freezing Aura as `reddust` with red 0. In
+  `EntityReddustFX`, red 0 becomes 1, so the particles are white dust
+  rather than cyan.
+- The creature cap is read through a `MobCategory` mixin on each call,
+  so a reloaded configuration applies without a restart. 1.7.10 wrote it
+  into `EnumCreatureType` once at startup. A cap below 1 reads as 1, and
+  any other non-number reads as the default, like Forge's `getInt`.
 
 ## Implementation order
 

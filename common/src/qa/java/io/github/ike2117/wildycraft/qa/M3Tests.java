@@ -366,8 +366,8 @@ final class M3Tests {
             q.setblock(-4 + i, FLOOR + 1, 2, "minecraft:" + crops[i]);
         }
 
-        // On forge:1.20.1, fabric:26.1.2 and neoforge:26.1.2, stems also fruit directly on adjacent Gielinor Farmland.
-        boolean fruitOnFarmland = q.spec.loader().equals("forge") || q.spec.minecraftVersion().equals("26.1.2");
+        // Stems also fruit directly on adjacent Gielinor Farmland on every target, as on 1.7.10's canSustainPlant soil.
+        boolean fruitOnFarmland = true;
         int[][] farmStems = {{4, 2, 0}, {8, 2, 0}, {12, 2, 1}, {16, 2, 1}};
         if (fruitOnFarmland) {
             for (int[] s : farmStems) {

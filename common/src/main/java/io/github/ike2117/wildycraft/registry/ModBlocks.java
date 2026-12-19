@@ -9,6 +9,7 @@ import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.block.MagicSaplingBlock;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.block.RsPortalBlock;
+import io.github.ike2117.wildycraft.block.RuniteOreBlock;
 import io.github.ike2117.wildycraft.block.TaintedEarthBlock;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.EntityType;
@@ -27,7 +28,8 @@ public final class ModBlocks {
     // Ores: Material.rock in 1.7.10, harvest level 2 (iron) for mithril and 3 (diamond) for adamantite and runite.
     public static final Supplier<Block> MITHRIL_ORE = ore("mithril_ore", 7.0F, 30.0F);
     public static final Supplier<Block> ADAMANTITE_ORE = ore("adamantite_ore", 10.0F, 42.0F);
-    public static final Supplier<Block> RUNITE_ORE = ore("runite_ore", 20.0F, 90.0F);
+    public static final Supplier<Block> RUNITE_ORE = PlatformServices.INSTANCE.registerBlock("runite_ore",
+            () -> new RuniteOreBlock(oreProperties("runite_ore", 20.0F, 90.0F)));
 
     // Storage blocks: Material.iron in 1.7.10, so any pickaxe harvests them.
     public static final Supplier<Block> MITHRIL_BLOCK = storageBlock("mithril_block", 10.0F, 900.0F);
@@ -174,12 +176,16 @@ public final class ModBlocks {
     }
 
     private static Supplier<Block> ore(String path, float hardness, float resistance) {
-        return PlatformServices.INSTANCE.registerBlock(path, () -> new Block(RegistryHelpers.blockProperties(path)
+        return PlatformServices.INSTANCE.registerBlock(path, () -> new Block(oreProperties(path, hardness, resistance)));
+    }
+
+    private static BlockBehaviour.Properties oreProperties(String path, float hardness, float resistance) {
+        return RegistryHelpers.blockProperties(path)
                 .mapColor(MapColor.STONE)
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .sound(SoundType.STONE)
                 .strength(hardness, resistance)
-                .requiresCorrectToolForDrops()));
+                .requiresCorrectToolForDrops();
     }
 
     private static Supplier<Block> wood(String path, float hardness) {

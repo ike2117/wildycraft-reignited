@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.advancement.WildyAdvancements;
 import io.github.ike2117.wildycraft.block.RsPortalBlock;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
@@ -23,6 +24,8 @@ public final class GielinorTeleporter {
         BlockPos pos = nearest(level, player.blockPosition());
         if (pos == null) pos = makePortal(level, player.blockPosition());
         WildyPlayerState.of(player).lockRsPortal();
+        // BlockRSPortal awarded Traveler on every transfer, in either direction.
+        WildyAdvancements.award(player, "traveler");
         double x = pos.getX() + 0.5;
         double y = pos.getY();
         double z = pos.getZ() + 0.5;

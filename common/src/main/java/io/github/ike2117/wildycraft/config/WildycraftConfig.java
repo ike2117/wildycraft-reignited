@@ -29,6 +29,12 @@ public final class WildycraftConfig {
     static final String USE_QUARTZ_RECIPE = "useQuartzRecipe";
     /** Enables crafting the Sapphire Amulet (us) and Sapphire Ring from lapis lazuli; see Wildycraft.java#L708. */
     static final String USE_LAPIS_RECIPE = "useLapisRecipe";
+    /** Shows the Blue d'hide Freezing Aura particles; see Wildycraft.java#L720 and RSParticleEffects. */
+    static final String ENABLE_RUNESCAPE_PARTICLE_EFFECTS = "EnableRunescapeParticleEffects";
+    /** Replaces the vanilla per-chunk animal cap with {@link #ANIMAL_SPAWN_CAP}; see Wildycraft.java#L723 and #L755. */
+    static final String OVERRIDE_VANILLA_SPAWN_CAPS = "OverrideVanillaSpawnCaps";
+    /** The animal cap used when {@link #OVERRIDE_VANILLA_SPAWN_CAPS} is on; see Wildycraft.java#L724. */
+    static final String ANIMAL_SPAWN_CAP = "Animal Spawn Cap";
 
     private static volatile Values values;
 
@@ -58,6 +64,18 @@ public final class WildycraftConfig {
 
     public static boolean useLapisRecipe() {
         return get().useLapisRecipe();
+    }
+
+    public static boolean enableRunescapeParticleEffects() {
+        return get().particleEffects();
+    }
+
+    public static boolean overrideVanillaSpawnCaps() {
+        return get().overrideSpawnCaps();
+    }
+
+    public static int animalSpawnCap() {
+        return get().animalSpawnCap();
     }
 
     public static boolean enableRunescapeSleeping() {
@@ -99,7 +117,7 @@ public final class WildycraftConfig {
         } catch (IOException | IllegalArgumentException e) {
             // Properties.load can fail after reading only part of a file. Never write that partial state back.
             WildycraftMod.LOGGER.warn("Could not read {}; using defaults and leaving the file unchanged", file, e);
-            return new Values(false, true, false, false, false, true, true, false, "Runescape");
+            return new Values(false, true, false, false, false, true, true, false, "Runescape", true, false, 10);
         }
         boolean changed = setDefault(properties, USE_VANILLA_BALANCE_MODE, false);
         changed |= setDefault(properties, ENABLE_HEALTH_BOOSTS, true);
@@ -110,6 +128,9 @@ public final class WildycraftConfig {
         changed |= setDefault(properties, "EnableRunescapeSpawning", true);
         changed |= setDefault(properties, "UseCustomSeed", false);
         changed |= properties.putIfAbsent("Seed", "Runescape") == null;
+        changed |= setDefault(properties, ENABLE_RUNESCAPE_PARTICLE_EFFECTS, true);
+        changed |= setDefault(properties, OVERRIDE_VANILLA_SPAWN_CAPS, false);
+        changed |= properties.putIfAbsent(ANIMAL_SPAWN_CAP, "10") == null;
         if (changed) {
             try {
                 Files.createDirectories(file.toAbsolutePath().getParent());
@@ -129,7 +150,10 @@ public final class WildycraftConfig {
                 parseBoolean(properties, "EnableRunescapeSleeping", true),
                 parseBoolean(properties, "EnableRunescapeSpawning", true),
                 parseBoolean(properties, "UseCustomSeed", false),
-                properties.getProperty("Seed")
+                properties.getProperty("Seed"),
+                parseBoolean(properties, ENABLE_RUNESCAPE_PARTICLE_EFFECTS, true),
+                parseBoolean(properties, OVERRIDE_VANILLA_SPAWN_CAPS, false),
+                parseInt(properties, ANIMAL_SPAWN_CAP, 10)
         );
     }
 
@@ -145,6 +169,18 @@ public final class WildycraftConfig {
         return defaultValue;
     }
 
+    /**
+     * Like Forge's {@code Property.getInt}: anything but a whole number reads as the default. A cap below 1 would stop
+     * animals from spawning at all, so it reads as 1.
+     */
+    private static int parseInt(Properties properties, String key, int defaultValue) {
+        try {
+            return Math.max(1, Integer.parseInt(properties.getProperty(key, "").trim()));
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
     private static boolean setDefault(Properties properties, String key, boolean defaultValue) {
         if (properties.getProperty(key) != null) {
             return false;
@@ -155,6 +191,7 @@ public final class WildycraftConfig {
 
     record Values(boolean useVanillaBalanceMode, boolean enableHealthBoosts,
                   boolean enableAlternateCobbleRecipe, boolean useQuartzRecipe, boolean useLapisRecipe,
-                  boolean sleeping, boolean spawning, boolean useCustomSeed, String seed) {
+                  boolean sleeping, boolean spawning, boolean useCustomSeed, String seed,
+                  boolean particleEffects, boolean overrideSpawnCaps, int animalSpawnCap) {
     }
 }

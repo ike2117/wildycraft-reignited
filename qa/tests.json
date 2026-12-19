@@ -47,6 +47,8 @@
     {"id": "m9.creative", "screenshots": ["m9-creative.png"]},
     {"id": "m9.rewards_crafting", "screenshots": ["m9-craft-key.png", "m9-treasure-screen.png"]},
     {"id": "m9.lunar_examine", "screenshots": ["m9-examine-book.png"]},
-    {"id": "m9.structures", "screenshots": ["m9-structures.png"]}
+    {"id": "m9.structures", "screenshots": ["m9-structures.png"]},
+    {"id": "m10.advancements", "screenshots": ["m10-advancements.png"]},
+    {"id": "m10.parity", "screenshots": ["m10-freezing-aura.png"]}
   ]
 }

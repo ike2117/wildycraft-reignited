@@ -44,7 +44,8 @@ def mixinsFor = { String version ->
     def mixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                   'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
                   'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin',
-                  'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin']
+                  'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin',
+                  'FurnaceResultSlotMixin', 'MobCategoryMixin', 'ResultSlotMixin']
     // Gielinor keeps the baked dimensions stable until bake counts the vanilla dimensions by key (26.1).
     if (!atLeast('26.1')) mixins << 'WorldDimensionsCompleteMixin'
     // Runescape inventory payloads in vanilla's payload codecs, which exist from 1.20.5.
@@ -53,6 +54,8 @@ def mixinsFor = { String version ->
     mixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
     // Crops on Gielinor Farmland until vanilla reads the supports_crops and grows_crops tags (26.1).
     if (!atLeast('26.1')) mixins += ['CropBlockMixin', 'FarmlandPlantsMixin']
+    // Stem fruit on Gielinor Farmland until vanilla reads the supports_*_stem_fruit tags (26.1).
+    if (!atLeast('26.1')) mixins += ['CropBlockInvoker', 'StemBlockMixin']
     return mixins.sort()
 }
 def clientMixinsFor = { String version ->

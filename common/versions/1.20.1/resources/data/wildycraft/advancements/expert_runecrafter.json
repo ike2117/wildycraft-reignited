@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:runecrafter",
+  "display": {
+    "icon": {
+      "item": "wildycraft:blood_rune"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.expert_runecrafter.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.expert_runecrafter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

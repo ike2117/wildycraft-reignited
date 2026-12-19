@@ -777,12 +777,81 @@ class PlayerState {
 }
 
 /** Directory names and JSON shapes that changed between the supported Minecraft versions. */
+/**
+ * The 1.7.10 achievements (Wildycraft.initializeAchievements) as advancements: id to parent, icon, English title and
+ * description. The root stands for the "Wildycraft" achievement page.
+ */
+class Advancements {
+    static final Map<String, List> TREE = [
+            'root':                    [null, 'dense_stone', 'Wildycraft', 'Begin your adventure in Gielinor'],
+            'artisan':                 ['root', 'dense_stone', 'Artisan', 'Combine nine cobblestone into one block'],
+            'portal_magic':            ['root', 'portal_activator', 'Portal Mage', 'Craft the portal activator'],
+            'traveler':                ['artisan', 'gielinor_soil', 'Traveler', 'Welcome to Gielinor!'],
+            'white_knight':            ['traveler', 'dragon_longsword', 'White Knight', 'Kill a Black Knight'],
+            'black_knight':            ['traveler', 'dragon_longsword', 'Black Knight', 'Kill a White Knight'],
+            'dagannoth_slayer':        ['traveler', 'chaotic_longsword', 'Horror from the Deep', 'Slay a dagannoth'],
+            'good_axe':                ['dagannoth_slayer', 'dragon_hatchet', 'Woot! Dragon Hatchet', 'Get a Dragon Hatchet drop'],
+            'pker':                    ['traveler', 'drygore_longsword', 'Bloodthirsty', 'Defeat a Player Killer'],
+            'good_boots':              ['pker', 'dragon_boots', 'Woot! Dragon Boots', 'Get a Dragon Boots drop'],
+            'maxed_player_get':        ['pker', 'primal_longsword', 'The Real Danger in the Wildy', 'Defeat a Maxed Player'],
+            'zaryte_get':              ['maxed_player_get', 'zaryte_bow', 'OMG! a Zaryte bow drop!', 'Get a Zaryte Bow drop'],
+            'good_chestplate':         ['maxed_player_get', 'dragon_platebody', 'Woot! Dragon Platebody', 'Get a Dragon Platebody drop'],
+            'ghoul_slayer':            ['traveler', 'promethium_longsword', 'Danger in the Wildy', 'Slay a Red Dragon'],
+            'good_legs':               ['ghoul_slayer', 'dragon_platelegs', 'Woot! Dragon Platelegs', 'Get a Dragon Platelegs drop'],
+            'master_archer':           ['traveler', 'zaryte_bow', 'Feel my arrows!', 'Beat a Dark Archer with range'],
+            'good_helmet':             ['master_archer', 'dragon_med_helm', 'Woot! Dragon Med Helm', 'Get a Dragon Med Helm drop'],
+            'expert_miner':            ['traveler', 'runite_ore', 'Expert Miner', 'Mine some rune ore'],
+            'expert_smith':            ['expert_miner', 'rune_bar', 'Expert Smelter', 'Smelt some rune ore'],
+            'expert_smith_1':          ['expert_smith', 'rune_med_helm', 'Expert Helmet Smith', 'Smith a rune med helm'],
+            'expert_smith_2':          ['expert_smith', 'rune_platebody', 'Expert Chestplate Smith', 'Smith a rune platebody'],
+            'expert_smith_3':          ['expert_smith', 'rune_platelegs', 'Expert Platelegs Smith', 'Smith some rune platelegs'],
+            'expert_smith_4':          ['expert_smith', 'rune_boots', 'Expert Boots Smith', 'Smith some rune boots'],
+            'expert_smith_5':          ['expert_smith', 'rune_longsword', 'Expert Sword Smith', 'Smith a rune longsword'],
+            'runecrafter':             ['root', 'air_rune', 'Runecrafter', 'Craft a rune'],
+            'expert_runecrafter':      ['runecrafter', 'blood_rune', 'Expert Runecrafter', 'Craft a high level rune'],
+            'staff_maker':             ['runecrafter', 'air_staff', 'Wizard', 'Craft a magic staff'],
+            'battle_staff_maker':      ['staff_maker', 'air_battlestaff', 'Battle Mage', 'Upgrade your staff'],
+            'battle_master':           ['traveler', 'fire_battlestaff', 'Magic Duelist', 'Defeat a Dark Mage in combat'],
+            'mystic_staff_maker':      ['battle_staff_maker', 'mystic_air_staff', 'Archmage', 'Upgrade your staff again!'],
+            'custom_staff':            ['expert_runecrafter', 'death_staff', 'Expert Mage', 'Craft a high level staff'],
+            'fire_wizard':             ['staff_maker', 'fire_staff', 'Fire Wizard', 'Cast Fire Blast'],
+            'air_wizard':              ['staff_maker', 'air_staff', 'Air Wizard', 'Cast Air Blast'],
+            'water_wizard':            ['staff_maker', 'ice_staff', 'Water Wizard', 'Cast Ice Blitz'],
+            'earth_wizard':            ['staff_maker', 'earth_staff', 'Earth Wizard', 'Cast Earth Blast'],
+            'blood_wizard':            ['custom_staff', 'blood_staff', 'Blood Blitzer', 'Cast Blood Blitz'],
+            'smoke_wizard':            ['custom_staff', 'death_staff', 'Smoke Blitzer', 'Cast Smoke Blitz'],
+            'polypore_wizard':         ['custom_staff', 'polypore_staff', 'Polypore Mage', 'Use a Polypore Staff'],
+            'freeze_wizard':           ['staff_maker', 'freeze_staff', 'Ice Architect', 'Craft a freeze staff'],
+            'experienced_runecrafter': ['runecrafter', 'body_rune', 'Experienced Runecrafter', 'Craft a body rune'],
+            'support_wizard':          ['experienced_runecrafter', 'body_staff', 'Support Wizard', 'Cast weaken'],
+    ]
+
+    static Map expected(String id, VersionFormat format) {
+        def (parent, icon, title, description) = TREE[id]
+        def display = [
+                icon       : [(format.legacyDirs ? 'item' : 'id'): ModContent.id(icon)],
+                title      : [translate: "advancement.wildycraft.${id}.title".toString()],
+                description: [translate: "advancement.wildycraft.${id}.description".toString()],
+                frame      : 'task',
+                show_toast : parent != null,
+                announce_to_chat: parent != null,
+                hidden     : false,
+        ]
+        if (parent == null) {
+            display.background = format.clientAssetBackgrounds ? 'wildycraft:block/dense_stone' : 'wildycraft:textures/block/dense_stone.png'
+            return [display: display, criteria: [tick: [trigger: 'minecraft:tick']]]
+        }
+        return [parent: ModContent.id(parent), display: display, criteria: [triggered: [trigger: 'minecraft:impossible']]]
+    }
+}
+
 class VersionFormat {
     final boolean legacyDirs        // 1.20.x: plural data directories
     final boolean idResult          // 1.20.5+: crafting results use "id"; smelting result is an object
     final boolean stringIngredients // 1.21.2+: ingredients are plain item ids
     final boolean itemDefinitions   // 1.21.4+: assets/<ns>/items/<id>.json
     final boolean sharedItemAtlas   // before 1.21.11: items share the block atlas, so their sizes limit block mipmaps
+    final boolean clientAssetBackgrounds // 26.1 (at least): advancement backgrounds are texture ids without textures/ and .png
 
     VersionFormat(Closure<Boolean> atLeast) {
         legacyDirs = !atLeast('1.21')
@@ -790,6 +859,7 @@ class VersionFormat {
         stringIngredients = atLeast('1.21.2')
         itemDefinitions = atLeast('1.21.4')
         sharedItemAtlas = !atLeast('1.21.11')
+        clientAssetBackgrounds = atLeast('26.1')
     }
 
     /** The size common/build.gradle scales an item icon to: the next multiple of 16 per dimension on a shared atlas. */
@@ -800,6 +870,8 @@ class VersionFormat {
     String recipeDir() { legacyDirs ? 'recipes' : 'recipe' }
 
     String lootDir() { legacyDirs ? 'loot_tables' : 'loot_table' }
+
+    String advancementDir() { legacyDirs ? 'advancements' : 'advancement' }
 
     String blockTagDir() { legacyDirs ? 'tags/blocks' : 'tags/block' }
 
@@ -813,8 +885,8 @@ class VersionFormat {
     }
 
     List<String> wrongDataDirs() {
-        legacyDirs ? ['recipe', 'loot_table', 'tags/block', 'tags/item']
-                   : ['recipes', 'loot_tables', 'tags/blocks', 'tags/items']
+        legacyDirs ? ['recipe', 'loot_table', 'advancement', 'tags/block', 'tags/item']
+                   : ['recipes', 'loot_tables', 'advancements', 'tags/blocks', 'tags/items']
     }
 
     def ingredient(String item) { stringIngredients ? ModContent.id(item) : [item: ModContent.id(item)] }
@@ -1738,6 +1810,28 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
                 && (format.itemDefinitions ? biome?.attributes?.containsKey('minecraft:visual/sky_color')
                         : biome?.effects?.sky_color instanceof Number), "invalid Gielinor biome ${name}")
     }
+
+    // Parity review: the achievement page as advancements, and a player death message for each damage type.
+    def advancementDir = "data/${ns}/${format.advancementDir()}/"
+    def advancementFiles = source.list().findAll { it.startsWith(advancementDir) && it.endsWith('.json') }
+            .collect { it.substring(advancementDir.length(), it.length() - 5) }.toSet()
+    errors.check(advancementFiles == Advancements.TREE.keySet(), "${advancementDir} must hold exactly ${Advancements.TREE.keySet().sort()}, found ${advancementFiles.sort()}")
+    Advancements.TREE.each { id, entry ->
+        expectJson("${advancementDir}${id}.json", Advancements.expected(id, format))
+        def (parent, icon, title, description) = entry
+        errors.check(lang?.get("advancement.${ns}.${id}.title".toString()) == title, "en_us.json: advancement.${ns}.${id}.title must be '${title}'")
+        errors.check(lang?.get("advancement.${ns}.${id}.description".toString()) == description, "en_us.json: advancement.${ns}.${id}.description must be '${description}'")
+        errors.check(parent == null || Advancements.TREE.containsKey(parent), "advancement ${id} has unknown parent ${parent}")
+    }
+    errors.check(Advancements.TREE.count { it.value[0] == null } == 1, 'the advancement tree must have exactly one root')
+    source.list().findAll { it.startsWith("data/${ns}/damage_type/") && it.endsWith('.json') }.each { path ->
+        // Vanilla message ids, such as indirectMagic for spell blasts, keep vanilla's translations.
+        def messageId = jsonAt(path)?.message_id
+        if (!"${messageId}".startsWith("${ns}.")) return
+        ["death.attack.${messageId}", "death.attack.${messageId}.player"].each { key ->
+            errors.check(!!lang?.get(key.toString())?.trim(), "missing translation ${key} for ${path}")
+        }
+    }
 }
 
 def versionFormat = new VersionFormat({ String version -> stonecutter.eval(mcVersion, ">=${version}") })
@@ -1994,6 +2088,8 @@ if (isPlatformLoader) {
             def baitedHookRenderer = 'io.github.ike2117.wildycraft.client.BaitedFishHookRenderer'
             errors.check(jar.exists(classFile(baitedHookRenderer)) == !stonecutter.eval(mcVersion, '>=26.1'),
                     "${baitedHookRenderer} must exist exactly before 26.1")
+            // The achievements' hooks award their advancements through one class on every loader.
+            errors.check(jar.exists(classFile('io.github.ike2117.wildycraft.advancement.WildyAdvancements')), 'missing WildyAdvancements')
             def services = text('META-INF/services/io.github.ike2117.wildycraft.platform.PlatformServices')
             errors.check(services != null && services.readLines()*.trim().findAll() == [serviceImplementation],
                     "PlatformServices service entry must name only ${serviceImplementation}, found ${services}")
@@ -2020,12 +2116,14 @@ if (isPlatformLoader) {
                 def commonMixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                                     'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
                                     'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin',
-                                    'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin']
+                                    'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin',
+                                    'FurnaceResultSlotMixin', 'MobCategoryMixin', 'ResultSlotMixin']
                 if (!atLeast('26.1')) commonMixins << 'WorldDimensionsCompleteMixin'
                 if (atLeast('1.20.5')) commonMixins << 'CustomPacketPayloadMixin'
                 // Counted smelting and wood fuel go through FuelValues from 1.21.2; crops read tags from 26.1.
                 commonMixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
                 if (!atLeast('26.1')) commonMixins += ['CropBlockMixin', 'FarmlandPlantsMixin']
+                if (!atLeast('26.1')) commonMixins += ['CropBlockInvoker', 'StemBlockMixin']
                 errors.check((mixins.mixins ?: []) == commonMixins.sort(), "mixins must be ${commonMixins.sort()}, found ${mixins.mixins}")
                 // Before 1.20.5 armor textures are located by material name, which the client mixin namespaces. Magic
                 // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
@@ -2090,7 +2188,7 @@ if (isPlatformLoader) {
                 errors.check(manifest != null && manifest.contains('MixinConfigs: wildycraft.mixins.json'), 'MANIFEST.MF must declare MixinConfigs: wildycraft.mixins.json')
                 def mixins = jar.exists('wildycraft.mixins.json') ? jar.json('wildycraft.mixins.json') : null
                 errors.check(mixins?.package == 'io.github.ike2117.wildycraft.forge.mixin', 'Forge mixin config package is wrong')
-                def forgeMixins = ['LivingEntityMixin', 'WorldDimensionsCompleteMixin', 'WorldDimensionsMixin']
+                def forgeMixins = ['LivingEntityMixin', 'MobCategoryMixin', 'WorldDimensionsCompleteMixin', 'WorldDimensionsMixin']
                 errors.check(mixins?.mixins == forgeMixins, "Forge mixin config must list ${forgeMixins}, found ${mixins?.mixins}")
                 errors.check(mixins?.refmap == null || jar.exists(mixins.refmap), "Forge mixin refmap ${mixins?.refmap} is missing")
                 def forgeMixin = 'io/github/ike2117/wildycraft/forge/mixin/LivingEntityMixin.class'
@@ -2121,8 +2219,8 @@ if (isPlatformLoader) {
                 errors.check(mixins?.package == 'io.github.ike2117.wildycraft.neoforge.mixin', 'NeoForge mixin config package is wrong')
                 errors.check(mixins?.compatibilityLevel == "JAVA_${javaVersion}", "NeoForge mixin compatibilityLevel must be JAVA_${javaVersion}")
                 // The exact mixins of this version, as neoforge/build.gradle lists them.
-                def neoForgeMixins = ['WorldDimensionsMixin']
-                if (!stonecutter.eval(mcVersion, '>=26.1')) neoForgeMixins << 'WorldDimensionsCompleteMixin'
+                def neoForgeMixins = ['MobCategoryMixin', 'WorldDimensionsMixin']
+                if (!stonecutter.eval(mcVersion, '>=26.1')) neoForgeMixins += ['CropBlockInvoker', 'StemBlockMixin', 'WorldDimensionsCompleteMixin']
                 errors.check((mixins?.mixins ?: []) == neoForgeMixins.sort(), "NeoForge mixins must be ${neoForgeMixins.sort()}, found ${mixins?.mixins}")
                 errors.check(mixins?.refmap == null || jar.exists(mixins.refmap), "NeoForge mixin refmap ${mixins?.refmap} is missing")
                 if (mixins != null) {

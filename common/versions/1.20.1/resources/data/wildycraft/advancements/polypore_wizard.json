@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:custom_staff",
+  "display": {
+    "icon": {
+      "item": "wildycraft:polypore_staff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.polypore_wizard.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.polypore_wizard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

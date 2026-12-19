@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:traveler",
+  "display": {
+    "icon": {
+      "item": "wildycraft:zaryte_bow"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.master_archer.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.master_archer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -36,10 +36,13 @@ dependencies {
     shadowBundle project(path: commonNode, configuration: 'transformProductionNeoForge')
 }
 
-// Gielinor keeps the baked dimensions stable until bake counts the vanilla dimensions by key (26.1).
 def mixinsFor = { String version ->
-    def mixins = ['WorldDimensionsMixin']
+    // The Animal Spawn Cap override.
+    def mixins = ['MobCategoryMixin', 'WorldDimensionsMixin']
+    // Gielinor keeps the baked dimensions stable until bake counts the vanilla dimensions by key (26.1).
     if (!stonecutter.eval(version, '>=26.1')) mixins << 'WorldDimensionsCompleteMixin'
+    // Stem fruit on Gielinor Farmland until vanilla reads the supports_*_stem_fruit tags (26.1).
+    if (!stonecutter.eval(version, '>=26.1')) mixins += ['CropBlockInvoker', 'StemBlockMixin']
     return mixins.sort()
 }
 

@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:maxed_player_get",
+  "display": {
+    "icon": {
+      "item": "wildycraft:zaryte_bow"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.zaryte_get.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.zaryte_get.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

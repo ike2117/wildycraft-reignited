@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:dagannoth_slayer",
+  "display": {
+    "icon": {
+      "item": "wildycraft:dragon_hatchet"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.good_axe.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.good_axe.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
