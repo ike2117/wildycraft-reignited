@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "wildycraft:adamant_bar"
+    },
+    "Z": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "XX",
+    "XZ",
+    " Z"
+  ],
+  "result": {
+    "id": "wildycraft:adamant_hatchet"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "wildycraft:death_rune"
+    },
+    "Y": {
+      "item": "wildycraft:cosmic_rune"
+    },
+    "Z": {
+      "item": "wildycraft:onyx_amulet"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XZX"
+  ],
+  "result": {
+    "item": "wildycraft:amulet_of_fury"
+  }
+}

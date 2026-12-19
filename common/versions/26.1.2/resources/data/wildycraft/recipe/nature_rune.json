@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": "minecraft:stone",
+    "V": "minecraft:oak_sapling"
+  },
+  "pattern": [
+    "XXX",
+    "XVX",
+    "XXX"
+  ],
+  "result": {
+    "id": "wildycraft:nature_rune",
+    "count": 4
+  }
+}

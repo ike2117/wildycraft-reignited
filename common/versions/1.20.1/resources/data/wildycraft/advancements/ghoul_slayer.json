@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:traveler",
+  "display": {
+    "icon": {
+      "item": "wildycraft:promethium_longsword"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.ghoul_slayer.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.ghoul_slayer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:root",
+  "display": {
+    "icon": {
+      "id": "wildycraft:dense_stone"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.artisan.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.artisan.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

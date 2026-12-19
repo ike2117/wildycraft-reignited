@@ -1,0 +1,34 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:damage",
+    "normalize": false,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "wildycraft:item/super_ranging_potion"
+    },
+    "entries": [
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "wildycraft:item/super_ranging_potion_1"
+        }
+      },
+      {
+        "threshold": 2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "wildycraft:item/super_ranging_potion_2"
+        }
+      },
+      {
+        "threshold": 3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "wildycraft:item/super_ranging_potion_3"
+        }
+      }
+    ]
+  }
+}

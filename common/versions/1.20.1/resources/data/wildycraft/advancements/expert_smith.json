@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:expert_miner",
+  "display": {
+    "icon": {
+      "item": "wildycraft:rune_bar"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.expert_smith.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.expert_smith.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:blood_wood",
+    "wildycraft:magic_wood",
+    "wildycraft:magic_planks",
+    "wildycraft:box_trap",
+    "wildycraft:admin_box_trap"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:custom_staff",
+  "display": {
+    "icon": {
+      "item": "wildycraft:death_staff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.smoke_wizard.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.smoke_wizard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

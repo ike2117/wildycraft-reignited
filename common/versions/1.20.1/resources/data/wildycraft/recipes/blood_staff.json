@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:ender_pearl"
+    },
+    "X": {
+      "item": "wildycraft:blood_rune"
+    },
+    "Z": {
+      "item": "minecraft:diamond"
+    },
+    "Y": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "WXW",
+    " Z ",
+    " Y "
+  ],
+  "result": {
+    "item": "wildycraft:blood_staff"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "wildycraft:awkward_potion_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:potion"
+    },
+    {
+      "item": "wildycraft:potato_cactus"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:super_magic_potion"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "wildycraft:awkward_potion_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:potion",
+    "wildycraft:unicorn_horn",
+    "minecraft:milk_bucket"
+  ],
+  "result": {
+    "id": "wildycraft:antipoison"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wildycraft:item/super_magic_potion"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "damaged": 1,
+        "damage": 0.25
+      },
+      "model": "wildycraft:item/super_magic_potion_1"
+    },
+    {
+      "predicate": {
+        "damaged": 1,
+        "damage": 0.5
+      },
+      "model": "wildycraft:item/super_magic_potion_2"
+    },
+    {
+      "predicate": {
+        "damaged": 1,
+        "damage": 0.75
+      },
+      "model": "wildycraft:item/super_magic_potion_3"
+    }
+  ]
+}

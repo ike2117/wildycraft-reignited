@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:earth_rune",
+    "Y": "wildycraft:cosmic_rune",
+    "Z": "wildycraft:diamond_ring"
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XZX"
+  ],
+  "result": {
+    "id": "wildycraft:ring_of_life"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:stone"
+    },
+    "V": {
+      "item": "minecraft:book"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XVX",
+    "XXX"
+  ],
+  "result": {
+    "item": "wildycraft:mind_rune",
+    "count": 2
+  }
+}

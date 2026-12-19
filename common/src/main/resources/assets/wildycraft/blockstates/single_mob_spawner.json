@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "preset=0": {
+      "model": "wildycraft:block/single_mob_spawner"
+    },
+    "preset=1": {
+      "model": "wildycraft:block/single_mob_spawner"
+    },
+    "preset=2": {
+      "model": "wildycraft:block/single_mob_spawner"
+    },
+    "preset=3": {
+      "model": "wildycraft:block/single_mob_spawner"
+    }
+  }
+}

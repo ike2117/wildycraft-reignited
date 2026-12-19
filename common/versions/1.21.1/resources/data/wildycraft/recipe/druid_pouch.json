@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "tag": "minecraft:wool"
+    },
+    "Y": {
+      "item": "minecraft:wheat_seeds"
+    }
+  },
+  "pattern": [
+    "X X",
+    "XYX",
+    "XXX"
+  ],
+  "result": {
+    "id": "wildycraft:druid_pouch",
+    "components": {
+      "minecraft:damage": 25000
+    }
+  }
+}

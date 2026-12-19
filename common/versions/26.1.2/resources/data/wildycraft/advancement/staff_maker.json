@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:runecrafter",
+  "display": {
+    "icon": {
+      "id": "wildycraft:air_staff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.staff_maker.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.staff_maker.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

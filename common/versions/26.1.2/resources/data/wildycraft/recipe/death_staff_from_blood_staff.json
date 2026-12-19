@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "wildycraft:blood_staff",
+    "wildycraft:death_rune"
+  ],
+  "result": {
+    "id": "wildycraft:death_staff"
+  }
+}

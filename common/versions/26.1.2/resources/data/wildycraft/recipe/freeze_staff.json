@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "wildycraft:water_rune",
+    "X": "wildycraft:ice_staff",
+    "Z": "minecraft:diamond",
+    "Y": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    "WXW",
+    "WZW",
+    "WYW"
+  ],
+  "result": {
+    "id": "wildycraft:freeze_staff"
+  }
+}

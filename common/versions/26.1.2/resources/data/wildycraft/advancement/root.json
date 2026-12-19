@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "wildycraft:dense_stone"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.root.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.root.description"
+    },
+    "background": "wildycraft:block/dense_stone",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

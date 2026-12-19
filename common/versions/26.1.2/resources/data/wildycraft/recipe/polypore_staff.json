@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:ender_pearl",
+    "X": "wildycraft:fire_rune",
+    "Z": "minecraft:diamond",
+    "Y": "minecraft:stick",
+    "A": "minecraft:brown_mushroom"
+  },
+  "pattern": [
+    "WXW",
+    "AZA",
+    "AYA"
+  ],
+  "result": {
+    "id": "wildycraft:polypore_staff"
+  }
+}

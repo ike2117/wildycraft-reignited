@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:mithril_bar",
+    "Z": "minecraft:stick"
+  },
+  "pattern": [
+    "X",
+    "X",
+    "Z"
+  ],
+  "result": {
+    "id": "wildycraft:mithril_longsword"
+  }
+}

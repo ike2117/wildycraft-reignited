@@ -1,0 +1,10 @@
+#!/bin/sh
+# Wildycraft gameplay QA. Run ./qa/run --help for options.
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 2
+for py in python3 python; do
+    if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
+        exec "$py" -B "$dir/run_qa.py" "$@"
+    fi
+done
+echo "qa/run: Python 3.8 or newer is required (install python3 and make sure it is on PATH)." >&2
+exit 2

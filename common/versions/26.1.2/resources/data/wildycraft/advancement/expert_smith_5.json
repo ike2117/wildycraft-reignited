@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:expert_smith",
+  "display": {
+    "icon": {
+      "id": "wildycraft:rune_longsword"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.expert_smith_5.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.expert_smith_5.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

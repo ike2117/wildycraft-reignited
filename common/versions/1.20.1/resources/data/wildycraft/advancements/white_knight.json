@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:traveler",
+  "display": {
+    "icon": {
+      "item": "wildycraft:dragon_longsword"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.white_knight.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.white_knight.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

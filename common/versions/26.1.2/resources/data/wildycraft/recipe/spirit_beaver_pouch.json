@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "wildycraft:magic_wood",
+    "Y": "wildycraft:spirit_shard",
+    "X": "wildycraft:green_charm",
+    "Z": "wildycraft:spirit_pouch"
+  },
+  "pattern": [
+    "Y W",
+    " X ",
+    " Z "
+  ],
+  "result": {
+    "id": "wildycraft:spirit_beaver_pouch"
+  }
+}

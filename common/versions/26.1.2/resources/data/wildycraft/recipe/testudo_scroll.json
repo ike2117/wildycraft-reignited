@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:war_tortoise_pouch"
+  ],
+  "result": {
+    "count": 5,
+    "id": "wildycraft:testudo_scroll"
+  }
+}

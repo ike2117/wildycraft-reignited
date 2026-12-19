@@ -16,8 +16,14 @@
   "entrypoints": {
     "main": [
       "io.github.ike2117.wildycraft.fabric.WildycraftFabric"
+    ],
+    "client": [
+      "io.github.ike2117.wildycraft.fabric.WildycraftFabricClient"
     ]
   },
+  "mixins": [
+    "wildycraft.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": "${minecraft_range}",

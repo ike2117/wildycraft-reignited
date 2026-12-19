@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:yakhide"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:yakhide"
+      }
+    ]
+  }
+}

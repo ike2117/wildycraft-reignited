@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""Self-tests for the QA orchestrator. Stdlib only, no Gradle or Minecraft.
+
+    python3 -B qa/tests/test_runner.py        (add -v for names)
+
+End-to-end cases run qa/run's main() in a subprocess against a throwaway checkout
+whose gradlew, java and Xvfb are the fakes in qa/tests/fakes/.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+from pathlib import Path
+
+QA = Path(__file__).resolve().parents[1]
+FAKES = Path(__file__).resolve().parent / "fakes"
+REPO = QA.parent
+sys.path.insert(0, str(QA))
+sys.path.insert(0, str(FAKES))
+sys.dont_write_bytecode = True
+
+from pngmaker import png_bytes  # noqa: E402
+from runner import client, display, logscan, manifest, png, procs, results  # noqa: E402
+
+POSIX = os.name == "posix"
+TESTS = {"tests": [
+    {"id": "m1.metals", "screenshots": ["metals.png"]},
+    {"id": "m2.armor", "screenshots": ["armor-1p.png", "armor-3p.png"]},
+    {"id": "m3.hoes", "screenshots": []},
+    {"id": "m3.plants", "screenshots": ["plants.png"]},
+]}
+IDS = [t["id"] for t in TESTS["tests"]]
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    try:  # a zombie still "exists"; treat it as gone
+        with open("/proc/%d/stat" % pid) as f:
+            return f.read().split(")")[-1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+class Manifest(unittest.TestCase):
+    def load(self, data):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "tests.json"
+            p.write_text(json.dumps(data))
+            return manifest.load_manifest(p)
+
+    def test_valid_and_selection(self):
+        m = self.load(TESTS)
+        self.assertEqual([t["id"] for t in manifest.select_tests(m, [], [])], IDS)
+        sel = manifest.select_tests(m, ["m3"], ["m1.metals"])
+        self.assertEqual([t["id"] for t in sel], ["m1.metals", "m3.hoes", "m3.plants"])
+
+    def test_rejects_bad_manifests(self):
+        bad = [
+            {"tests": []},
+            {"tests": [{"id": "m1.a"}, {"id": "m1.a"}]},
+            {"tests": [{"id": "nodot"}]},
+            {"tests": [{"id": "m1.a", "screenshots": ["../x.png"]}]},
+            {"tests": [{"id": "m1.a", "screenshots": ["a.png"]}, {"id": "m1.b", "screenshots": ["a.png"]}]},
+            {"tests": [{"id": "m1.a", "screenshots": ["a.jpg"]}]},
+        ]
+        for data in bad:
+            with self.assertRaises(manifest.ManifestError, msg=data):
+                self.load(data)
+        with self.assertRaises(manifest.ManifestError):
+            manifest.load_manifest(Path("/nonexistent/tests.json"))
+
+    def test_unknown_selection(self):
+        m = self.load(TESTS)
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, ["m9"], [])
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, [], ["m3.hoe"])
+        self.assertEqual(manifest.normalize_target("forge-1.20.1"), "forge:1.20.1")
+        with self.assertRaises(manifest.ManifestError):
+            manifest.normalize_target("quilt:1.20.1")
+
+
+class Png(unittest.TestCase):
+    def check(self, data):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "s.png"
+            p.write_bytes(data)
+            return png.check_png(p)
+
+    def test_good(self):
+        self.assertEqual(self.check(png_bytes(64, 36)), (64, 36, None))
+
+    def test_problems(self):
+        good = png_bytes()
+        self.assertIn("blank", self.check(png_bytes(blank=True))[2])
+        self.assertIn("truncated", self.check(good[:-20])[2])
+        self.assertIn("empty", self.check(b"")[2])
+        self.assertIn("not a PNG", self.check(b"GIF89a....")[2])
+        corrupt = bytearray(good)
+        corrupt[40] ^= 0xFF
+        self.assertIsNotNone(self.check(bytes(corrupt))[2])
+
+    def test_real_screenshots_if_present(self):
+        shots = sorted((REPO / "build" / "qa" / "m3").glob("*.png"))[:20]
+        for s in shots:
+            self.assertIsNone(png.check_png(s)[2], s)
+
+
+class Results(unittest.TestCase):
+    TOKEN = "t" * 32
+
+    def run_lines(self, records, raw_tail=""):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "results.jsonl"
+            p.write_text("".join(json.dumps(r) + "\n" for r in records) + raw_tail)
+            return results.validate(p, self.TOKEN, IDS[:2])
+
+    def ok_records(self, token=None):
+        tok = token or self.TOKEN
+        recs = []
+        for tid in IDS[:2]:
+            recs.append({"type": "TEST_START", "run_token": tok, "id": tid})
+            recs.append({"type": "TEST_RESULT", "run_token": tok, "id": tid, "passed": True,
+                         "detail": "", "duration_ms": 3})
+        recs.append({"type": "SUITE_COMPLETE", "run_token": tok, "passed": True})
+        return recs
+
+    def test_ok(self):
+        tests, complete, issues = self.run_lines(self.ok_records())
+        self.assertEqual(issues, [])
+        self.assertTrue(complete)
+        self.assertTrue(all(t["status"] == "passed" for t in tests.values()))
+
+    def test_missing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, _, issues = results.validate(Path(d) / "none.jsonl", self.TOKEN, IDS[:2])
+        self.assertIn("not written", issues[0])
+
+    def test_stale_token_never_counts(self):
+        tests, complete, issues = self.run_lines(self.ok_records(token="s" * 32))
+        self.assertIsNone(complete)
+        self.assertTrue(any("stale" in i for i in issues))
+        self.assertTrue(all(t["status"] == "missing" for t in tests.values()))
+
+    def test_sequence_errors(self):
+        r = self.ok_records()
+        cases = {
+            "duplicate": r[:2] + [r[1]] + r[2:],
+            "out of order": r[2:4] + r[0:2] + r[4:],
+            "missing": r[:2] + r[4:],
+            "no SUITE_COMPLETE": r[:4],
+            "after SUITE_COMPLETE": r + [r[0]],
+            "unknown type": r[:4] + [{"type": "LOG", "run_token": self.TOKEN}] + r[4:],
+            "malformed": r[:1] + [dict(r[1], passed="true")] + r[2:],
+            "invalid id": [dict(r[0], id=[])] + r[1:],
+            "FATAL": r[:2] + [{"type": "FATAL", "run_token": self.TOKEN, "detail": "boom"}],
+            "unexpected test": r[:4] + [{"type": "TEST_START", "run_token": self.TOKEN, "id": "m9.x"}] + r[4:],
+        }
+        for name, recs in cases.items():
+            tests, complete, issues = self.run_lines(recs)
+            bad = issues or [t for t in tests.values() if t["status"] != "passed"]
+            self.assertTrue(bad, name)
+        _, _, issues = self.run_lines(r[:4] + [dict(r[4], passed=True)], raw_tail='{"type": "TES')
+        self.assertTrue(any("incomplete line" in i for i in issues))
+
+    def test_inconsistent_suite_complete(self):
+        r = self.ok_records()
+        r[1] = dict(r[1], passed=False)
+        _, _, issues = self.run_lines(r)
+        self.assertTrue(any("claims success" in i for i in issues))
+
+
+class LogScan(unittest.TestCase):
+    NOISE = textwrap.dedent("""\
+        [17:12:45] [Render thread/ERROR] (Minecraft) Error while loading the narrator
+        com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+        \tSuppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/u/wildycraft/fabric/build)
+        [17:12:45] [Render thread/ERROR] (Minecraft) Failed to verify authentication
+        [17:12:47] [Download-1/ERROR] (Minecraft) Failed to fetch Realms feature flags
+        [17:12:47] [Render thread/WARN] (Minecraft) Missing sound for event: minecraft:item.goat_horn.play
+        [18Dec2026 17:25:33.743] [Render thread/INFO] [net.minecraft.client.renderer.texture.TextureAtlas/]: Created: 1024x1024x4 minecraft:textures/atlas/blocks.png-atlas
+        [17:35:09] [Render thread/ERROR] (Minecraft) ########## GL ERROR ##########
+        [17:35:09] [Render thread/ERROR] (Minecraft) @ Render
+        [17:35:09] [Render thread/ERROR] (Minecraft) 65547: X11: Standard cursor shape unavailable
+        [17:35:10] [Render thread/INFO] (Minecraft) [System] [CHAT] Dropped 1 [Magic Leaves] from loot table wildycraft:blocks/magic_leaves
+        [07:55:00] [main/ERROR] (Minecraft) No data fixer registered for wildycraft:green_dragon
+        [17:35:10] [main/WARN] (JarSelector) Attempted to select a dependency jar for JarJar which was passed in as source: library:mixinextras.neoforge.
+        """)
+
+    def scan(self, extra=""):
+        return logscan.scan((self.NOISE + extra).splitlines())
+
+    def test_known_noise_is_clean(self):
+        self.assertEqual(self.scan(), [])
+
+    def test_real_logs_if_present(self):
+        logs = sorted((REPO / "build" / "qa" / "m3").glob("**/*-client.log"))
+        for log in logs:
+            self.assertEqual(logscan.scan_file(log), [], log)
+
+    def test_flags_real_problems(self):
+        cases = [
+            "[Render thread/ERROR] (Minecraft) Real failure\n",
+            "\x1b[32m[1:0:0] [Render thread/ERROR]\x1b[0m (Minecraft) Real failure\n",
+            "[1:0:0] [main/ERROR] (Minecraft) Couldn't connect to realms wildycraft:x\n",
+            "[1:0:0] [Render thread/WARN] (Minecraft) Unable to load model: 'wildycraft:item/rune_hoe'\n",
+            "[1:0:0] [main/ERROR] (Mixin) Mixin apply for mod wildycraft failed wildycraft.mixins.json:HoeMixin\n",
+            "[1:0:0] [Worker-Main-2/ERROR] (Minecraft) Couldn't parse data file wildycraft:recipes/x.json\n",
+            "[1:0:0] [Render thread/ERROR] (Minecraft) 1282: Invalid operation\n",
+            "[1:0:0] [Server thread/WARN] (Minecraft) Wildycraft config key wildycraft:hoes ignored\n",
+            "[1:0:0] [main/WARN] (wildycraft) Could not load config\n",
+            "[1:0:0] [main/WARN] [wildycraft/]: Could not load config\n",
+            "[1:0:0] [Server thread/INFO] (Minecraft) handled\njava.lang.NullPointerException\n"
+            "\tat io.github.ike2117.wildycraft.item.HoeItem.useOn(HoeItem.java:40)\n",
+            "#@!@# Game crashed! Crash report saved to: crash-reports/x.txt\n",
+            "[1:0:0] [main/ERROR] (Minecraft) No data fixer registered for wildycraft:x\njava.lang.IllegalArgumentException\n",
+            "[1:0:0] [main/ERROR] (Minecraft) No data fixer registered for minecraft:x\n",
+        ]
+        for text in cases:
+            self.assertTrue(self.scan(text), text)
+
+    def test_mipmaps(self):
+        no_atlas = self.NOISE.replace("blocks.png-atlas", "other.png-atlas")
+        self.assertTrue(any("no blocks atlas" in i for i in logscan.scan(no_atlas.splitlines())))
+        x0 = self.NOISE.replace("1024x1024x4", "1024x1024x0")
+        self.assertTrue(any("mipmap" in i for i in logscan.scan(x0.splitlines())))
+
+
+@unittest.skipUnless(POSIX, "POSIX process groups")
+class Processes(unittest.TestCase):
+    def test_stop_after_launcher_exits(self):
+        p = procs.start([sys.executable, "-c",
+                         "import subprocess; child = subprocess.Popen(['sleep', '60'], "
+                         "stdout=subprocess.DEVNULL); print(child.pid)"], stdout=subprocess.PIPE)
+        child = int(p.stdout.readline())
+        p.stdout.close()
+        try:
+            self.assertEqual(p.wait(timeout=5), 0)
+            self.assertTrue(alive(child))
+            self.assertEqual(procs.stop(p), 0)
+            deadline = time.monotonic() + 2
+            while alive(child) and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertFalse(alive(child))
+        finally:
+            if alive(child) and os.getpgid(child) == p.pid:
+                os.kill(child, signal.SIGKILL)
+
+    def test_cleanup_never_follows_a_redirected_game_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            world = root / "original" / "saves" / "precious"
+            world.mkdir(parents=True)
+            game = root / "game"
+            game.symlink_to(root / "original", target_is_directory=True)
+            self.assertEqual(client._remove_disposable(game), 0)
+            self.assertTrue(world.exists())
+
+    def test_stop_escalates_to_kill(self):
+        p = procs.start([sys.executable, "-c",
+                         "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                         "print('ready', flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+        p.stdout.readline()
+        t = time.monotonic()
+        code = procs.stop(p, grace=0.5)
+        p.stdout.close()
+        self.assertEqual(code, -signal.SIGKILL)
+        self.assertLess(time.monotonic() - t, 5)
+
+    def test_fake_xvfb_display_and_env(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["FAKE_QA_STATE"] = d
+            with display.Xvfb(str(FAKES / "fake_xvfb.py"), Path(d) / "xvfb.log") as x:
+                self.assertRegex(x.display, r"^:\d+$")
+                pid = x.proc.pid
+            self.assertFalse(alive(pid))
+        env = display.client_env({"XAUTHORITY": "/x", "WAYLAND_DISPLAY": "w", "DISPLAY": ":1"}, ":7")
+        self.assertEqual(env["DISPLAY"], ":7")
+        self.assertNotIn("XAUTHORITY", env)
+        self.assertNotIn("WAYLAND_DISPLAY", env)
+
+    def test_missing_xvfb_bin_is_actionable(self):
+        old = os.environ.get("XVFB_BIN")
+        os.environ["XVFB_BIN"] = "/nonexistent/Xvfb"
+        try:
+            with self.assertRaises(display.DisplayError) as cm:
+                display.find_xvfb()
+            self.assertIn("XVFB_BIN", str(cm.exception))
+        finally:
+            os.environ.pop("XVFB_BIN") if old is None else os.environ.__setitem__("XVFB_BIN", old)
+
+    @unittest.skipUnless(display.needs_xvfb(), "Linux only")
+    def test_real_xvfb_if_available(self):
+        try:
+            binary = display.find_xvfb() if not os.environ.get("XVFB_BIN") else None
+        except display.DisplayError:
+            binary = None
+        if not binary:
+            self.skipTest("no Xvfb on PATH")
+        with tempfile.TemporaryDirectory() as d:
+            with display.Xvfb(binary, Path(d) / "xvfb.log") as a, display.Xvfb(binary, Path(d) / "b.log") as b:
+                self.assertNotEqual(a.display, b.display)
+
+
+@unittest.skipUnless(POSIX, "uses POSIX fakes")
+class EndToEnd(unittest.TestCase):
+    """Drive qa/run against a fake checkout."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "checkout"
+        self.state = Path(self.tmp.name) / "state"
+        (self.root / "qa" / "packaged").mkdir(parents=True)
+        self.state.mkdir()
+        (self.root / "qa" / "tests.json").write_text(json.dumps(TESTS))
+        (self.root / "qa" / "packaged" / "probe.gradle").write_text("// fake\n")
+        gw = self.root / "gradlew"
+        gw.write_text('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, FAKES / "fake_gradlew.py"))
+        gw.chmod(0o755)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def configure(self, **cfg):
+        (self.state / "config.json").write_text(json.dumps(cfg))
+
+    def env(self):
+        env = dict(os.environ, FAKE_QA_STATE=str(self.state), XVFB_BIN=str(FAKES / "fake_xvfb.py"),
+                   XAUTHORITY="/stale/cookie", PYTHONDONTWRITEBYTECODE="1")
+        env.setdefault("JAVA_HOME", sys.prefix)
+        return env
+
+    def start(self, *args):
+        # Exercise the actual watchdog and escalation paths with short grace periods
+        # for fake clients. Minecraft gets its full shutdown window in normal runs.
+        code = ("import sys; sys.path.insert(0, %r); from runner.cli import main; "
+                "from runner import client; client.STOP_GRACE = 0.5; client.EXIT_GRACE = 1; "
+                "sys.exit(main(sys.argv[1:], root=%r))" % (str(QA), str(self.root)))
+        return subprocess.Popen([sys.executable, "-B", "-c", code] + list(args), env=self.env(),
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def qa(self, *args, timeout=120):
+        p = self.start(*args)
+        out, _ = p.communicate(timeout=timeout)
+        return p.returncode, out, self.summary()
+
+    def summary(self):
+        runs = sorted((self.root / "build" / "qa" / "runs").glob("*/summary.json"))
+        return json.loads(runs[-1].read_text()) if runs else None
+
+    def target(self, summary, name):
+        return next(t for t in summary["targets"] if t["target"] == name)
+
+    def test_full_run_passes(self):
+        self.configure()
+        code, out, s = self.qa()
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        for task in ("check", "collectJars", "qaPrepare", ":fabric:26.1.2:qaPackaged", "-I", "--max-workers=3"):
+            self.assertIn(task, argv)
+        self.assertIn("-PqaTargets=" + ",".join(manifest.TARGETS), argv)
+        run = Path(s["run_dir"])
+        self.assertIn("-PqaSpecDir=%s" % (run / "specs"), argv)
+        self.assertTrue(s["passed"])
+        self.assertTrue(s["packaged"]["passed"])
+        self.assertEqual(len(s["targets"]), 6)
+        for t in s["targets"]:
+            d = run / t["dir"]
+            spec = json.loads((d / "run-spec.json").read_text())
+            self.assertEqual(spec["tests"], IDS)
+            self.assertEqual(spec["game_dir"], str(d / "game"))
+            self.assertFalse(spec["inject_failure"])
+            self.assertTrue((d / "game" / "options.txt").read_text().count("mipmapLevels:4"))
+            self.assertFalse((d / "game" / "saves").exists(), "world should be cleaned after a pass")
+            self.assertTrue((d / "client.log").stat().st_size > 0)
+            env = json.loads((d / "fake-env.json").read_text())
+            self.assertIsNone(env["XAUTHORITY"])
+            self.assertRegex(env["DISPLAY"], r"^:\d+$")
+            self.assertTrue(all(sh["problem"] is None for x in t["tests"] for sh in x["screenshots"]))
+        md = (run / "summary.md").read_text()
+        self.assertIn("PASSED", md)
+        self.assertIn("(fabric-1.20.1/screenshots/metals.png)", md)
+        for pidfile in self.state.glob("xvfb-*.pid"):
+            self.assertFalse(alive(int(pidfile.read_text())), "Xvfb left running")
+
+    def test_focused_run(self):
+        self.configure(host_display=True)
+        code, out, s = self.qa("--target", "fabric:26.1.2", "--suite", "m3", "--jobs", "1")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertNotIn("check", argv)
+        self.assertNotIn("-I", argv)
+        self.assertIn("-PqaTargets=fabric:26.1.2", argv)
+        self.assertEqual(s["selection"]["tests"], ["m3.hoes", "m3.plants"])
+        self.assertEqual([t["target"] for t in s["targets"]], ["fabric:26.1.2"])
+        self.assertIsNone(s["packaged"])
+        if display.needs_xvfb():
+            env = json.loads((Path(s["run_dir"]) / "fabric-26.1.2" / "fake-env.json").read_text())
+            self.assertRegex(env["DISPLAY"], r"^:[5-8]\d\d$")
+            self.assertIsNone(env["XAUTHORITY"])
+            self.assertIsNone(env["WAYLAND_DISPLAY"])
+
+    def test_list_and_usage_errors(self):
+        self.configure()
+        code, out, _ = self.qa("--list-tests", "--suite", "m3")
+        self.assertEqual(code, 0)
+        self.assertIn("m3.plants", out)
+        self.assertNotIn("m1.metals", out)
+        self.assertFalse((self.root / "build").exists(), "--list-tests must not create a run")
+        self.assertEqual(self.qa("--target", "quilt:1.20.1")[0], 2)
+        self.assertEqual(self.qa("--test", "m3.nope")[0], 2)
+        self.assertEqual(self.qa("--test", "")[0], 2)
+        self.assertEqual(self.qa("--target-timeout", "NaN")[0], 2)
+        self.assertEqual(self.qa("--test-timeout", "inf")[0], 2)
+        (self.root / "qa" / "tests.json").unlink()
+        code, out, _ = self.qa("--target", "fabric:1.20.1")
+        self.assertEqual(code, 2)
+        self.assertIn("tests.json not found", out)
+
+    def test_missing_xvfb_fails_fast(self):
+        if not display.needs_xvfb():
+            self.skipTest("Linux only")
+        self.configure()
+        p = subprocess.run([sys.executable, "-B", "-c",
+                            "import sys; sys.path.insert(0, %r); from runner.cli import main; "
+                            "sys.exit(main(['--target', 'fabric:1.20.1'], root=%r))" % (str(QA), str(self.root))],
+                           env=dict(self.env(), XVFB_BIN="", PATH="/nonexistent"),
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stdout)
+        self.assertIn("Xvfb", p.stdout)
+        self.assertFalse((self.state / "gradle-argv.json").exists(), "no Gradle without a display")
+
+    def test_failure_before_first_test_cannot_pass(self):
+        self.configure(modes={"fabric:1.20.1": "aborted_suite"})
+        code, out, s = self.qa("--target", "fabric:1.20.1")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(s["passed"])
+        self.assertIn("missing tests: m1.metals", out)
+
+    def test_failure_modes_fail_closed(self):
+        modes = {"fabric:1.20.1": "crash", "fabric:1.21.1": "stale", "fabric:26.1.2": "duplicate",
+                 "forge:1.20.1": "missing_test", "neoforge:1.21.1": "blank_png", "neoforge:26.1.2": "bad_log"}
+        self.configure(modes=modes)
+        code, out, s = self.qa("--skip-packaged", "--jobs", "3")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(s["passed"])
+        expect = {"fabric:1.20.1": ["client exited with code 1", "crash"],
+                  "fabric:1.21.1": ["stale or foreign run_token"],
+                  "fabric:26.1.2": ["already has a result"],
+                  "forge:1.20.1": [],
+                  "neoforge:1.21.1": [],
+                  "neoforge:26.1.2": ["mipmap", "missing asset", "data/recipe validation"]}
+        for target, needles in expect.items():
+            t = self.target(s, target)
+            self.assertFalse(t["passed"], target)
+            text = " ".join(t["issues"])
+            for n in needles:
+                self.assertIn(n, text, target)
+        forge = self.target(s, "forge:1.20.1")
+        self.assertEqual(forge["tests"][-1]["status"], "not run")
+        neo = self.target(s, "neoforge:1.21.1")
+        self.assertIn("blank", neo["tests"][0]["detail"])
+        self.assertTrue((Path(s["run_dir"]) / "fabric-1.20.1" / "game" / "saves").exists(),
+                        "failed targets keep their world for debugging")
+        self.assertTrue(all(t["tests"] for t in s["targets"]))
+
+    def test_more_failure_modes(self):
+        modes = {"fabric:1.20.1": "fail_test", "fabric:1.21.1": "missing_png", "fabric:26.1.2": "truncated_png",
+                 "forge:1.20.1": "no_complete", "neoforge:1.21.1": "exit_nonzero", "neoforge:26.1.2": "fatal"}
+        self.configure(modes=modes, packaged="fail")
+        code, out, s = self.qa("--jobs", "3")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(s["packaged"]["passed"])
+        self.assertEqual(s["packaged"]["failed_checks"], ["knife reload"])
+        self.assertEqual(self.target(s, "fabric:1.20.1")["tests"][0]["status"], "failed")
+        self.assertIn("missing", self.target(s, "fabric:1.21.1")["tests"][0]["detail"])
+        self.assertIn("truncated", self.target(s, "fabric:26.1.2")["tests"][0]["detail"])
+        self.assertIn("no SUITE_COMPLETE", " ".join(self.target(s, "forge:1.20.1")["issues"]))
+        self.assertIn("exited with code 3", " ".join(self.target(s, "neoforge:1.21.1")["issues"]))
+        self.assertIn("FATAL: render thread died", " ".join(self.target(s, "neoforge:26.1.2")["issues"]))
+        for t in s["targets"]:
+            self.assertFalse(t["passed"], t["target"])
+
+    def test_test_timeout_kills_client(self):
+        self.configure(modes={"fabric:1.20.1": "hang"})
+        t0 = time.monotonic()
+        code, out, s = self.qa("--target", "fabric:1.20.1", "--test-timeout", "2")
+        self.assertEqual(code, 1, out)
+        self.assertLess(time.monotonic() - t0, 60)
+        t = s["targets"][0]
+        self.assertEqual([x["status"] for x in t["tests"]], ["passed", "timeout", "not run", "not run"])
+        self.assertIn("test timeout: m2.armor", " ".join(t["issues"]))
+        pid = int((Path(s["run_dir"]) / "fabric-1.20.1" / "fake.pid").read_text())
+        self.assertFalse(alive(pid))
+
+    def test_target_timeout_and_linger(self):
+        self.configure(modes={"fabric:1.20.1": "hang_startup", "fabric:1.21.1": "wrong_order",
+                              "fabric:26.1.2": "linger"})
+        code, out, s = self.qa("--target", "fabric:1.20.1,fabric:1.21.1,fabric:26.1.2",
+                               "--jobs", "3", "--target-timeout", "3")
+        self.assertEqual(code, 1, out)
+        self.assertIn("target timeout after 3s", " ".join(self.target(s, "fabric:1.20.1")["issues"]))
+        self.assertIn("out of order", " ".join(self.target(s, "fabric:1.21.1")["issues"]))
+        linger = self.target(s, "fabric:26.1.2")
+        self.assertTrue(all(t["passed"] for t in linger["tests"]))
+        self.assertFalse(linger["passed"])
+        self.assertIn("did not exit", " ".join(linger["issues"]))
+
+    def test_inject_failure(self):
+        self.configure(modes={"fabric:1.21.1": "ignore_inject"})
+        code, out, s = self.qa("--target", "fabric:1.20.1", "--target", "fabric:1.21.1", "--inject-failure")
+        self.assertEqual(code, 1, out)
+        a, b = self.target(s, "fabric:1.20.1"), self.target(s, "fabric:1.21.1")
+        self.assertTrue(json.loads((Path(s["run_dir"]) / "fabric-1.20.1" / "run-spec.json").read_text())["inject_failure"])
+        self.assertEqual(a["tests"][0]["status"], "failed")
+        self.assertEqual(a["issues"], [], "a nonzero exit after a reported failure is expected")
+        self.assertIn("no test reported a failure", " ".join(b["issues"]))
+
+    def test_gradle_failure_still_runs_exported_targets(self):
+        self.configure(exit=1, failed_tasks=[":forge:1.20.1:verifyReleaseJar"], no_spec=["forge:1.20.1"],
+                       bad_spec=["neoforge:1.21.1"], packaged="none")
+        code, out, s = self.qa()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(s["gradle"]["failed_tasks"], [":forge:1.20.1:verifyReleaseJar"])
+        self.assertIn("no result.json", " ".join(s["packaged"]["issues"]))
+        self.assertIn("no launch spec", " ".join(self.target(s, "forge:1.20.1")["issues"]))
+        self.assertIn("expected neoforge:1.21.1", " ".join(self.target(s, "neoforge:1.21.1")["issues"]))
+        self.assertTrue(self.target(s, "fabric:1.20.1")["passed"])
+        self.assertIn("Gradle failed (exit 1)", " ".join(s["issues"]))
+
+    def test_exit_code_must_match_results(self):
+        self.configure(modes={"fabric:1.20.1": "exit_zero_fail"})
+        code, out, s = self.qa("--target", "fabric:1.20.1")
+        self.assertEqual(code, 1, out)
+        self.assertIn("exited with code 0 although tests failed", " ".join(s["targets"][0]["issues"]))
+
+    def test_interrupt_during_gradle(self):
+        self.configure(sleep=600)
+        p = self.start("--target", "fabric:1.20.1")
+        pidfile = self.state / "gradle.pid"
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline and not (pidfile.exists() and pidfile.read_text()):
+            time.sleep(0.1)
+        pid = int(pidfile.read_text())
+        p.send_signal(signal.SIGTERM)
+        out, _ = p.communicate(timeout=30)
+        self.assertEqual(p.returncode, 130, out)
+        self.assertFalse(alive(pid), "Gradle left running")
+        self.assertEqual(self.summary()["status"], "interrupted")
+
+    def test_interrupt_tears_down(self):
+        self.configure(modes={"fabric:1.20.1": "ignore_term", "fabric:1.21.1": "hang"})
+        p = self.start("--target", "fabric:1.20.1", "--target", "fabric:1.21.1")
+        runs = self.root / "build" / "qa" / "runs"
+        deadline = time.monotonic() + 60
+        pids = []
+        while time.monotonic() < deadline and len(pids) < 2:
+            pids = [int(f.read_text()) for f in runs.glob("*/*/fake.pid") if f.read_text()]
+            time.sleep(0.2)
+        self.assertEqual(len(pids), 2, "clients did not start")
+        time.sleep(1)
+        p.send_signal(signal.SIGINT)
+        out, _ = p.communicate(timeout=60)
+        self.assertEqual(p.returncode, 130, out)
+        s = self.summary()
+        self.assertEqual(s["status"], "interrupted")
+        self.assertEqual({t["status"] for t in s["targets"]}, {"interrupted"})
+        for pid in pids:
+            self.assertFalse(alive(pid), "client %d left running" % pid)
+        for pidfile in self.state.glob("xvfb-*.pid"):
+            self.assertFalse(alive(int(pidfile.read_text())), "Xvfb left running")
+
+
+if __name__ == "__main__":
+    unittest.main()

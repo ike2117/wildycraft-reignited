@@ -36,6 +36,16 @@ dependencies {
     shadowBundle project(path: commonNode, configuration: 'transformProductionNeoForge')
 }
 
+def mixinsFor = { String version ->
+    // The Animal Spawn Cap override.
+    def mixins = ['MobCategoryMixin', 'WorldDimensionsMixin']
+    // Gielinor keeps the baked dimensions stable until bake counts the vanilla dimensions by key (26.1).
+    if (!stonecutter.eval(version, '>=26.1')) mixins << 'WorldDimensionsCompleteMixin'
+    // Stem fruit on Gielinor Farmland until vanilla reads the supports_*_stem_fruit tags (26.1).
+    if (!stonecutter.eval(version, '>=26.1')) mixins += ['CropBlockInvoker', 'StemBlockMixin']
+    return mixins.sort()
+}
+
 processResources {
     def props = [
             mod_id         : rootProject.mod_id,
@@ -43,10 +53,13 @@ processResources {
             version        : project.version,
             minecraft_range: project.minecraft_range_neoforge,
             neoforge_range : project.neoforge_range,
+            java_version   : project.java_version,
+            // The mixins of this Minecraft version, as a JSON array; gradle/verify.gradle pins the same list.
+            mixins         : groovy.json.JsonOutput.toJson(mixinsFor(stonecutter.current.version)),
     ]
     inputs.properties props
 
-    filesMatching('META-INF/neoforge.mods.toml') {
+    filesMatching(['META-INF/neoforge.mods.toml', 'wildycraft.mixins.json']) {
         expand props
     }
 }

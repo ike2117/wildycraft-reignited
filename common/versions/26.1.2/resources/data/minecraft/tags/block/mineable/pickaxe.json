@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:mithril_ore",
+    "wildycraft:adamantite_ore",
+    "wildycraft:runite_ore",
+    "wildycraft:mithril_block",
+    "wildycraft:adamant_block",
+    "wildycraft:rune_block",
+    "wildycraft:dense_stone",
+    "wildycraft:basalt",
+    "wildycraft:brazier",
+    "wildycraft:trophy",
+    "wildycraft:single_mob_spawner",
+    "wildycraft:halloween_candy_box",
+    "wildycraft:kalphite_hive"
+  ]
+}

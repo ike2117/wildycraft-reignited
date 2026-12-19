@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_farmland",
+  "textures": {
+    "dirt": "wildycraft:block/gielinor_soil",
+    "top": "wildycraft:block/gielinor_farmland_moist"
+  }
+}

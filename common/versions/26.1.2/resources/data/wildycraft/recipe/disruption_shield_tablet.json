@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:disruption_shield_tablet",
+    "count": 1
+  },
+  "pattern": [
+    "ZZZ",
+    "XYX",
+    "XXX"
+  ],
+  "key": {
+    "X": "wildycraft:body_rune",
+    "Y": "wildycraft:astral_rune",
+    "Z": "wildycraft:blood_rune"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:nether_star"
+    },
+    {
+      "item": "wildycraft:knife"
+    }
+  ],
+  "result": {
+    "id": "wildycraft:astral_shards",
+    "count": 4
+  }
+}

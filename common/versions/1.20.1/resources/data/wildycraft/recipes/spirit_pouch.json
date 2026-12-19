@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "Z": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "Z Z",
+    "ZZZ"
+  ],
+  "result": {
+    "count": 10,
+    "item": "wildycraft:spirit_pouch"
+  }
+}

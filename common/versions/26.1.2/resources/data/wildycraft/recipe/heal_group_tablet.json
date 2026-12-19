@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:heal_group_tablet",
+    "count": 1
+  },
+  "pattern": [
+    "ZYX",
+    "ZYX"
+  ],
+  "key": {
+    "X": "wildycraft:law_rune",
+    "Y": "wildycraft:astral_rune",
+    "Z": "wildycraft:blood_rune"
+  }
+}

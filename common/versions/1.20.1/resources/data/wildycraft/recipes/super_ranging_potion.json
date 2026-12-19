@@ -1,0 +1,15 @@
+{
+  "type": "wildycraft:awkward_potion_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:potion"
+    },
+    {
+      "item": "wildycraft:wine_of_zamorak"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:super_ranging_potion"
+  }
+}

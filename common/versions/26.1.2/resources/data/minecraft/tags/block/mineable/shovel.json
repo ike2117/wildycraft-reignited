@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:gielinor_soil",
+    "wildycraft:gielinor_sand",
+    "wildycraft:tainted_earth",
+    "wildycraft:kalphite_sand"
+  ]
+}

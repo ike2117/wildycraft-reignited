@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "minecraft:string",
+    "Y": "wildycraft:ruby_amulet_unstrung"
+  },
+  "pattern": [
+    "XXX",
+    "X X",
+    " Y "
+  ],
+  "result": {
+    "id": "wildycraft:ruby_amulet"
+  }
+}

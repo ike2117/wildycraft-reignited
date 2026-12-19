@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "minecraft:string",
+    "Y": "wildycraft:dragonstone_amulet_unstrung"
+  },
+  "pattern": [
+    "XXX",
+    "X X",
+    " Y "
+  ],
+  "result": {
+    "id": "wildycraft:dragonstone_amulet"
+  }
+}

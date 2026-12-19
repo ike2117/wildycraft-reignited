@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:expert_runecrafter",
+  "display": {
+    "icon": {
+      "id": "wildycraft:death_staff"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.custom_staff.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.custom_staff.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

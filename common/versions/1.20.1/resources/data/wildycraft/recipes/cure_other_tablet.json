@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "result": {
+    "item": "wildycraft:cure_other_tablet",
+    "count": 1
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "wildycraft:earth_rune"
+    },
+    "Y": {
+      "item": "wildycraft:astral_rune"
+    }
+  }
+}

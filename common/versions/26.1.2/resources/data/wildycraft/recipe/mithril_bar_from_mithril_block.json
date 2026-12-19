@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:mithril_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "wildycraft:mithril_bar"
+  }
+}

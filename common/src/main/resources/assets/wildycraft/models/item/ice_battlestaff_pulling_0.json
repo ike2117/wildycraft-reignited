@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildycraft:item/ice_battlestaff_pulling_0"
+  }
+}

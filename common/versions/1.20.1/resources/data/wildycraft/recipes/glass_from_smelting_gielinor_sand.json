@@ -1,0 +1,13 @@
+{
+  "type": "wildycraft:smelting",
+  "category": "blocks",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "wildycraft:gielinor_sand"
+  },
+  "result": {
+    "item": "minecraft:glass",
+    "count": 4
+  }
+}

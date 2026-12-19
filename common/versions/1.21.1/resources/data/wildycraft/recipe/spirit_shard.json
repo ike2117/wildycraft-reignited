@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bone"
+    },
+    {
+      "item": "wildycraft:air_rune"
+    }
+  ],
+  "result": {
+    "count": 25,
+    "id": "wildycraft:spirit_shard"
+  }
+}

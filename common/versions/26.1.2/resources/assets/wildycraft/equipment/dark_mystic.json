@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:dark_mystic"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:dark_mystic"
+      }
+    ]
+  }
+}

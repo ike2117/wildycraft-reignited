@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "result": {
+    "id": "wildycraft:monster_examine_book",
+    "count": 1
+  },
+  "ingredients": [
+    {
+      "item": "wildycraft:cosmic_rune"
+    },
+    {
+      "item": "wildycraft:astral_rune"
+    },
+    {
+      "item": "wildycraft:mind_rune"
+    },
+    {
+      "item": "minecraft:book"
+    }
+  ]
+}

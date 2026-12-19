@@ -1,0 +1,21 @@
+{
+  "type": "wildycraft:config_shaped",
+  "condition": "quartz_astral",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:stone"
+    },
+    "V": {
+      "item": "minecraft:quartz"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XVX",
+    "XXX"
+  ],
+  "result": {
+    "item": "wildycraft:astral_rune"
+  }
+}

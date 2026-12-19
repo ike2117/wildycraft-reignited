@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:diamond"
+    },
+    "X": {
+      "item": "wildycraft:fire_battlestaff"
+    },
+    "Z": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "pattern": [
+    "WXW",
+    "ZZZ",
+    "ZZZ"
+  ],
+  "result": {
+    "item": "wildycraft:mystic_fire_staff"
+  }
+}

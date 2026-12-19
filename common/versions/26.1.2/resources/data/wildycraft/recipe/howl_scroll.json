@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:spirit_wolf_pouch"
+  ],
+  "result": {
+    "count": 10,
+    "id": "wildycraft:howl_scroll"
+  }
+}

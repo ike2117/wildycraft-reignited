@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "cookingtime": 200,
+  "experience": 1.0,
+  "ingredient": "wildycraft:raw_pike",
+  "result": {
+    "id": "wildycraft:cooked_pike"
+  }
+}

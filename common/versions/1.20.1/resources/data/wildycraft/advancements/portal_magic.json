@@ -1,0 +1,23 @@
+{
+  "parent": "wildycraft:root",
+  "display": {
+    "icon": {
+      "item": "wildycraft:portal_activator"
+    },
+    "title": {
+      "translate": "advancement.wildycraft.portal_magic.title"
+    },
+    "description": {
+      "translate": "advancement.wildycraft.portal_magic.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
