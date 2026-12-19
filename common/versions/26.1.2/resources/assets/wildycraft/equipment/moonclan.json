@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:moonclan"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:moonclan"
+      }
+    ]
+  }
+}

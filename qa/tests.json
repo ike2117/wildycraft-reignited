@@ -38,6 +38,11 @@
     {"id": "m7.creative", "screenshots": ["m7-creative.png"]},
     {"id": "m7.portal", "screenshots": ["m7-craft-activator.png", "m7-portal-overworld.png", "m7-portal-gielinor.png"]},
     {"id": "m7.terrain", "screenshots": ["m7-biomes.png"]},
-    {"id": "m7.sleep_spawn", "screenshots": []}
+    {"id": "m7.sleep_spawn", "screenshots": []},
+    {"id": "m8.creative", "screenshots": ["m8-creative.png"]},
+    {"id": "m8.mobs_combat", "screenshots": ["m8-mobs.png"]},
+    {"id": "m8.familiars", "screenshots": ["m8-familiars.png"]},
+    {"id": "m8.encounters_traps", "screenshots": ["m8-encounters.png"]},
+    {"id": "m8.persistence", "screenshots": ["m8-restored.png"]}
   ]
 }

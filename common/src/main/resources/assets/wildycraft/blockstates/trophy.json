@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wildycraft:block/trophy"
+    },
+    "facing=south": {
+      "model": "wildycraft:block/trophy"
+    },
+    "facing=west": {
+      "model": "wildycraft:block/trophy"
+    },
+    "facing=east": {
+      "model": "wildycraft:block/trophy"
+    }
+  }
+}

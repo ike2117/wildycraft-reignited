@@ -35,6 +35,7 @@ public final class PackagedProbe implements DedicatedServerModInitializer {
             checks.section("magic", () -> MagicChecks.run(checks));
             checks.section("food and ranged", () -> FoodRangedChecks.run(checks));
             checks.section("player state", () -> PlayerStateChecks.run(checks, data.lookup));
+            checks.section("encounters", () -> EncounterChecks.run(checks));
             checks.write(results, nonce);
             status = checks.allPassed() ? 0 : 1;
             System.out.println("QA probe finished, all passed=" + checks.allPassed());

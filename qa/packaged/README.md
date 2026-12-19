@@ -28,6 +28,7 @@ and exits before the EULA check or world creation.
 | [KnifeChecks](probe/src/wildycraft/qa/KnifeChecks.java) | Crafting remainders at damage 0, 18 and 19, including unchanged inputs |
 | [ConfigChecks](probe/src/wildycraft/qa/ConfigChecks.java) | First launch, overrides, missing settings, unknown keys and recovery from malformed input |
 | [NestChecks](probe/src/wildycraft/qa/NestChecks.java) | All 260 combinations of reward roll and quantity, including the order of random draws |
+| [EncounterChecks](probe/src/wildycraft/qa/EncounterChecks.java) | Encounter block entity types, empty one-creature traps, the Dream Potion item and the four spawner presets |
 
 When adding content, update the expected counts in `Reloaded.java` and
 extend the relevant checks. Use the client tests for world interactions,

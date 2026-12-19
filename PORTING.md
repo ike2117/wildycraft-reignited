@@ -351,6 +351,12 @@ The clock should stay on the same night. Disable spawning and verify
 that a previously saved bed redirects respawn to the Overworld and using
 another bed causes an explosion.
 
+Save and quit a world that has visited Gielinor, then reopen it from the
+world list. It should open without the experimental settings prompt.
+Gielinor counts as a stable dimension, like a 1.7.10 Forge dimension.
+Dimensions added by other datapacks or mods still make the world
+experimental.
+
 ### Travel and terrain differences to revisit
 
 - Each player has a separate portal timer and arrival lock. Transfer runs
@@ -362,6 +368,50 @@ another bed causes an explosion.
   log tag so the generated oak leaves can maintain their distance to wood.
 - Stage 9 structures remain deferred. Compare their placement separately
   when that stage lands.
+
+### Milestone 8 — Creatures and encounters checks
+
+Run `./qa/run --suite m8 --packaged` for the six clients and the release
+jar probe. Spawn each creature from its egg and let it act for a while.
+Compare health, attacks, drops and spawn biomes with the originals. Hit
+a Werewolf with and without the Wolfbane Dagger, a Dagannoth with
+Balmung, and a Tormented Demon with Silverlight while its shield is up.
+Take dragonfire with and without the Anti-Dragon Shield and Fire
+Resistance. Trade a Suqah hide and tooth with Cyrisus for a Dream Potion.
+
+Summon each familiar from its pouch. Check that it follows and defends
+its owner, sits on command and casts its scroll. Store items in a Pack
+Yak and bank them with a Winter Storage Scroll. Save and reload the world,
+then check ownership, sitting state, cargo and Desert Lizard sizes.
+
+Walk an animal into a Box Trap and a monster into an Admin Box Trap.
+Break each trap, read the tooltip and release the creature elsewhere.
+Craft a filled trap with a knife to butcher the creature. Place each Single
+Mob Spawner preset and check that it spawns once and leaves air. Light a
+fire on a Brazier and pour a Dream Potion on it. Wait for the three
+messages and The Inadequacy. Defeat the dream bosses for their Brazier
+and Trophy drops.
+
+### Creatures and encounters differences to revisit
+
+- Vanilla caps maximum health at 1024 on some targets. Bosses with more
+  health in 1.7.10 scale incoming damage by `maxHealth / originalHealth`,
+  so each fight still takes the same number of hits.
+- The Druid Pouch only loses charge. Like 1.7.10, each Taint hit on a
+  survival player drains one charge from every pouch in the main inventory,
+  and the hit still lands. It crafts empty and recharges with plants.
+- Moonclan and Lunar armor follow their tooltips. 1.7.10 gave the Moonclan
+  skirt and boots and the Lunar helm and boots ten times their advertised
+  magic boost.
+- Fire has an outline, so the crosshair stops on it. The Dream Potion
+  accepts a click on the fire as well as the face beside it.
+- A released creature keeps its saved data but receives a new UUID. The
+  Brazier saves its countdown, so a reload does not cancel an encounter.
+- The Inadequacy appears at the Brazier's corner, as in 1.7.10. Single Mob
+  Spawner presets are a `preset` block state, and only the first preset
+  is in the creative inventory.
+- Lunar tablets, the monster examine book, Crystal Keys and Stage 9
+  structures with their spawners and chests remain deferred.
 
 ## Implementation order
 

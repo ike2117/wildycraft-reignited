@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "wildycraft:box_trap"
+    },
+    "Y": {
+      "item": "wildycraft:rune_block"
+    }
+  },
+  "pattern": [
+    "YYY",
+    "YXY",
+    "YYY"
+  ],
+  "result": {
+    "id": "wildycraft:admin_box_trap"
+  }
+}

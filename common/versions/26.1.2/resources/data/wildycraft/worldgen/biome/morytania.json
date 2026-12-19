@@ -21,6 +21,18 @@
         "weight": 10,
         "minCount": 2,
         "maxCount": 2
+      },
+      {
+        "type": "wildycraft:rs_ghoul",
+        "weight": 40,
+        "minCount": 5,
+        "maxCount": 12
+      },
+      {
+        "type": "wildycraft:werewolf",
+        "weight": 40,
+        "minCount": 5,
+        "maxCount": 12
       }
     ],
     "creature": [],

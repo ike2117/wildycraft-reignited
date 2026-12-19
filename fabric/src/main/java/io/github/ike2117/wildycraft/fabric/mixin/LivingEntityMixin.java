@@ -70,6 +70,7 @@ abstract class LivingEntityMixin {
 
     @Inject(method = "tickEffects", at = @At("HEAD"))
     private void wildycraft$cleanseEffects(CallbackInfo ci) {
+        EquipmentCombatHandler.tickLiving((LivingEntity) (Object) this);
         ModEffects.cleanseIncompatibleEffects((LivingEntity) (Object) this);
     }
 

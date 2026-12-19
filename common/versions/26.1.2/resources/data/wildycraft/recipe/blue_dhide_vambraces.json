@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:blue_dragonhide",
+    "Y": "minecraft:leather"
+  },
+  "pattern": [
+    "XXY",
+    "XYY",
+    "XYY"
+  ],
+  "result": {
+    "id": "wildycraft:blue_dhide_vambraces"
+  }
+}

@@ -135,6 +135,14 @@ public final class AccessoryCombatHandler {
                 && state.item(OFF_HAND).is(ModItems.ANTI_DRAGON_SHIELD.get())) {
             amount = amount * 0.1F;
         }
+        float lethalBurn = 0.0F;
+        if (source.is(ModDamageTypes.DRAGONFIRE)) {
+            boolean shield = state.item(OFF_HAND).is(ModItems.ANTI_DRAGON_SHIELD.get());
+            if (shield) {
+                amount = 0.0F;
+            }
+            lethalBurn = dragonfireBurn(defender, shield, hasFireResistance(defender));
+        }
 
         ItemStack amulet = state.item(AMULET);
         reduction += bonus(amulet, AMULET_BONUS) + when(amulet, ModItems.AMULET_OF_DEFENCE, 0.20);
@@ -188,7 +196,49 @@ public final class AccessoryCombatHandler {
             reduction += when(ring, ModItems.RING_OF_STONE, 0.15) + when(ring, ModItems.WARRIOR_RING, 0.05)
                     + when(ring, ModItems.SEERS_RING, 0.05) + when(ring, ModItems.ARCHERS_RING, 0.05);
         }
-        return Math.max(0.0F, (float) (amount * (1.0 - Math.min(reduction, 1.0))));
+        return Math.max(0.0F, (float) (amount * (1.0 - Math.min(reduction, 1.0)))) + lethalBurn;
+    }
+
+    /**
+     * The burns of dragonfire on a player ({@code RSArmorEvent}), taken straight from health on top of the hit: none
+     * with both an Anti-Dragon Shield and Fire Resistance; otherwise one of four burns, the heavier ones less likely with
+     * Fire Resistance and only the lightest with the shield alone.
+     *
+     * @return the part of the burn that would kill, for the hit to deal instead, so the death is a dragonfire death
+     */
+    static float dragonfireBurn(Player defender, boolean shield, boolean potion) {
+        if (shield && potion) {
+            return 0.0F;
+        }
+        int roll = shield ? 0 : defender.getRandom().nextInt(potion ? 5 : 8);
+        float health = defender.getHealth();
+        float burn;
+        String message;
+        if (roll == 7) {
+            burn = 2.0F * health / 3.0F;
+            message = "You are horribly burned by the dragonfire";
+        } else if (roll > 3) {
+            burn = 6.0F;
+            message = null;
+        } else if (roll > 1) {
+            burn = 2.0F;
+            message = "You manage to resist some of the dragonfire";
+        } else {
+            burn = 1.0F;
+            message = "You manage to resist most of the dragonfire";
+        }
+        if (message != null) {
+            defender.sendSystemMessage(Component.literal(message));
+        }
+        if (health - burn > 0.0F) {
+            defender.setHealth(health - burn);
+            return 0.0F;
+        }
+        return burn;
+    }
+
+    private static boolean hasFireResistance(Player player) {
+        return player.hasEffect(MobEffects.FIRE_RESISTANCE);
     }
 
     /** The defence of a worn square shield, from its tooltip. */

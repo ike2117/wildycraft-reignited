@@ -1,0 +1,20 @@
+{
+  "type": "wildycraft:empty_druid_pouch",
+  "category": "misc",
+  "key": {
+    "X": {
+      "tag": "minecraft:wool"
+    },
+    "Y": {
+      "item": "minecraft:wheat_seeds"
+    }
+  },
+  "pattern": [
+    "X X",
+    "XYX",
+    "XXX"
+  ],
+  "result": {
+    "item": "wildycraft:druid_pouch"
+  }
+}

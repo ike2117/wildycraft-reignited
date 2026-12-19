@@ -47,11 +47,11 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 235;
-    private static final int BLOCKS = 19;
-    private static final int ENTITIES = 12;
-    private static final int RECIPES = 147;
-    private static final int BLOCK_LOOT_TABLES = 18;
+    private static final int ITEMS = 366;
+    private static final int BLOCKS = 24;
+    private static final int ENTITIES = 77;
+    private static final int RECIPES = 190;
+    private static final int BLOCK_LOOT_TABLES = 20;
     private static final int MOB_EFFECTS = 6;
 
     HolderLookup.Provider lookup;
@@ -95,6 +95,7 @@ final class Reloaded {
         magicCrafting(checks);
         foodRangedCrafting(checks);
         playerStateCrafting(checks);
+        encounterCrafting(checks);
         configGatedCrafting(checks);
         smelting(checks);
         foodSmelting(checks);
@@ -137,6 +138,9 @@ final class Reloaded {
         checks.check("vanilla tags are bound", inTag(Registries.ITEM, "minecraft:planks", "minecraft:oak_planks")
                 && inTag(Registries.BLOCK, "minecraft:logs", "minecraft:oak_log"), "oak in planks and logs");
         tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:rune_block", true);
+        tag(checks, Registries.BLOCK, "minecraft:infiniburn_overworld", "wildycraft:brazier", true);
+        tag(checks, Registries.BLOCK, "minecraft:mineable/pickaxe", "wildycraft:trophy", true);
+        tag(checks, Registries.BLOCK, "minecraft:mineable/axe", "wildycraft:box_trap", true);
         tag(checks, Registries.BLOCK, "minecraft:needs_iron_tool", "wildycraft:mithril_ore", true);
         tag(checks, Registries.BLOCK, "minecraft:needs_diamond_tool", "wildycraft:runite_ore", true);
         tag(checks, Registries.ITEM, "minecraft:pickaxes", "wildycraft:rune_pickaxe", true);
@@ -266,6 +270,25 @@ final class Reloaded {
         ItemStack water = stack("wildycraft:water_rune");
         craft(checks, "enchant amulet", grid(water, water, water, water, stack("wildycraft:cosmic_rune"),
                 water, water, stack("wildycraft:sapphire_amulet"), water), "wildycraft:amulet_of_magic", "1xwildycraft:amulet_of_magic");
+    }
+
+    private void encounterCrafting(Checks checks) {
+        ItemStack string = stack("minecraft:string");
+        ItemStack stick = stack("minecraft:stick");
+        ItemStack plank = stack("minecraft:oak_planks");
+        craft(checks, "box trap", grid(string, stick, stack("minecraft:cobblestone"), plank, plank, plank, stick, plank, stick),
+                "wildycraft:box_trap", "1xwildycraft:box_trap");
+        ItemStack knife = stack("wildycraft:knife");
+        CraftingInput unpack = grid(stack("wildycraft:box_trap"), knife);
+        craft(checks, "box trap with knife", unpack, "wildycraft:box_trap_from_knife", "1xwildycraft:box_trap");
+        if (wildyRecipes.get("wildycraft:box_trap_from_knife") instanceof CraftingRecipe recipe) {
+            List<String> left = recipe.getRemainingItems(unpack).stream().filter(s -> !s.isEmpty())
+                    .map(s -> describe(s) + "@" + s.getDamageValue()).toList();
+            checks.check("box trap with knife leaves a damaged knife", left.equals(List.of("1xwildycraft:knife@1")), left);
+        }
+        ItemStack rune = stack("wildycraft:rune_block");
+        craft(checks, "admin box trap", grid(rune, rune, rune, rune, stack("wildycraft:box_trap"), rune, rune, rune, rune),
+                "wildycraft:admin_box_trap", "1xwildycraft:admin_box_trap");
     }
 
     private void foodRangedCrafting(Checks checks) {

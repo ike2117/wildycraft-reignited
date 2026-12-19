@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.combat;
 
 import io.github.ike2117.wildycraft.config.WildycraftConfig;
+import io.github.ike2117.wildycraft.entity.mob.WildyFearAttacker;
+import io.github.ike2117.wildycraft.item.WildyArmorSet;
 import io.github.ike2117.wildycraft.item.ArmorPiece;
 import io.github.ike2117.wildycraft.item.EquipmentItems;
 import io.github.ike2117.wildycraft.item.WildyArmorItem;
@@ -16,6 +18,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 //? if >=1.20.5 {
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -67,6 +70,9 @@ public final class EquipmentCombatHandler {
         if (source.getEntity() instanceof LivingEntity attacker) {
             amount = modifyAttack(attacker, target, source, amount);
         }
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            amount = (float) (amount * (1.0 - yakhideProjectileReduction(target)));
+        }
         if (target instanceof Player defender) {
             amount = AccessoryCombatHandler.defend(defender, source, amount);
         }
@@ -90,6 +96,13 @@ public final class EquipmentCombatHandler {
             int wholeAmount = (int) amount;
             amount = amount + amount * random.nextInt(4) + (wholeAmount > 0 ? random.nextInt(wholeAmount) : 0);
         }
+        // An Inadequacy's hits grow 20% stronger per Fear level of the target, counted from 0 like the amplifier.
+        if (attacker instanceof WildyFearAttacker) {
+            MobEffectInstance fear = ModEffects.FEAR.on(target);
+            if (fear != null) {
+                amount = amount + amount * (fear.getAmplifier() * 0.2F);
+            }
+        }
         // 1.7.10 summed every bonus that applies to the hit into one multiplier.
         double boost = 0.0;
         if (!source.is(DamageTypeTags.IS_PROJECTILE) && !isMagic(source)) {
@@ -102,11 +115,20 @@ public final class EquipmentCombatHandler {
             }
             boost += meleeBoostPercent / 100.0;
         }
-        if (source.is(DamageTypeTags.IS_PROJECTILE) && ModEffects.RANGE_BOOST.isActive(attacker)) {
-            boost += POTION_BOOST;
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            boost += wornBoostPercent(attacker, WildyArmorSet::rangeBoostPercent) / 100.0;
+            if (ModEffects.RANGE_BOOST.isActive(attacker)) {
+                boost += POTION_BOOST;
+            }
         }
-        if (isMagic(source) && ModEffects.MAGIC_BOOST.isActive(attacker)) {
-            boost += POTION_BOOST;
+        if (wearsFullSet(target, WildyArmorSet.BLUE_DHIDE)) {
+            freeze(attacker);
+        }
+        if (isMagic(source)) {
+            boost += wornBoostPercent(attacker, WildyArmorSet::magicBoostPercent) / 100.0;
+            if (ModEffects.MAGIC_BOOST.isActive(attacker)) {
+                boost += POTION_BOOST;
+            }
         }
         if (attacker instanceof Player player) {
             boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
@@ -120,6 +142,57 @@ public final class EquipmentCombatHandler {
             amount = (float) (amount * (1.0 + boost));
         }
         return amount;
+    }
+
+    /** The sum of a per-piece bonus of the Wildycraft armor {@code entity} wears, each piece in its own slot. */
+    private static int wornBoostPercent(LivingEntity entity, PieceBonus bonus) {
+        int percent = 0;
+        for (ArmorPiece slot : ArmorPiece.values()) {
+            if (entity.getItemBySlot(slot.slot()).getItem() instanceof WildyArmorItem armor && armor.piece() == slot) {
+                percent += bonus.percent(armor.set(), slot);
+            }
+        }
+        return percent;
+    }
+
+    @FunctionalInterface
+    private interface PieceBonus {
+        int percent(WildyArmorSet set, ArmorPiece piece);
+    }
+
+    /** Whether {@code entity} wears all four pieces of {@code set}. */
+    private static boolean wearsFullSet(LivingEntity entity, WildyArmorSet set) {
+        for (ArmorPiece slot : ArmorPiece.values()) {
+            if (!(entity.getItemBySlot(slot.slot()).getItem() instanceof WildyArmorItem armor) || armor.set() != set) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The Blue d'hide Freezing Aura ({@code RSArmorEvent}): whoever strikes a wearer of the full set is slowed for 150
+     * ticks, one level more than any Slowness they already have.
+     */
+    private static void freeze(LivingEntity attacker) {
+        MobEffectInstance current = attacker.getEffect(slownessEffect());
+        int amplifier = current != null ? current.getAmplifier() + 1 : 0;
+        attacker.addEffect(new MobEffectInstance(slownessEffect(), 150, amplifier));
+    }
+
+    /**
+     * Yak-hide's projectile protection ({@code RSArmorEvent}): the legs take 32% and the top 48% off projectile damage,
+     * for any wearer.
+     */
+    private static double yakhideProjectileReduction(LivingEntity target) {
+        double reduction = 0.0;
+        if (target.getItemBySlot(ArmorPiece.LEGGINGS.slot()).is(ModItems.YAKHIDE_LEGS.get())) {
+            reduction += 0.32;
+        }
+        if (target.getItemBySlot(ArmorPiece.CHESTPLATE.slot()).is(ModItems.YAKHIDE_TOP.get())) {
+            reduction += 0.48;
+        }
+        return reduction;
     }
 
     /**
@@ -213,9 +286,52 @@ public final class EquipmentCombatHandler {
             if (worn.getItem() instanceof WildyArmorItem) {
                 if (worn == stack) {
                     updateHealthBoost(player);
+                    updateAgility(player);
                 }
                 return;
             }
+        }
+    }
+
+    /**
+     * {@code AgilArmor.onArmorTick}: each worn Agile piece adds a level of ambient Speed, and the Boots of Lightness also
+     * give Jump Boost IV, both renewed every tick for ten ticks.
+     */
+    static void updateAgility(Player player) {
+        int speed = 0;
+        for (ArmorPiece slot : ArmorPiece.values()) {
+            if (player.getItemBySlot(slot.slot()).getItem() instanceof WildyArmorItem armor
+                    && armor.set() == WildyArmorSet.AGILE) {
+                speed++;
+            }
+        }
+        if (player.getItemBySlot(ArmorPiece.BOOTS.slot()).is(ModItems.BOOTS_OF_LIGHTNESS.get())) {
+            player.addEffect(new MobEffectInstance(jumpBoostEffect(), 10, 3, true, true));
+        }
+        if (speed > 0) {
+            player.addEffect(new MobEffectInstance(speedEffect(), 10, speed - 1, true, true));
+        }
+    }
+
+    /**
+     * Called by every loader each tick for every living entity on both sides, before effects tick
+     * ({@code RSLivingEvent.onLivingUpdate}): the full Moonclan set with the Moonclan Hat slows falls to 60% speed and
+     * cancels fall damage.
+     */
+    public static void tickLiving(LivingEntity entity) {
+        if (!entity.getItemBySlot(ArmorPiece.HELMET.slot()).is(ModItems.MOONCLAN_HAT.get())) {
+            return;
+        }
+        for (ArmorPiece slot : new ArmorPiece[]{ArmorPiece.CHESTPLATE, ArmorPiece.LEGGINGS, ArmorPiece.BOOTS}) {
+            if (!(entity.getItemBySlot(slot.slot()).getItem() instanceof WildyArmorItem armor)
+                    || armor.set() != WildyArmorSet.MOONCLAN) {
+                return;
+            }
+        }
+        Vec3 motion = entity.getDeltaMovement();
+        if (motion.y < 0.0) {
+            entity.setDeltaMovement(motion.x, motion.y * 0.6, motion.z);
+            entity.fallDistance = 0;
         }
     }
 
@@ -266,10 +382,42 @@ public final class EquipmentCombatHandler {
     }
 
     private static MobEffectInstance slowness() {
+        return new MobEffectInstance(slownessEffect(), 200, 5, true, true);
+    }
+
+    //? if >=1.20.5 {
+    private static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> slownessEffect() {
+    //?} else {
+    /*private static net.minecraft.world.effect.MobEffect slownessEffect() {
+    *///?}
         //? if >=1.21.2 {
-        return new MobEffectInstance(MobEffects.SLOWNESS, 200, 5, true, true);
+        return MobEffects.SLOWNESS;
         //?} else {
-        /*return new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 5, true, true);
+        /*return MobEffects.MOVEMENT_SLOWDOWN;
+        *///?}
+    }
+
+    //? if >=1.20.5 {
+    private static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> speedEffect() {
+    //?} else {
+    /*private static net.minecraft.world.effect.MobEffect speedEffect() {
+    *///?}
+        //? if >=1.21.2 {
+        return MobEffects.SPEED;
+        //?} else {
+        /*return MobEffects.MOVEMENT_SPEED;
+        *///?}
+    }
+
+    //? if >=1.20.5 {
+    private static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> jumpBoostEffect() {
+    //?} else {
+    /*private static net.minecraft.world.effect.MobEffect jumpBoostEffect() {
+    *///?}
+        //? if >=1.21.2 {
+        return MobEffects.JUMP_BOOST;
+        //?} else {
+        /*return MobEffects.JUMP;
         *///?}
     }
 

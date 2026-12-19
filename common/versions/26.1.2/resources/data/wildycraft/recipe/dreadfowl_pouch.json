@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:chicken",
+    "Y": "wildycraft:spirit_shard",
+    "X": "wildycraft:gold_charm",
+    "Z": "wildycraft:spirit_pouch"
+  },
+  "pattern": [
+    "Y W",
+    " X ",
+    " Z "
+  ],
+  "result": {
+    "id": "wildycraft:dreadfowl_pouch"
+  }
+}

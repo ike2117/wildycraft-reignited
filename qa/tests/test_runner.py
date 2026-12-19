@@ -191,6 +191,7 @@ class LogScan(unittest.TestCase):
         [17:35:09] [Render thread/ERROR] (Minecraft) @ Render
         [17:35:09] [Render thread/ERROR] (Minecraft) 65547: X11: Standard cursor shape unavailable
         [17:35:10] [Render thread/INFO] (Minecraft) [System] [CHAT] Dropped 1 [Magic Leaves] from loot table wildycraft:blocks/magic_leaves
+        [07:55:00] [main/ERROR] (Minecraft) No data fixer registered for wildycraft:green_dragon
         [17:35:10] [main/WARN] (JarSelector) Attempted to select a dependency jar for JarJar which was passed in as source: library:mixinextras.neoforge.
         """)
 
@@ -220,6 +221,8 @@ class LogScan(unittest.TestCase):
             "[1:0:0] [Server thread/INFO] (Minecraft) handled\njava.lang.NullPointerException\n"
             "\tat io.github.ike2117.wildycraft.item.HoeItem.useOn(HoeItem.java:40)\n",
             "#@!@# Game crashed! Crash report saved to: crash-reports/x.txt\n",
+            "[1:0:0] [main/ERROR] (Minecraft) No data fixer registered for wildycraft:x\njava.lang.IllegalArgumentException\n",
+            "[1:0:0] [main/ERROR] (Minecraft) No data fixer registered for minecraft:x\n",
         ]
         for text in cases:
             self.assertTrue(self.scan(text), text)

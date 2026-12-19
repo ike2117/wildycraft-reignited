@@ -9,8 +9,16 @@ import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
+import io.github.ike2117.wildycraft.platform.MobRegistrations;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +53,8 @@ public final class ForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, WildycraftMod.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
 
@@ -56,9 +66,30 @@ public final class ForgePlatformServices implements PlatformServices {
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        BLOCK_ENTITY_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         MENU_TYPES.register(modEventBus);
         modEventBus.addListener(ForgePlatformServices::buildCreativeTabContents);
+        modEventBus.addListener(ForgePlatformServices::createEntityAttributes);
+        modEventBus.addListener(ForgePlatformServices::registerSpawnPlacements);
+    }
+
+    private static void createEntityAttributes(EntityAttributeCreationEvent event) {
+        for (MobRegistrations.AttributeEntry entry : MobRegistrations.attributes()) {
+            event.put(entry.type().get(), entry.build());
+        }
+    }
+
+    private static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        for (MobRegistrations.SpawnPlacementEntry<?> entry : MobRegistrations.spawnPlacements()) {
+            registerSpawnPlacement(event, entry);
+        }
+    }
+
+    private static <T extends Mob> void registerSpawnPlacement(SpawnPlacementRegisterEvent event,
+                                                               MobRegistrations.SpawnPlacementEntry<T> entry) {
+        event.register(entry.type().get(), entry.kind().vanilla(), entry.heightmap(), entry.predicate(),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     private static void buildCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
@@ -105,6 +136,20 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory) {
         return RECIPE_SERIALIZERS.register(path, factory);
+    }
+
+    @Override
+    public <T extends Mob> Item createSpawnEgg(Supplier<? extends EntityType<T>> type, int primaryColor, int secondaryColor,
+                                               Item.Properties properties) {
+        return new ForgeSpawnEggItem(type, primaryColor, secondaryColor, properties);
+    }
+
+    @Override
+    @SafeVarargs
+    public final <T extends BlockEntity> Supplier<BlockEntityType<T>> registerBlockEntityType(String path,
+            BlockEntityFactory<T> factory, Supplier<? extends Block>... blocks) {
+        return BLOCK_ENTITY_TYPES.register(path, () -> BlockEntityType.Builder.<T>of(factory::create,
+                Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)).build(null));
     }
 
     @Override

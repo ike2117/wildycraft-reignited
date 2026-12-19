@@ -12,6 +12,9 @@ description = '''
 A faithful port of the 1.7.10 Wildycraft mod to modern Minecraft.
 '''
 
+[[mixins]]
+config = "wildycraft.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

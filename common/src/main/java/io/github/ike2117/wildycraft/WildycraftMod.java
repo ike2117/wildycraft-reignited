@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft;
 import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import io.github.ike2117.wildycraft.world.ModWorldGen;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import io.github.ike2117.wildycraft.registry.ModBlockEntities;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.registry.ModCreativeTabs;
 import io.github.ike2117.wildycraft.registry.ModEffects;
@@ -63,11 +64,13 @@ public final class WildycraftMod {
         }
         contentRegistered = true;
         ModBlocks.register();
+        ModBlockEntities.register();
         ModWorldGen.register();
         // Effects first: potions, food and weapons apply them.
         ModEffects.register();
-        ModItems.register();
+        // Entity types before items: spawn eggs need their entity type when Fabric and 26.1 construct them.
         ModEntities.register();
+        ModItems.register();
         ModRecipeSerializers.register();
         ModMenus.register();
         ModCreativeTabs.register();

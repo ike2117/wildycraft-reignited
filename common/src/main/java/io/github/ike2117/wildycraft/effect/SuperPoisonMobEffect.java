@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.effect;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.combat.ProtectionHandler;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +41,8 @@ public class SuperPoisonMobEffect extends WildyMobEffect {
     //? if >=26.1 {
     @Override
     public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+        // 1.7.10 named this damage "Taint", so it also drains a Druid Pouch.
+        ProtectionHandler.onTaintAttack(entity);
         entity.hurtServer(level, damageSource(level), damage(entity, amplifier));
         return true;
     }
@@ -47,6 +50,7 @@ public class SuperPoisonMobEffect extends WildyMobEffect {
     /*@Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
         if (!entity.level().isClientSide()) {
+            ProtectionHandler.onTaintAttack(entity);
             entity.hurt(damageSource(entity.level()), damage(entity, amplifier));
         }
         return true;
@@ -55,6 +59,7 @@ public class SuperPoisonMobEffect extends WildyMobEffect {
     /*@Override
     public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!entity.level().isClientSide()) {
+            ProtectionHandler.onTaintAttack(entity);
             entity.hurt(damageSource(entity.level()), damage(entity, amplifier));
         }
     }

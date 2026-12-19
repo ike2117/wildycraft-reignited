@@ -11,7 +11,13 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.fabricmc.loader.api.FabricLoader;
 //? if >=1.20.5 {
 import net.minecraft.core.Holder;
@@ -147,6 +153,71 @@ public final class FabricPlatformServices implements PlatformServices {
             return (MenuType<T>) constructor.newInstance(supplier, FeatureFlags.VANILLA_SET);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot create a menu type", e);
+        }
+    }
+
+    @Override
+    public <T extends Mob> Item createSpawnEgg(Supplier<? extends EntityType<T>> type, int primaryColor, int secondaryColor,
+                                               Item.Properties properties) {
+        //? if >=26.1 {
+        return new SpawnEggItem(properties.spawnEgg(type.get()));
+        //?} else {
+        /*return new SpawnEggItem(type.get(), primaryColor, secondaryColor, properties);
+        *///?}
+    }
+
+    @Override
+    @SafeVarargs
+    public final <T extends BlockEntity> Supplier<BlockEntityType<T>> registerBlockEntityType(String path,
+            BlockEntityFactory<T> factory, Supplier<? extends Block>... blocks) {
+        Set<Block> validBlocks = Arrays.stream(blocks).map(Supplier::get).collect(Collectors.toUnmodifiableSet());
+        BlockEntityType<T> type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, WildycraftMod.id(path),
+                createBlockEntityType(factory, validBlocks));
+        return () -> type;
+    }
+
+    /**
+     * The block entity supplier interface is private on Fabric (from 1.21.2 the type constructor is too), and Fabric API
+     * is not there to widen them, so the type is built reflectively with a proxy of the supplier interface. Members
+     * are found by signature, as their names are obfuscated at runtime.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(BlockEntityFactory<T> factory,
+                                                                                    Set<Block> validBlocks) {
+        try {
+            Class<?> supplierType = Arrays.stream(BlockEntityType.class.getDeclaredClasses())
+                    .filter(Class::isInterface)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("BlockEntityType has no block entity supplier interface"));
+            Object supplier = Proxy.newProxyInstance(supplierType.getClassLoader(), new Class<?>[] {supplierType},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "equals" -> proxy == args[0];
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        case "toString" -> "BlockEntitySupplier[" + factory + "]";
+                        default -> factory.create((net.minecraft.core.BlockPos) args[0],
+                                (net.minecraft.world.level.block.state.BlockState) args[1]);
+                    });
+            //? if >=26.1 {
+            Constructor<?> constructor = Arrays.stream(BlockEntityType.class.getDeclaredConstructors())
+                    .filter(candidate -> candidate.getParameterCount() == 2
+                            && candidate.getParameterTypes()[1] == Set.class)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("BlockEntityType has no (supplier, blocks) constructor"));
+            constructor.setAccessible(true);
+            return (BlockEntityType<T>) constructor.newInstance(supplier, validBlocks);
+            //?} else {
+            /*java.lang.reflect.Method of = Arrays.stream(BlockEntityType.Builder.class.getDeclaredMethods())
+                    .filter(candidate -> java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                            && candidate.getParameterCount() == 2 && candidate.getParameterTypes()[0] == supplierType
+                            && candidate.getParameterTypes()[1] == Block[].class)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("BlockEntityType.Builder has no of(supplier, blocks)"));
+            BlockEntityType.Builder<T> builder = (BlockEntityType.Builder<T>) of.invoke(null, supplier,
+                    validBlocks.toArray(Block[]::new));
+            return builder.build(null);
+            *///?}
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot create a block entity type", e);
         }
     }
 

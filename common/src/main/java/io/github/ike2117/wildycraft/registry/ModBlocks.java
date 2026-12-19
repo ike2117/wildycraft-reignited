@@ -1,6 +1,10 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.block.BoxTrapBlock;
+import io.github.ike2117.wildycraft.block.BrazierBlock;
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
+import io.github.ike2117.wildycraft.block.SingleMobSpawnerBlock;
+import io.github.ike2117.wildycraft.block.TrophyBlock;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.block.MagicSaplingBlock;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
@@ -110,11 +114,51 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.DESTROY)));
     public static final Supplier<Block> MAGIC_PLANKS = wood("magic_planks", 1.0F);
 
+    // Encounter blocks (stage 8). The traps are Material.wood with 1.7.10's default stone step sound; creatures walk
+    // through them, and breaking one drops it with its catch from the block entity instead of a loot table.
+    public static final Supplier<BoxTrapBlock> BOX_TRAP = boxTrap("box_trap", false);
+    public static final Supplier<BoxTrapBlock> ADMIN_BOX_TRAP = boxTrap("admin_box_trap", true);
+    // A monster spawner (Material.rock, metal step sound) that drops only experience.
+    public static final Supplier<SingleMobSpawnerBlock> SINGLE_MOB_SPAWNER = PlatformServices.INSTANCE.registerBlock(
+            "single_mob_spawner", () -> new SingleMobSpawnerBlock(RegistryHelpers.blockProperties("single_mob_spawner")
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .sound(SoundType.METAL)
+                    .strength(5.0F, 15.0F)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+                    .noLootTable()));
+    // BlockGeneral, Material.rock: a pickaxe harvests them.
+    public static final Supplier<BrazierBlock> BRAZIER = PlatformServices.INSTANCE.registerBlock("brazier",
+            () -> new BrazierBlock(decoration("brazier")));
+    public static final Supplier<TrophyBlock> TROPHY = PlatformServices.INSTANCE.registerBlock("trophy",
+            () -> new TrophyBlock(decoration("trophy")));
+
     private ModBlocks() {
     }
 
     /** Loads this class, which registers its blocks. */
     public static void register() {
+    }
+
+    private static Supplier<BoxTrapBlock> boxTrap(String path, boolean admin) {
+        return PlatformServices.INSTANCE.registerBlock(path, () -> new BoxTrapBlock(RegistryHelpers.blockProperties(path)
+                .mapColor(MapColor.WOOD)
+                .instrument(NoteBlockInstrument.BASS)
+                .sound(SoundType.STONE)
+                .strength(1.0F, 3.0F)
+                .noOcclusion()
+                .noLootTable(), admin));
+    }
+
+    private static BlockBehaviour.Properties decoration(String path) {
+        return RegistryHelpers.blockProperties(path)
+                .mapColor(MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.STONE)
+                .strength(1.0F, 3.0F)
+                .requiresCorrectToolForDrops()
+                .noOcclusion();
     }
 
     private static Supplier<Block> ore(String path, float hardness, float resistance) {

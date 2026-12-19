@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:pack_yak_pouch"
+  ],
+  "result": {
+    "count": 6,
+    "id": "wildycraft:winter_storage_scroll"
+  }
+}

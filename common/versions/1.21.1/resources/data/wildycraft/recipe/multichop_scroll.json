@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "wildycraft:spirit_beaver_pouch"
+    }
+  ],
+  "result": {
+    "id": "wildycraft:multichop_scroll"
+  }
+}

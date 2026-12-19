@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.block;
 
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
+import io.github.ike2117.wildycraft.combat.ProtectionHandler;
+import io.github.ike2117.wildycraft.entity.mob.MorytaniaMob;
 import io.github.ike2117.wildycraft.registry.ModDamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
@@ -36,6 +38,7 @@ public final class TaintedEarthBlock extends Block {
             if (level.getRandom().nextFloat() < 0.05F) living.heal(1.0F);
             living.clearFire();
         } else if (!isLivingMorytaniaMob(living)) {
+            ProtectionHandler.onTaintAttack(living);
             //? if >=26.1 {
             living.hurtServer(server, ModDamageTypes.taint(level), 1.0F);
             //?} else {
@@ -44,7 +47,8 @@ public final class TaintedEarthBlock extends Block {
         }
     }
 
-    private static boolean isLivingMorytaniaMob(LivingEntity living) {
-        return false; // Stage 8
+    /** Wildycraft.isLivingMorytaniaMob: the Morytania creatures that live on Tainted Earth unharmed. */
+    public static boolean isLivingMorytaniaMob(LivingEntity living) {
+        return living instanceof MorytaniaMob;
     }
 }

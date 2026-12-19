@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:string",
+    "X": "minecraft:stick",
+    "Y": "#minecraft:planks",
+    "Z": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "WXZ",
+    "YYY",
+    "XYX"
+  ],
+  "result": {
+    "id": "wildycraft:box_trap"
+  }
+}

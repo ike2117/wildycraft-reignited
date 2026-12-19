@@ -16,6 +16,8 @@ public final class ModCreativeTabs {
     public static final ResourceKey<CreativeModeTab> TOOLS_AND_UTILITIES = RegistryHelpers.vanillaCreativeTab("tools_and_utilities");
     public static final ResourceKey<CreativeModeTab> COMBAT = RegistryHelpers.vanillaCreativeTab("combat");
     public static final ResourceKey<CreativeModeTab> FOOD_AND_DRINKS = RegistryHelpers.vanillaCreativeTab("food_and_drinks");
+    public static final ResourceKey<CreativeModeTab> SPAWN_EGGS = RegistryHelpers.vanillaCreativeTab("spawn_eggs");
+    public static final ResourceKey<CreativeModeTab> FUNCTIONAL_BLOCKS = RegistryHelpers.vanillaCreativeTab("functional_blocks");
 
     private ModCreativeTabs() {
     }
@@ -51,6 +53,75 @@ public final class ModCreativeTabs {
         // the two plain rings included.
         add(INGREDIENTS, ModItems.jewelryIngredients());
         add(COMBAT, ModItems.accessories());
+        // Stage 8: creature drops are materials; the Stage 8 armor joined ModItems.armor() above. 1.7.10 put the
+        // summoning items in the Tools tab, the Druid Pouch in Miscellaneous, and the Dream Potion in Brewing.
+        add(INGREDIENTS, ModItems.GREEN_DRAGONHIDE, ModItems.BLUE_DRAGONHIDE, ModItems.RED_DRAGONHIDE,
+                ModItems.DRACONIC_VISAGE, ModItems.YAKHIDE, ModItems.TORTOISE_SHELL, ModItems.FROZEN_KEY_BANDOS,
+                ModItems.FROZEN_KEY_ZAMORAK, ModItems.LUNAR_LEATHER, ModItems.SUQAH_HIDE, ModItems.SUQAH_TOOTH);
+        add(TOOLS_AND_UTILITIES, ModItems.SPIRIT_POUCH, ModItems.SPIRIT_SHARD, ModItems.GOLD_CHARM,
+                ModItems.GREEN_CHARM, ModItems.CRIMSON_CHARM, ModItems.BLUE_CHARM,
+                ModItems.SPIRIT_WOLF_POUCH, ModItems.HOWL_SCROLL, ModItems.DREADFOWL_POUCH,
+                ModItems.DREADFOWL_STRIKE_SCROLL, ModItems.SPIRIT_BEAVER_POUCH, ModItems.MULTICHOP_SCROLL,
+                ModItems.PYRELORD_POUCH, ModItems.HEAT_PROTECTION_SCROLL, ModItems.WAR_TORTOISE_POUCH,
+                ModItems.TESTUDO_SCROLL, ModItems.PACK_YAK_POUCH, ModItems.WINTER_STORAGE_SCROLL, ModItems.DRUID_POUCH);
+        add(FOOD_AND_DRINKS, ModItems.DREAM_POTION);
+        // Encounter blocks (stage 8): 1.7.10 put the traps in the tools tab and the Brazier and Trophy in decorations.
+        add(TOOLS_AND_UTILITIES, ModItems.BOX_TRAP, ModItems.ADMIN_BOX_TRAP);
+        add(FUNCTIONAL_BLOCKS, ModItems.SINGLE_MOB_SPAWNER, ModItems.BRAZIER, ModItems.TROPHY);
+        add(SPAWN_EGGS, ModItems.IMP_SPAWN_EGG,
+                ModItems.IMP_HUNTER_SPAWN_EGG,
+                ModItems.TOP_HAT_CREEPER_SPAWN_EGG,
+                ModItems.RS_GHAST_SPAWN_EGG,
+                ModItems.BLACK_KNIGHT_SPAWN_EGG,
+                ModItems.DARK_ARCHER_SPAWN_EGG,
+                ModItems.PLAYER_KILLER_SPAWN_EGG,
+                ModItems.DARK_MAGE_SPAWN_EGG,
+                ModItems.MAXED_PLAYER_SPAWN_EGG,
+                ModItems.ROGUE_ARCHER_SPAWN_EGG,
+                ModItems.ABYSSAL_DEMON_SPAWN_EGG,
+                ModItems.TORMENTED_DEMON_SPAWN_EGG,
+                ModItems.DAGANNOTH_MOTHER_SPAWN_EGG,
+                ModItems.GENERAL_GRAARDOR_SPAWN_EGG,
+                ModItems.KRIL_TSUTSAROTH_SPAWN_EGG,
+                ModItems.DELRITH_SPAWN_EGG,
+                ModItems.THE_INADEQUACY_SPAWN_EGG,
+                ModItems.A_DOUBT_SPAWN_EGG,
+                ModItems.THE_EVERLASTING_SPAWN_EGG,
+                ModItems.THE_UNTOUCHABLE_SPAWN_EGG,
+                ModItems.THE_ILLUSIVE_SPAWN_EGG,
+                ModItems.DAGANNOTH_SPAWN_EGG,
+                ModItems.ROCK_CRAB_SPAWN_EGG,
+                ModItems.BLUE_DRAGON_SPAWN_EGG,
+                ModItems.YAK_SPAWN_EGG,
+                ModItems.FREMENNIK_VILLAGER_SPAWN_EGG,
+                ModItems.CRAWLING_HAND_SPAWN_EGG,
+                ModItems.BANSHEE_SPAWN_EGG,
+                ModItems.INFERNAL_MAGE_SPAWN_EGG,
+                ModItems.BLOODVELD_SPAWN_EGG,
+                ModItems.ABERRANT_SPECTRE_SPAWN_EGG,
+                ModItems.GARGOYLE_SPAWN_EGG,
+                ModItems.NECHRYAEL_SPAWN_EGG,
+                ModItems.DARK_WIZARD_SPAWN_EGG,
+                ModItems.SUQAH_SPAWN_EGG,
+                ModItems.LUNAR_VILLAGER_SPAWN_EGG,
+                ModItems.CYRISUS_SPAWN_EGG,
+                ModItems.WHITE_KNIGHT_SPAWN_EGG,
+                ModItems.GREEN_DRAGON_SPAWN_EGG,
+                ModItems.TURTLE_SPAWN_EGG,
+                ModItems.UNICORN_SPAWN_EGG,
+                ModItems.CHINCHOMPA_SPAWN_EGG,
+                ModItems.SCORPION_SPAWN_EGG,
+                ModItems.UGTHANKI_CAMEL_SPAWN_EGG,
+                ModItems.RS_MUMMY_SPAWN_EGG,
+                ModItems.SCARAB_SWARM_SPAWN_EGG,
+                ModItems.DESERT_WOLF_SPAWN_EGG,
+                ModItems.DESERT_LIZARD_SPAWN_EGG,
+                ModItems.RS_GHOUL_SPAWN_EGG,
+                ModItems.WEREWOLF_SPAWN_EGG,
+                ModItems.LESSER_DEMON_SPAWN_EGG,
+                ModItems.GREATER_DEMON_SPAWN_EGG,
+                ModItems.BLACK_DEMON_SPAWN_EGG,
+                ModItems.HELLHOUND_SPAWN_EGG);
     }
 
     private static void add(ResourceKey<CreativeModeTab> tabKey, List<Supplier<? extends Item>> items) {

@@ -1681,7 +1681,9 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         expectJson("data/${ns}/damage_type/${name}.json", [exhaustion: 0.0, message_id: "wildycraft.${name}".toString(), scaling: 'never'])
     }
 
-    expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false, values: [FoodRanged.id('super_poison'), 'wildycraft:taint']])
+    expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false,
+            values: [FoodRanged.id('super_poison'), 'wildycraft:taint', 'wildycraft:dragonfire']])
+    expectJson('data/wildycraft/damage_type/dragonfire.json', [exhaustion: 0.0, message_id: 'wildycraft.dragonfire', scaling: 'never'])
     // TravelTerrain: shared portal assets, loader-independent worldgen data and versioned formats.
     def travelHashes = travelChecksums.readLines('UTF-8').collectEntries { line ->
         def (hash, path) = line.split('  ', 2)
@@ -1774,15 +1776,15 @@ if (isPlatformLoader) {
     ][loader]
 
     // The Minecraft jar the loader runs: intermediary names on obfuscated Fabric, SRG members on Forge, Mojang names
-    // from 26.1 on. Mixin targets in the release jar must resolve against it.
-    def hasMixins = loader in ['fabric', 'forge']
+    // on NeoForge and from 26.1 on. Mixin targets in the release jar must resolve against it.
+    def hasMixins = loader in ['fabric', 'forge', 'neoforge']
     def loomExtension = project.extensions.getByName('loom')
     def runtimeGameJars = providers.provider {
         if (!hasMixins) {
             return []
         }
         def namespace = Class.forName('net.fabricmc.loom.api.mappings.layered.MappingsNamespace', true, loomExtension.getClass().classLoader)
-                .valueOf(!obfuscated ? 'NAMED' : (loader == 'forge' ? 'SRG' : 'INTERMEDIARY'))
+                .valueOf(!obfuscated || loader == 'neoforge' ? 'NAMED' : (loader == 'forge' ? 'SRG' : 'INTERMEDIARY'))
         loomExtension.getMinecraftJars(namespace)*.toFile()
     }
     def asm = { -> new Asm(loomExtension.getClass().classLoader) }
@@ -2017,7 +2019,9 @@ if (isPlatformLoader) {
                 def atLeast = { String version -> stonecutter.eval(mcVersion, ">=${version}") }
                 def commonMixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                                     'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
-                                    'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin']
+                                    'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin',
+                                    'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin']
+                if (!atLeast('26.1')) commonMixins << 'WorldDimensionsCompleteMixin'
                 if (atLeast('1.20.5')) commonMixins << 'CustomPacketPayloadMixin'
                 // Counted smelting and wood fuel go through FuelValues from 1.21.2; crops read tags from 26.1.
                 commonMixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
@@ -2027,7 +2031,7 @@ if (isPlatformLoader) {
                 // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
                 // cutout layer is assigned in ItemBlockRenderTypes.
                 def clientMixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
-                                    'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin']
+                                    'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
                 if (!atLeast('26.1')) clientMixins << 'KeyMappingAccessor'
                 if (!versionFormat.idResult) clientMixins << 'HumanoidArmorLayerMixin'
                 if (!versionFormat.itemDefinitions) clientMixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']
@@ -2086,10 +2090,14 @@ if (isPlatformLoader) {
                 errors.check(manifest != null && manifest.contains('MixinConfigs: wildycraft.mixins.json'), 'MANIFEST.MF must declare MixinConfigs: wildycraft.mixins.json')
                 def mixins = jar.exists('wildycraft.mixins.json') ? jar.json('wildycraft.mixins.json') : null
                 errors.check(mixins?.package == 'io.github.ike2117.wildycraft.forge.mixin', 'Forge mixin config package is wrong')
-                errors.check(mixins?.mixins == ['LivingEntityMixin'], 'Forge mixin config must list LivingEntityMixin')
+                def forgeMixins = ['LivingEntityMixin', 'WorldDimensionsCompleteMixin', 'WorldDimensionsMixin']
+                errors.check(mixins?.mixins == forgeMixins, "Forge mixin config must list ${forgeMixins}, found ${mixins?.mixins}")
                 errors.check(mixins?.refmap == null || jar.exists(mixins.refmap), "Forge mixin refmap ${mixins?.refmap} is missing")
                 def forgeMixin = 'io/github/ike2117/wildycraft/forge/mixin/LivingEntityMixin.class'
                 errors.check(jar.exists(forgeMixin), 'missing Forge LivingEntityMixin')
+                forgeMixins.each { name ->
+                    errors.check(jar.exists("io/github/ike2117/wildycraft/forge/mixin/${name}.class"), "missing Forge ${name}")
+                }
                 if (mixins != null) {
                     verifyMixinTargets(jar, mixins, errors)
                 }
@@ -2107,6 +2115,19 @@ if (isPlatformLoader) {
             } else if (loader == 'neoforge') {
                 def modsToml = text('META-INF/neoforge.mods.toml')
                 errors.check(modsToml != null && modsToml.contains('modId = "wildycraft"'), 'META-INF/neoforge.mods.toml must declare wildycraft')
+                // Gielinor counts as a stable dimension through mixins, so saved worlds reopen without the experimental prompt.
+                errors.check(modsToml != null && modsToml.contains('config = "wildycraft.mixins.json"'), 'META-INF/neoforge.mods.toml must declare wildycraft.mixins.json')
+                def mixins = jar.exists('wildycraft.mixins.json') ? jar.json('wildycraft.mixins.json') : null
+                errors.check(mixins?.package == 'io.github.ike2117.wildycraft.neoforge.mixin', 'NeoForge mixin config package is wrong')
+                errors.check(mixins?.compatibilityLevel == "JAVA_${javaVersion}", "NeoForge mixin compatibilityLevel must be JAVA_${javaVersion}")
+                // The exact mixins of this version, as neoforge/build.gradle lists them.
+                def neoForgeMixins = ['WorldDimensionsMixin']
+                if (!stonecutter.eval(mcVersion, '>=26.1')) neoForgeMixins << 'WorldDimensionsCompleteMixin'
+                errors.check((mixins?.mixins ?: []) == neoForgeMixins.sort(), "NeoForge mixins must be ${neoForgeMixins.sort()}, found ${mixins?.mixins}")
+                errors.check(mixins?.refmap == null || jar.exists(mixins.refmap), "NeoForge mixin refmap ${mixins?.refmap} is missing")
+                if (mixins != null) {
+                    verifyMixinTargets(jar, mixins, errors)
+                }
                 errors.check(jar.exists('io/github/ike2117/wildycraft/neoforge/NeoForgeCombatEvents.class'), 'missing NeoForgeCombatEvents')
                 // Gielinor Soil tills through getToolModifiedState, after BlockToolModificationEvent, not in an event listener.
                 ['NeoForgeGielinorSoilBlock', 'WildycraftNeoForgeClient'].each { name ->

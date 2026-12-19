@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "minecraft:stick"
+    },
+    "Y": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "X X",
+    "Y Y"
+  ],
+  "result": {
+    "id": "wildycraft:earmuffs"
+  }
+}

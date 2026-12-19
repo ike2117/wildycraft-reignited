@@ -8,6 +8,9 @@
     "wildycraft:adamant_block",
     "wildycraft:rune_block",
     "wildycraft:dense_stone",
-    "wildycraft:basalt"
+    "wildycraft:basalt",
+    "wildycraft:brazier",
+    "wildycraft:trophy",
+    "wildycraft:single_mob_spawner"
   ]
 }

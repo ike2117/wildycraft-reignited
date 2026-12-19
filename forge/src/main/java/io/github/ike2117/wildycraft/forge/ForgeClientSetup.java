@@ -4,6 +4,7 @@ import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.client.RsInventoryScreen;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
 import io.github.ike2117.wildycraft.client.WildyAccessoryLayer;
+import io.github.ike2117.wildycraft.client.WildyArmorModelLayer;
 import io.github.ike2117.wildycraft.client.WildyClientSetup;
 import io.github.ike2117.wildycraft.client.WildyKeyMappings;
 import io.github.ike2117.wildycraft.entity.SpellElement;
@@ -54,6 +55,7 @@ final class ForgeClientSetup {
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.SINGLE_MOB_SPAWNER.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.RS_PORTAL.get(), RenderType.translucent());
             MenuScreens.register(ModMenus.RS_INVENTORY.get(), RsInventoryScreen::new);
             ResourceLocation pull = new ResourceLocation("pull");
@@ -83,6 +85,7 @@ final class ForgeClientSetup {
         event.registerEntityRenderer(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
         event.registerEntityRenderer(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
         WildyClientSetup.registerEntityRenderers(event::registerEntityRenderer);
+        WildyClientSetup.registerBlockEntityRenderers(event::registerBlockEntityRenderer);
     }
 
     private static void onAddLayers(EntityRenderersEvent.AddLayers event) {
@@ -90,6 +93,7 @@ final class ForgeClientSetup {
             PlayerRenderer renderer = event.getSkin(skin);
             if (renderer != null) {
                 renderer.addLayer(new WildyAccessoryLayer(renderer));
+                renderer.addLayer(new WildyArmorModelLayer(renderer));
             }
         }
     }

@@ -17,6 +17,15 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> VENGEANCE = key("vengeance");
 
     public static final ResourceKey<DamageType> TAINT = key("taint");
+    /**
+     * Dragonfire breath ({@code Wildycraft.causeDragonfireDamage}): bypasses armor, and players also suffer the random
+     * burns of {@code AccessoryCombatHandler#defend} unless an Anti-Dragon Shield and Fire Resistance both protect them.
+     */
+    public static final ResourceKey<DamageType> DRAGONFIRE = key("dragonfire");
+
+    public static DamageSource dragonfire(Level level) {
+        return source(level, DRAGONFIRE);
+    }
 
     public static DamageSource taint(Level level) {
         return source(level, TAINT);

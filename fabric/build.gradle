@@ -43,7 +43,10 @@ def mixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
     def mixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                   'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
-                  'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin']
+                  'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin',
+                  'DefaultAttributesMixin', 'SpawnPlacementsAccessor', 'WorldDimensionsMixin']
+    // Gielinor keeps the baked dimensions stable until bake counts the vanilla dimensions by key (26.1).
+    if (!atLeast('26.1')) mixins << 'WorldDimensionsCompleteMixin'
     // Runescape inventory payloads in vanilla's payload codecs, which exist from 1.20.5.
     if (atLeast('1.20.5')) mixins << 'CustomPacketPayloadMixin'
     // Counted smelting and wood fuel until smelting results carry counts and fuels come from FuelValues (1.21.2).
@@ -55,7 +58,7 @@ def mixinsFor = { String version ->
 def clientMixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
     def mixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
-                  'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin']
+                  'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin', 'BlockEntityRenderersAccessor']
     // Key binding categories are strings with a fixed sort order until KeyMapping.Category (26.1).
     if (!atLeast('26.1')) mixins << 'KeyMappingAccessor'
     if (!atLeast('1.20.5')) mixins << 'HumanoidArmorLayerMixin'

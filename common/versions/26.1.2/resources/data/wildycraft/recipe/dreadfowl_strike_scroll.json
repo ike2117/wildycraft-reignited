@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wildycraft:dreadfowl_pouch"
+  ],
+  "result": {
+    "count": 5,
+    "id": "wildycraft:dreadfowl_strike_scroll"
+  }
+}

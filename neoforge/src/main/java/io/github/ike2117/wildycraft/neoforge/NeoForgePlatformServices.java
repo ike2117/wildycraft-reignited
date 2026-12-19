@@ -10,8 +10,22 @@ import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
+import io.github.ike2117.wildycraft.platform.MobRegistrations;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+//? if >=26.1 {
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.world.item.SpawnEggItem;
+//?} else {
+/*import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+*///?}
 import net.minecraft.core.Holder;
 //? if >=1.20.5 && <1.21.2 {
 /*import net.minecraft.world.item.ArmorMaterial;
@@ -54,6 +68,8 @@ public final class NeoForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, WildycraftMod.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
 
@@ -65,12 +81,33 @@ public final class NeoForgePlatformServices implements PlatformServices {
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        BLOCK_ENTITY_TYPES.register(modEventBus);
         //? if >=1.20.5 && <1.21.2 {
         /*ARMOR_MATERIALS.register(modEventBus);
         *///?}
         RECIPE_SERIALIZERS.register(modEventBus);
         MENU_TYPES.register(modEventBus);
         modEventBus.addListener(NeoForgePlatformServices::buildCreativeTabContents);
+        modEventBus.addListener(NeoForgePlatformServices::createEntityAttributes);
+        modEventBus.addListener(NeoForgePlatformServices::registerSpawnPlacements);
+    }
+
+    private static void createEntityAttributes(EntityAttributeCreationEvent event) {
+        for (MobRegistrations.AttributeEntry entry : MobRegistrations.attributes()) {
+            event.put(entry.type().get(), entry.build());
+        }
+    }
+
+    private static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        for (MobRegistrations.SpawnPlacementEntry<?> entry : MobRegistrations.spawnPlacements()) {
+            registerSpawnPlacement(event, entry);
+        }
+    }
+
+    private static <T extends Mob> void registerSpawnPlacement(RegisterSpawnPlacementsEvent event,
+                                                               MobRegistrations.SpawnPlacementEntry<T> entry) {
+        event.register(entry.type().get(), entry.kind().vanilla(), entry.heightmap(), entry.predicate(),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     private static void buildCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
@@ -128,6 +165,32 @@ public final class NeoForgePlatformServices implements PlatformServices {
     @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory) {
         return RECIPE_SERIALIZERS.register(path, factory);
+    }
+
+    @Override
+    public <T extends Mob> Item createSpawnEgg(Supplier<? extends EntityType<T>> type, int primaryColor, int secondaryColor,
+                                               Item.Properties properties) {
+        //? if >=26.1 {
+        // Entity types are registered before items, so the type is bound here.
+        return new SpawnEggItem(properties.spawnEgg(type.get()));
+        //?} else {
+        /*return new DeferredSpawnEggItem(type, primaryColor, secondaryColor, properties);
+        *///?}
+    }
+
+    @Override
+    @SafeVarargs
+    public final <T extends BlockEntity> Supplier<BlockEntityType<T>> registerBlockEntityType(String path,
+            BlockEntityFactory<T> factory, Supplier<? extends Block>... blocks) {
+        //? if >=26.1 {
+        return BLOCK_ENTITY_TYPES.register(path, () -> {
+            Set<Block> validBlocks = Arrays.stream(blocks).map(Supplier::get).collect(Collectors.toUnmodifiableSet());
+            return new BlockEntityType<T>(factory::create, validBlocks);
+        });
+        //?} else {
+        /*return BLOCK_ENTITY_TYPES.register(path, () -> BlockEntityType.Builder.<T>of(factory::create,
+                Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)).build(null));
+        *///?}
     }
 
     @Override

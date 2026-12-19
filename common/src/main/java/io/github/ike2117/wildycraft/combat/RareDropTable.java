@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.combat;
 
+import io.github.ike2117.wildycraft.entity.mob.DreamMonster;
+import io.github.ike2117.wildycraft.entity.mob.WildyFamiliar;
 import io.github.ike2117.wildycraft.player.WildyExtendedInventory;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import io.github.ike2117.wildycraft.registry.ModItems;
@@ -38,7 +40,9 @@ public final class RareDropTable {
      * @return the drops to add at the entity, not yet added to the level; empty for no roll
      */
     public static List<ItemEntity> roll(LivingEntity entity, DamageSource source) {
-        if (entity.level().isClientSide() || !(source.getEntity() instanceof ServerPlayer killer)) {
+        // Familiars and Dream World monsters never roll (RSDropEvent).
+        if (entity.level().isClientSide() || entity instanceof WildyFamiliar || entity instanceof DreamMonster
+                || !(source.getEntity() instanceof ServerPlayer killer)) {
             return List.of();
         }
         WildyPlayerState state = WildyPlayerState.of(killer);

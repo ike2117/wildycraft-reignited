@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": {
+      "item": "minecraft:chest"
+    },
+    "Y": {
+      "item": "wildycraft:spirit_shard"
+    },
+    "X": {
+      "item": "wildycraft:blue_charm"
+    },
+    "Z": {
+      "item": "wildycraft:spirit_pouch"
+    }
+  },
+  "pattern": [
+    "Y W",
+    " X ",
+    " Z "
+  ],
+  "result": {
+    "item": "wildycraft:pack_yak_pouch"
+  }
+}

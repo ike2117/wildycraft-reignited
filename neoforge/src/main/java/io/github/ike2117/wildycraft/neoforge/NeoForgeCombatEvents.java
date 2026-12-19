@@ -35,6 +35,7 @@ final class NeoForgeCombatEvents {
 
     private static void onEntityTick(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof LivingEntity living) {
+            EquipmentCombatHandler.tickLiving(living);
             ModEffects.cleanseIncompatibleEffects(living);
         }
     }

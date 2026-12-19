@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.fabric;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
 import io.github.ike2117.wildycraft.client.WildyClientSetup;
 import io.github.ike2117.wildycraft.entity.SpellElement;
+import io.github.ike2117.wildycraft.fabric.mixin.BlockEntityRenderersAccessor;
 import io.github.ike2117.wildycraft.fabric.mixin.EntityRenderersAccessor;
 import io.github.ike2117.wildycraft.registry.ModEntities;
 import net.fabricmc.api.ClientModInitializer;
@@ -27,6 +28,7 @@ public final class WildycraftFabricClient implements ClientModInitializer {
         EntityRenderersAccessor.wildycraft$register(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
         EntityRenderersAccessor.wildycraft$register(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
         WildyClientSetup.registerEntityRenderers(EntityRenderersAccessor::wildycraft$register);
+        WildyClientSetup.registerBlockEntityRenderers(BlockEntityRenderersAccessor::wildycraft$register);
 
         //? if <1.21.4 {
         /*ResourceLocation pull = vanillaId("pull");

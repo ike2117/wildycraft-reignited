@@ -1,6 +1,6 @@
 package io.github.ike2117.wildycraft.fabric.mixin;
 
-// Before 26.1: renders the Magic Sapling with cutout transparency, which vanilla assigns per block in
+// Before 26.1: renders the Magic Sapling and Single Mob Spawner with cutout transparency, which vanilla assigns per block in
 // ItemBlockRenderTypes. From 26.1 the chunk layer follows the texture's transparency. Forge and NeoForge set the layer
 // in their client setup.
 //? if <26.1 {
@@ -19,7 +19,7 @@ abstract class ItemBlockRenderTypesMixin {
     private static void wildycraft$cutoutSapling(BlockState state, CallbackInfoReturnable<RenderType> cir) {
         if (state.is(ModBlocks.RS_PORTAL.get())) {
             cir.setReturnValue(RenderType.translucent());
-        } else if (state.is(ModBlocks.MAGIC_SAPLING.get())) {
+        } else if (state.is(ModBlocks.MAGIC_SAPLING.get()) || state.is(ModBlocks.SINGLE_MOB_SPAWNER.get())) {
             cir.setReturnValue(RenderType.cutout());
         }
     }

@@ -41,6 +41,8 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
+import io.github.ike2117.wildycraft.item.BoxTrapItem;
+import io.github.ike2117.wildycraft.item.DreamPotionItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -60,6 +62,8 @@ public final class ModItems {
     private static final List<Supplier<? extends Item>> ACCESSORIES = new ArrayList<>();
     /** Max damage of the Anti-Dragon Shield, the one 1.7.10 shield without durability. */
     private static final int UNBREAKABLE = 0;
+    /** Max damage of the Druid Pouch; each recharge item restores 1000 per unit of its weight. */
+    public static final int DRUID_POUCH_CHARGE = 25000;
 
     static {
         // Armor materials must be registered before the armor items on the versions that keep them in a registry.
@@ -432,6 +436,96 @@ public final class ModItems {
             line(ChatFormatting.BLUE, "magic_damage", 4),
             line(ChatFormatting.BLUE, "defence", 5));
 
+    // Stage 8: creature drops, ranged and magic armor, and summoning.
+    public static final Supplier<Item> GREEN_DRAGONHIDE = item("green_dragonhide");
+    public static final Supplier<Item> BLUE_DRAGONHIDE = item("blue_dragonhide");
+    public static final Supplier<Item> RED_DRAGONHIDE = item("red_dragonhide");
+    public static final Supplier<Item> DRACONIC_VISAGE = item("draconic_visage");
+    public static final Supplier<Item> YAKHIDE = item("yakhide");
+    public static final Supplier<Item> TORTOISE_SHELL = item("tortoise_shell");
+    public static final Supplier<Item> FROZEN_KEY_BANDOS = item("frozen_key_bandos");
+    public static final Supplier<Item> FROZEN_KEY_ZAMORAK = item("frozen_key_zamorak");
+    public static final Supplier<Item> LUNAR_LEATHER = item("lunar_leather");
+    public static final Supplier<Item> SUQAH_HIDE = item("suqah_hide");
+    public static final Supplier<Item> SUQAH_TOOTH = item("suqah_tooth");
+    public static final Supplier<WildyArmorItem> GREEN_DHIDE_COIF = armor("green_dhide_coif", WildyArmorSet.GREEN_DHIDE, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> GREEN_DHIDE_BODY = armor("green_dhide_body", WildyArmorSet.GREEN_DHIDE, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> GREEN_DHIDE_CHAPS = armor("green_dhide_chaps", WildyArmorSet.GREEN_DHIDE, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> GREEN_DHIDE_BOOTS = armor("green_dhide_boots", WildyArmorSet.GREEN_DHIDE, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> BLUE_DHIDE_COIF = armor("blue_dhide_coif", WildyArmorSet.BLUE_DHIDE, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> BLUE_DHIDE_BODY = armor("blue_dhide_body", WildyArmorSet.BLUE_DHIDE, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> BLUE_DHIDE_CHAPS = armor("blue_dhide_chaps", WildyArmorSet.BLUE_DHIDE, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> BLUE_DHIDE_BOOTS = armor("blue_dhide_boots", WildyArmorSet.BLUE_DHIDE, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> RED_DHIDE_COIF = armor("red_dhide_coif", WildyArmorSet.RED_DHIDE, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> RED_DHIDE_BODY = armor("red_dhide_body", WildyArmorSet.RED_DHIDE, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> RED_DHIDE_CHAPS = armor("red_dhide_chaps", WildyArmorSet.RED_DHIDE, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> RED_DHIDE_BOOTS = armor("red_dhide_boots", WildyArmorSet.RED_DHIDE, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> DARK_MYSTIC_HAT = armor("dark_mystic_hat", WildyArmorSet.DARK_MYSTIC, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> DARK_MYSTIC_ROBE_TOP = armor("dark_mystic_robe_top", WildyArmorSet.DARK_MYSTIC, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> DARK_MYSTIC_ROBE_BOTTOM = armor("dark_mystic_robe_bottom", WildyArmorSet.DARK_MYSTIC, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> DARK_MYSTIC_BOOTS = armor("dark_mystic_boots", WildyArmorSet.DARK_MYSTIC, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> LIGHT_MYSTIC_HAT = armor("light_mystic_hat", WildyArmorSet.LIGHT_MYSTIC, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> LIGHT_MYSTIC_ROBE_TOP = armor("light_mystic_robe_top", WildyArmorSet.LIGHT_MYSTIC, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> LIGHT_MYSTIC_ROBE_BOTTOM = armor("light_mystic_robe_bottom", WildyArmorSet.LIGHT_MYSTIC, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> LIGHT_MYSTIC_BOOTS = armor("light_mystic_boots", WildyArmorSet.LIGHT_MYSTIC, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> YAKHIDE_TOP = armor("yakhide_top", WildyArmorSet.YAKHIDE, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> YAKHIDE_LEGS = armor("yakhide_legs", WildyArmorSet.YAKHIDE, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> AGILE_TOP = armor("agile_top", WildyArmorSet.AGILE, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> AGILE_LEGS = armor("agile_legs", WildyArmorSet.AGILE, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> BOOTS_OF_LIGHTNESS = armor("boots_of_lightness", WildyArmorSet.AGILE, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> SUBJUGATION_HOOD = armor("subjugation_hood", WildyArmorSet.SUBJUGATION, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> SUBJUGATION_GARB = armor("subjugation_garb", WildyArmorSet.SUBJUGATION, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> SUBJUGATION_GOWN = armor("subjugation_gown", WildyArmorSet.SUBJUGATION, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> SUBJUGATION_BOOTS = armor("subjugation_boots", WildyArmorSet.SUBJUGATION, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> MOONCLAN_HAT = armor("moonclan_hat", WildyArmorSet.MOONCLAN_HAT, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> MOONCLAN_ARMOR = armor("moonclan_armor", WildyArmorSet.MOONCLAN, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> MOONCLAN_SKIRT = armor("moonclan_skirt", WildyArmorSet.MOONCLAN, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> MOONCLAN_BOOTS = armor("moonclan_boots", WildyArmorSet.MOONCLAN, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> LUNAR_HELM = armor("lunar_helm", WildyArmorSet.LUNAR, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> LUNAR_TORSO = armor("lunar_torso", WildyArmorSet.LUNAR, ArmorPiece.CHESTPLATE);
+    public static final Supplier<WildyArmorItem> LUNAR_LEGS = armor("lunar_legs", WildyArmorSet.LUNAR, ArmorPiece.LEGGINGS);
+    public static final Supplier<WildyArmorItem> LUNAR_BOOTS = armor("lunar_boots", WildyArmorSet.LUNAR, ArmorPiece.BOOTS);
+    public static final Supplier<WildyArmorItem> PURPLE_PARTYHAT = armor("purple_partyhat", WildyArmorSet.COSMETIC, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> TOP_HAT = armor("top_hat", WildyArmorSet.TOP_HAT, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> EARMUFFS = armor("earmuffs", WildyArmorSet.EARMUFFS, ArmorPiece.HELMET);
+    public static final Supplier<WildyArmorItem> NOSEPEG = armor("nosepeg", WildyArmorSet.NOSEPEG, ArmorPiece.HELMET);
+    // Recharged with seeds, mushrooms, flowers, and leaves; crafted empty (fully damaged).
+    public static final Supplier<Item> DRUID_POUCH = PlatformServices.INSTANCE.registerItem("druid_pouch",
+            () -> new Item(RegistryHelpers.itemProperties("druid_pouch").stacksTo(1).durability(DRUID_POUCH_CHARGE)));
+    public static final Supplier<DreamPotionItem> DREAM_POTION = PlatformServices.INSTANCE.registerItem("dream_potion",
+            () -> new DreamPotionItem(RegistryHelpers.itemProperties("dream_potion")));
+    // Encounter blocks: the traps hold one creature each, so they do not stack.
+    public static final Supplier<BoxTrapItem> BOX_TRAP = boxTrap("box_trap", ModBlocks.BOX_TRAP);
+    public static final Supplier<BoxTrapItem> ADMIN_BOX_TRAP = boxTrap("admin_box_trap", ModBlocks.ADMIN_BOX_TRAP);
+    public static final Supplier<BlockItem> SINGLE_MOB_SPAWNER = blockItem("single_mob_spawner", ModBlocks.SINGLE_MOB_SPAWNER);
+    public static final Supplier<BlockItem> BRAZIER = blockItem("brazier", ModBlocks.BRAZIER);
+    public static final Supplier<BlockItem> TROPHY = blockItem("trophy", ModBlocks.TROPHY);
+    // Summoning: shards, pouches, and charms make familiar pouches, which in turn make their scrolls.
+    public static final Supplier<Item> SPIRIT_POUCH = item("spirit_pouch");
+    public static final Supplier<Item> SPIRIT_SHARD = item("spirit_shard");
+    public static final Supplier<Item> GOLD_CHARM = item("gold_charm");
+    public static final Supplier<Item> GREEN_CHARM = item("green_charm");
+    public static final Supplier<Item> CRIMSON_CHARM = item("crimson_charm");
+    public static final Supplier<Item> BLUE_CHARM = item("blue_charm");
+    public static final Supplier<Item> SPIRIT_WOLF_POUCH = PlatformServices.INSTANCE.registerItem("spirit_wolf_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("spirit_wolf_pouch"), ModEntities.SPIRIT_WOLF));
+    public static final Supplier<Item> HOWL_SCROLL = item("howl_scroll");
+    public static final Supplier<Item> DREADFOWL_POUCH = PlatformServices.INSTANCE.registerItem("dreadfowl_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("dreadfowl_pouch"), ModEntities.DREADFOWL));
+    public static final Supplier<Item> DREADFOWL_STRIKE_SCROLL = item("dreadfowl_strike_scroll");
+    public static final Supplier<Item> SPIRIT_BEAVER_POUCH = PlatformServices.INSTANCE.registerItem("spirit_beaver_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("spirit_beaver_pouch"), ModEntities.SPIRIT_BEAVER));
+    public static final Supplier<Item> MULTICHOP_SCROLL = item("multichop_scroll");
+    public static final Supplier<Item> PYRELORD_POUCH = PlatformServices.INSTANCE.registerItem("pyrelord_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("pyrelord_pouch"), ModEntities.PYRELORD));
+    public static final Supplier<Item> HEAT_PROTECTION_SCROLL = item("heat_protection_scroll");
+    public static final Supplier<Item> WAR_TORTOISE_POUCH = PlatformServices.INSTANCE.registerItem("war_tortoise_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("war_tortoise_pouch"), ModEntities.WAR_TORTOISE));
+    public static final Supplier<Item> TESTUDO_SCROLL = item("testudo_scroll");
+    public static final Supplier<Item> PACK_YAK_POUCH = PlatformServices.INSTANCE.registerItem("pack_yak_pouch",
+            () -> new io.github.ike2117.wildycraft.item.SummoningPouchItem(RegistryHelpers.itemProperties("pack_yak_pouch"), ModEntities.PACK_YAK));
+    public static final Supplier<Item> WINTER_STORAGE_SCROLL = item("winter_storage_scroll");
+
     private ModItems() {
     }
 
@@ -591,9 +685,75 @@ public final class ModItems {
         return potion;
     }
 
+    private static Supplier<BoxTrapItem> boxTrap(String path, Supplier<? extends Block> block) {
+        return PlatformServices.INSTANCE.registerItem(path,
+                () -> new BoxTrapItem(block.get(), RegistryHelpers.blockItemProperties(path).stacksTo(1)));
+    }
+
     private static Supplier<BlockItem> blockItem(String path, Supplier<? extends Block> block) {
         return PlatformServices.INSTANCE.registerItem(path,
                 () -> new BlockItem(block.get(), RegistryHelpers.blockItemProperties(path)));
+    }
+
+    public static final Supplier<Item> RS_GHAST_SPAWN_EGG = egg("rs_ghast_spawn_egg", ModEntities.RS_GHAST, 0xffc800, 0x808080);
+    public static final Supplier<Item> BLACK_KNIGHT_SPAWN_EGG = egg("black_knight_spawn_egg", ModEntities.BLACK_KNIGHT, 0x000000, 0x808080);
+    public static final Supplier<Item> DARK_ARCHER_SPAWN_EGG = egg("dark_archer_spawn_egg", ModEntities.DARK_ARCHER, 0x000000, 0xff0000);
+    public static final Supplier<Item> PLAYER_KILLER_SPAWN_EGG = egg("player_killer_spawn_egg", ModEntities.PLAYER_KILLER, 0x000000, 0x404040);
+    public static final Supplier<Item> DARK_MAGE_SPAWN_EGG = egg("dark_mage_spawn_egg", ModEntities.DARK_MAGE, 0x808080, 0xff0000);
+    public static final Supplier<Item> MAXED_PLAYER_SPAWN_EGG = egg("maxed_player_spawn_egg", ModEntities.MAXED_PLAYER, 0x404040, 0xff0000);
+    public static final Supplier<Item> ROGUE_ARCHER_SPAWN_EGG = egg("rogue_archer_spawn_egg", ModEntities.ROGUE_ARCHER, 0x000000, 0x00ff00);
+    public static final Supplier<Item> ABYSSAL_DEMON_SPAWN_EGG = egg("abyssal_demon_spawn_egg", ModEntities.ABYSSAL_DEMON, 0x000000, 0x404040);
+    public static final Supplier<Item> TORMENTED_DEMON_SPAWN_EGG = egg("tormented_demon_spawn_egg", ModEntities.TORMENTED_DEMON, 0xff0000, 0x580000);
+    public static final Supplier<Item> DAGANNOTH_MOTHER_SPAWN_EGG = egg("dagannoth_mother_spawn_egg", ModEntities.DAGANNOTH_MOTHER, 0x404040, 0x000000);
+    public static final Supplier<Item> GENERAL_GRAARDOR_SPAWN_EGG = egg("general_graardor_spawn_egg", ModEntities.GENERAL_GRAARDOR, 0x627055, 0x404040);
+    public static final Supplier<Item> KRIL_TSUTSAROTH_SPAWN_EGG = egg("kril_tsutsaroth_spawn_egg", ModEntities.KRIL_TSUTSAROTH, 0xFF0000, 0x6B0000);
+    public static final Supplier<Item> DELRITH_SPAWN_EGG = egg("delrith_spawn_egg", ModEntities.DELRITH, 0xFF0000, 0xBE0000);
+    public static final Supplier<Item> THE_INADEQUACY_SPAWN_EGG = egg("the_inadequacy_spawn_egg", ModEntities.THE_INADEQUACY, 0xFFAFAF, 0xFFFFFF);
+    public static final Supplier<Item> A_DOUBT_SPAWN_EGG = egg("a_doubt_spawn_egg", ModEntities.A_DOUBT, 0xFFAFAF, 0x000000);
+    public static final Supplier<Item> THE_EVERLASTING_SPAWN_EGG = egg("the_everlasting_spawn_egg", ModEntities.THE_EVERLASTING, 0xFFAFAF, 0x408080);
+    public static final Supplier<Item> THE_UNTOUCHABLE_SPAWN_EGG = egg("the_untouchable_spawn_egg", ModEntities.THE_UNTOUCHABLE, 0xFFFFFF, 0x624080);
+    public static final Supplier<Item> THE_ILLUSIVE_SPAWN_EGG = egg("the_illusive_spawn_egg", ModEntities.THE_ILLUSIVE, 0xFFAFAF, 0xFF0000);
+    public static final Supplier<Item> DAGANNOTH_SPAWN_EGG = egg("dagannoth_spawn_egg", ModEntities.DAGANNOTH, 0x404040, 0x808080);
+    public static final Supplier<Item> ROCK_CRAB_SPAWN_EGG = egg("rock_crab_spawn_egg", ModEntities.ROCK_CRAB, 0x808080, 0x404040);
+    public static final Supplier<Item> BLUE_DRAGON_SPAWN_EGG = egg("blue_dragon_spawn_egg", ModEntities.BLUE_DRAGON, 0x0000ff, 0x404040);
+    public static final Supplier<Item> YAK_SPAWN_EGG = egg("yak_spawn_egg", ModEntities.YAK, 0x753b1b, 0x000000);
+    public static final Supplier<Item> FREMENNIK_VILLAGER_SPAWN_EGG = egg("fremennik_villager_spawn_egg", ModEntities.FREMENNIK_VILLAGER, 0x404040, 0x408080);
+    public static final Supplier<Item> CRAWLING_HAND_SPAWN_EGG = egg("crawling_hand_spawn_egg", ModEntities.CRAWLING_HAND, 0x0000ff, 0xc0c0c0);
+    public static final Supplier<Item> BANSHEE_SPAWN_EGG = egg("banshee_spawn_egg", ModEntities.BANSHEE, 0x404040, 0x00ff00);
+    public static final Supplier<Item> INFERNAL_MAGE_SPAWN_EGG = egg("infernal_mage_spawn_egg", ModEntities.INFERNAL_MAGE, 0xff0000, 0xffff00);
+    public static final Supplier<Item> BLOODVELD_SPAWN_EGG = egg("bloodveld_spawn_egg", ModEntities.BLOODVELD, 0xff0000, 0xffafaf);
+    public static final Supplier<Item> ABERRANT_SPECTRE_SPAWN_EGG = egg("aberrant_spectre_spawn_egg", ModEntities.ABERRANT_SPECTRE, 0x4e6635, 0x00ff00);
+    public static final Supplier<Item> GARGOYLE_SPAWN_EGG = egg("gargoyle_spawn_egg", ModEntities.GARGOYLE, 0x404040, 0xc0c0c0);
+    public static final Supplier<Item> NECHRYAEL_SPAWN_EGG = egg("nechryael_spawn_egg", ModEntities.NECHRYAEL, 0x404040, 0xffafaf);
+    public static final Supplier<Item> DARK_WIZARD_SPAWN_EGG = egg("dark_wizard_spawn_egg", ModEntities.DARK_WIZARD, 0xff0000, 0x000000);
+    public static final Supplier<Item> SUQAH_SPAWN_EGG = egg("suqah_spawn_egg", ModEntities.SUQAH, 0x408080, 0x404040);
+    public static final Supplier<Item> LUNAR_VILLAGER_SPAWN_EGG = egg("lunar_villager_spawn_egg", ModEntities.LUNAR_VILLAGER, 0xffff00, 0x00ff00);
+    public static final Supplier<Item> CYRISUS_SPAWN_EGG = egg("cyrisus_spawn_egg", ModEntities.CYRISUS, 0xc0c0c0, 0x443121);
+    public static final Supplier<Item> IMP_SPAWN_EGG = egg("imp_spawn_egg", ModEntities.IMP, 0x00ff00, 0xffff00);
+    public static final Supplier<Item> IMP_HUNTER_SPAWN_EGG = egg("imp_hunter_spawn_egg", ModEntities.IMP_HUNTER, 0xffc800, 0xff0000);
+    public static final Supplier<Item> TOP_HAT_CREEPER_SPAWN_EGG = egg("top_hat_creeper_spawn_egg", ModEntities.TOP_HAT_CREEPER, 0xc0c0c0, 0x00ff00);
+    public static final Supplier<Item> WHITE_KNIGHT_SPAWN_EGG = egg("white_knight_spawn_egg", ModEntities.WHITE_KNIGHT, 0xffffff, 0x808080);
+    public static final Supplier<Item> GREEN_DRAGON_SPAWN_EGG = egg("green_dragon_spawn_egg", ModEntities.GREEN_DRAGON, 0x00ff00, 0xc0c0c0);
+    public static final Supplier<Item> TURTLE_SPAWN_EGG = egg("turtle_spawn_egg", ModEntities.TURTLE, 0x00ff00, 0x408080);
+    public static final Supplier<Item> UNICORN_SPAWN_EGG = egg("unicorn_spawn_egg", ModEntities.UNICORN, 0xffff00, 0xffffff);
+    public static final Supplier<Item> CHINCHOMPA_SPAWN_EGG = egg("chinchompa_spawn_egg", ModEntities.CHINCHOMPA, 0xff0000, 0xffffff);
+    public static final Supplier<Item> SCORPION_SPAWN_EGG = egg("scorpion_spawn_egg", ModEntities.SCORPION, 0x805212, 0x000000);
+    public static final Supplier<Item> UGTHANKI_CAMEL_SPAWN_EGG = egg("ugthanki_camel_spawn_egg", ModEntities.UGTHANKI_CAMEL, 0x808080, 0xffff00);
+    public static final Supplier<Item> RS_MUMMY_SPAWN_EGG = egg("rs_mummy_spawn_egg", ModEntities.RS_MUMMY, 0xffff00, 0x404040);
+    public static final Supplier<Item> SCARAB_SWARM_SPAWN_EGG = egg("scarab_swarm_spawn_egg", ModEntities.SCARAB_SWARM, 0x0000ff, 0x000000);
+    public static final Supplier<Item> DESERT_WOLF_SPAWN_EGG = egg("desert_wolf_spawn_egg", ModEntities.DESERT_WOLF, 0xffff00, 0x443121);
+    public static final Supplier<Item> DESERT_LIZARD_SPAWN_EGG = egg("desert_lizard_spawn_egg", ModEntities.DESERT_LIZARD, 0x443121, 0xffff00);
+    public static final Supplier<Item> RS_GHOUL_SPAWN_EGG = egg("rs_ghoul_spawn_egg", ModEntities.RS_GHOUL, 0xffff00, 0x000000);
+    public static final Supplier<Item> WEREWOLF_SPAWN_EGG = egg("werewolf_spawn_egg", ModEntities.WEREWOLF, 0x808080, 0xc0c0c0);
+    public static final Supplier<Item> LESSER_DEMON_SPAWN_EGG = egg("lesser_demon_spawn_egg", ModEntities.LESSER_DEMON, 0xff0000, 0x000000);
+    public static final Supplier<Item> GREATER_DEMON_SPAWN_EGG = egg("greater_demon_spawn_egg", ModEntities.GREATER_DEMON, 0xff0000, 0x8b0000);
+    public static final Supplier<Item> BLACK_DEMON_SPAWN_EGG = egg("black_demon_spawn_egg", ModEntities.BLACK_DEMON, 0x000000, 0x8b0000);
+    public static final Supplier<Item> HELLHOUND_SPAWN_EGG = egg("hellhound_spawn_egg", ModEntities.HELLHOUND, 0xff0000, 0xffffff);
+
+    private static <T extends net.minecraft.world.entity.Mob> Supplier<Item> egg(String path,
+            Supplier<net.minecraft.world.entity.EntityType<T>> type, int primary, int secondary) {
+        return PlatformServices.INSTANCE.registerItem(path, () -> PlatformServices.INSTANCE.createSpawnEgg(
+                type, primary, secondary, RegistryHelpers.itemProperties(path)));
     }
 
     private static Supplier<Item> item(String path) {

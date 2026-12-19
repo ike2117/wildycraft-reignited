@@ -13,6 +13,15 @@ import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import java.nio.file.Path;
 import java.util.ServiceLoader;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 //? if >=1.20.5 {
 import net.minecraft.core.Holder;
 //?}
@@ -124,6 +133,50 @@ public interface PlatformServices {
 
     /** Client only: asks the server to open the Runescape inventory. */
     void sendOpenRsInventory();
+
+    /**
+     * Gives a living entity type its default attributes, like 1.7.10 {@code applyEntityAttributes}. Every loader reads
+     * the attributes from {@link MobRegistrations} once the entity type exists: Fabric when vanilla first asks for them,
+     * Forge and NeoForge in {@code EntityAttributeCreationEvent}.
+     */
+    default void registerEntityAttributes(Supplier<? extends EntityType<? extends LivingEntity>> type,
+                                          Supplier<AttributeSupplier.Builder> attributes) {
+        MobRegistrations.addAttributes(type, attributes);
+    }
+
+    /**
+     * Sets where natural spawning may place a mob and the rule it must pass. Applied by every loader from
+     * {@link MobRegistrations}: Fabric in its mod initializer, Forge and NeoForge in their spawn placement events.
+     * {@code predicate} is vanilla's spawn predicate, so method references such as {@code Monster::checkMonsterSpawnRules}
+     * work on every Minecraft version.
+     */
+    default <T extends Mob> void registerSpawnPlacement(Supplier<? extends EntityType<T>> type, SpawnPlacementKind kind,
+                                                       Heightmap.Types heightmap,
+                                                       SpawnPlacements.SpawnPredicate<T> predicate) {
+        MobRegistrations.addSpawnPlacement(type, kind, heightmap, predicate);
+    }
+
+    /**
+     * Creates the spawn egg item of a mob. The colors tint the vanilla egg before 26.1; from 26.1 the item definition
+     * tints it and the colors are unused. Must be called from an item factory: on Fabric and 26.1 the entity type must
+     * already be registered, which {@code WildycraftMod.registerContent} ensures by registering entities first.
+     */
+    <T extends Mob> Item createSpawnEgg(Supplier<? extends EntityType<T>> type, int primaryColor, int secondaryColor,
+                                        Item.Properties properties);
+
+    /**
+     * Registers a block entity type under the {@code wildycraft} namespace, valid for the given blocks, with the same
+     * deferral rules as {@link #registerBlock}. The block suppliers are resolved when the type is created.
+     */
+    @SuppressWarnings("unchecked")
+    <T extends BlockEntity> Supplier<BlockEntityType<T>> registerBlockEntityType(String path, BlockEntityFactory<T> factory,
+                                                                                 Supplier<? extends Block>... blocks);
+
+    /** Creates a block entity at a position; the version-neutral form of vanilla's block entity supplier. */
+    @FunctionalInterface
+    interface BlockEntityFactory<T extends BlockEntity> {
+        T create(BlockPos pos, BlockState state);
+    }
 
     /** Creates a menu on either side from its container id and the opening player's inventory. */
     @FunctionalInterface

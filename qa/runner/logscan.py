@@ -28,6 +28,12 @@ BENIGN_ERRORS = (
     re.compile(r"^65547: X11: Standard cursor shape unavailable$"),
 )
 
+# Wildycraft ERROR entries that vanilla prints for every saveable modded entity type
+# (Util.fetchChoiceType: the vanilla data fixer schema only knows vanilla ids).
+MOD_BENIGN_ERRORS = (
+    re.compile(r"^No data fixer registered for wildycraft:[a-z0-9_]+$"),
+)
+
 # Problems worth failing on regardless of level or which entry they appear in.
 ALWAYS_BAD = (
     (re.compile(r"MixinApplyError|InvalidMixinException|MixinTransformerError|"
@@ -59,6 +65,8 @@ def scan(lines):
             if pattern.search(text):
                 issues.append("%s: %s" % (label, _short(message)))
                 return
+        if level == "ERROR" and not extra and any(p.search(message) for p in MOD_BENIGN_ERRORS):
+            return
         mod_message = mod_logger or _MOD.search(message)
         if level == "FATAL" or (level == "ERROR" and
                                 (mod_message or not any(p.search(message) for p in BENIGN_ERRORS))):

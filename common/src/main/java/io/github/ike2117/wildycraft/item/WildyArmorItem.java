@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 //? if >=1.21.2 {
 import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -39,17 +40,32 @@ public class WildyArmorItem extends Item {
 
     public WildyArmorItem(WildyArmorSet set, ArmorPiece piece, Item.Properties properties) {
         //? if >=1.21.2 {
-        super(properties.humanoidArmor(EquipmentItems.armorMaterial(set), EquipmentItems.armorType(piece))
-                .durability(set.durability(piece)));
+        super(durability(properties.humanoidArmor(EquipmentItems.armorMaterial(set), EquipmentItems.armorType(piece)),
+                set, piece));
         //?} elif >=1.20.5 {
-        /*super(EquipmentItems.armorMaterial(set), EquipmentItems.armorType(piece),
-                properties.durability(set.durability(piece)));
+        /*super(EquipmentItems.armorMaterial(set), EquipmentItems.armorType(piece), durability(properties, set, piece));
         *///?} else {
         /*super(EquipmentItems.armorMaterial(set), EquipmentItems.armorType(piece), properties);
         *///?}
         this.set = set;
         this.piece = piece;
     }
+
+    //? if >=1.21.2 {
+    /** The set's durability, or no durability at all for unbreakable sets, which still stack to one. */
+    private static Item.Properties durability(Item.Properties properties, WildyArmorSet set, ArmorPiece piece) {
+        if (set.isUnbreakable()) {
+            return properties.component(DataComponents.MAX_DAMAGE, null).component(DataComponents.DAMAGE, null)
+                    .stacksTo(1);
+        }
+        return properties.durability(set.durability(piece));
+    }
+    //?} elif >=1.20.5 {
+    /*/^* The set's durability, or no durability at all for unbreakable sets, which still stack to one. ^/
+    private static Item.Properties durability(Item.Properties properties, WildyArmorSet set, ArmorPiece piece) {
+        return set.isUnbreakable() ? properties.stacksTo(1) : properties.durability(set.durability(piece));
+    }
+    *///?}
 
     public WildyArmorSet set() {
         return set;

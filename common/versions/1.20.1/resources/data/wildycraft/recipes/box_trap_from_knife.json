@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "wildycraft:box_trap"
+    },
+    {
+      "item": "wildycraft:knife"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:box_trap"
+  }
+}

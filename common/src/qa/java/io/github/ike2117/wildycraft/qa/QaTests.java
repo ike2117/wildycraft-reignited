@@ -54,6 +54,11 @@ final class QaTests {
         tests.put("m7.portal", M7Tests::portal);
         tests.put("m7.terrain", M7Tests::terrain);
         tests.put("m7.sleep_spawn", M7Tests::sleepSpawn);
+        tests.put("m8.creative", M8Tests::creative);
+        tests.put("m8.mobs_combat", M8Tests::mobsCombat);
+        tests.put("m8.familiars", M8Tests::familiars);
+        tests.put("m8.encounters_traps", M8Tests::encountersTraps);
+        tests.put("m8.persistence", M8Tests::persistence);
         return tests;
     }
 }

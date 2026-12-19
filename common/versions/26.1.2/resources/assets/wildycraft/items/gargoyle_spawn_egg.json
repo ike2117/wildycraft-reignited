@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "wildycraft:item/template_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4210752
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 12632256
+      }
+    ]
+  }
+}

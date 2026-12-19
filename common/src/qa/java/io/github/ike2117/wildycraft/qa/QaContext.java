@@ -113,7 +113,9 @@ final class QaContext {
         long until = runtime.ticks() + maxTicks;
         while (!client(check::getAsBoolean)) {
             if (runtime.ticks() > until) {
-                throw new QaFailure("Timed out after " + maxTicks + " ticks waiting for " + what);
+                throw new QaFailure("Timed out after " + maxTicks + " ticks waiting for " + what + " (screen: "
+                        + client(() -> mc.screen == null ? "none" : mc.screen.getClass().getSimpleName() + " \""
+                        + mc.screen.getTitle().getString() + "\"") + ")");
             }
         }
     }
