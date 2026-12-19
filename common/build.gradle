@@ -30,36 +30,55 @@ if (stonecutter.eval(stonecutter.current.version, '>=1.21.2')) {
     }
 }
 
-// Before 1.21.11 items share the block atlas, whose mip levels drop to the largest power of two that divides every
-// sprite's width and height. Some original item icons have odd sizes (e.g. 29x29), which would disable mipmaps for all
-// blocks, so for those versions the packaged copies of non-aligned item icons are upscaled by nearest neighbor to the
-// next multiple of 16 per dimension. Aligned icons and the source images stay untouched; 26.1.2 ships the originals.
-if (stonecutter.eval(stonecutter.current.version, '<1.21.11')) {
-    processResources {
-        def align = 16
-        inputs.property('atlasMipAlign', align)
-        doLast {
-            def itemTextures = new File(destinationDir, 'assets/wildycraft/textures/item')
-            itemTextures.listFiles({ File file -> file.isFile() && file.name.endsWith('.png') } as FileFilter)?.each { file ->
-                def source = javax.imageio.ImageIO.read(file)
-                if (source == null) {
-                    throw new GradleException("Cannot read ${file} as an image")
-                }
-                int srcWidth = source.width, srcHeight = source.height
-                int width = (srcWidth + align - 1) & -align, height = (srcHeight + align - 1) & -align
-                if (width == srcWidth && height == srcHeight) {
-                    return
-                }
-                def scaled = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                for (int y = 0; y < height; y++) {
-                    int srcY = (int) (((long) y * srcHeight).intdiv(height))
-                    for (int x = 0; x < width; x++) {
-                        scaled.setRGB(x, y, source.getRGB((int) (((long) x * srcWidth).intdiv(width)), srcY))
+// Item icon packaging:
+// 1. Before 1.21.11 items share the block atlas, whose mip levels drop to the largest power of two that divides every
+//    sprite's width and height. Non-multiple-of-16 icons (e.g. 29x29) are upscaled by nearest neighbor to multiples of 16.
+// 2. Modern ItemModelGenerator treats any pixel with alpha > 0 as opaque when placing extruded side faces, so anti-aliased
+//    or faint-alpha fringes (1..254) produce see-through/cutout sides on held items. Binarizing partial alpha to 0/255 at
+//    cutoff 128 (matching 1.7.10 alpha-tested rendering) keeps source art identical to upstream while making sides solid.
+def alignItemAtlas = stonecutter.eval(stonecutter.current.version, '<1.21.11')
+processResources {
+    def align = 16
+    def alphaCutoff = 128
+    inputs.property('atlasMipAlign', alignItemAtlas ? align : 0)
+    inputs.property('itemBinaryAlphaCutoff', alphaCutoff)
+    doLast {
+        def itemTextures = new File(destinationDir, 'assets/wildycraft/textures/item')
+        itemTextures.listFiles({ File file -> file.isFile() && file.name.endsWith('.png') } as FileFilter)?.each { file ->
+            def source = javax.imageio.ImageIO.read(file)
+            if (source == null) {
+                throw new GradleException("Cannot read ${file} as an image")
+            }
+            int srcWidth = source.width, srcHeight = source.height
+            int width = alignItemAtlas ? (srcWidth + align - 1) & -align : srcWidth
+            int height = alignItemAtlas ? (srcHeight + align - 1) & -align : srcHeight
+            boolean hasPartialAlpha = false
+            for (int y = 0; y < srcHeight && !hasPartialAlpha; y++) {
+                for (int x = 0; x < srcWidth; x++) {
+                    int a = (source.getRGB(x, y) >>> 24) & 0xFF
+                    if (a > 0 && a < 255) {
+                        hasPartialAlpha = true
+                        break
                     }
                 }
-                if (!javax.imageio.ImageIO.write(scaled, 'png', file)) {
-                    throw new GradleException("Cannot write ${file} as a PNG")
+            }
+            if (width == srcWidth && height == srcHeight && !hasPartialAlpha) {
+                return
+            }
+            def out = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for (int y = 0; y < height; y++) {
+                int srcY = (int) (((long) y * srcHeight).intdiv(height))
+                for (int x = 0; x < width; x++) {
+                    int argb = source.getRGB((int) (((long) x * srcWidth).intdiv(width)), srcY)
+                    int a = (argb >>> 24) & 0xFF
+                    if (a > 0 && a < 255) {
+                        argb = a < alphaCutoff ? 0 : (argb | 0xFF000000)
+                    }
+                    out.setRGB(x, y, argb)
                 }
+            }
+            if (!javax.imageio.ImageIO.write(out, 'png', file)) {
+                throw new GradleException("Cannot write ${file} as a PNG")
             }
         }
     }

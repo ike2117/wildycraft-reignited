@@ -1164,8 +1164,8 @@ def effectIconX = [range_boost: 0, magic_boost: 18, fear: 36, bravery: 54, antip
 // The original art in the shared resources, which the packaged copies are compared against.
 def sourceTextures = rootProject.file('common/src/main/resources/assets/wildycraft/textures')
 
-/** The nearest-neighbor upscale common/build.gradle applies, compared pixel by pixel; null when they agree. */
-def scaledMismatch = { byte[] originalPng, byte[] packagedPng ->
+/** The packaging transform common/build.gradle applies to item icons (binary alpha cutoff 128 plus nearest-neighbor upscale on shared atlases), compared pixel by pixel; null when they agree. */
+def packagedIconMismatch = { byte[] originalPng, byte[] packagedPng ->
     def original = ImageIO.read(new ByteArrayInputStream(originalPng))
     def packaged = ImageIO.read(new ByteArrayInputStream(packagedPng))
     if (original == null || packaged == null) {
@@ -1176,8 +1176,13 @@ def scaledMismatch = { byte[] originalPng, byte[] packagedPng ->
         int srcY = (int) (((long) y * srcHeight).intdiv(height))
         for (int x = 0; x < width; x++) {
             int srcX = (int) (((long) x * srcWidth).intdiv(width))
-            if (packaged.getRGB(x, y) != original.getRGB(srcX, srcY)) {
-                return "pixel (${x}, ${y}) is not the nearest-neighbor copy of (${srcX}, ${srcY})"
+            int expected = original.getRGB(srcX, srcY)
+            int a = (expected >>> 24) & 0xFF
+            if (a > 0 && a < 255) {
+                expected = a < 128 ? 0 : (expected | 0xFF000000)
+            }
+            if (packaged.getRGB(x, y) != expected) {
+                return "pixel (${x}, ${y}) does not match packaged copy of (${srcX}, ${srcY})"
             }
         }
     }
@@ -1279,8 +1284,8 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         def (name, texture, parent) = info
         def texturePath = "assets/${ns}/textures/item/${item}.png"
         expectJson("assets/${ns}/models/item/${item}.json", [parent: parent, textures: [layer0: ModContent.id("item/${item}")]])
-        // The source art is the upstream file; the packaged icon is either that file or, on a shared atlas, its
-        // nearest-neighbor upscale to multiples of 16.
+        // The source art is the upstream file; the packaged icon applies binary alpha and, on a shared atlas,
+        // nearest-neighbor upscaling to multiples of 16.
         def originalFile = new File(sourceTextures, "item/${item}.png")
         if (!originalFile.isFile()) {
             errors.check(false, "missing source art ${originalFile}")
@@ -1291,11 +1296,9 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         def (srcWidth, srcHeight) = pngSize(original)
         def (width, height) = format.packagedIconSize(srcWidth, srcHeight)
         expectPng(texturePath, width, height)
-        if (width == srcWidth && height == srcHeight) {
-            checkTexture(texturePath, "items/${texture}.png")
-        } else if (source.exists(texturePath)) {
-            def mismatch = scaledMismatch(original, source.bytes(texturePath))
-            errors.check(mismatch == null, "${texturePath} is not the nearest-neighbor upscale of upstream items/${texture}.png: ${mismatch}")
+        if (source.exists(texturePath)) {
+            def mismatch = packagedIconMismatch(original, source.bytes(texturePath))
+            errors.check(mismatch == null, "${texturePath} does not match packaged upstream items/${texture}.png: ${mismatch}")
         }
         if (format.itemDefinitions && item != 'granite_maul') {
             expectJson("assets/${ns}/items/${item}.json", [model: [type: 'minecraft:model', model: ModContent.id("item/${item}")]])
@@ -1443,16 +1446,16 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         byte[] original = originalFile.bytes
         errors.check(sha256(original) == terrainHashes[upstream], "source art ${originalFile} differs from upstream ${upstream}")
         def (srcWidth, srcHeight) = pngSize(original)
-        // Block textures are 16x16; item icons may be upscaled on a shared atlas (the 22x22 rings).
+        // Block textures are 16x16; item icons apply binary alpha and may be upscaled on a shared atlas (the 22x22 rings).
         def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [16, 16]
         expectPng(path, width, height)
-        if (width == srcWidth && height == srcHeight) {
+        if (texture.startsWith('item/')) {
             if (source.exists(path)) {
-                errors.check(sha256(source.bytes(path)) == terrainHashes[upstream], "${path} differs from upstream ${upstream}")
+                def mismatch = packagedIconMismatch(original, source.bytes(path))
+                errors.check(mismatch == null, "${path} does not match packaged upstream ${upstream}: ${mismatch}")
             }
         } else if (source.exists(path)) {
-            def mismatch = scaledMismatch(original, source.bytes(path))
-            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+            errors.check(sha256(source.bytes(path)) == terrainHashes[upstream], "${path} differs from upstream ${upstream}")
         }
     }
     Terrain.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
@@ -1501,13 +1504,13 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         def (srcWidth, srcHeight) = pngSize(original)
         def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
         expectPng(path, width, height)
-        if (width == srcWidth && height == srcHeight) {
+        if (texture.startsWith('item/')) {
             if (source.exists(path)) {
-                errors.check(sha256(source.bytes(path)) == magicHashes[upstream], "${path} differs from upstream ${upstream}")
+                def mismatch = packagedIconMismatch(original, source.bytes(path))
+                errors.check(mismatch == null, "${path} does not match packaged upstream ${upstream}: ${mismatch}")
             }
         } else if (source.exists(path)) {
-            def mismatch = scaledMismatch(original, source.bytes(path))
-            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+            errors.check(sha256(source.bytes(path)) == magicHashes[upstream], "${path} differs from upstream ${upstream}")
         }
     }
     Magic.GENERATED_TEXTURES.keySet().each { item ->
@@ -1604,13 +1607,13 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         def (srcWidth, srcHeight) = pngSize(original)
         def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
         expectPng(path, width, height)
-        if (width == srcWidth && height == srcHeight) {
+        if (texture.startsWith('item/')) {
             if (source.exists(path)) {
-                errors.check(sha256(source.bytes(path)) == foodRangedHashes[upstream], "${path} differs from upstream ${upstream}")
+                def mismatch = packagedIconMismatch(original, source.bytes(path))
+                errors.check(mismatch == null, "${path} does not match packaged upstream ${upstream}: ${mismatch}")
             }
         } else if (source.exists(path)) {
-            def mismatch = scaledMismatch(original, source.bytes(path))
-            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+            errors.check(sha256(source.bytes(path)) == foodRangedHashes[upstream], "${path} differs from upstream ${upstream}")
         }
     }
     // Mob effect icons: 18x18 crops of the upstream potion sheet, compared pixel by pixel when the sheet is available.
@@ -1710,13 +1713,13 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         def (srcWidth, srcHeight) = pngSize(original)
         def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
         expectPng(path, width, height)
-        if (width == srcWidth && height == srcHeight) {
+        if (texture.startsWith('item/')) {
             if (source.exists(path)) {
-                errors.check(sha256(source.bytes(path)) == playerStateHashes[upstream], "${path} differs from upstream ${upstream}")
+                def mismatch = packagedIconMismatch(original, source.bytes(path))
+                errors.check(mismatch == null, "${path} does not match packaged upstream ${upstream}: ${mismatch}")
             }
         } else if (source.exists(path)) {
-            def mismatch = scaledMismatch(original, source.bytes(path))
-            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+            errors.check(sha256(source.bytes(path)) == playerStateHashes[upstream], "${path} differs from upstream ${upstream}")
         }
     }
     PlayerState.ITEMS.each { item, name ->
@@ -1831,6 +1834,25 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         ["death.attack.${messageId}", "death.attack.${messageId}.player"].each { key ->
             errors.check(!!lang?.get(key.toString())?.trim(), "missing translation ${key} for ${path}")
         }
+    }
+    // Every packaged item icon must have binary alpha so extruded side faces are never cutout/translucent.
+    source.list().findAll { it.startsWith("assets/${ns}/textures/item/") && it.endsWith('.png') }.each { path ->
+        def img = ImageIO.read(new ByteArrayInputStream(source.bytes(path)))
+        if (img == null) {
+            errors.check(false, "${path} cannot be decoded as PNG")
+            return
+        }
+        boolean hasPartialAlpha = false
+        for (int y = 0; y < img.height && !hasPartialAlpha; y++) {
+            for (int x = 0; x < img.width; x++) {
+                int a = (img.getRGB(x, y) >>> 24) & 0xFF
+                if (a > 0 && a < 255) {
+                    hasPartialAlpha = true
+                    break
+                }
+            }
+        }
+        errors.check(!hasPartialAlpha, "${path} contains semi-transparent pixels that break extruded item sides")
     }
 }
 

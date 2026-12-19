@@ -173,8 +173,7 @@ final class M7Tests {
                 check(!(forest || giant) || tree, "missing tree on " + top);
             });
         }
-        // ChunkProviderRS uses 16 octaves for surface thickness. The filler near spawn on seed 42
-        // reaches bedrock. At (-120256, -3232) there is forest with stone for WorldGenRSMinable to replace.
+        // Sample a few additional chunks to make sure even rare Runite ore is encountered on seed 42.
         q.server(() -> {
             var level = q.level().getServer().getLevel(ModDimensions.GIELINOR);
             var pos = new BlockPos.MutableBlockPos();
