@@ -2,6 +2,9 @@
 
 A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecraft versions.
 
+> [!NOTE]
+> **Disclaimer:** This is an AI port of the original 1.7.10 Wildycraft mod. While verified with automated builds and gameplay checks, bugs or subtle differences from the original may still occur.
+
 ## Branches
 
 | Branch | Purpose |
