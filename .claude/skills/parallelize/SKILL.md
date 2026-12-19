@@ -1,6 +1,6 @@
 ---
 name: parallelize
-description: Use when a task splits into 2+ independent parts that touch disjoint files or packages, each large enough to justify a separate agent. Fans the parts out to child agents in separate worktrees, one per provider (fast models for minor parts, the strongest for intensive ones), then integrates the results. Skip for tiny, sequential, or tightly coupled work.
+description: Use when a task splits into 2+ independent parts that touch disjoint files or packages, each large enough to justify a separate agent. Fans the parts out to child agents in separate worktrees, one per provider (fast models for routine parts, flagship models at medium effort for intensive ones), then integrates the results. Skip for tiny, sequential, or tightly coupled work.
 ---
 
 # Parallelize
@@ -28,12 +28,17 @@ Call `orchestrator_capabilities` (once per thread) to list available providers.
 
 ## 3. Pick the model per provider
 
-The parent chooses, one model per provider, matching the part's difficulty. Default to fast models for minor parts and save the strongest (e.g. Opus) for intensive ones:
+The parent chooses one model per provider, matching both difficulty and domain fit while protecting subscription quotas:
 
-- Minor or mechanical part (bug fixes, data/asset JSON, boilerplate, test scaffolding, renames): the provider's fast model (e.g. Claude Sonnet or Haiku, Gemini Flash).
-- Intensive, hard, or design-heavy part (tricky logic, concurrency, networking/worldgen architecture): the provider's strongest model.
+- **Routine or mechanical parts** (well-scoped features, bug fixes, data/asset JSON, boilerplate, test scaffolding, renames):
+  - **Google:** `Gemini Helium` at `medium` or `high` thought (never drop to `low` or `minimal` for code edits).
+  - **Anthropic:** `Claude Sonnet 5.5` at `medium` effort (reserve Haiku 5.5 for internal subagents, not full worktree tasks).
+- **Intensive, hard, or design-heavy parts** (tricky logic, concurrency, networking/worldgen architecture, complex refactors, or creative/UI systems):
+  - **Anthropic:** `Claude Opus 5.5` at `medium` effort — best for gnarly refactors, migrations, and strict state/edge-case logic.
+  - **OpenAI:** `GPT-6.3 Astra` at `medium` effort — best for game dev, 3D/shaders, creative prototyping, and frontend/UI polish.
+  - **Google:** `Gemini 4 Neon` at `high` thought — best for heavy cross-file debugging or context-heavy synthesis.
 
-Pass it as `target: { driverKind / providerInstanceId, model, options }`. If a provider or model is unavailable, say so and drop that child. Never silently fall back to another provider.
+Default flagship children to `medium` effort; escalate only if a task stalls. Pass `target: { driverKind / providerInstanceId, model, options }`. If a provider or model is unavailable, say so and drop that child. Never silently fall back to another provider.
 
 ## 4. Brief each child
 
