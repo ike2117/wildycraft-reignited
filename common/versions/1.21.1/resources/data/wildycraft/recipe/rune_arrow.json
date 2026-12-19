@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "wildycraft:rune_arrowhead"
+    },
+    "Y": {
+      "item": "wildycraft:magic_stick"
+    },
+    "Z": {
+      "item": "minecraft:feather"
+    }
+  },
+  "pattern": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "result": {
+    "id": "wildycraft:rune_arrow",
+    "count": 4
+  }
+}

@@ -95,9 +95,10 @@ also has a special damage calculation.
   damage when the first recipe that consumes its durability is available.
 
 Use Creative or commands to check the other 50 items. Keep the knife recipe
-with Magic Sticks in stage 3, the spear's Super Poison effect with potions in
-stage 5, monster-specific weapon effects and drops with their mobs in stage 8,
-and trimmed and gold Rune loot with Treasure Trails in stage 9.
+with Magic Sticks in stage 3, monster-specific weapon effects and drops with
+their mobs in stage 8, and trimmed and gold Rune loot with Treasure Trails in
+stage 9. The Zamorakian Spear inflicts Super Poison II for 5 seconds on every
+hit since stage 5.
 
 ### Equipment differences to revisit
 
@@ -105,8 +106,9 @@ and trimmed and gold Rune loot with Treasure Trails in stage 9.
   the last piece, the effect can last about 9 to 10 seconds.
 - The Bandos Godsword tracks its 20% damage increase on the server for
   300 ticks. Modern Minecraft clamps negative Resistance levels, so the
-  port tracks the timer separately. Milk does not clear it. Revisit this
-  when porting potion effects in stage 5.
+  port tracks the timer separately. Drinking milk clears it, as milk
+  removed the negative Resistance effect in 1.7.10. Another Resistance
+  effect also ends it.
 - NeoForge calculates armor wear before applying the attacker's Bandos
   and godsword bonuses. Compare durability loss independently of health loss.
 - The Granite Maul has a 3D model in hand on 26.1.2. The older targets use
@@ -240,6 +242,55 @@ both the inventory and nest unchanged.
   shooter `dmg / 20`), block impact discards without dropping arrows, magic
   damage bypasses Bandos melee boost while respecting armor, and rune
   consumption stays synchronized on a dedicated server.
+
+### Food and ranged combat checks
+
+- In Creative, find the 14 foods and three potions in Food & Drinks; Fishing
+  Bait, Unicorn Horn, Potato Cactus, Wine of Zamorak and Rune Arrowheads in
+  Ingredients; the Baited Fishing Rod in Tools & Utilities; and both bows,
+  Rune Arrows and Chinchompas in Combat. The Dream Potion is a trade from a
+  stage 8 creature and waits for it.
+- Smelt the six raw foods (one experience each). Cooked Herring, Pike,
+  Cavefish, Swordfish and the Spinach Roll stack to 16, can be eaten at full
+  hunger and heal 2, 4, 20, 14 and 2 health. Cooked Cavefish also grants
+  Speed, Haste, Strength or Resistance for 30 seconds. Wolves accept every
+  Wildycraft food.
+- Craft the Baited Fishing Rod and fish in open water. A catch is Raw
+  Herring 49% of the time, Raw Cavefish 10% of the time when the player is
+  below Y 20, and otherwise Raw Pike. It uses one Fishing Bait and wears the
+  rod by 1. Without bait or a bite,
+  reeling in catches nothing. Undead mobs drop Fishing Bait 20% of the time.
+- Craft four Rune Arrowheads from a Rune Bar, four Rune Arrows from an
+  arrowhead, a Magic Stick and a feather, and the Magic Short Bow. The bow
+  uses Rune Arrows (base damage 12) and wears by 1 per shot. Draws past a
+  full pull keep charging to twice the normal value and are critical.
+  Infinity spares the arrow. Dispensers fire Rune Arrows.
+- The Zaryte Bow needs no ammunition. It fires a gravity-free, critical
+  Magic Arrow (base damage 32) that vanishes on a block and can't be
+  picked up. Chinchompas are thrown, deal base damage 10 and explode
+  without breaking blocks.
+- Brew Antipoison (Awkward Potion, Unicorn Horn, Milk Bucket; the bucket
+  stays), Super Ranging Potion (Wine of Zamorak) and Super Magic Potion
+  (Potato Cactus). Water Bottles do not work. Each potion has four doses
+  and leaves a Glass Bottle; Creative players drink for free.
+- Antipoison (3 minutes) removes Poison and Super Poison. Bravery removes
+  Fear. Super Poison deals 2 damage per level to players and 9 to other
+  mobs once a second, ignores armor and can kill. Range Boost and Magic
+  Boost (2 minutes) add 50% to projectile and magic damage, summed with
+  other bonuses.
+
+### Food and ranged differences to revisit
+
+- Rune Arrows, Magic Arrows and Chinchompas are not saved with the world,
+  like the stage 4 spell blasts. A saved modded entity type has no data
+  fixer, which Minecraft logs as an error. Arrows stuck in blocks therefore
+  vanish when their chunk unloads.
+- The Baited Fishing Rod plays the bow sound when cast and no sound when
+  reeled in, as in 1.7.10. Before 26.1.2 the port draws its bobber with
+  its own renderer, because the vanilla one only draws a line to vanilla
+  fishing rods.
+- Fishing Bait drops even when `doMobLoot` is off, as 1.7.10's drop event
+  did.
 
 ## Implementation order
 

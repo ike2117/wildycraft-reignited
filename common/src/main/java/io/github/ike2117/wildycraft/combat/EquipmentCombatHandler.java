@@ -4,6 +4,7 @@ import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import io.github.ike2117.wildycraft.item.ArmorPiece;
 import io.github.ike2117.wildycraft.item.EquipmentItems;
 import io.github.ike2117.wildycraft.item.WildyArmorItem;
+import io.github.ike2117.wildycraft.registry.ModEffects;
 import io.github.ike2117.wildycraft.registry.ModItems;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -47,6 +48,9 @@ public final class EquipmentCombatHandler {
     private static final float VULNERABILITY_MULTIPLIER = 30.0F / 25.0F;
     private static final Map<LivingEntity, Long> VULNERABLE_UNTIL = new WeakHashMap<>();
 
+    /** The Super Ranging and Super Magic Potions' damage bonus to ranged and magic hits. */
+    private static final double POTION_BOOST = 0.5;
+
     /** 1.7.10 Forge reduced damage by 4% per armor point of non-special armor worn with special armor. */
     private static final double ORDINARY_ARMOR_RATIO_PER_POINT = 0.04;
 
@@ -77,6 +81,8 @@ public final class EquipmentCombatHandler {
             int wholeAmount = (int) amount;
             amount = amount + amount * random.nextInt(4) + (wholeAmount > 0 ? random.nextInt(wholeAmount) : 0);
         }
+        // 1.7.10 summed every bonus that applies to the hit into one multiplier.
+        double boost = 0.0;
         if (!source.is(DamageTypeTags.IS_PROJECTILE) && !isMagic(source)) {
             int meleeBoostPercent = 0;
             for (ArmorPiece slot : ArmorPiece.values()) {
@@ -85,7 +91,16 @@ public final class EquipmentCombatHandler {
                     meleeBoostPercent += armor.set().meleeBoostPercent(slot);
                 }
             }
-            amount = (float) (amount * (1.0 + meleeBoostPercent / 100.0));
+            boost += meleeBoostPercent / 100.0;
+        }
+        if (source.is(DamageTypeTags.IS_PROJECTILE) && ModEffects.RANGE_BOOST.isActive(attacker)) {
+            boost += POTION_BOOST;
+        }
+        if (isMagic(source) && ModEffects.MAGIC_BOOST.isActive(attacker)) {
+            boost += POTION_BOOST;
+        }
+        if (boost != 0.0) {
+            amount = (float) (amount * (1.0 + boost));
         }
         return amount;
     }
@@ -134,6 +149,13 @@ public final class EquipmentCombatHandler {
             }
         }
         return VULNERABILITY_MULTIPLIER;
+    }
+
+    /** Ends a Bandos Godsword's vulnerability, as drinking milk removed its Resistance effect in 1.7.10. */
+    public static void clearVulnerability(LivingEntity target) {
+        synchronized (VULNERABLE_UNTIL) {
+            VULNERABLE_UNTIL.remove(target);
+        }
     }
 
     //? if >=1.20.5 {

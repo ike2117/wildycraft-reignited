@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.neoforge;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
+import io.github.ike2117.wildycraft.client.WildyClientSetup;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.registry.ModEntities;
@@ -51,6 +52,7 @@ public final class WildycraftNeoForgeClient {
         event.registerEntityRenderer(ModEntities.DEATH_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.DEATH));
         event.registerEntityRenderer(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
         event.registerEntityRenderer(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
+        WildyClientSetup.registerEntityRenderers(event::registerEntityRenderer);
     }
 
     //? if >=26.1 {
@@ -75,6 +77,7 @@ public final class WildycraftNeoForgeClient {
                 ItemProperties.register(item, pulling, (stack, level, entity, seed) ->
                         entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
             }
+            WildyClientSetup.registerItemProperties(ItemProperties::register);
         });
     }
 

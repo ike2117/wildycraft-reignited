@@ -30,6 +30,8 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -45,11 +47,12 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 135;
+    private static final int ITEMS = 162;
     private static final int BLOCKS = 16;
-    private static final int ENTITIES = 8;
-    private static final int RECIPES = 81;
+    private static final int ENTITIES = 12;
+    private static final int RECIPES = 94;
     private static final int BLOCK_LOOT_TABLES = 16;
+    private static final int MOB_EFFECTS = 6;
 
     private HolderLookup.Provider lookup;
     private List<RecipeHolder<?>> recipes;
@@ -63,6 +66,8 @@ final class Reloaded {
         checks.check("registered wildycraft items", items == ITEMS, items + " (expected " + ITEMS + ")");
         checks.check("registered wildycraft blocks", blocks == BLOCKS, blocks + " (expected " + BLOCKS + ")");
         checks.check("registered wildycraft entity types", entities == ENTITIES, entities + " (expected " + ENTITIES + ")");
+        long effects = BuiltInRegistries.MOB_EFFECT.keySet().stream().filter(k -> k.getNamespace().equals("wildycraft")).count();
+        checks.check("registered wildycraft mob effects", effects == MOB_EFFECTS, effects + " (expected " + MOB_EFFECTS + ")");
 
         PackRepository packs = ServerPacksSource.createPackRepository(Path.of("datapacks"), new DirectoryValidator(path -> false));
         packs.reload();
@@ -88,8 +93,10 @@ final class Reloaded {
         magicDamageType(checks);
         crafting(checks);
         magicCrafting(checks);
+        foodRangedCrafting(checks);
         configGatedCrafting(checks);
         smelting(checks);
+        foodSmelting(checks);
         fuel(checks);
         checks.check("no crafting recipe failed to match", matchErrors.isEmpty(), matchErrors);
     }
@@ -161,6 +168,22 @@ final class Reloaded {
         tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:fire_staff", true);
         tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:lunar_staff", true);
         tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:freeze_staff", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/bow", "wildycraft:magic_short_bow", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/bow", "wildycraft:zaryte_bow", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:magic_short_bow", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:baited_fishing_rod", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:antipoison", false);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/fishing", "wildycraft:baited_fishing_rod", true);
+        tag(checks, Registries.ITEM, "minecraft:arrows", "wildycraft:rune_arrow", false);
+        tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:cooked_yak", true);
+        tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:raw_herring", true);
+        tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:spinach_roll", true);
+        tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:fishing_bait", false);
+        tag(checks, Registries.DAMAGE_TYPE, "minecraft:bypasses_armor", "wildycraft:super_poison", true);
+        var superPoison = lookup.lookupOrThrow(Registries.DAMAGE_TYPE).get(ResourceKey.create(Registries.DAMAGE_TYPE, id("wildycraft:super_poison")));
+        checks.check("damage type wildycraft:super_poison exists with msgId wildycraft.super_poison",
+                superPoison.isPresent() && superPoison.get().value().msgId().equals("wildycraft.super_poison"),
+                superPoison.map(h -> h.value().msgId()).orElse("missing"));
     }
 
     private void magicDamageType(Checks checks) {
@@ -218,6 +241,47 @@ final class Reloaded {
         ItemStack wr = stack("wildycraft:water_rune");
         craft(checks, "freeze staff", grid(wr, stack("wildycraft:ice_staff"), wr, wr, stack("minecraft:diamond"), wr, wr, stack("minecraft:blaze_rod"), wr),
                 "wildycraft:freeze_staff", "1xwildycraft:freeze_staff");
+    }
+
+    private void foodRangedCrafting(Checks checks) {
+        ItemStack stick = stack("wildycraft:magic_stick");
+        ItemStack string = stack("minecraft:string");
+        craft(checks, "baited fishing rod", grid(null, null, stick, null, stick, string, stick, null, string),
+                "wildycraft:baited_fishing_rod", "1xwildycraft:baited_fishing_rod");
+        craft(checks, "rune bar arrowheads", grid(stack("wildycraft:rune_bar")), "wildycraft:rune_arrowhead", "4xwildycraft:rune_arrowhead");
+        craft(checks, "rune arrows", grid(stack("wildycraft:rune_arrowhead"), null, null, stick, null, null, stack("minecraft:feather")),
+                "wildycraft:rune_arrow", "4xwildycraft:rune_arrow");
+        craft(checks, "magic short bow", grid(null, stick, string, stick, null, string, null, stick, string),
+                "wildycraft:magic_short_bow", "1xwildycraft:magic_short_bow");
+        ItemStack awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
+        ItemStack water = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+        CraftingInput antipoison = grid(awkward, stack("wildycraft:unicorn_horn"), stack("minecraft:milk_bucket"));
+        craft(checks, "antipoison from awkward potion", antipoison, "wildycraft:antipoison", "1xwildycraft:antipoison");
+        if (wildyRecipes.get("wildycraft:antipoison") instanceof CraftingRecipe recipe) {
+            List<String> left = recipe.getRemainingItems(antipoison).stream().filter(s -> !s.isEmpty()).map(Reloaded::describe).toList();
+            checks.check("antipoison leaves the milk bucket's empty bucket", left.equals(List.of("1xminecraft:bucket")), left);
+        }
+        craft(checks, "antipoison from water bottle rejected",
+                grid(water, stack("wildycraft:unicorn_horn"), stack("minecraft:milk_bucket")), null, null);
+        craft(checks, "super ranging potion", grid(awkward, stack("wildycraft:wine_of_zamorak")),
+                "wildycraft:super_ranging_potion", "1xwildycraft:super_ranging_potion");
+        craft(checks, "super magic potion", grid(stack("wildycraft:potato_cactus"), awkward),
+                "wildycraft:super_magic_potion", "1xwildycraft:super_magic_potion");
+        craft(checks, "super magic potion from water bottle rejected", grid(stack("wildycraft:potato_cactus"), water), null, null);
+    }
+
+    private void foodSmelting(Checks checks) {
+        String[][] pairs = {{"raw_ugthanki_meat", "ugthanki_kebab"}, {"raw_herring", "cooked_herring"}, {"raw_pike", "cooked_pike"},
+                {"raw_cavefish", "cooked_cavefish"}, {"raw_swordfish", "cooked_swordfish"}, {"raw_yak", "cooked_yak"}};
+        for (String[] pair : pairs) {
+            List<String> found = smeltingFor(stack("wildycraft:" + pair[0]));
+            String want = "wildycraft:" + pair[1] + "_from_smelting->1xwildycraft:" + pair[1];
+            checks.check("smelt " + pair[0] + " -> " + pair[1], found.equals(List.of(want)), found);
+            if (wildyRecipes.get("wildycraft:" + pair[1] + "_from_smelting") instanceof SmeltingRecipe recipe) {
+                checks.check(pair[1] + " smelting gives 1.0 experience over 200 ticks",
+                        recipe.experience() == 1.0F && recipe.cookingTime() == 200, recipe.experience() + "xp " + recipe.cookingTime() + "t");
+            }
+        }
     }
 
     private void configGatedCrafting(Checks checks) throws Exception {

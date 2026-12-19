@@ -1,6 +1,15 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.effect.MobEffectRef;
 import io.github.ike2117.wildycraft.entity.SpellElement;
+import io.github.ike2117.wildycraft.item.BaitedFishingRodItem;
+import io.github.ike2117.wildycraft.item.ChinchompaItem;
+import io.github.ike2117.wildycraft.item.HealingFoodItem;
+import io.github.ike2117.wildycraft.item.MagicShortBowItem;
+import io.github.ike2117.wildycraft.item.WildyFoods;
+import io.github.ike2117.wildycraft.item.WildyPotionItem;
+import io.github.ike2117.wildycraft.item.ZamorakianSpearItem;
+import io.github.ike2117.wildycraft.item.ZaryteBowItem;
 import io.github.ike2117.wildycraft.item.ArmorPiece;
 import io.github.ike2117.wildycraft.item.BirdsNestItem;
 import io.github.ike2117.wildycraft.item.EquipmentItems;
@@ -36,6 +45,8 @@ public final class ModItems {
     private static final List<Supplier<? extends Item>> RUNES = new ArrayList<>();
     private static final List<Supplier<? extends MagicStaffItem>> PULLING_STAVES = new ArrayList<>();
     private static final List<Supplier<? extends Item>> COMBAT_STAVES = new ArrayList<>();
+    private static final List<Supplier<? extends Item>> FOODS = new ArrayList<>();
+    private static final List<Supplier<? extends WildyPotionItem>> POTIONS = new ArrayList<>();
 
     static {
         // Armor materials must be registered before the armor items on the versions that keep them in a registry.
@@ -138,8 +149,8 @@ public final class ModItems {
     public static final Supplier<WildySwordItem> SARADOMIN_GODSWORD = sword("saradomin_godsword", WildyToolMaterial.GODSWORD);
     public static final Supplier<WildySwordItem> ARMADYL_GODSWORD = sword("armadyl_godsword", WildyToolMaterial.GODSWORD);
     public static final Supplier<GraniteMaulItem> GRANITE_MAUL = weapon("granite_maul", GraniteMaulItem::new);
-    // Super Poison on hit waits for the potion effects of stage 5.
-    public static final Supplier<WildySwordItem> ZAMORAKIAN_SPEAR = sword("zamorakian_spear", WildyToolMaterial.SPEAR);
+    // Super Poison on hit (stage 5).
+    public static final Supplier<ZamorakianSpearItem> ZAMORAKIAN_SPEAR = weapon("zamorakian_spear", ZamorakianSpearItem::new);
     // Bane tuning, and Silverlight's and Wolfbane's effects on specific mobs, wait for the mobs of stage 8.
     public static final Supplier<WildySwordItem> BALMUNG = sword("balmung", WildyToolMaterial.BANE);
     public static final Supplier<WildySwordItem> SILVERLIGHT = sword("silverlight", WildyToolMaterial.BLACK);
@@ -234,6 +245,43 @@ public final class ModItems {
     public static final Supplier<FreezeStaffItem> FREEZE_STAFF = PlatformServices.INSTANCE.registerItem("freeze_staff",
             () -> new FreezeStaffItem(RegistryHelpers.itemProperties("freeze_staff")));
 
+    // Stage 5: food, fishing, potions, and ranged combat.
+    public static final Supplier<Item> RAW_UGTHANKI_MEAT = food("raw_ugthanki_meat", 3, 2.0F);
+    public static final Supplier<Item> UGTHANKI_KEBAB = food("ugthanki_kebab", 8, 8.0F);
+    public static final Supplier<Item> SCORPION_MEAT = food("scorpion_meat", 5, 5.0F);
+    public static final Supplier<Item> RAW_HERRING = food("raw_herring", 1, 1.0F);
+    public static final Supplier<HealingFoodItem> COOKED_HERRING = healingFood("cooked_herring", 2, 2.0F, 2, false);
+    public static final Supplier<Item> RAW_PIKE = food("raw_pike", 1, 1.0F);
+    public static final Supplier<HealingFoodItem> COOKED_PIKE = healingFood("cooked_pike", 4, 4.0F, 4, false);
+    public static final Supplier<Item> RAW_CAVEFISH = food("raw_cavefish", 2, 2.0F);
+    public static final Supplier<HealingFoodItem> COOKED_CAVEFISH = healingFood("cooked_cavefish", 6, 6.0F, 20, true);
+    public static final Supplier<Item> RAW_YAK = food("raw_yak", 2, 2.0F);
+    public static final Supplier<Item> COOKED_YAK = food("cooked_yak", 8, 8.0F);
+    public static final Supplier<Item> RAW_SWORDFISH = food("raw_swordfish", 2, 2.0F);
+    public static final Supplier<HealingFoodItem> COOKED_SWORDFISH = healingFood("cooked_swordfish", 4, 4.0F, 14, false);
+    public static final Supplier<HealingFoodItem> SPINACH_ROLL = healingFood("spinach_roll", 1, 1.0F, 2, false);
+    // Fishing Bait: 20% drop from undead mobs; one is used up per fish caught with the Baited Fishing Rod.
+    public static final Supplier<Item> FISHING_BAIT = item("fishing_bait");
+    public static final Supplier<BaitedFishingRodItem> BAITED_FISHING_ROD = PlatformServices.INSTANCE.registerItem(
+            "baited_fishing_rod", () -> new BaitedFishingRodItem(RegistryHelpers.itemProperties("baited_fishing_rod")));
+    // Potion ingredients, and the four-dose potions brewed from an Awkward Potion in a crafting grid.
+    public static final Supplier<Item> UNICORN_HORN = item("unicorn_horn");
+    public static final Supplier<Item> POTATO_CACTUS = item("potato_cactus");
+    public static final Supplier<Item> WINE_OF_ZAMORAK = item("wine_of_zamorak");
+    public static final Supplier<WildyPotionItem> ANTIPOISON = potion("antipoison", ModEffects.ANTIPOISON, 3600);
+    public static final Supplier<WildyPotionItem> SUPER_RANGING_POTION = potion("super_ranging_potion", ModEffects.RANGE_BOOST, 2400);
+    public static final Supplier<WildyPotionItem> SUPER_MAGIC_POTION = potion("super_magic_potion", ModEffects.MAGIC_BOOST, 2400);
+    // Ranged combat.
+    public static final Supplier<Item> RUNE_ARROWHEAD = item("rune_arrowhead");
+    public static final Supplier<Item> RUNE_ARROW = item("rune_arrow");
+    public static final Supplier<MagicShortBowItem> MAGIC_SHORT_BOW = PlatformServices.INSTANCE.registerItem(
+            "magic_short_bow", () -> new MagicShortBowItem(RegistryHelpers.itemProperties("magic_short_bow")));
+    // Not craftable; a later-stage drop.
+    public static final Supplier<ZaryteBowItem> ZARYTE_BOW = PlatformServices.INSTANCE.registerItem(
+            "zaryte_bow", () -> new ZaryteBowItem(RegistryHelpers.itemProperties("zaryte_bow")));
+    public static final Supplier<ChinchompaItem> CHINCHOMPA = PlatformServices.INSTANCE.registerItem(
+            "chinchompa", () -> new ChinchompaItem(RegistryHelpers.itemProperties("chinchompa")));
+
     private ModItems() {
     }
 
@@ -279,6 +327,16 @@ public final class ModItems {
         return Collections.unmodifiableList(COMBAT_STAVES);
     }
 
+    /** The 14 foods, in registration order. */
+    public static List<Supplier<? extends Item>> foods() {
+        return Collections.unmodifiableList(FOODS);
+    }
+
+    /** The three four-dose potions, in registration order. */
+    public static List<Supplier<? extends WildyPotionItem>> potions() {
+        return Collections.unmodifiableList(POTIONS);
+    }
+
     private static Supplier<Item> rune(String path) {
         Supplier<Item> item = item(path);
         RUNES.add(item);
@@ -298,6 +356,28 @@ public final class ModItems {
                 () -> new LunarStaffItem(RegistryHelpers.itemProperties(path)));
         COMBAT_STAVES.add(staff);
         return staff;
+    }
+
+    private static Supplier<Item> food(String path, int nutrition, float saturationModifier) {
+        Supplier<Item> food = PlatformServices.INSTANCE.registerItem(path, () -> new Item(
+                RegistryHelpers.itemProperties(path).food(WildyFoods.food(nutrition, saturationModifier, false))));
+        FOODS.add(food);
+        return food;
+    }
+
+    private static Supplier<HealingFoodItem> healingFood(String path, int nutrition, float saturationModifier,
+                                                         int heal, boolean randomBuff) {
+        Supplier<HealingFoodItem> food = PlatformServices.INSTANCE.registerItem(path, () -> new HealingFoodItem(
+                RegistryHelpers.itemProperties(path), nutrition, saturationModifier, heal, randomBuff));
+        FOODS.add(food);
+        return food;
+    }
+
+    private static Supplier<WildyPotionItem> potion(String path, MobEffectRef effect, int duration) {
+        Supplier<WildyPotionItem> potion = PlatformServices.INSTANCE.registerItem(path,
+                () -> new WildyPotionItem(RegistryHelpers.itemProperties(path), effect, duration));
+        POTIONS.add(potion);
+        return potion;
     }
 
     private static Supplier<BlockItem> blockItem(String path, Supplier<? extends Block> block) {

@@ -6,13 +6,16 @@ import io.github.ike2117.wildycraft.platform.PlatformServices;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
+//? if >=1.20.5 {
+import net.minecraft.core.Holder;
+//?}
 //? if >=1.20.5 && <1.21.2 {
-/*import net.minecraft.core.Holder;
-import net.minecraft.world.item.ArmorMaterial;
+/*import net.minecraft.world.item.ArmorMaterial;
 *///?}
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
@@ -75,6 +78,19 @@ public final class FabricPlatformServices implements PlatformServices {
     /*@Override
     public Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory) {
         return Registry.registerForHolder(BuiltInRegistries.ARMOR_MATERIAL, WildycraftMod.id(path), factory.get());
+    }
+    *///?}
+
+    //? if >=1.20.5 {
+    @Override
+    public Holder<MobEffect> registerMobEffect(String path, Supplier<? extends MobEffect> factory) {
+        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, WildycraftMod.id(path), factory.get());
+    }
+    //?} else {
+    /*@Override
+    public Supplier<MobEffect> registerMobEffect(String path, Supplier<? extends MobEffect> factory) {
+        MobEffect effect = Registry.register(BuiltInRegistries.MOB_EFFECT, WildycraftMod.id(path), factory.get());
+        return () -> effect;
     }
     *///?}
 

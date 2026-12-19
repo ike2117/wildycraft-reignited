@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:raw_ugthanki_meat",
+    "wildycraft:ugthanki_kebab",
+    "wildycraft:scorpion_meat",
+    "wildycraft:raw_herring",
+    "wildycraft:cooked_herring",
+    "wildycraft:raw_pike",
+    "wildycraft:cooked_pike",
+    "wildycraft:raw_cavefish",
+    "wildycraft:cooked_cavefish",
+    "wildycraft:raw_yak",
+    "wildycraft:cooked_yak",
+    "wildycraft:raw_swordfish",
+    "wildycraft:cooked_swordfish",
+    "wildycraft:spinach_roll"
+  ]
+}

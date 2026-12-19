@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "Z": "wildycraft:magic_stick",
+    "X": "minecraft:string"
+  },
+  "pattern": [
+    " ZX",
+    "Z X",
+    " ZX"
+  ],
+  "result": {
+    "id": "wildycraft:magic_short_bow"
+  }
+}

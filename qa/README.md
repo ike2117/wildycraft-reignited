@@ -77,7 +77,7 @@ and a flat icon on the older versions.
 
 ## Coverage and manual checks
 
-The [manifest](tests.json) lists 20 scenarios and 39 screenshots per
+The [manifest](tests.json) lists 30 scenarios and 53 screenshots per
 client. Tests use a single-player world and reset the player and test
 area between scenarios. They set up fixtures with commands, send input
 through the client, and check outcomes on the integrated server.

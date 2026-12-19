@@ -1,13 +1,20 @@
 package io.github.ike2117.wildycraft.fabric.mixin;
 
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
+import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
+import io.github.ike2117.wildycraft.registry.ModEffects;
+//? if >=1.20.5 {
+import net.minecraft.server.level.ServerLevel;
+//?}
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -15,6 +22,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * after invulnerability of both {@code LivingEntity.actuallyHurt} and the player's override, where 1.7.10 fired
  * {@code LivingHurtEvent}, and it holds the armor calculation; magic absorption is where 1.7.10 applied Resistance.
  * Both only run on the server.
+ *
+ * <p>It also clears effects that Antipoison and Bravery block before effects tick, ends the Bandos Godsword
+ * vulnerability when every effect is cleared (milk), and adds the undead Fishing Bait drop.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -54,6 +64,37 @@ abstract class LivingEntityMixin {
         float multiplier = EquipmentCombatHandler.vulnerabilityMultiplier((LivingEntity) (Object) this, source);
         if (multiplier != 1.0F) {
             cir.setReturnValue(cir.getReturnValueF() * multiplier);
+        }
+    }
+
+    @Inject(method = "tickEffects", at = @At("HEAD"))
+    private void wildycraft$cleanseEffects(CallbackInfo ci) {
+        ModEffects.cleanseIncompatibleEffects((LivingEntity) (Object) this);
+    }
+
+    @Inject(method = "removeAllEffects", at = @At("HEAD"))
+    private void wildycraft$clearVulnerability(CallbackInfoReturnable<Boolean> cir) {
+        EquipmentCombatHandler.clearVulnerability((LivingEntity) (Object) this);
+    }
+
+    //? if >=1.20.5 {
+    @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
+    private void wildycraft$dropFishingBait(ServerLevel level, DamageSource source, CallbackInfo ci) {
+        wildycraft$rollFishingBait();
+    }
+    //?} else {
+    /*@Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
+    private void wildycraft$dropFishingBait(DamageSource source, CallbackInfo ci) {
+        wildycraft$rollFishingBait();
+    }
+    *///?}
+
+    @Unique
+    private void wildycraft$rollFishingBait() {
+        LivingEntity self = (LivingEntity) (Object) this;
+        ItemEntity bait = FishingBaitDrops.roll(self);
+        if (bait != null) {
+            self.level().addFreshEntity(bait);
         }
     }
 }

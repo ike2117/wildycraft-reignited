@@ -40,6 +40,11 @@ final class QaTests {
         tests.put("m4.dispensers", M4Tests::dispensers);
         tests.put("m4.staves", M4Tests::staves);
         tests.put("m4.freeze_staff", M4Tests::freezeStaff);
+        tests.put("m5.creative", M5Tests::creative);
+        tests.put("m5.crafting", M5Tests::crafting);
+        tests.put("m5.food_fishing", M5Tests::foodFishing);
+        tests.put("m5.ranged", M5Tests::ranged);
+        tests.put("m5.potions_effects", M5Tests::potionsEffects);
         return tests;
     }
 }

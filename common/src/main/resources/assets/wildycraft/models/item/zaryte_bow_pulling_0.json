@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "wildycraft:item/zaryte_bow_pulling_0"
+  }
+}

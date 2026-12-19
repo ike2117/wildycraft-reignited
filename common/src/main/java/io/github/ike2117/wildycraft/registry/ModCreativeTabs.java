@@ -15,6 +15,7 @@ public final class ModCreativeTabs {
     public static final ResourceKey<CreativeModeTab> INGREDIENTS = RegistryHelpers.vanillaCreativeTab("ingredients");
     public static final ResourceKey<CreativeModeTab> TOOLS_AND_UTILITIES = RegistryHelpers.vanillaCreativeTab("tools_and_utilities");
     public static final ResourceKey<CreativeModeTab> COMBAT = RegistryHelpers.vanillaCreativeTab("combat");
+    public static final ResourceKey<CreativeModeTab> FOOD_AND_DRINKS = RegistryHelpers.vanillaCreativeTab("food_and_drinks");
 
     private ModCreativeTabs() {
     }
@@ -37,6 +38,13 @@ public final class ModCreativeTabs {
         add(COMBAT, ModItems.runes());
         add(COMBAT, ModItems.combatStaves());
         add(TOOLS_AND_UTILITIES, ModItems.FREEZE_STAFF);
+        // Stage 5: food, fishing, potions, and ranged combat.
+        add(FOOD_AND_DRINKS, ModItems.foods());
+        add(FOOD_AND_DRINKS, ModItems.ANTIPOISON, ModItems.SUPER_RANGING_POTION, ModItems.SUPER_MAGIC_POTION);
+        add(INGREDIENTS, ModItems.FISHING_BAIT, ModItems.UNICORN_HORN, ModItems.POTATO_CACTUS, ModItems.WINE_OF_ZAMORAK,
+                ModItems.RUNE_ARROWHEAD);
+        add(TOOLS_AND_UTILITIES, ModItems.BAITED_FISHING_ROD);
+        add(COMBAT, ModItems.MAGIC_SHORT_BOW, ModItems.ZARYTE_BOW, ModItems.RUNE_ARROW, ModItems.CHINCHOMPA);
     }
 
     private static void add(ResourceKey<CreativeModeTab> tabKey, List<Supplier<? extends Item>> items) {

@@ -507,6 +507,118 @@ class Magic {
     }
 }
 
+/** Stage 5: food, fishing, potions, and ranged combat. */
+class FoodRanged {
+    static final Map<String, String> ITEM_NAMES = [
+            raw_ugthanki_meat   : 'Raw Ugthanki Meat',
+            ugthanki_kebab      : 'Ugthanki Kebab',
+            scorpion_meat       : 'Scorpion Meat',
+            raw_herring         : 'Raw Herring',
+            cooked_herring      : 'Cooked Herring',
+            raw_pike            : 'Raw Pike',
+            cooked_pike         : 'Cooked Pike',
+            raw_cavefish        : 'Raw Cavefish',
+            cooked_cavefish     : 'Cooked Cavefish',
+            raw_yak             : 'Raw Yak',
+            cooked_yak          : 'Cooked Yak',
+            raw_swordfish       : 'Raw Swordfish',
+            cooked_swordfish    : 'Cooked Swordfish',
+            spinach_roll        : 'Spinach roll',
+            fishing_bait        : 'Fishing Bait',
+            baited_fishing_rod  : 'Baited Fishing Rod',
+            unicorn_horn        : 'Unicorn Horn',
+            potato_cactus       : 'Potato Cactus',
+            wine_of_zamorak     : 'Wine of Zamorak',
+            antipoison          : 'Antipoison',
+            super_ranging_potion: 'Super Ranging Potion',
+            super_magic_potion  : 'Super Magic Potion',
+            rune_arrowhead      : 'Rune Arrowhead',
+            rune_arrow          : 'Rune Arrow',
+            magic_short_bow     : 'Magic Short Bow',
+            zaryte_bow          : 'Zaryte Bow',
+            chinchompa          : 'Chinchompa',
+    ]
+
+    /** The 14 foods, in registration order; all are wolf food, as 1.7.10 ItemFood(..., true). */
+    static final List<String> FOODS = ['raw_ugthanki_meat', 'ugthanki_kebab', 'scorpion_meat', 'raw_herring', 'cooked_herring',
+                                       'raw_pike', 'cooked_pike', 'raw_cavefish', 'cooked_cavefish', 'raw_yak', 'cooked_yak',
+                                       'raw_swordfish', 'cooked_swordfish', 'spinach_roll']
+
+    static final Map<String, String> GENERATED_TEXTURES = [
+            raw_ugthanki_meat: 'camelRaw', ugthanki_kebab: 'camelCooked', scorpion_meat: 'scorpionMeat',
+            raw_herring      : 'herringRaw', cooked_herring: 'herringCooked', raw_pike: 'pikeRaw', cooked_pike: 'pikeCooked',
+            raw_cavefish     : 'cavefishRaw', cooked_cavefish: 'cavefishCooked', raw_yak: 'yakMeatRaw', cooked_yak: 'yakMeatCooked',
+            raw_swordfish    : 'swordfishRaw', cooked_swordfish: 'swordfishCooked', spinach_roll: 'spinachRoll',
+            fishing_bait     : 'fishingBait', unicorn_horn: 'unicornHorn', potato_cactus: 'potatoCactus',
+            wine_of_zamorak  : 'wineOfZamorak', rune_arrowhead: 'runeArrowHead', rune_arrow: 'runeArrow', chinchompa: 'chinchompa',
+    ]
+
+    /** Four-dose potions: the full icon, then one icon per used dose. */
+    static final Map<String, String> POTIONS = [antipoison: 'antipoison', super_ranging_potion: 'superRanging', super_magic_potion: 'superMagic']
+
+    static final Map<String, String> BOWS = [magic_short_bow: 'MagicShortBow', zaryte_bow: 'ZaryteBow']
+
+    static final Map<String, String> ENTITY_TEXTURES = [rune_arrow: 'mobs/runeArrow.png', magic_arrow: 'mobs/arrows.png', chinchompa: 'mobs/Chinchompa.png']
+
+    /** Mob effects and their names; the icons are 18x18 crops of upstream gui/rs_inventory.png. */
+    static final Map<String, String> EFFECT_NAMES = [
+            antipoison: 'Antipoison', super_poison: 'Super Poison', range_boost: 'Range Boost',
+            magic_boost: 'Magic Boost', fear: 'Fear', bravery: 'Bravery',
+    ]
+
+    static final Map<String, String> SMELTING = [
+            ugthanki_kebab: 'raw_ugthanki_meat', cooked_herring: 'raw_herring', cooked_pike: 'raw_pike',
+            cooked_cavefish: 'raw_cavefish', cooked_swordfish: 'raw_swordfish', cooked_yak: 'raw_yak',
+    ]
+
+    static String id(String path) { ModContent.id(path) }
+
+    static Map<String, String> allTextures() {
+        Map<String, String> out = [:]
+        GENERATED_TEXTURES.each { item, tex -> out["item/${item}".toString()] = "items/${tex}.png".toString() }
+        out['item/baited_fishing_rod'] = 'items/baitedFishingRod_uncast.png'
+        out['item/baited_fishing_rod_cast'] = 'items/baitedFishingRod_cast.png'
+        POTIONS.each { item, tex ->
+            out["item/${item}".toString()] = "items/${tex}.png".toString()
+            (1..3).each { i -> out["item/${item}_${i}".toString()] = "items/${tex}${i - 1}.png".toString() }
+        }
+        BOWS.each { item, tex ->
+            out["item/${item}".toString()] = "items/${tex}.png".toString()
+            (0..2).each { i -> out["item/${item}_pulling_${i}".toString()] = "items/${tex}${i}.png".toString() }
+        }
+        ENTITY_TEXTURES.each { name, upstream -> out["entity/${name}".toString()] = upstream }
+        return out
+    }
+
+    static Map<String, Map> recipes(VersionFormat format) {
+        def ing = { String item -> format.stringIngredients ? item : [item: item] }
+        def result = { String item, int count = 1 ->
+            def r = format.idResult ? [id: item] : [item: item]
+            count == 1 ? r : r + [count: count]
+        }
+        def shaped = { String category, List<String> pattern, Map<String, String> key, String out, int count = 1 ->
+            [type: 'minecraft:crafting_shaped', category: category, key: key.collectEntries { k, v -> [(k): ing(v)] }, pattern: pattern, result: result(out, count)]
+        }
+        def shapeless = { String type, String category, List<String> items, String out, int count = 1 ->
+            [type: type, category: category, ingredients: items.collect { ing(it) }, result: result(out, count)]
+        }
+        def potion = { List<String> items, String out -> shapeless('wildycraft:awkward_potion_shapeless', 'misc', ['minecraft:potion'] + items, id(out)) }
+        Map<String, Map> r = [:]
+        SMELTING.each { out, input ->
+            r["${out}_from_smelting".toString()] = [type: 'minecraft:smelting', category: 'food', cookingtime: 200, experience: 1.0,
+                                                    ingredient: ing(id(input)), result: format.idResult ? [id: id(out)] : id(out)]
+        }
+        r.baited_fishing_rod = shaped('equipment', ['  X', ' XY', 'X Y'], [X: id('magic_stick'), Y: 'minecraft:string'], id('baited_fishing_rod'))
+        r.rune_arrowhead = shapeless('minecraft:crafting_shapeless', 'misc', [id('rune_bar')], id('rune_arrowhead'), 4)
+        r.rune_arrow = shaped('equipment', ['X', 'Y', 'Z'], [X: id('rune_arrowhead'), Y: id('magic_stick'), Z: 'minecraft:feather'], id('rune_arrow'), 4)
+        r.magic_short_bow = shaped('equipment', [' ZX', 'Z X', ' ZX'], [Z: id('magic_stick'), X: 'minecraft:string'], id('magic_short_bow'))
+        r.antipoison = potion([id('unicorn_horn'), 'minecraft:milk_bucket'], 'antipoison')
+        r.super_ranging_potion = potion([id('wine_of_zamorak')], 'super_ranging_potion')
+        r.super_magic_potion = potion([id('potato_cactus')], 'super_magic_potion')
+        return r
+    }
+}
+
 /** Directory names and JSON shapes that changed between the supported Minecraft versions. */
 class VersionFormat {
     final boolean legacyDirs        // 1.20.x: plural data directories
@@ -814,6 +926,10 @@ normalize = { value ->
 def equipmentChecksums = rootProject.file('gradle/equipment-textures.sha256')
 def terrainChecksums = rootProject.file('gradle/terrain-textures.sha256')
 def magicChecksums = rootProject.file('gradle/magic-textures.sha256')
+def foodRangedChecksums = rootProject.file('gradle/food-ranged-textures.sha256')
+// The six mob effect icons cropped from upstream gui/rs_inventory.png at y=198 (x per effect), 18x18 each.
+def effectIconSource = rootProject.file('upstream/src/main/resources/assets/nolpfij_wildycraft/textures/gui/rs_inventory.png')
+def effectIconX = [range_boost: 0, magic_boost: 18, fear: 36, bravery: 54, antipoison: 108, super_poison: 126]
 // The original art in the shared resources, which the packaged copies are compared against.
 def sourceTextures = rootProject.file('common/src/main/resources/assets/wildycraft/textures')
 
@@ -1220,9 +1336,131 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
             values : [Magic.id('magic_blast')],
     ])
     if (format.idResult) {
-        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/bow.json", [replace: false, values: Magic.combatStaves()])
-        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/durability.json", [replace: false, values: Magic.allStaves()])
+        def bows = FoodRanged.BOWS.keySet().collect { FoodRanged.id(it) }
+        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/bow.json", [replace: false, values: Magic.combatStaves() + bows])
+        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/durability.json",
+                [replace: false, values: Magic.allStaves() + bows + [FoodRanged.id('baited_fishing_rod')]])
+        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/fishing.json", [replace: false, values: [FoodRanged.id('baited_fishing_rod')]])
+        expectJson("data/minecraft/${format.itemTagDir()}/wolf_food.json", [replace: false, values: FoodRanged.FOODS.collect { FoodRanged.id(it) }])
+    } else {
+        errors.check(!source.exists("data/minecraft/${format.itemTagDir()}/wolf_food.json"), 'before 1.20.5 wolves read the meat flag, not a wolf_food tag')
     }
+
+    // M5 food and ranged combat: names, textures, checksums, models, 26.1.2 item definitions, recipes, damage type.
+    if (lang != null) {
+        FoodRanged.ITEM_NAMES.each { item, name -> errors.check(lang["item.${ns}.${item}".toString()] == name, "en_us.json: item.${ns}.${item} must be '${name}'") }
+        FoodRanged.EFFECT_NAMES.each { effect, name -> errors.check(lang["effect.${ns}.${effect}".toString()] == name, "en_us.json: effect.${ns}.${effect} must be '${name}'") }
+        ['', '.player'].each { suffix ->
+            def key = "death.attack.${ns}.super_poison${suffix}".toString()
+            errors.check(lang[key] == '%1$s died of severe poisoning', "en_us.json: ${key} must be '%1\$s died of severe poisoning'")
+        }
+    }
+    def foodRangedHashes = foodRangedChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    def expectedFoodRangedTextures = FoodRanged.allTextures()
+    errors.check(foodRangedHashes.keySet() == (expectedFoodRangedTextures.values() as Set), "food-ranged-textures.sha256 must pin exactly ${expectedFoodRangedTextures.size()} upstream textures")
+    expectedFoodRangedTextures.each { texture, upstream ->
+        def path = "assets/${ns}/textures/${texture}.png"
+        def originalFile = new File(sourceTextures, "${texture}.png")
+        if (!originalFile.isFile()) {
+            errors.check(false, "missing source art ${originalFile}")
+            return
+        }
+        byte[] original = originalFile.bytes
+        errors.check(sha256(original) == foodRangedHashes[upstream], "source art ${originalFile} differs from upstream ${upstream}")
+        def (srcWidth, srcHeight) = pngSize(original)
+        def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
+        expectPng(path, width, height)
+        if (width == srcWidth && height == srcHeight) {
+            if (source.exists(path)) {
+                errors.check(sha256(source.bytes(path)) == foodRangedHashes[upstream], "${path} differs from upstream ${upstream}")
+            }
+        } else if (source.exists(path)) {
+            def mismatch = scaledMismatch(original, source.bytes(path))
+            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+        }
+    }
+    // Mob effect icons: 18x18 crops of the upstream potion sheet, compared pixel by pixel when the sheet is available.
+    def effectSheet = effectIconSource.isFile() ? ImageIO.read(effectIconSource) : null
+    FoodRanged.EFFECT_NAMES.keySet().each { effect ->
+        def path = "assets/${ns}/textures/mob_effect/${effect}.png"
+        expectPng(path, 18, 18)
+        if (effectSheet != null && source.exists(path)) {
+            def icon = ImageIO.read(new ByteArrayInputStream(source.bytes(path)))
+            int x0 = effectIconX[effect]
+            def differs = icon == null || (0..<18).any { y -> (0..<18).any { x -> icon.getRGB(x, y) != effectSheet.getRGB(x0 + x, 198 + y) } }
+            errors.check(!differs, "${path} is not the 18x18 crop of upstream gui/rs_inventory.png at (${x0}, 198)")
+        }
+    }
+    def plain = { String item -> [type: 'minecraft:model', model: FoodRanged.id(item)] }
+    FoodRanged.GENERATED_TEXTURES.keySet().each { item ->
+        expectJson("assets/${ns}/models/item/${item}.json", [parent: 'minecraft:item/generated', textures: [layer0: FoodRanged.id("item/${item}")]])
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: plain("item/${item}")])
+        }
+    }
+    expectJson("assets/${ns}/models/item/baited_fishing_rod.json", [
+            parent   : 'minecraft:item/handheld_rod',
+            textures : [layer0: FoodRanged.id('item/baited_fishing_rod')],
+            overrides: [[predicate: [cast: 1], model: FoodRanged.id('item/baited_fishing_rod_cast')]],
+    ])
+    expectJson("assets/${ns}/models/item/baited_fishing_rod_cast.json", [parent: 'minecraft:item/handheld_rod', textures: [layer0: FoodRanged.id('item/baited_fishing_rod_cast')]])
+    if (format.itemDefinitions) {
+        expectJson("assets/${ns}/items/baited_fishing_rod.json", [model: [
+                type: 'minecraft:condition', property: 'minecraft:fishing_rod/cast',
+                on_false: plain('item/baited_fishing_rod'), on_true: plain('item/baited_fishing_rod_cast'),
+        ]])
+    }
+    FoodRanged.POTIONS.keySet().each { item ->
+        expectJson("assets/${ns}/models/item/${item}.json", [
+                parent   : 'minecraft:item/generated',
+                textures : [layer0: FoodRanged.id("item/${item}")],
+                overrides: [0.25, 0.5, 0.75].withIndex().collect { damage, i -> [predicate: [damaged: 1, damage: damage], model: FoodRanged.id("item/${item}_${i + 1}")] },
+        ])
+        (1..3).each { i ->
+            expectJson("assets/${ns}/models/item/${item}_${i}.json", [parent: 'minecraft:item/generated', textures: [layer0: FoodRanged.id("item/${item}_${i}")]])
+        }
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: [
+                    type: 'minecraft:range_dispatch', property: 'minecraft:damage', normalize: false,
+                    fallback: plain("item/${item}"),
+                    entries: (1..3).collect { i -> [threshold: i, model: plain("item/${item}_${i}")] },
+            ]])
+        }
+    }
+    FoodRanged.BOWS.keySet().each { item ->
+        expectJson("assets/${ns}/models/item/${item}.json", [
+                parent   : 'minecraft:item/bow',
+                textures : [layer0: FoodRanged.id("item/${item}")],
+                overrides: [
+                        [predicate: [pulling: 1], model: FoodRanged.id("item/${item}_pulling_0")],
+                        [predicate: [pulling: 1, pull: 0.7], model: FoodRanged.id("item/${item}_pulling_1")],
+                        [predicate: [pulling: 1, pull: 0.9], model: FoodRanged.id("item/${item}_pulling_2")],
+                ],
+        ])
+        (0..2).each { i ->
+            expectJson("assets/${ns}/models/item/${item}_pulling_${i}.json", [parent: 'minecraft:item/bow', textures: [layer0: FoodRanged.id("item/${item}_pulling_${i}")]])
+        }
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: [
+                    type    : 'minecraft:condition',
+                    property: 'minecraft:using_item',
+                    on_false: plain("item/${item}"),
+                    on_true : [
+                            type    : 'minecraft:range_dispatch',
+                            property: 'minecraft:use_duration',
+                            scale   : 0.05,
+                            fallback: plain("item/${item}_pulling_0"),
+                            entries : [[threshold: 0.7, model: plain("item/${item}_pulling_1")], [threshold: 0.9, model: plain("item/${item}_pulling_2")]],
+                    ],
+            ]])
+        }
+    }
+    FoodRanged.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
+    expectJson("data/${ns}/damage_type/super_poison.json", [exhaustion: 0.0, message_id: 'wildycraft.super_poison', scaling: 'never'])
+    expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false, values: [FoodRanged.id('super_poison')]])
 }
 
 def versionFormat = new VersionFormat({ String version -> stonecutter.eval(mcVersion, ">=${version}") })
@@ -1237,6 +1475,7 @@ if (loader == 'common') {
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
         inputs.file(magicChecksums)
+        inputs.file(foodRangedChecksums)
         inputs.dir(sourceTextures)
         doLast {
             def errors = new VerificationErrors("Resources of ${project.path}")
@@ -1369,6 +1608,7 @@ if (isPlatformLoader) {
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
         inputs.file(magicChecksums)
+        inputs.file(foodRangedChecksums)
         inputs.dir(sourceTextures)
         inputs.files(runtimeGameJars).withPropertyName('runtimeGameJars')
         doLast {
@@ -1412,11 +1652,38 @@ if (isPlatformLoader) {
              'io.github.ike2117.wildycraft.item.FreezeStaffItem',
              'io.github.ike2117.wildycraft.recipe.ConfigShapedRecipe',
              'io.github.ike2117.wildycraft.registry.ModDispenseBehaviors',
+             'io.github.ike2117.wildycraft.registry.ModEffects',
+             'io.github.ike2117.wildycraft.effect.MobEffectRef',
+             'io.github.ike2117.wildycraft.effect.WildyMobEffect',
+             'io.github.ike2117.wildycraft.effect.SuperPoisonMobEffect',
+             'io.github.ike2117.wildycraft.combat.FishingBaitDrops',
+             'io.github.ike2117.wildycraft.item.ZamorakianSpearItem',
+             'io.github.ike2117.wildycraft.item.HealingFoodItem',
+             'io.github.ike2117.wildycraft.item.WildyPotionItem',
+             'io.github.ike2117.wildycraft.item.BaitedFishingRodItem',
+             'io.github.ike2117.wildycraft.item.WildyBowItem',
+             'io.github.ike2117.wildycraft.item.MagicShortBowItem',
+             'io.github.ike2117.wildycraft.item.ZaryteBowItem',
+             'io.github.ike2117.wildycraft.item.ChinchompaItem',
+             'io.github.ike2117.wildycraft.entity.WildyArrowEntity',
+             'io.github.ike2117.wildycraft.entity.RuneArrowEntity',
+             'io.github.ike2117.wildycraft.entity.MagicArrowEntity',
+             'io.github.ike2117.wildycraft.entity.ChinchompaProjectileEntity',
+             'io.github.ike2117.wildycraft.entity.BaitedFishHookEntity',
+             'io.github.ike2117.wildycraft.recipe.AwkwardPotionRecipe',
+             'io.github.ike2117.wildycraft.client.WildyClientSetup',
+             'io.github.ike2117.wildycraft.client.WildyArrowRenderer',
+             'io.github.ike2117.wildycraft.client.ChinchompaModel',
+             'io.github.ike2117.wildycraft.client.ChinchompaProjectileRenderer',
              serviceImplementation].each { errors.check(jar.exists(classFile(it)), "missing class ${it}") }
             // Before 1.21.2 Gielinor Sand's four glass need the wildycraft:smelting serializer.
             def countedSmelting = 'io.github.ike2117.wildycraft.recipe.CountedSmeltingRecipe'
             errors.check(jar.exists(classFile(countedSmelting)) == !versionFormat.stringIngredients,
                     "${countedSmelting} must ${versionFormat.stringIngredients ? 'not ' : ''}be compiled for this version")
+            // Before 26.1 the baited bobber has its own renderer; from 26.1 it reuses the vanilla bobber renderer.
+            def baitedHookRenderer = 'io.github.ike2117.wildycraft.client.BaitedFishHookRenderer'
+            errors.check(jar.exists(classFile(baitedHookRenderer)) == !stonecutter.eval(mcVersion, '>=26.1'),
+                    "${baitedHookRenderer} must exist exactly before 26.1")
             def services = text('META-INF/services/io.github.ike2117.wildycraft.platform.PlatformServices')
             errors.check(services != null && services.readLines()*.trim().findAll() == [serviceImplementation],
                     "PlatformServices service entry must name only ${serviceImplementation}, found ${services}")

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -27,6 +28,7 @@ public final class ForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, WildycraftMod.MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
@@ -34,6 +36,7 @@ public final class ForgePlatformServices implements PlatformServices {
     /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
     static void registerModBusListeners(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
+        MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
@@ -74,6 +77,11 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public <T extends Entity> Supplier<EntityType<T>> registerEntityType(String path, Supplier<EntityType<T>> factory) {
         return ENTITY_TYPES.register(path, factory);
+    }
+
+    @Override
+    public Supplier<MobEffect> registerMobEffect(String path, Supplier<? extends MobEffect> factory) {
+        return MOB_EFFECTS.register(path, factory);
     }
 
     @Override

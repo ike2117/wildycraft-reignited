@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
+import io.github.ike2117.wildycraft.client.WildyClientSetup;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.item.MagicStaffItem;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
@@ -46,6 +47,7 @@ final class ForgeClientSetup {
                 ItemProperties.register(item, pulling, (stack, level, entity, seed) ->
                         entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
             }
+            WildyClientSetup.registerItemProperties(ItemProperties::register);
         });
     }
 
@@ -58,6 +60,7 @@ final class ForgeClientSetup {
         event.registerEntityRenderer(ModEntities.DEATH_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.DEATH));
         event.registerEntityRenderer(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
         event.registerEntityRenderer(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
+        WildyClientSetup.registerEntityRenderers(event::registerEntityRenderer);
     }
 
     private static void onBlockColors(RegisterColorHandlersEvent.Block event) {

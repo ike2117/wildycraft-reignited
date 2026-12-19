@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:magic_stick",
+    "Y": "minecraft:string"
+  },
+  "pattern": [
+    "  X",
+    " XY",
+    "X Y"
+  ],
+  "result": {
+    "id": "wildycraft:baited_fishing_rod"
+  }
+}

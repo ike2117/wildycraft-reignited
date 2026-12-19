@@ -24,6 +24,11 @@
     {"id": "m4.crafting", "screenshots": ["m4-craft-shards.png", "m4-craft-soul.png"]},
     {"id": "m4.dispensers", "screenshots": ["m4-dispensers.png"]},
     {"id": "m4.staves", "screenshots": ["m4-staff-draw.png", "m4-blasts.png"]},
-    {"id": "m4.freeze_staff", "screenshots": ["m4-freeze-staff.png"]}
+    {"id": "m4.freeze_staff", "screenshots": ["m4-freeze-staff.png"]},
+    {"id": "m5.creative", "screenshots": ["m5-creative.png"]},
+    {"id": "m5.crafting", "screenshots": ["m5-craft-bow.png", "m5-craft-potions.png"]},
+    {"id": "m5.food_fishing", "screenshots": ["m5-fishing.png"]},
+    {"id": "m5.ranged", "screenshots": ["m5-bows.png", "m5-chinchompa.png"]},
+    {"id": "m5.potions_effects", "screenshots": ["m5-effects.png"]}
   ]
 }

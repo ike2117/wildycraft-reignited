@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.fabric;
 
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
+import io.github.ike2117.wildycraft.client.WildyClientSetup;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.fabric.mixin.EntityRenderersAccessor;
 import io.github.ike2117.wildycraft.registry.ModEntities;
@@ -25,6 +26,7 @@ public final class WildycraftFabricClient implements ClientModInitializer {
         EntityRenderersAccessor.wildycraft$register(ModEntities.DEATH_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.DEATH));
         EntityRenderersAccessor.wildycraft$register(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
         EntityRenderersAccessor.wildycraft$register(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
+        WildyClientSetup.registerEntityRenderers(EntityRenderersAccessor::wildycraft$register);
 
         //? if <1.21.4 {
         /*ResourceLocation pull = vanillaId("pull");
@@ -44,6 +46,7 @@ public final class WildycraftFabricClient implements ClientModInitializer {
             ItemPropertiesAccessor.wildycraft$register(item, pulling, (stack, level, entity, seed) ->
                     entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
         }
+        WildyClientSetup.registerItemProperties(ItemPropertiesAccessor::wildycraft$register);
         *///?}
     }
 

@@ -265,12 +265,13 @@ public class MagicStaffItem extends BowItem {
         }
     }
 
-    static float computeCharge(int useTicks) {
+    public static float computeCharge(int useTicks) {
         float t = (float) useTicks / 20.0F;
         return (t * t + t * 2.0F) / 3.0F;
     }
 
-    static boolean hasItem(Player player, Item item) {
+    /** Whether the main inventory (hotbar included, armor and offhand excluded) holds {@code item}, as 1.7.10 {@code hasItem}. */
+    public static boolean hasItem(Player player, Item item) {
         Inventory inv = player.getInventory();
         for (int slot = 0; slot < MAIN_INVENTORY_SIZE; slot++) {
             ItemStack s = inv.getItem(slot);
@@ -281,7 +282,8 @@ public class MagicStaffItem extends BowItem {
         return false;
     }
 
-    static boolean consumeItem(Player player, Item item) {
+    /** Removes one {@code item} from the first main inventory slot holding it, as 1.7.10 {@code consumeInventoryItem}. */
+    public static boolean consumeItem(Player player, Item item) {
         Inventory inv = player.getInventory();
         for (int slot = 0; slot < MAIN_INVENTORY_SIZE; slot++) {
             ItemStack s = inv.getItem(slot);
@@ -296,7 +298,7 @@ public class MagicStaffItem extends BowItem {
         return false;
     }
 
-    static void syncInventory(Player player) {
+    public static void syncInventory(Player player) {
         player.inventoryMenu.broadcastChanges();
         if (player.containerMenu != player.inventoryMenu) {
             player.containerMenu.broadcastChanges();
@@ -308,12 +310,17 @@ public class MagicStaffItem extends BowItem {
     }
 
     static void damageStaff(ItemStack stack, Player player, InteractionHand hand) {
+        damageItem(stack, 1, player, hand);
+    }
+
+    /** Wears {@code stack}, held in {@code hand}, by {@code amount}; Creative players take no wear. */
+    public static void damageItem(ItemStack stack, int amount, Player player, InteractionHand hand) {
         //? if >=1.21.2 {
-        stack.hurtAndBreak(1, player, hand);
+        stack.hurtAndBreak(amount, player, hand);
         //?} elif >=1.20.5 {
-        /*stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+        /*stack.hurtAndBreak(amount, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
         *///?} else {
-        /*stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+        /*stack.hurtAndBreak(amount, player, p -> p.broadcastBreakEvent(hand));
         *///?}
     }
 
@@ -338,6 +345,10 @@ public class MagicStaffItem extends BowItem {
     static ResourceKey<Enchantment> flameKey() {
         return Enchantments.FLAME;
     }
+
+    static ResourceKey<Enchantment> infinityKey() {
+        return Enchantments.INFINITY;
+    }
     //?} else {
     /*static int powerLevel(Level level, ItemStack stack) {
         return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.POWER_ARROWS, stack);
@@ -349,6 +360,10 @@ public class MagicStaffItem extends BowItem {
 
     static int flameLevel(Level level, ItemStack stack) {
         return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, stack);
+    }
+
+    static int infinityLevel(Level level, ItemStack stack) {
+        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, stack);
     }
     *///?}
 }

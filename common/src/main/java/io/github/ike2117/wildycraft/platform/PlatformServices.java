@@ -4,13 +4,14 @@ import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
 import java.nio.file.Path;
 import java.util.ServiceLoader;
 import java.util.function.Supplier;
-//? if >=1.20.5 && <1.21.2 {
-/*import net.minecraft.core.Holder;
-*///?}
+//? if >=1.20.5 {
+import net.minecraft.core.Holder;
+//?}
 import net.minecraft.resources.ResourceKey;
 //? if >=1.20.5 && <1.21.2 {
 /*import net.minecraft.world.item.ArmorMaterial;
 *///?}
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -52,6 +53,16 @@ public interface PlatformServices {
     // the items that use it; the returned holder is bound by the time items need its value.
     //? if >=1.20.5 && <1.21.2 {
     /*Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory);
+    *///?}
+
+    /**
+     * Registers a mob effect under the {@code wildycraft} namespace: a holder from 1.20.5, a supplier before. With deferred
+     * registration the holder is bound once the mob effect registry has been populated.
+     */
+    //? if >=1.20.5 {
+    Holder<MobEffect> registerMobEffect(String path, Supplier<? extends MobEffect> factory);
+    //?} else {
+    /*Supplier<MobEffect> registerMobEffect(String path, Supplier<? extends MobEffect> factory);
     *///?}
 
     /**
