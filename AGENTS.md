@@ -23,4 +23,7 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
   - Reference 1.7.10 source lives in `upstream/` (read-only reference, excluded from Gradle).
 - **Build system:** Architectury Loom 1.17 + Stonecutter (`vcsVersion = 26.1.2`, active in `stonecutter.gradle`). Always reset Stonecutter active version to `26.1.2` before committing.
 - **Verification:** run `./gradlew collectJars` to verify all six targets build cleanly.
-- **Releases:** name the line in every GitHub release title: `Wildycraft Legacy vX.Y.Z — <summary>` for `legacy`, `Wildycraft Reignited vX.Y.Z — <summary>` for `main`.
+- **Releases:** `main` and `legacy` share one GitHub release list, so every release names its line:
+  - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
+  - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
+  - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.

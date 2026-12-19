@@ -4,16 +4,17 @@
 
 Each release has six jars, one for each loader and Minecraft version pair.
 The file name tells you which is which:
-`wildycraft-reignited-<loader>-<version>+<minecraft>.jar`.
+`wildycraft-legacy-<loader>-<version>+<minecraft>.jar`.
+Jars from releases up to 0.1.1 start with `wildycraft-reignited-` instead.
 
 | Minecraft | Loader | Java | Jar |
 | --- | --- | --- | --- |
-| 1.20.1 | Fabric Loader 0.20.1 or newer | 17 | `wildycraft-reignited-fabric-…+1.20.1.jar` |
-| 1.20.1 | Forge 47 or newer | 17 | `wildycraft-reignited-forge-…+1.20.1.jar` |
-| 1.21 – 1.21.1 | Fabric Loader 0.20.1 or newer | 21 | `wildycraft-reignited-fabric-…+1.21.1.jar` |
-| 1.21 – 1.21.1 | NeoForge 21.0 or newer | 21 | `wildycraft-reignited-neoforge-…+1.21.1.jar` |
-| 26.1.2 | Fabric Loader 0.20.1 or newer | 25 | `wildycraft-reignited-fabric-…+26.1.2.jar` |
-| 26.1.2 | NeoForge 26.1.2 or newer | 25 | `wildycraft-reignited-neoforge-…+26.1.2.jar` |
+| 1.20.1 | Fabric Loader 0.20.1 or newer | 17 | `wildycraft-legacy-fabric-…+1.20.1.jar` |
+| 1.20.1 | Forge 47 or newer | 17 | `wildycraft-legacy-forge-…+1.20.1.jar` |
+| 1.21 – 1.21.1 | Fabric Loader 0.20.1 or newer | 21 | `wildycraft-legacy-fabric-…+1.21.1.jar` |
+| 1.21 – 1.21.1 | NeoForge 21.0 or newer | 21 | `wildycraft-legacy-neoforge-…+1.21.1.jar` |
+| 26.1.2 | Fabric Loader 0.20.1 or newer | 25 | `wildycraft-legacy-fabric-…+26.1.2.jar` |
+| 26.1.2 | NeoForge 26.1.2 or newer | 25 | `wildycraft-legacy-neoforge-…+26.1.2.jar` |
 
 > [!TIP]
 > The mod has **no dependencies**. You do not need Fabric API or
