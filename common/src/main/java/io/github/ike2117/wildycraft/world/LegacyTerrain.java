@@ -71,9 +71,9 @@ public final class LegacyTerrain {
     void replaceSurface(int cx, int cz, Block[] blocks) {
         selectChunk(cx, cz);
         Random random = new Random(cx * 341873128712L + cz * 132897987541L);
-        // ChunkProviderRS uses its first 16-octave noise here, even though it also constructs
-        // a four-octave surface generator. This can extend dense stone all the way to bedrock.
-        stoneNoise = noiseGen1.generateNoiseOctaves(stoneNoise, cx * 16, cz * 16, 16, 16, 0.0625, 0.0625, 1);
+        // WorldProviderRS leaves createChunkGenerator commented out and inherits vanilla 1.7.10
+        // ChunkProviderGenerate, which uses four-octave surface noise rather than 16-octave noiseGen1.
+        stoneNoise = noiseGen4.generateNoiseOctaves(stoneNoise, cx * 16, cz * 16, 16, 16, 0.0625, 0.0625, 1);
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 Surface biome = surface(x, z);
@@ -248,8 +248,10 @@ public final class LegacyTerrain {
                             var24 /= 2.0F;
                         }
 
-                        var16 += var23.rootHeight * var24;
-                        var17 += var23.heightVariation * var24;
+                        // Vanilla 1.7.10 ChunkProviderGenerate (used by WorldProviderRS): var16 is
+                        // heightVariation (positive scale divisor) and var17 is rootHeight (base elevation).
+                        var16 += var23.heightVariation * var24;
+                        var17 += var23.rootHeight * var24;
                         var18 += var24;
                     }
                 }
