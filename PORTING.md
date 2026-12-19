@@ -292,6 +292,40 @@ both the inventory and nest unchanged.
 - Fishing Bait drops even when `doMobLoot` is off, as 1.7.10's drop event
   did.
 
+### Milestone 6 — Player state checks
+
+- Run `./qa/run --suite m6`. Check the 11 ingredients and 61 wearable
+  items, including the two rings from bird's nests. Craft jewelry, gloves
+  and shields. Check that only `useLapisRecipe=true` allows lapis in place
+  of sapphire in the two gold recipes.
+- Open the RuneScape inventory with I. Close it with I, E and Escape.
+  Try the wrong equipment in each slot, shift-click armor and accessories,
+  split a stack in the shield slot and equip a second sword. Check the
+  player preview and both skin widths in third person.
+- Compare melee, magic and ranged attacks. Check fire and Wither damage,
+  reflected damage, regeneration, wear, break messages and rare drops.
+  Try the Ring of Life with and without a personal respawn point.
+- With two clients, enter tracking range after equipping gear. Move items,
+  break a shield and cross dimensions. Watch the observer for stale gear.
+  Reconnect and die with each value of `keepInventory`. Count each stack
+  once, either equipped or dropped, and check the surviving bonuses.
+  The automated remote-player check exercises packet handling in one client.
+
+### Player state differences to revisit
+
+- The 1.7.2 snapshot checks green d'hide vambraces repeatedly. The port
+  uses each color's tooltip bonuses and includes the Anti-Dragon Shield's
+  advertised 5% defence.
+- Shield wear caps at `(int) (reduction * 100)` for hits over 100. Casting
+  before multiplying made that cap zero. The Ring of Recoil reflects once
+  per hit, avoiding the snapshot's second damage call.
+- Each player has a separate Regen Bracelet timer. The original shared
+  timer made healing depend on the number of wearers.
+- The left hand omits the snapshot's first-person rendering of non-shield
+  items. An off-hand sword still contributes melee damage.
+- Crystal Key halves await stage 9. Their 1% rare-table roll yields no
+  item until then.
+
 ## Implementation order
 
 | Stage | Work | How to check it |

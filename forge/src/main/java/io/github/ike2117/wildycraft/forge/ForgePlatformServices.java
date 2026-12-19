@@ -2,15 +2,21 @@ package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
+import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -18,6 +24,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -31,6 +38,7 @@ public final class ForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
 
     /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
@@ -40,6 +48,7 @@ public final class ForgePlatformServices implements PlatformServices {
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
+        MENU_TYPES.register(modEventBus);
         modEventBus.addListener(ForgePlatformServices::buildCreativeTabContents);
     }
 
@@ -102,5 +111,30 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item) {
         CREATIVE_TAB_CONTENTS.add(tabKey, item);
+    }
+
+    @Override
+    public <T extends AbstractContainerMenu> Supplier<MenuType<T>> registerMenuType(String path, MenuFactory<T> factory) {
+        return MENU_TYPES.register(path, () -> IForgeMenuType.create((containerId, inventory, data) -> factory.create(containerId, inventory)));
+    }
+
+    @Override
+    public WildyPlayerState playerState(Player player) {
+        return ForgePlayerEvents.get(player);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer target, RsInventorySyncPayload payload) {
+        ForgeNetworking.sendToPlayer(target, payload);
+    }
+
+    @Override
+    public void sendToTrackingAndSelf(ServerPlayer player, RsInventorySyncPayload payload) {
+        ForgeNetworking.sendToTrackingAndSelf(player, payload);
+    }
+
+    @Override
+    public void sendOpenRsInventory() {
+        ForgeNetworking.sendOpenRsInventory();
     }
 }

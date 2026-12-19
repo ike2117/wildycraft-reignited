@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wildycraft:item/dark_mystic_gloves"
+  }
+}

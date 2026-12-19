@@ -28,7 +28,7 @@ public final class ModCreativeTabs {
         add(BUILDING_BLOCKS, ModItems.DENSE_STONE, ModItems.MAGIC_PLANKS);
         add(NATURAL_BLOCKS, ModItems.GIELINOR_SOIL, ModItems.GIELINOR_SAND, ModItems.ASH, ModItems.BLOOD_WOOD,
                 ModItems.MAGIC_WOOD, ModItems.MAGIC_LEAVES, ModItems.MAGIC_SAPLING);
-        add(INGREDIENTS, ModItems.MAGIC_STICK, ModItems.BIRDS_NEST, ModItems.SAPPHIRE_RING, ModItems.DIAMOND_RING);
+        add(INGREDIENTS, ModItems.MAGIC_STICK, ModItems.BIRDS_NEST);
         // 1.7.10 put the digging tools and hoes in the Tools tab, and weapons and armor in the Combat tab.
         add(TOOLS_AND_UTILITIES, ModItems.tools());
         add(COMBAT, ModItems.weapons());
@@ -45,6 +45,10 @@ public final class ModCreativeTabs {
                 ModItems.RUNE_ARROWHEAD);
         add(TOOLS_AND_UTILITIES, ModItems.BAITED_FISHING_ROD);
         add(COMBAT, ModItems.MAGIC_SHORT_BOW, ModItems.ZARYTE_BOW, ModItems.RUNE_ARROW, ModItems.CHINCHOMPA);
+        // Stage 6: 1.7.10 kept the jewelry in its own tab; gems go with the ingredients and worn gear with combat,
+        // the two plain rings included.
+        add(INGREDIENTS, ModItems.jewelryIngredients());
+        add(COMBAT, ModItems.accessories());
     }
 
     private static void add(ResourceKey<CreativeModeTab> tabKey, List<Supplier<? extends Item>> items) {

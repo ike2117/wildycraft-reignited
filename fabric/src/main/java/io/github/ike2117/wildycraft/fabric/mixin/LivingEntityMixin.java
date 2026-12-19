@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.fabric.mixin;
 
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
+import io.github.ike2117.wildycraft.combat.RareDropTable;
 import io.github.ike2117.wildycraft.registry.ModEffects;
 //? if >=1.20.5 {
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Both only run on the server.
  *
  * <p>It also clears effects that Antipoison and Bravery block before effects tick, ends the Bandos Godsword
- * vulnerability when every effect is cleared (milk), and adds the undead Fishing Bait drop.
+ * vulnerability when every effect is cleared (milk), and adds the undead Fishing Bait and Ring of Wealth drops.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -80,21 +81,24 @@ abstract class LivingEntityMixin {
     //? if >=1.20.5 {
     @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
     private void wildycraft$dropFishingBait(ServerLevel level, DamageSource source, CallbackInfo ci) {
-        wildycraft$rollFishingBait();
+        wildycraft$rollDrops(source);
     }
     //?} else {
     /*@Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
     private void wildycraft$dropFishingBait(DamageSource source, CallbackInfo ci) {
-        wildycraft$rollFishingBait();
+        wildycraft$rollDrops(source);
     }
     *///?}
 
     @Unique
-    private void wildycraft$rollFishingBait() {
+    private void wildycraft$rollDrops(DamageSource source) {
         LivingEntity self = (LivingEntity) (Object) this;
         ItemEntity bait = FishingBaitDrops.roll(self);
         if (bait != null) {
             self.level().addFreshEntity(bait);
+        }
+        for (ItemEntity drop : RareDropTable.roll(self, source)) {
+            self.level().addFreshEntity(drop);
         }
     }
 }

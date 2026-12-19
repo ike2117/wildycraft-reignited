@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
+import io.github.ike2117.wildycraft.combat.RareDropTable;
 import io.github.ike2117.wildycraft.registry.ModEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -18,8 +19,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * invulnerability frames, so it only attaches the modifier; NeoForge calls it once per hit that gets past them, with
  * the damage before armor, for players and other entities alike.
  *
- * <p>Also clears effects that Antipoison and Bravery block before effects tick, adds the undead Fishing Bait drop
- * (1.7.10 {@code RSDropEvent}), and ends the Bandos Godsword vulnerability when milk is drunk.
+ * <p>Also clears effects that Antipoison and Bravery block before effects tick, adds the undead Fishing Bait and Ring
+ * of Wealth drops (1.7.10 {@code RSDropEvent}), and ends the Bandos Godsword vulnerability when milk is drunk.
  */
 final class NeoForgeCombatEvents {
     private NeoForgeCombatEvents() {
@@ -43,6 +44,7 @@ final class NeoForgeCombatEvents {
         if (bait != null) {
             event.getDrops().add(bait);
         }
+        event.getDrops().addAll(RareDropTable.roll(event.getEntity(), event.getSource()));
     }
 
     private static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {

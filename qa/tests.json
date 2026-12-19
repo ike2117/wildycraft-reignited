@@ -29,6 +29,11 @@
     {"id": "m5.crafting", "screenshots": ["m5-craft-bow.png", "m5-craft-potions.png"]},
     {"id": "m5.food_fishing", "screenshots": ["m5-fishing.png"]},
     {"id": "m5.ranged", "screenshots": ["m5-bows.png", "m5-chinchompa.png"]},
-    {"id": "m5.potions_effects", "screenshots": ["m5-effects.png"]}
+    {"id": "m5.potions_effects", "screenshots": ["m5-effects.png"]},
+    {"id": "m6.creative", "screenshots": ["m6-creative.png"]},
+    {"id": "m6.crafting", "screenshots": ["m6-craft-jewelry.png"]},
+    {"id": "m6.inventory", "screenshots": ["m6-rs-inventory.png", "m6-3p-accessories.png", "m6-3p-bracelet.png"]},
+    {"id": "m6.combat_effects", "screenshots": []},
+    {"id": "m6.persistence", "screenshots": ["m6-restored.png"]}
   ]
 }

@@ -7,6 +7,7 @@ import io.github.ike2117.wildycraft.registry.ModCreativeTabs;
 import io.github.ike2117.wildycraft.registry.ModEffects;
 import io.github.ike2117.wildycraft.registry.ModEntities;
 import io.github.ike2117.wildycraft.registry.ModItems;
+import io.github.ike2117.wildycraft.registry.ModMenus;
 import io.github.ike2117.wildycraft.registry.ModRecipeSerializers;
 //? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
@@ -52,7 +53,7 @@ public final class WildycraftMod {
     }
 
     /**
-     * Registers blocks, items, recipe serializers and creative tab entries, once. {@link #init} calls it; Fabric without Fabric API calls it
+     * Registers blocks, items, recipe serializers, menu types and creative tab entries, once. {@link #init} calls it; Fabric without Fabric API calls it
      * earlier, while vanilla bootstraps its registries, because they are frozen by the time mods initialize.
      */
     public static synchronized void registerContent() {
@@ -66,6 +67,7 @@ public final class WildycraftMod {
         ModItems.register();
         ModEntities.register();
         ModRecipeSerializers.register();
+        ModMenus.register();
         ModCreativeTabs.register();
     }
 }

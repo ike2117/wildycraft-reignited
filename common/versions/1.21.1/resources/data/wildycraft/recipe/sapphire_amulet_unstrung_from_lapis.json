@@ -1,0 +1,21 @@
+{
+  "type": "wildycraft:config_shaped",
+  "condition": "lapis_sapphire",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "minecraft:gold_ingot"
+    },
+    "Y": {
+      "item": "minecraft:lapis_lazuli"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XXX"
+  ],
+  "result": {
+    "id": "wildycraft:sapphire_amulet_unstrung"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:fire_rune",
+    "Y": "wildycraft:cosmic_rune",
+    "Z": "wildycraft:ruby_amulet"
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XZX"
+  ],
+  "result": {
+    "id": "wildycraft:amulet_of_strength"
+  }
+}

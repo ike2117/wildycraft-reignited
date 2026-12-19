@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.platform;
 
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
+import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
+import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import java.nio.file.Path;
 import java.util.ServiceLoader;
 import java.util.function.Supplier;
@@ -8,12 +10,17 @@ import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 //?}
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 //? if >=1.20.5 && <1.21.2 {
 /*import net.minecraft.world.item.ArmorMaterial;
 *///?}
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -92,4 +99,28 @@ public interface PlatformServices {
      * contents are being built.
      */
     void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item);
+
+    /**
+     * Registers a menu type under the {@code wildycraft} namespace, with the same deferral rules as {@link #registerBlock}.
+     * The menu opens without extra data.
+     */
+    <T extends AbstractContainerMenu> Supplier<MenuType<T>> registerMenuType(String path, MenuFactory<T> factory);
+
+    /** The Runescape inventory and Lunar timers that the loader keeps for {@code player}, on either side. */
+    WildyPlayerState playerState(Player player);
+
+    /** Sends the Runescape inventory of a player to one player. */
+    void sendToPlayer(ServerPlayer target, RsInventorySyncPayload payload);
+
+    /** Sends the Runescape inventory of {@code player} to them and to every player tracking them. */
+    void sendToTrackingAndSelf(ServerPlayer player, RsInventorySyncPayload payload);
+
+    /** Client only: asks the server to open the Runescape inventory. */
+    void sendOpenRsInventory();
+
+    /** Creates a menu on either side from its container id and the opening player's inventory. */
+    @FunctionalInterface
+    interface MenuFactory<T extends AbstractContainerMenu> {
+        T create(int containerId, Inventory inventory);
+    }
 }

@@ -52,7 +52,8 @@ public class ConfigShapedRecipe extends ShapedRecipe {
     public enum Condition implements StringRepresentable {
         DEFAULT_COBBLE("default_cobble", () -> !WildycraftConfig.enableAlternateCobbleRecipe()),
         ALTERNATE_COBBLE("alternate_cobble", WildycraftConfig::enableAlternateCobbleRecipe),
-        QUARTZ_ASTRAL("quartz_astral", WildycraftConfig::useQuartzRecipe);
+        QUARTZ_ASTRAL("quartz_astral", WildycraftConfig::useQuartzRecipe),
+        LAPIS_SAPPHIRE("lapis_sapphire", WildycraftConfig::useLapisRecipe);
 
         //? if >=26.1 {
         public static final Codec<Condition> CODEC = StringRepresentable.fromEnum(Condition::values);

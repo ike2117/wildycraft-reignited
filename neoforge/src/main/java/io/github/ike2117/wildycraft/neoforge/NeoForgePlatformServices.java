@@ -2,8 +2,11 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
+import io.github.ike2117.wildycraft.network.OpenRsInventoryPayload;
+import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
@@ -12,9 +15,13 @@ import net.minecraft.core.Holder;
 *///?}
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -24,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -39,6 +47,7 @@ public final class NeoForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
 
     /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
@@ -51,6 +60,7 @@ public final class NeoForgePlatformServices implements PlatformServices {
         /*ARMOR_MATERIALS.register(modEventBus);
         *///?}
         RECIPE_SERIALIZERS.register(modEventBus);
+        MENU_TYPES.register(modEventBus);
         modEventBus.addListener(NeoForgePlatformServices::buildCreativeTabContents);
     }
 
@@ -128,5 +138,34 @@ public final class NeoForgePlatformServices implements PlatformServices {
     @Override
     public void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item) {
         CREATIVE_TAB_CONTENTS.add(tabKey, item);
+    }
+
+    @Override
+    public <T extends AbstractContainerMenu> Supplier<MenuType<T>> registerMenuType(String path, MenuFactory<T> factory) {
+        return MENU_TYPES.register(path, () -> IMenuTypeExtension.create((containerId, inventory, data) -> factory.create(containerId, inventory)));
+    }
+
+    @Override
+    public WildyPlayerState playerState(Player player) {
+        return NeoForgePlayerEvents.get(player);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer target, RsInventorySyncPayload payload) {
+        NeoForgePlayerEvents.sendToPlayer(target, payload);
+    }
+
+    @Override
+    public void sendToTrackingAndSelf(ServerPlayer player, RsInventorySyncPayload payload) {
+        NeoForgePlayerEvents.sendToTrackingAndSelf(player, payload);
+    }
+
+    @Override
+    public void sendOpenRsInventory() {
+        //? if >=26.1 {
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(OpenRsInventoryPayload.INSTANCE);
+        //?} else {
+        /*net.neoforged.neoforge.network.PacketDistributor.sendToServer(OpenRsInventoryPayload.INSTANCE);
+        *///?}
     }
 }

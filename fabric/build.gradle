@@ -42,7 +42,10 @@ dependencies {
 def mixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
     def mixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
-                  'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin']
+                  'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
+                  'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin']
+    // Runescape inventory payloads in vanilla's payload codecs, which exist from 1.20.5.
+    if (atLeast('1.20.5')) mixins << 'CustomPacketPayloadMixin'
     // Counted smelting and wood fuel until smelting results carry counts and fuels come from FuelValues (1.21.2).
     mixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
     // Crops on Gielinor Farmland until vanilla reads the supports_crops and grows_crops tags (26.1).
@@ -51,7 +54,10 @@ def mixinsFor = { String version ->
 }
 def clientMixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
-    def mixins = ['BlockColorsMixin', 'EntityRenderersAccessor']
+    def mixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
+                  'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin']
+    // Key binding categories are strings with a fixed sort order until KeyMapping.Category (26.1).
+    if (!atLeast('26.1')) mixins << 'KeyMappingAccessor'
     if (!atLeast('1.20.5')) mixins << 'HumanoidArmorLayerMixin'
     if (!atLeast('1.21.4')) mixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']
     if (!atLeast('26.1')) mixins << 'ItemBlockRenderTypesMixin'

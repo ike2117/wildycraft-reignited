@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "minecraft:gold_ingot",
+    "Y": "wildycraft:dragonstone"
+  },
+  "pattern": [
+    "X X",
+    "XYX",
+    "X X"
+  ],
+  "result": {
+    "id": "wildycraft:dragonstone_bracelet"
+  }
+}

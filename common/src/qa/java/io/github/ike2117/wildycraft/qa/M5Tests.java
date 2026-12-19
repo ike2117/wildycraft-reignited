@@ -157,7 +157,7 @@ final class M5Tests {
                 + "bucket remainder, and the water bottle rejection");
     }
 
-    private static void craft(QaContext q, String shot, String resultId, int count, String[] inputs, int[][] slots) {
+    static void craft(QaContext q, String shot, String resultId, int count, String[] inputs, int[][] slots) {
         q.clearInventory();
         for (int i = 0; i < inputs.length; i++) {
             q.cmd("item replace entity @s hotbar." + i + " with " + inputs[i]);

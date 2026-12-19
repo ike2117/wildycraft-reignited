@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": "wildycraft:mithril_bar",
+    "Y": "minecraft:leather"
+  },
+  "pattern": [
+    "XYY",
+    "XYY",
+    "YYY"
+  ],
+  "result": {
+    "id": "wildycraft:mithril_gloves"
+  }
+}

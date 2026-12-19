@@ -30,7 +30,8 @@ public final class FishingBaitDrops {
         return bait;
     }
 
-    private static boolean isUndead(LivingEntity entity) {
+    /** Whether {@code entity} is undead, which 1.7.10 read from its creature attribute. */
+    public static boolean isUndead(LivingEntity entity) {
         //? if >=1.20.5 {
         return entity.getType().builtInRegistryHolder().is(EntityTypeTags.UNDEAD);
         //?} else {

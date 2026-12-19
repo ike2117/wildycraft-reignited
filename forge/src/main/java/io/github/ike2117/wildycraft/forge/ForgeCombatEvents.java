@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.combat.EquipmentCombatHandler;
 import io.github.ike2117.wildycraft.combat.FishingBaitDrops;
+import io.github.ike2117.wildycraft.combat.RareDropTable;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.common.MinecraftForge;
@@ -14,7 +15,7 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
  * per hit that gets past invulnerability, before armor, for players and other entities. Armor and vulnerability need
  * the damage calculation itself, which {@code LivingEntityMixin} handles.
  *
- * <p>Also the undead Fishing Bait drop on {@link LivingDropsEvent} (1.7.10 {@code RSDropEvent}), and milk ending the
+ * <p>Also the undead Fishing Bait and Ring of Wealth drops on {@link LivingDropsEvent} (1.7.10 {@code RSDropEvent}), and milk ending the
  * Bandos Godsword vulnerability: Forge milk cures effects without {@code removeAllEffects}.
  */
 final class ForgeCombatEvents {
@@ -32,6 +33,7 @@ final class ForgeCombatEvents {
         if (bait != null) {
             event.getDrops().add(bait);
         }
+        event.getDrops().addAll(RareDropTable.roll(event.getEntity(), event.getSource()));
     }
 
     private static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {

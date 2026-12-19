@@ -13,5 +13,6 @@ public final class WildycraftNeoForge {
         NeoForgePlatformServices.registerModBusListeners(modEventBus);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModDispenseBehaviors::register));
         NeoForgeCombatEvents.register();
+        NeoForgePlayerEvents.register(modEventBus);
     }
 }

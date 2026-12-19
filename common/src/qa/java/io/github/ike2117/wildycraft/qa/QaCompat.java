@@ -122,6 +122,7 @@ final class QaCompat {
     /** The /gamerule name of a rule known by its pre-26.1 name. */
     static String gameRule(String name) {
         //? if >=26.1 {
+        if (name.equals("keepInventory")) return "keep_inventory";
         String renamed = GAME_RULES.get(name);
         if (renamed == null) {
             throw new IllegalArgumentException("No 26.1 name for game rule " + name);

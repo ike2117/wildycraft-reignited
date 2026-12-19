@@ -2,21 +2,34 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
+import io.github.ike2117.wildycraft.client.RsInventoryScreen;
 import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
+import io.github.ike2117.wildycraft.client.WildyAccessoryLayer;
 import io.github.ike2117.wildycraft.client.WildyClientSetup;
+import io.github.ike2117.wildycraft.client.WildyKeyMappings;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.registry.ModEntities;
+import io.github.ike2117.wildycraft.registry.ModMenus;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.common.NeoForge;
 //? if >=26.1 {
 import java.util.List;
 import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.world.entity.player.PlayerModelType;
 //?} else {
-/*import io.github.ike2117.wildycraft.item.MagicStaffItem;
+/*import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import io.github.ike2117.wildycraft.item.MagicStaffItem;
 import io.github.ike2117.wildycraft.registry.ModItems;
 import java.util.function.Supplier;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -28,12 +41,17 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * Client-only setup: the Magic Leaves tint and, before 26.1, the Magic Sapling's cutout layer and the leaves item tint.
- * From 26.1 the chunk layer follows the texture's transparency and the item definition carries the item tint.
+ * From 26.1 the chunk layer follows the texture's transparency and the item definition carries the item tint. Also the
+ * Runescape inventory screen, key binding and worn accessory layer.
  */
 @Mod(value = WildycraftMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildycraftNeoForgeClient {
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
         modEventBus.addListener(WildycraftNeoForgeClient::onEntityRenderers);
+        modEventBus.addListener(WildycraftNeoForgeClient::onAddLayers);
+        modEventBus.addListener((RegisterMenuScreensEvent event) -> event.register(ModMenus.RS_INVENTORY.get(), RsInventoryScreen::new));
+        modEventBus.addListener(WildycraftNeoForgeClient::onKeyMappings);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> WildyKeyMappings.tick(Minecraft.getInstance()));
         //? if >=26.1 {
         modEventBus.addListener(WildycraftNeoForgeClient::onBlockTints);
         //?} else {
@@ -55,12 +73,37 @@ public final class WildycraftNeoForgeClient {
         WildyClientSetup.registerEntityRenderers(event::registerEntityRenderer);
     }
 
+    private static void onKeyMappings(RegisterKeyMappingsEvent event) {
+        //? if >=26.1 {
+        event.registerCategory(WildyKeyMappings.CATEGORY);
+        //?}
+        event.register(WildyKeyMappings.RS_INVENTORY);
+    }
+
     //? if >=26.1 {
+    private static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerModelType skin : event.getSkins()) {
+            AvatarRenderer<?> renderer = event.getPlayerRenderer(skin);
+            if (renderer != null) {
+                renderer.addLayer(new WildyAccessoryLayer(renderer));
+            }
+        }
+    }
+
     private static void onBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(BlockTintSources.constant(MagicLeavesBlock.COLOR)), ModBlocks.MAGIC_LEAVES.get());
     }
     //?} else {
-    /*@SuppressWarnings("deprecation")
+    /*private static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            PlayerRenderer renderer = event.getSkin(skin);
+            if (renderer != null) {
+                renderer.addLayer(new WildyAccessoryLayer(renderer));
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());

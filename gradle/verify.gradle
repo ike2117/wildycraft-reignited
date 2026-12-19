@@ -619,6 +619,163 @@ class FoodRanged {
     }
 }
 
+/** Player equipment, with each original texture name and recipe layout pinned independently of the pack. */
+class PlayerState {
+    static final Map ITEMS = [
+            sapphire: 'sapphireRS',
+            sapphire_amulet_unstrung: 'sapphireAmuletUnstrung',
+            emerald_amulet_unstrung: 'emeraldAmuletUnstrung',
+            ruby: 'rubyRS',
+            ruby_amulet_unstrung: 'rubyAmuletUnstrung',
+            diamond_amulet_unstrung: 'diamondAmuletUnstrung',
+            dragonstone: 'dragonstone',
+            dragonstone_amulet_unstrung: 'dragonstoneAmuletUnstrung',
+            onyx: 'onyxRS',
+            onyx_amulet_unstrung: 'onyxAmuletUnstrung',
+            salve_crystal: 'salveCrystal',
+            sapphire_amulet: 'sapphireAmulet',
+            amulet_of_magic: 'amuletOfMagic',
+            emerald_amulet: 'emeraldAmulet',
+            amulet_of_defence: 'amuletOfDefence',
+            ruby_amulet: 'rubyAmulet',
+            amulet_of_strength: 'amuletOfStrength',
+            diamond_amulet: 'diamondAmulet',
+            amulet_of_power: 'amuletOfPower',
+            dragonstone_amulet: 'dragonstoneAmulet',
+            amulet_of_glory: 'amuletOfGlory',
+            onyx_amulet: 'onyxAmulet',
+            amulet_of_fury: 'amuletOfFury',
+            diamond_necklace: 'diamondNecklace',
+            phoenix_necklace: 'pheonixNecklace',
+            ring_of_recoil: 'ringOfRecoil',
+            emerald_ring: 'emeraldRing',
+            ring_of_ranging: 'ringOfRanging',
+            ruby_ring: 'rubyRing',
+            ring_of_strength: 'ringOfStrength',
+            ring_of_life: 'ringOfLife',
+            dragonstone_ring: 'dragonstoneRing',
+            ring_of_wealth: 'ringOfWealth',
+            onyx_ring: 'onyxRing',
+            ring_of_stone: 'ringOfStone',
+            rune_gloves: 'runeGloves',
+            adamant_gloves: 'addyGloves',
+            diamond_gloves: 'diamondGloves',
+            mithril_gloves: 'mithrilGloves',
+            iron_gloves: 'ironGloves',
+            ruby_bracelet: 'rubyBracelet',
+            bracelet_of_inoculation: 'braceletOfInoculation',
+            dragonstone_bracelet: 'dragonstoneBracelet',
+            combat_bracelet: 'combatBracelet',
+            onyx_bracelet: 'onyxBracelet',
+            regen_bracelet: 'regenBracelet',
+            rune_shield: 'runeShield',
+            adamant_shield: 'addyShield',
+            diamond_shield: 'diamondShield',
+            mithril_shield: 'mithrilShield',
+            iron_shield: 'ironShield',
+            wooden_shield: 'woodShield',
+            anti_dragon_shield: 'antiDragonShield',
+            salve_amulet: 'salveAmulet',
+            yellow_gloves: 'yellowGloves',
+            red_gloves: 'redGloves',
+            purple_gloves: 'purpleGloves',
+            teal_gloves: 'tealGloves',
+            grey_gloves: 'greyGloves',
+            dark_mystic_gloves: 'darkMysticGloves',
+            light_mystic_gloves: 'lightMysticGloves',
+            green_dhide_vambraces: 'greenDhideVambraces',
+            blue_dhide_vambraces: 'blueDhideVambraces',
+            red_dhide_vambraces: 'redDhideVambraces',
+            warrior_ring: 'warriorRing',
+            berserker_ring: 'berserkerRing',
+            seers_ring: 'seersRing',
+            archers_ring: 'archersRing',
+            lunar_ring: 'lunarRing',
+            lunar_gloves: 'lunarGloves',
+    ]
+
+    static Map textures() {
+        def textures = ['gui/rs_inventory.png': 'gui/rs_inventory.png']
+        ITEMS.each { item, name ->
+            textures["item/${item}.png".toString()] = "items/${name}.png".toString()
+            if (item == 'bracelet_of_inoculation' || item == 'salve_amulet' || item.startsWith('amulet_of_')
+                    || item ==~ /.*_(amulet|necklace|gloves|vambraces|bracelet|shield)/) {
+                textures["entity/accessory/${item}.png".toString()] = "armors/${name}Model.png".toString()
+            }
+        }
+        textures
+    }
+
+    static Map recipes(VersionFormat format) {
+        def recipes = [:]
+        def add = { String name, String layout, String... inputs ->
+            def key = [:]
+            inputs.eachWithIndex { ingredient, i ->
+                key['XYZ'[i]] = format.stringIngredients ? ingredient :
+                        ingredient.startsWith('#') ? [tag: ingredient.substring(1)] : [item: ingredient]
+            }
+            def result = 'wildycraft:' + name.replace('_from_lapis', '')
+            def recipe = [category: 'equipment', pattern: layout.split('/').toList(), key: key,
+                          result: format.idResult ? [id: result] : [item: result]]
+            recipes[name] = recipe + (name.endsWith('_from_lapis')
+                    ? [type: 'wildycraft:config_shaped', condition: 'lapis_sapphire'] : [type: 'minecraft:crafting_shaped'])
+        }
+        add('sapphire_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'wildycraft:sapphire')
+        add('sapphire_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:sapphire_amulet_unstrung')
+        add('amulet_of_magic', 'XXX/XYX/XZX', 'wildycraft:water_rune', 'wildycraft:cosmic_rune', 'wildycraft:sapphire_amulet')
+        add('sapphire_ring', 'X/Y', 'wildycraft:sapphire', 'minecraft:gold_ingot')
+        add('ring_of_recoil', 'XXX/XYX/XZX', 'wildycraft:water_rune', 'wildycraft:cosmic_rune', 'wildycraft:sapphire_ring')
+        add('emerald_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'minecraft:emerald')
+        add('emerald_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:emerald_amulet_unstrung')
+        add('amulet_of_defence', 'XXX/XYX/XZX', 'wildycraft:air_rune', 'wildycraft:cosmic_rune', 'wildycraft:emerald_amulet')
+        add('emerald_ring', 'X/Y', 'minecraft:emerald', 'minecraft:gold_ingot')
+        add('ring_of_ranging', 'XXX/XYX/XZX', 'wildycraft:air_rune', 'wildycraft:cosmic_rune', 'wildycraft:emerald_ring')
+        add('ruby_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'wildycraft:ruby')
+        add('ruby_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:ruby_amulet_unstrung')
+        add('amulet_of_strength', 'XXX/XYX/XZX', 'wildycraft:fire_rune', 'wildycraft:cosmic_rune', 'wildycraft:ruby_amulet')
+        add('ruby_ring', 'X/Y', 'wildycraft:ruby', 'minecraft:gold_ingot')
+        add('ring_of_strength', 'XXX/XYX/XZX', 'wildycraft:fire_rune', 'wildycraft:cosmic_rune', 'wildycraft:ruby_ring')
+        add('ruby_bracelet', 'X X/XYX/X X', 'minecraft:gold_ingot', 'wildycraft:ruby')
+        add('bracelet_of_inoculation', 'XXX/XYX/XZX', 'wildycraft:fire_rune', 'wildycraft:cosmic_rune', 'wildycraft:ruby_bracelet')
+        add('diamond_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'minecraft:diamond')
+        add('diamond_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:diamond_amulet_unstrung')
+        add('amulet_of_power', 'XXX/XYX/XZX', 'wildycraft:earth_rune', 'wildycraft:cosmic_rune', 'wildycraft:diamond_amulet')
+        add('diamond_ring', 'X/Y', 'minecraft:diamond', 'minecraft:gold_ingot')
+        add('ring_of_life', 'XXX/XYX/XZX', 'wildycraft:earth_rune', 'wildycraft:cosmic_rune', 'wildycraft:diamond_ring')
+        add('diamond_necklace', 'XXX/X X/XYX', 'minecraft:gold_ingot', 'minecraft:diamond')
+        add('phoenix_necklace', 'XXX/XYX/XZX', 'wildycraft:earth_rune', 'wildycraft:cosmic_rune', 'wildycraft:diamond_necklace')
+        add('dragonstone_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'wildycraft:dragonstone')
+        add('dragonstone_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:dragonstone_amulet_unstrung')
+        add('amulet_of_glory', 'XXX/XYX/XZX', 'wildycraft:blood_rune', 'wildycraft:cosmic_rune', 'wildycraft:dragonstone_amulet')
+        add('dragonstone_ring', 'X/Y', 'wildycraft:dragonstone', 'minecraft:gold_ingot')
+        add('ring_of_wealth', 'XXX/XYX/XZX', 'wildycraft:blood_rune', 'wildycraft:cosmic_rune', 'wildycraft:dragonstone_ring')
+        add('dragonstone_bracelet', 'X X/XYX/X X', 'minecraft:gold_ingot', 'wildycraft:dragonstone')
+        add('combat_bracelet', 'XXX/XYX/XZX', 'wildycraft:blood_rune', 'wildycraft:cosmic_rune', 'wildycraft:dragonstone_bracelet')
+        add('onyx_amulet_unstrung', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'wildycraft:onyx')
+        add('onyx_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:onyx_amulet_unstrung')
+        add('amulet_of_fury', 'XXX/XYX/XZX', 'wildycraft:death_rune', 'wildycraft:cosmic_rune', 'wildycraft:onyx_amulet')
+        add('onyx_ring', 'X/Y', 'wildycraft:onyx', 'minecraft:gold_ingot')
+        add('ring_of_stone', 'XXX/XYX/XZX', 'wildycraft:death_rune', 'wildycraft:cosmic_rune', 'wildycraft:onyx_ring')
+        add('onyx_bracelet', 'X X/XYX/X X', 'minecraft:gold_ingot', 'wildycraft:onyx')
+        add('regen_bracelet', 'XXX/XYX/XZX', 'wildycraft:death_rune', 'wildycraft:cosmic_rune', 'wildycraft:onyx_bracelet')
+        add('salve_amulet', 'XXX/X X/ Y ', 'minecraft:string', 'wildycraft:salve_crystal')
+        add('sapphire_amulet_unstrung_from_lapis', 'XXX/XYX/XXX', 'minecraft:gold_ingot', 'minecraft:lapis_lazuli')
+        add('sapphire_ring_from_lapis', 'X/Y', 'minecraft:lapis_lazuli', 'minecraft:gold_ingot')
+        add('wooden_shield', 'XXX/YYY', 'minecraft:stick', '#minecraft:planks')
+        add('iron_gloves', 'XYY/XYY/YYY', 'minecraft:iron_ingot', 'minecraft:leather')
+        add('iron_shield', 'XXX/YYY', 'minecraft:iron_ingot', '#minecraft:planks')
+        add('mithril_gloves', 'XYY/XYY/YYY', 'wildycraft:mithril_bar', 'minecraft:leather')
+        add('mithril_shield', 'XXX/YYY', 'wildycraft:mithril_bar', '#minecraft:planks')
+        add('adamant_gloves', 'XYY/XYY/YYY', 'wildycraft:adamant_bar', 'minecraft:leather')
+        add('adamant_shield', 'XXX/YYY', 'wildycraft:adamant_bar', '#minecraft:planks')
+        add('diamond_gloves', 'XYY/XYY/YYY', 'minecraft:diamond', 'minecraft:leather')
+        add('diamond_shield', 'XXX/YYY', 'minecraft:diamond', '#minecraft:planks')
+        add('rune_gloves', 'XYY/XYY/YYY', 'wildycraft:rune_bar', 'minecraft:leather')
+        add('rune_shield', 'XXX/YYY', 'wildycraft:rune_bar', '#minecraft:planks')
+        recipes
+    }
+}
+
 /** Directory names and JSON shapes that changed between the supported Minecraft versions. */
 class VersionFormat {
     final boolean legacyDirs        // 1.20.x: plural data directories
@@ -926,6 +1083,7 @@ normalize = { value ->
 def equipmentChecksums = rootProject.file('gradle/equipment-textures.sha256')
 def terrainChecksums = rootProject.file('gradle/terrain-textures.sha256')
 def magicChecksums = rootProject.file('gradle/magic-textures.sha256')
+def playerStateChecksums = rootProject.file('gradle/player-state-textures.sha256')
 def foodRangedChecksums = rootProject.file('gradle/food-ranged-textures.sha256')
 // The six mob effect icons cropped from upstream gui/rs_inventory.png at y=198 (x per effect), 18x18 each.
 def effectIconSource = rootProject.file('upstream/src/main/resources/assets/nolpfij_wildycraft/textures/gui/rs_inventory.png')
@@ -1460,6 +1618,68 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
     }
     FoodRanged.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
     expectJson("data/${ns}/damage_type/super_poison.json", [exhaustion: 0.0, message_id: 'wildycraft.super_poison', scaling: 'never'])
+    // M6 player state
+    def playerStateHashes = playerStateChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    def textures = PlayerState.textures()
+    errors.check(playerStateHashes.keySet() == (textures.values() as Set), 'player-state-textures.sha256 must pin all player art')
+    textures.each { texture, upstream ->
+        def path = "assets/${ns}/textures/${texture}"
+        def originalFile = new File(sourceTextures, texture)
+        if (!originalFile.isFile()) {
+            errors.check(false, "missing source art ${originalFile}")
+            return
+        }
+        byte[] original = originalFile.bytes
+        errors.check(sha256(original) == playerStateHashes[upstream], "source art ${originalFile} differs from upstream ${upstream}")
+        def (srcWidth, srcHeight) = pngSize(original)
+        def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
+        expectPng(path, width, height)
+        if (width == srcWidth && height == srcHeight) {
+            if (source.exists(path)) {
+                errors.check(sha256(source.bytes(path)) == playerStateHashes[upstream], "${path} differs from upstream ${upstream}")
+            }
+        } else if (source.exists(path)) {
+            def mismatch = scaledMismatch(original, source.bytes(path))
+            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+        }
+    }
+    PlayerState.ITEMS.each { item, name ->
+        errors.check(!!lang?.get("item.${ns}.${item}".toString())?.trim(), "missing item name ${item}")
+        expectJson("assets/${ns}/models/item/${item}.json", [parent: 'minecraft:item/generated', textures: [layer0: "wildycraft:item/${item}".toString()]])
+        if (format.itemDefinitions) expectJson("assets/${ns}/items/${item}.json", [model: plain("item/${item}")])
+    }
+    ['tooltip.wildycraft.health',
+     'tooltip.wildycraft.melee_damage',
+     'tooltip.wildycraft.reflects',
+     'tooltip.wildycraft.phoenix_necklace',
+     'tooltip.wildycraft.ring_of_life',
+     'tooltip.wildycraft.ring_of_wealth.0',
+     'tooltip.wildycraft.ring_of_wealth.1',
+     'tooltip.wildycraft.bracelet_of_inoculation',
+     'tooltip.wildycraft.regen_bracelet',
+     'tooltip.wildycraft.salve_amulet',
+     'tooltip.wildycraft.magic_damage',
+     'tooltip.wildycraft.magic_damage_spaced',
+     'tooltip.wildycraft.defence',
+     'tooltip.wildycraft.defence_spaced',
+     'tooltip.wildycraft.melee_damage_spaced',
+     'tooltip.wildycraft.damage',
+     'tooltip.wildycraft.damage_taken',
+     'tooltip.wildycraft.range_damage',
+     'tooltip.wildycraft.fire_resistance',
+     'container.wildycraft.rs_inventory',
+     'key.category.wildycraft.runescape',
+     'key.wildycraft.rs_inventory',
+     'death.attack.wildycraft.recoil',
+     'death.attack.wildycraft.vengeance'].each { key -> errors.check(!!lang?.get(key)?.trim(), "missing translation ${key}") }
+    PlayerState.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
+    ['recoil', 'vengeance'].each { name ->
+        expectJson("data/${ns}/damage_type/${name}.json", [exhaustion: 0.0, message_id: "wildycraft.${name}".toString(), scaling: 'never'])
+    }
+
     expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false, values: [FoodRanged.id('super_poison')]])
 }
 
@@ -1476,6 +1696,7 @@ if (loader == 'common') {
         inputs.file(terrainChecksums)
         inputs.file(magicChecksums)
         inputs.file(foodRangedChecksums)
+        inputs.file(playerStateChecksums)
         inputs.dir(sourceTextures)
         doLast {
             def errors = new VerificationErrors("Resources of ${project.path}")
@@ -1609,6 +1830,7 @@ if (isPlatformLoader) {
         inputs.file(terrainChecksums)
         inputs.file(magicChecksums)
         inputs.file(foodRangedChecksums)
+        inputs.file(playerStateChecksums)
         inputs.dir(sourceTextures)
         inputs.files(runtimeGameJars).withPropertyName('runtimeGameJars')
         doLast {
@@ -1675,7 +1897,36 @@ if (isPlatformLoader) {
              'io.github.ike2117.wildycraft.client.WildyArrowRenderer',
              'io.github.ike2117.wildycraft.client.ChinchompaModel',
              'io.github.ike2117.wildycraft.client.ChinchompaProjectileRenderer',
+             'io.github.ike2117.wildycraft.client.AccessoryModels',
+             'io.github.ike2117.wildycraft.client.RsInventoryScreen',
+             'io.github.ike2117.wildycraft.client.WildyAccessoryLayer',
+             'io.github.ike2117.wildycraft.client.WildyClientNetworking',
+             'io.github.ike2117.wildycraft.client.WildyKeyMappings',
+             'io.github.ike2117.wildycraft.combat.AccessoryCombatHandler',
+             'io.github.ike2117.wildycraft.combat.RareDropTable',
+             'io.github.ike2117.wildycraft.item.WildyAccessoryItem',
+             'io.github.ike2117.wildycraft.item.WildyAmuletItem',
+             'io.github.ike2117.wildycraft.item.WildyGlovesItem',
+             'io.github.ike2117.wildycraft.item.WildyRingItem',
+             'io.github.ike2117.wildycraft.item.WildyShieldItem',
+             'io.github.ike2117.wildycraft.menu.RsInventoryMenu',
+             'io.github.ike2117.wildycraft.network.OpenRsInventoryPayload',
+             'io.github.ike2117.wildycraft.network.RsInventorySyncPayload',
+             'io.github.ike2117.wildycraft.network.WildyNetworking',
+             'io.github.ike2117.wildycraft.player.WildyExtendedInventory',
+             'io.github.ike2117.wildycraft.player.WildyPlayerState',
+             'io.github.ike2117.wildycraft.registry.ModDamageTypes',
+             'io.github.ike2117.wildycraft.registry.ModMenus',
              serviceImplementation].each { errors.check(jar.exists(classFile(it)), "missing class ${it}") }
+            def playerClasses = [
+                    fabric: ['FabricClientNetworking', 'FabricNetworking', 'PlayerStateHolder'],
+                    forge: ['ForgeNetworking', 'ForgePlayerEvents'],
+                    neoforge: ['NeoForgePlayerEvents']
+            ]
+            playerClasses[loader].each { name ->
+                def clazz = "io.github.ike2117.wildycraft.${loader}.${name}"
+                errors.check(jar.exists(classFile(clazz)), "missing class ${clazz}")
+            }
             // Before 1.21.2 Gielinor Sand's four glass need the wildycraft:smelting serializer.
             def countedSmelting = 'io.github.ike2117.wildycraft.recipe.CountedSmeltingRecipe'
             errors.check(jar.exists(classFile(countedSmelting)) == !versionFormat.stringIngredients,
@@ -1708,7 +1959,9 @@ if (isPlatformLoader) {
                 // The exact mixins of this version, as fabric/build.gradle lists them.
                 def atLeast = { String version -> stonecutter.eval(mcVersion, ">=${version}") }
                 def commonMixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
-                                    'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin']
+                                    'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
+                                    'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin']
+                if (atLeast('1.20.5')) commonMixins << 'CustomPacketPayloadMixin'
                 // Counted smelting and wood fuel go through FuelValues from 1.21.2; crops read tags from 26.1.
                 commonMixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']
                 if (!atLeast('26.1')) commonMixins += ['CropBlockMixin', 'FarmlandPlantsMixin']
@@ -1716,7 +1969,9 @@ if (isPlatformLoader) {
                 // Before 1.20.5 armor textures are located by material name, which the client mixin namespaces. Magic
                 // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
                 // cutout layer is assigned in ItemBlockRenderTypes.
-                def clientMixins = ['BlockColorsMixin', 'EntityRenderersAccessor']
+                def clientMixins = ['BlockColorsMixin', 'ClientPacketListenerMixin', 'EntityRenderersAccessor', 'LivingEntityRendererInvoker',
+                                    'MenuScreensMixin', 'MinecraftMixin', 'OptionsMixin', 'PlayerRendererMixin']
+                if (!atLeast('26.1')) clientMixins << 'KeyMappingAccessor'
                 if (!versionFormat.idResult) clientMixins << 'HumanoidArmorLayerMixin'
                 if (!versionFormat.itemDefinitions) clientMixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']
                 if (!atLeast('26.1')) clientMixins << 'ItemBlockRenderTypesMixin'

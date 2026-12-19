@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.registry;
 
+import static io.github.ike2117.wildycraft.item.WildyAccessoryItem.line;
+
 import io.github.ike2117.wildycraft.effect.MobEffectRef;
 import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.item.BaitedFishingRodItem;
@@ -11,6 +13,11 @@ import io.github.ike2117.wildycraft.item.WildyPotionItem;
 import io.github.ike2117.wildycraft.item.ZamorakianSpearItem;
 import io.github.ike2117.wildycraft.item.ZaryteBowItem;
 import io.github.ike2117.wildycraft.item.ArmorPiece;
+import io.github.ike2117.wildycraft.item.WildyAccessoryItem;
+import io.github.ike2117.wildycraft.item.WildyAmuletItem;
+import io.github.ike2117.wildycraft.item.WildyGlovesItem;
+import io.github.ike2117.wildycraft.item.WildyRingItem;
+import io.github.ike2117.wildycraft.item.WildyShieldItem;
 import io.github.ike2117.wildycraft.item.BirdsNestItem;
 import io.github.ike2117.wildycraft.item.EquipmentItems;
 import io.github.ike2117.wildycraft.item.FreezeStaffItem;
@@ -30,6 +37,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -47,6 +55,10 @@ public final class ModItems {
     private static final List<Supplier<? extends Item>> COMBAT_STAVES = new ArrayList<>();
     private static final List<Supplier<? extends Item>> FOODS = new ArrayList<>();
     private static final List<Supplier<? extends WildyPotionItem>> POTIONS = new ArrayList<>();
+    private static final List<Supplier<? extends Item>> JEWELRY_INGREDIENTS = new ArrayList<>();
+    private static final List<Supplier<? extends Item>> ACCESSORIES = new ArrayList<>();
+    /** Max damage of the Anti-Dragon Shield, the one 1.7.10 shield without durability. */
+    private static final int UNBREAKABLE = 0;
 
     static {
         // Armor materials must be registered before the armor items on the versions that keep them in a registry.
@@ -173,14 +185,14 @@ public final class ModItems {
 
     // ItemGeneral: crafted from Magic Wood Planks into torches and the knife.
     public static final Supplier<Item> MAGIC_STICK = item("magic_stick");
-    // A Magic Leaves drop. Its rewards include the two plain rings below; jewelry effects and recipes come in stage 6.
+    // A Magic Leaves drop. Its rewards include the two plain rings below.
     public static final Supplier<BirdsNestItem> BIRDS_NEST = PlatformServices.INSTANCE.registerItem("birds_nest",
             () -> new BirdsNestItem(RegistryHelpers.itemProperties("birds_nest").stacksTo(1)));
-    // ItemRing: 1-stacks without an effect of their own.
-    public static final Supplier<Item> SAPPHIRE_RING = PlatformServices.INSTANCE.registerItem("sapphire_ring",
-            () -> new Item(RegistryHelpers.itemProperties("sapphire_ring").stacksTo(1)));
-    public static final Supplier<Item> DIAMOND_RING = PlatformServices.INSTANCE.registerItem("diamond_ring",
-            () -> new Item(RegistryHelpers.itemProperties("diamond_ring").stacksTo(1)));
+    // ItemRing without an effect of their own; stage 6 lists them with the other rings.
+    public static final Supplier<WildyRingItem> SAPPHIRE_RING = registerAccessory("sapphire_ring", 0,
+            properties -> new WildyRingItem(properties, List.of()));
+    public static final Supplier<WildyRingItem> DIAMOND_RING = registerAccessory("diamond_ring", 0,
+            properties -> new WildyRingItem(properties, List.of()));
 
     // Stage 4: magic materials, runes, and staves.
     public static final Supplier<Item> ASTRAL_SHARDS = item("astral_shards");
@@ -282,6 +294,139 @@ public final class ModItems {
     public static final Supplier<ChinchompaItem> CHINCHOMPA = PlatformServices.INSTANCE.registerItem(
             "chinchompa", () -> new ChinchompaItem(RegistryHelpers.itemProperties("chinchompa")));
 
+    // Stage 6: jewelry, gloves and shields worn in the Runescape inventory (1.7.10 tabRSJewel and the Combat tab).
+    public static final Supplier<Item> SAPPHIRE = jewelryIngredient("sapphire");
+    public static final Supplier<Item> SAPPHIRE_AMULET_UNSTRUNG = jewelryIngredient("sapphire_amulet_unstrung");
+    public static final Supplier<Item> EMERALD_AMULET_UNSTRUNG = jewelryIngredient("emerald_amulet_unstrung");
+    public static final Supplier<Item> RUBY = jewelryIngredient("ruby");
+    public static final Supplier<Item> RUBY_AMULET_UNSTRUNG = jewelryIngredient("ruby_amulet_unstrung");
+    public static final Supplier<Item> DIAMOND_AMULET_UNSTRUNG = jewelryIngredient("diamond_amulet_unstrung");
+    public static final Supplier<Item> DRAGONSTONE = jewelryIngredient("dragonstone");
+    public static final Supplier<Item> DRAGONSTONE_AMULET_UNSTRUNG = jewelryIngredient("dragonstone_amulet_unstrung");
+    public static final Supplier<Item> ONYX = jewelryIngredient("onyx");
+    public static final Supplier<Item> ONYX_AMULET_UNSTRUNG = jewelryIngredient("onyx_amulet_unstrung");
+    public static final Supplier<Item> SALVE_CRYSTAL = jewelryIngredient("salve_crystal");
+    public static final Supplier<WildyAmuletItem> SAPPHIRE_AMULET = amulet("sapphire_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_MAGIC = amulet("amulet_of_magic",
+            line(ChatFormatting.BLUE, "magic_damage_spaced", 20));
+    public static final Supplier<WildyAmuletItem> EMERALD_AMULET = amulet("emerald_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_DEFENCE = amulet("amulet_of_defence",
+            line(ChatFormatting.BLUE, "defence_spaced", 20));
+    public static final Supplier<WildyAmuletItem> RUBY_AMULET = amulet("ruby_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_STRENGTH = amulet("amulet_of_strength",
+            line(ChatFormatting.DARK_RED, "melee_damage_spaced", 20));
+    public static final Supplier<WildyAmuletItem> DIAMOND_AMULET = amulet("diamond_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_POWER = amulet("amulet_of_power",
+            line(ChatFormatting.DARK_RED, "damage", 12),
+            line(ChatFormatting.BLUE, "defence", 12));
+    public static final Supplier<WildyAmuletItem> DRAGONSTONE_AMULET = amulet("dragonstone_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_GLORY = amulet("amulet_of_glory",
+            line(ChatFormatting.DARK_RED, "damage", 15),
+            line(ChatFormatting.BLUE, "defence", 15));
+    public static final Supplier<WildyAmuletItem> ONYX_AMULET = amulet("onyx_amulet");
+    public static final Supplier<WildyAmuletItem> AMULET_OF_FURY = amulet("amulet_of_fury",
+            line(ChatFormatting.DARK_RED, "damage", 18),
+            line(ChatFormatting.BLUE, "defence", 18));
+    public static final Supplier<WildyAmuletItem> DIAMOND_NECKLACE = amulet("diamond_necklace");
+    public static final Supplier<WildyAmuletItem> PHOENIX_NECKLACE = amulet("phoenix_necklace",
+            line(ChatFormatting.GREEN, "phoenix_necklace"));
+    static {
+        ACCESSORIES.add(SAPPHIRE_RING);
+    }
+    public static final Supplier<WildyRingItem> RING_OF_RECOIL = ring("ring_of_recoil", 400,
+            line(ChatFormatting.DARK_GREEN, "reflects", 10));
+    public static final Supplier<WildyRingItem> EMERALD_RING = ring("emerald_ring");
+    public static final Supplier<WildyRingItem> RING_OF_RANGING = ring("ring_of_ranging",
+            line(ChatFormatting.DARK_GREEN, "range_damage", 8));
+    public static final Supplier<WildyRingItem> RUBY_RING = ring("ruby_ring");
+    public static final Supplier<WildyRingItem> RING_OF_STRENGTH = ring("ring_of_strength",
+            line(ChatFormatting.DARK_RED, "melee_damage", 8));
+    static {
+        ACCESSORIES.add(DIAMOND_RING);
+    }
+    public static final Supplier<WildyRingItem> RING_OF_LIFE = ring("ring_of_life",
+            line(ChatFormatting.YELLOW, "ring_of_life"));
+    public static final Supplier<WildyRingItem> DRAGONSTONE_RING = ring("dragonstone_ring");
+    public static final Supplier<WildyRingItem> RING_OF_WEALTH = ring("ring_of_wealth", 60,
+            line(ChatFormatting.YELLOW, "ring_of_wealth.0"),
+            line(ChatFormatting.YELLOW, "ring_of_wealth.1"));
+    public static final Supplier<WildyRingItem> ONYX_RING = ring("onyx_ring");
+    public static final Supplier<WildyRingItem> RING_OF_STONE = ring("ring_of_stone",
+            line(ChatFormatting.BLUE, "defence", 15));
+    public static final Supplier<WildyGlovesItem> RUNE_GLOVES = gloves("rune_gloves",
+            line(ChatFormatting.BLUE, "defence", 8));
+    public static final Supplier<WildyGlovesItem> ADAMANT_GLOVES = gloves("adamant_gloves",
+            line(ChatFormatting.BLUE, "defence", 4));
+    public static final Supplier<WildyGlovesItem> DIAMOND_GLOVES = gloves("diamond_gloves",
+            line(ChatFormatting.BLUE, "defence", 6));
+    public static final Supplier<WildyGlovesItem> MITHRIL_GLOVES = gloves("mithril_gloves",
+            line(ChatFormatting.BLUE, "defence", 3));
+    public static final Supplier<WildyGlovesItem> IRON_GLOVES = gloves("iron_gloves",
+            line(ChatFormatting.BLUE, "defence", 2));
+    public static final Supplier<WildyGlovesItem> RUBY_BRACELET = bracelet("ruby_bracelet");
+    public static final Supplier<WildyGlovesItem> BRACELET_OF_INOCULATION = bracelet("bracelet_of_inoculation", 800,
+            line(ChatFormatting.BLUE, "bracelet_of_inoculation"));
+    public static final Supplier<WildyGlovesItem> DRAGONSTONE_BRACELET = bracelet("dragonstone_bracelet");
+    public static final Supplier<WildyGlovesItem> COMBAT_BRACELET = bracelet("combat_bracelet", 2000,
+            line(ChatFormatting.DARK_RED, "damage", 10));
+    public static final Supplier<WildyGlovesItem> ONYX_BRACELET = bracelet("onyx_bracelet");
+    public static final Supplier<WildyGlovesItem> REGEN_BRACELET = bracelet("regen_bracelet",
+            line(ChatFormatting.GREEN, "regen_bracelet"));
+    public static final Supplier<WildyShieldItem> RUNE_SHIELD = shield("rune_shield", 8000,
+            line(ChatFormatting.BLUE, "defence", 33));
+    public static final Supplier<WildyShieldItem> ADAMANT_SHIELD = shield("adamant_shield", 2000,
+            line(ChatFormatting.BLUE, "defence", 20));
+    public static final Supplier<WildyShieldItem> DIAMOND_SHIELD = shield("diamond_shield", 4000,
+            line(ChatFormatting.BLUE, "defence", 25));
+    public static final Supplier<WildyShieldItem> MITHRIL_SHIELD = shield("mithril_shield", 1000,
+            line(ChatFormatting.BLUE, "defence", 15));
+    public static final Supplier<WildyShieldItem> IRON_SHIELD = shield("iron_shield", 400,
+            line(ChatFormatting.BLUE, "defence", 10));
+    public static final Supplier<WildyShieldItem> WOODEN_SHIELD = shield("wooden_shield", 200,
+            line(ChatFormatting.BLUE, "defence", 5));
+    public static final Supplier<WildyShieldItem> ANTI_DRAGON_SHIELD = shield("anti_dragon_shield", UNBREAKABLE,
+            line(ChatFormatting.BLUE, "defence", 5),
+            line(ChatFormatting.GOLD, "fire_resistance", 90));
+    public static final Supplier<WildyAmuletItem> SALVE_AMULET = amulet("salve_amulet",
+            line(ChatFormatting.DARK_RED, "salve_amulet"));
+    public static final Supplier<WildyGlovesItem> YELLOW_GLOVES = gloves("yellow_gloves");
+    public static final Supplier<WildyGlovesItem> RED_GLOVES = gloves("red_gloves");
+    public static final Supplier<WildyGlovesItem> PURPLE_GLOVES = gloves("purple_gloves");
+    public static final Supplier<WildyGlovesItem> TEAL_GLOVES = gloves("teal_gloves");
+    public static final Supplier<WildyGlovesItem> GREY_GLOVES = gloves("grey_gloves");
+    public static final Supplier<WildyGlovesItem> DARK_MYSTIC_GLOVES = gloves("dark_mystic_gloves",
+            line(ChatFormatting.BLUE, "magic_damage", 5),
+            line(ChatFormatting.BLUE, "defence", 3));
+    public static final Supplier<WildyGlovesItem> LIGHT_MYSTIC_GLOVES = gloves("light_mystic_gloves",
+            line(ChatFormatting.BLUE, "magic_damage", 5),
+            line(ChatFormatting.BLUE, "defence", 3));
+    public static final Supplier<WildyGlovesItem> GREEN_DHIDE_VAMBRACES = gloves("green_dhide_vambraces",
+            line(ChatFormatting.DARK_GREEN, "range_damage", 5),
+            line(ChatFormatting.BLUE, "defence", 3));
+    public static final Supplier<WildyGlovesItem> BLUE_DHIDE_VAMBRACES = gloves("blue_dhide_vambraces",
+            line(ChatFormatting.DARK_GREEN, "range_damage", 6),
+            line(ChatFormatting.BLUE, "defence", 4));
+    public static final Supplier<WildyGlovesItem> RED_DHIDE_VAMBRACES = gloves("red_dhide_vambraces",
+            line(ChatFormatting.DARK_GREEN, "range_damage", 8),
+            line(ChatFormatting.BLUE, "defence", 5));
+    public static final Supplier<WildyRingItem> WARRIOR_RING = ring("warrior_ring",
+            line(ChatFormatting.DARK_RED, "melee_damage", 10),
+            line(ChatFormatting.BLUE, "defence", 5));
+    public static final Supplier<WildyRingItem> BERSERKER_RING = ring("berserker_ring",
+            line(ChatFormatting.DARK_RED, "melee_damage", 20),
+            line(ChatFormatting.DARK_RED, "damage_taken", 25));
+    public static final Supplier<WildyRingItem> SEERS_RING = ring("seers_ring",
+            line(ChatFormatting.BLUE, "magic_damage", 10),
+            line(ChatFormatting.BLUE, "defence", 5));
+    public static final Supplier<WildyRingItem> ARCHERS_RING = ring("archers_ring",
+            line(ChatFormatting.DARK_GREEN, "range_damage", 10),
+            line(ChatFormatting.BLUE, "defence", 5));
+    public static final Supplier<WildyRingItem> LUNAR_RING = ring("lunar_ring",
+            line(ChatFormatting.BLUE, "magic_damage", 8));
+    public static final Supplier<WildyGlovesItem> LUNAR_GLOVES = gloves("lunar_gloves",
+            line(ChatFormatting.BLUE, "magic_damage", 4),
+            line(ChatFormatting.BLUE, "defence", 5));
+
     private ModItems() {
     }
 
@@ -335,6 +480,67 @@ public final class ModItems {
     /** The three four-dose potions, in registration order. */
     public static List<Supplier<? extends WildyPotionItem>> potions() {
         return Collections.unmodifiableList(POTIONS);
+    }
+
+    /** The 11 gems, unstrung amulets and the Salve Crystal, in registration order. */
+    public static List<Supplier<? extends Item>> jewelryIngredients() {
+        return Collections.unmodifiableList(JEWELRY_INGREDIENTS);
+    }
+
+    /** The 61 amulets, rings, gloves, bracelets and shields, in creative tab order. */
+    public static List<Supplier<? extends Item>> accessories() {
+        return Collections.unmodifiableList(ACCESSORIES);
+    }
+
+    private static Supplier<Item> jewelryIngredient(String path) {
+        Supplier<Item> item = item(path);
+        JEWELRY_INGREDIENTS.add(item);
+        return item;
+    }
+
+    private static Supplier<WildyAmuletItem> amulet(String path, WildyAccessoryItem.Line... tooltip) {
+        return accessory(path, 0, properties -> new WildyAmuletItem(properties, List.of(tooltip)));
+    }
+
+    private static Supplier<WildyRingItem> ring(String path, WildyAccessoryItem.Line... tooltip) {
+        return ring(path, 0, tooltip);
+    }
+
+    private static Supplier<WildyRingItem> ring(String path, int maxDamage, WildyAccessoryItem.Line... tooltip) {
+        return accessory(path, maxDamage, properties -> new WildyRingItem(properties, List.of(tooltip)));
+    }
+
+    private static Supplier<WildyGlovesItem> gloves(String path, WildyAccessoryItem.Line... tooltip) {
+        return accessory(path, 0, properties -> new WildyGlovesItem(properties, false, List.of(tooltip)));
+    }
+
+    private static Supplier<WildyGlovesItem> bracelet(String path, WildyAccessoryItem.Line... tooltip) {
+        return bracelet(path, 0, tooltip);
+    }
+
+    private static Supplier<WildyGlovesItem> bracelet(String path, int maxDamage, WildyAccessoryItem.Line... tooltip) {
+        return accessory(path, maxDamage, properties -> new WildyGlovesItem(properties, true, List.of(tooltip)));
+    }
+
+    private static Supplier<WildyShieldItem> shield(String path, int maxDamage, WildyAccessoryItem.Line... tooltip) {
+        return accessory(path, maxDamage, properties -> new WildyShieldItem(properties, List.of(tooltip)));
+    }
+
+    private static <T extends WildyAccessoryItem> Supplier<T> accessory(String path, int maxDamage,
+                                                                        Function<Item.Properties, T> factory) {
+        Supplier<T> item = registerAccessory(path, maxDamage, factory);
+        ACCESSORIES.add(item);
+        return item;
+    }
+
+    /** A 1-stack accessory, damageable when {@code maxDamage} is positive. */
+    private static <T extends WildyAccessoryItem> Supplier<T> registerAccessory(String path, int maxDamage,
+                                                                                Function<Item.Properties, T> factory) {
+        return PlatformServices.INSTANCE.registerItem(path, () -> {
+            // stacksTo before durability: 1.20.1 refuses a stack size once an item has durability.
+            Item.Properties properties = RegistryHelpers.itemProperties(path).stacksTo(1);
+            return factory.apply(maxDamage > 0 ? properties.durability(maxDamage) : properties);
+        });
     }
 
     private static Supplier<Item> rune(String path) {

@@ -45,6 +45,11 @@ final class QaTests {
         tests.put("m5.food_fishing", M5Tests::foodFishing);
         tests.put("m5.ranged", M5Tests::ranged);
         tests.put("m5.potions_effects", M5Tests::potionsEffects);
+        tests.put("m6.creative", M6Tests::creative);
+        tests.put("m6.crafting", M6Tests::crafting);
+        tests.put("m6.inventory", M6Tests::inventory);
+        tests.put("m6.combat_effects", M6Tests::combatEffects);
+        tests.put("m6.persistence", M6Tests::persistence);
         return tests;
     }
 }

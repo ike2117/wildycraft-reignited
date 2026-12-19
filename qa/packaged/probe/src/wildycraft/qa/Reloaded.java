@@ -47,14 +47,14 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 162;
+    private static final int ITEMS = 232;
     private static final int BLOCKS = 16;
     private static final int ENTITIES = 12;
-    private static final int RECIPES = 94;
+    private static final int RECIPES = 146;
     private static final int BLOCK_LOOT_TABLES = 16;
     private static final int MOB_EFFECTS = 6;
 
-    private HolderLookup.Provider lookup;
+    HolderLookup.Provider lookup;
     private List<RecipeHolder<?>> recipes;
     private final TreeMap<String, Recipe<?>> wildyRecipes = new TreeMap<>();
     private final List<String> matchErrors = new ArrayList<>();
@@ -94,6 +94,7 @@ final class Reloaded {
         crafting(checks);
         magicCrafting(checks);
         foodRangedCrafting(checks);
+        playerStateCrafting(checks);
         configGatedCrafting(checks);
         smelting(checks);
         foodSmelting(checks);
@@ -180,6 +181,11 @@ final class Reloaded {
         tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:spinach_roll", true);
         tag(checks, Registries.ITEM, "minecraft:wolf_food", "wildycraft:fishing_bait", false);
         tag(checks, Registries.DAMAGE_TYPE, "minecraft:bypasses_armor", "wildycraft:super_poison", true);
+        checks.check("RS inventory menu", BuiltInRegistries.MENU.containsKey(id("wildycraft:rs_inventory")), "rs_inventory");
+        for (String name : List.of("recoil", "vengeance")) {
+            var type = lookup.lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, id("wildycraft:" + name)));
+            checks.check(name, type.value().msgId().equals("wildycraft." + name), type.value());
+        }
         var superPoison = lookup.lookupOrThrow(Registries.DAMAGE_TYPE).get(ResourceKey.create(Registries.DAMAGE_TYPE, id("wildycraft:super_poison")));
         checks.check("damage type wildycraft:super_poison exists with msgId wildycraft.super_poison",
                 superPoison.isPresent() && superPoison.get().value().msgId().equals("wildycraft.super_poison"),
@@ -243,6 +249,25 @@ final class Reloaded {
                 "wildycraft:freeze_staff", "1xwildycraft:freeze_staff");
     }
 
+    private void playerStateCrafting(Checks checks) {
+        ItemStack gold = stack("minecraft:gold_ingot");
+        ItemStack leather = stack("minecraft:leather");
+        ItemStack bar = stack("wildycraft:rune_bar");
+        ItemStack plank = stack("minecraft:oak_planks");
+        craft(checks, "sapphire ring", grid(stack("wildycraft:sapphire"), null, null, gold), "wildycraft:sapphire_ring", "1xwildycraft:sapphire_ring");
+        craft(checks, "lapis disabled", grid(stack("minecraft:lapis_lazuli"), null, null, gold), null, null);
+        craft(checks, "gloves", grid(bar, leather, leather, bar, leather, leather, leather, leather, leather), "wildycraft:rune_gloves", "1xwildycraft:rune_gloves");
+        craft(checks, "shield", grid(bar, bar, bar, plank, plank, plank), "wildycraft:rune_shield", "1xwildycraft:rune_shield");
+        ItemStack lapis = stack("minecraft:lapis_lazuli");
+        craft(checks, "lapis amulet disabled", grid(gold, gold, gold, gold, lapis, gold, gold, gold, gold), null, null);
+        ItemStack string = stack("minecraft:string");
+        craft(checks, "string amulet", grid(string, string, string, string, null, string, null,
+                stack("wildycraft:sapphire_amulet_unstrung")), "wildycraft:sapphire_amulet", "1xwildycraft:sapphire_amulet");
+        ItemStack water = stack("wildycraft:water_rune");
+        craft(checks, "enchant amulet", grid(water, water, water, water, stack("wildycraft:cosmic_rune"),
+                water, water, stack("wildycraft:sapphire_amulet"), water), "wildycraft:amulet_of_magic", "1xwildycraft:amulet_of_magic");
+    }
+
     private void foodRangedCrafting(Checks checks) {
         ItemStack stick = stack("wildycraft:magic_stick");
         ItemStack string = stack("minecraft:string");
@@ -288,13 +313,18 @@ final class Reloaded {
         Path file = ConfigChecks.verifiedConfigFile();
         String previous = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
         try {
-            Files.writeString(file, "EnableAlternateCobbleRecipe=true\nuseQuartzRecipe=true\n", StandardCharsets.UTF_8);
+            Files.writeString(file, "EnableAlternateCobbleRecipe=true\nuseQuartzRecipe=true\nuseLapisRecipe=true\n", StandardCharsets.UTF_8);
             WildycraftConfig.load();
             ItemStack cob = stack("minecraft:cobblestone");
             ItemStack stone = stack("minecraft:stone");
             craft(checks, "alternate cobble enabled: 9 cobble rejected", grid(cob, cob, cob, cob, cob, cob, cob, cob, cob), null, null);
             craft(checks, "alternate cobble enabled: 8 cobble + iron", grid(cob, cob, cob, cob, stack("minecraft:iron_ingot"), cob, cob, cob, cob),
                     "wildycraft:dense_stone_alternate", "1xwildycraft:dense_stone");
+            ItemStack gold = stack("minecraft:gold_ingot");
+            craft(checks, "lapis amulet enabled", grid(gold, gold, gold, gold, stack("minecraft:lapis_lazuli"), gold, gold, gold, gold),
+                    "wildycraft:sapphire_amulet_unstrung_from_lapis", "1xwildycraft:sapphire_amulet_unstrung");
+            craft(checks, "lapis enabled", grid(stack("minecraft:lapis_lazuli"), null, null, stack("minecraft:gold_ingot")),
+                    "wildycraft:sapphire_ring_from_lapis", "1xwildycraft:sapphire_ring");
             craft(checks, "quartz astral enabled: 8 stone + quartz", grid(stone, stone, stone, stone, stack("minecraft:quartz"), stone, stone, stone, stone),
                     "wildycraft:astral_rune_from_quartz", "1xwildycraft:astral_rune");
         } finally {

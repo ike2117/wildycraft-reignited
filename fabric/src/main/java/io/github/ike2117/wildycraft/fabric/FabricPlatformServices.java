@@ -1,9 +1,14 @@
 package io.github.ike2117.wildycraft.fabric;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
+import io.github.ike2117.wildycraft.player.WildyPlayerState;
 import io.github.ike2117.wildycraft.platform.CreativeTabContents;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
 //? if >=1.20.5 {
@@ -15,6 +20,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -103,5 +114,57 @@ public final class FabricPlatformServices implements PlatformServices {
     @Override
     public void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item) {
         CREATIVE_TAB_CONTENTS.add(tabKey, item);
+    }
+
+    @Override
+    public <T extends AbstractContainerMenu> Supplier<MenuType<T>> registerMenuType(String path, MenuFactory<T> factory) {
+        MenuType<T> type = Registry.register(BuiltInRegistries.MENU, WildycraftMod.id(path), createMenuType(factory));
+        return () -> type;
+    }
+
+    /**
+     * Vanilla's menu type constructor and its factory interface are private, and Fabric API is not there to expose them,
+     * so the menu type is built reflectively with a proxy of the factory interface.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends AbstractContainerMenu> MenuType<T> createMenuType(MenuFactory<T> factory) {
+        try {
+            Class<?> supplierType = Arrays.stream(MenuType.class.getDeclaredClasses())
+                    .filter(Class::isInterface)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("MenuType has no menu supplier interface"));
+            Object supplier = Proxy.newProxyInstance(supplierType.getClassLoader(), new Class<?>[] {supplierType},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "equals" -> proxy == args[0];
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        case "toString" -> "MenuSupplier[" + factory + "]";
+                        default -> factory.create((Integer) args[0], (Inventory) args[1]);
+                    });
+            Constructor<?> constructor = MenuType.class.getDeclaredConstructors()[0];
+            constructor.setAccessible(true);
+            return (MenuType<T>) constructor.newInstance(supplier, FeatureFlags.VANILLA_SET);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot create a menu type", e);
+        }
+    }
+
+    @Override
+    public WildyPlayerState playerState(Player player) {
+        return ((PlayerStateHolder) player).wildycraft$playerState();
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer target, RsInventorySyncPayload payload) {
+        FabricNetworking.sendToPlayer(target, payload);
+    }
+
+    @Override
+    public void sendToTrackingAndSelf(ServerPlayer player, RsInventorySyncPayload payload) {
+        FabricNetworking.sendToTrackingAndSelf(player, payload);
+    }
+
+    @Override
+    public void sendOpenRsInventory() {
+        FabricClientNetworking.sendOpenRsInventory();
     }
 }

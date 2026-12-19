@@ -58,14 +58,23 @@ public final class EquipmentCombatHandler {
     }
 
     /**
-     * The attacker's side of {@code RSArmorEvent.onLivingHurt}: the godsword effects and the Bandos melee bonus.
+     * {@code RSArmorEvent.onLivingHurt}: the attacker's godsword effects and bonuses, then the defence of a player's
+     * Runescape inventory ({@link AccessoryCombatHandler}).
      *
      * @return the damage to apply before armor
      */
     public static float modifyOutgoingDamage(LivingEntity target, DamageSource source, float amount) {
-        if (!(source.getEntity() instanceof LivingEntity attacker)) {
-            return amount;
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            amount = modifyAttack(attacker, target, source, amount);
         }
+        if (target instanceof Player defender) {
+            amount = AccessoryCombatHandler.defend(defender, source, amount);
+        }
+        return amount;
+    }
+
+    /** The attacker's side: the godsword effects, the Bandos melee bonus, potions and the Runescape inventory. */
+    private static float modifyAttack(LivingEntity attacker, LivingEntity target, DamageSource source, float amount) {
         ItemStack weapon = attacker.getMainHandItem();
         RandomSource random = attacker.getRandom();
         if (weapon.is(ModItems.BANDOS_GODSWORD.get()) && random.nextInt(4) == 0) {
@@ -98,6 +107,14 @@ public final class EquipmentCombatHandler {
         }
         if (isMagic(source) && ModEffects.MAGIC_BOOST.isActive(attacker)) {
             boost += POTION_BOOST;
+        }
+        if (attacker instanceof Player player) {
+            boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
+            boolean magic = isMagic(source);
+            boost += AccessoryCombatHandler.attackBoost(player, target, projectile, magic);
+            if (!projectile && !magic) {
+                amount += AccessoryCombatHandler.offHandSwordDamage(player, amount);
+            }
         }
         if (boost != 0.0) {
             amount = (float) (amount * (1.0 + boost));

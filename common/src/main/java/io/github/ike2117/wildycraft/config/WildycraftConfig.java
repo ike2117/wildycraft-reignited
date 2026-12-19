@@ -27,6 +27,8 @@ public final class WildycraftConfig {
     static final String ENABLE_ALTERNATE_COBBLE_RECIPE = "EnableAlternateCobbleRecipe";
     /** Enables crafting 1 Astral Rune from 8 stone + quartz; see Wildycraft.java#L726. */
     static final String USE_QUARTZ_RECIPE = "useQuartzRecipe";
+    /** Enables crafting the Sapphire Amulet (us) and Sapphire Ring from lapis lazuli; see Wildycraft.java#L708. */
+    static final String USE_LAPIS_RECIPE = "useLapisRecipe";
 
     private static volatile Values values;
 
@@ -54,6 +56,10 @@ public final class WildycraftConfig {
         return get().useQuartzRecipe();
     }
 
+    public static boolean useLapisRecipe() {
+        return get().useLapisRecipe();
+    }
+
     private static Values get() {
         Values current = values;
         if (current == null) {
@@ -72,12 +78,13 @@ public final class WildycraftConfig {
         } catch (IOException | IllegalArgumentException e) {
             // Properties.load can fail after reading only part of a file. Never write that partial state back.
             WildycraftMod.LOGGER.warn("Could not read {}; using defaults and leaving the file unchanged", file, e);
-            return new Values(false, true, false, false);
+            return new Values(false, true, false, false, false);
         }
         boolean changed = setDefault(properties, USE_VANILLA_BALANCE_MODE, false);
         changed |= setDefault(properties, ENABLE_HEALTH_BOOSTS, true);
         changed |= setDefault(properties, ENABLE_ALTERNATE_COBBLE_RECIPE, false);
         changed |= setDefault(properties, USE_QUARTZ_RECIPE, false);
+        changed |= setDefault(properties, USE_LAPIS_RECIPE, false);
         if (changed) {
             try {
                 Files.createDirectories(file.toAbsolutePath().getParent());
@@ -92,7 +99,8 @@ public final class WildycraftConfig {
                 parseBoolean(properties, USE_VANILLA_BALANCE_MODE, false),
                 parseBoolean(properties, ENABLE_HEALTH_BOOSTS, true),
                 parseBoolean(properties, ENABLE_ALTERNATE_COBBLE_RECIPE, false),
-                parseBoolean(properties, USE_QUARTZ_RECIPE, false)
+                parseBoolean(properties, USE_QUARTZ_RECIPE, false),
+                parseBoolean(properties, USE_LAPIS_RECIPE, false)
         );
     }
 
@@ -117,6 +125,6 @@ public final class WildycraftConfig {
     }
 
     record Values(boolean useVanillaBalanceMode, boolean enableHealthBoosts,
-                  boolean enableAlternateCobbleRecipe, boolean useQuartzRecipe) {
+                  boolean enableAlternateCobbleRecipe, boolean useQuartzRecipe, boolean useLapisRecipe) {
     }
 }
