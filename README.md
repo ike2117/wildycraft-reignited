@@ -12,6 +12,15 @@ A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecr
 > [!NOTE]
 > **You are on `main`.** Redesigns, modern Minecraft/loader APIs (including Architectury API), and new features belong here.
 
+## Releases
+
+Both lines publish to the same releases page. Titles, tags and jar names say which is which:
+
+- [Legacy releases](https://github.com/ike2117/wildycraft-reignited/releases?q=Wildycraft+Legacy&expanded=true): tags `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`
+- [Reignited releases](https://github.com/ike2117/wildycraft-reignited/releases?q=Wildycraft+Reignited&expanded=true): tags `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`
+
+Legacy releases up to 0.1.1 are tagged `vX.Y.Z` and their jars are named `wildycraft-reignited-…`.
+
 ## Targets
 
 Built with [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom (ready to add additional Minecraft versions as needed):
