@@ -1,5 +1,8 @@
 package io.github.ike2117.wildycraft.neoforge;
 
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.MapCodec;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
 import io.github.ike2117.wildycraft.network.OpenRsInventoryPayload;
@@ -36,6 +39,10 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class NeoForgePlatformServices implements PlatformServices {
+    private static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> CHUNK_GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, WildycraftMod.MOD_ID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, WildycraftMod.MOD_ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, WildycraftMod.MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
@@ -52,6 +59,8 @@ public final class NeoForgePlatformServices implements PlatformServices {
 
     /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
     static void registerModBusListeners(IEventBus modEventBus) {
+        BIOME_SOURCES.register(modEventBus);
+        CHUNK_GENERATORS.register(modEventBus);
         BLOCKS.register(modEventBus);
         MOB_EFFECTS.register(modEventBus);
         ITEMS.register(modEventBus);
@@ -167,5 +176,15 @@ public final class NeoForgePlatformServices implements PlatformServices {
         //?} else {
         /*net.neoforged.neoforge.network.PacketDistributor.sendToServer(OpenRsInventoryPayload.INSTANCE);
         *///?}
+    }
+
+    @Override
+    public void registerBiomeSource(MapCodec<? extends BiomeSource> codec) {
+        BIOME_SOURCES.register("gielinor", () -> codec);
+    }
+
+    @Override
+    public void registerChunkGenerator(MapCodec<? extends ChunkGenerator> codec) {
+        CHUNK_GENERATORS.register("gielinor", () -> codec);
     }
 }

@@ -54,6 +54,7 @@ final class ForgeClientSetup {
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.RS_PORTAL.get(), RenderType.translucent());
             MenuScreens.register(ModMenus.RS_INVENTORY.get(), RsInventoryScreen::new);
             ResourceLocation pull = new ResourceLocation("pull");
             ResourceLocation pulling = new ResourceLocation("pulling");

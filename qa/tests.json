@@ -34,6 +34,10 @@
     {"id": "m6.crafting", "screenshots": ["m6-craft-jewelry.png"]},
     {"id": "m6.inventory", "screenshots": ["m6-rs-inventory.png", "m6-3p-accessories.png", "m6-3p-bracelet.png"]},
     {"id": "m6.combat_effects", "screenshots": []},
-    {"id": "m6.persistence", "screenshots": ["m6-restored.png"]}
+    {"id": "m6.persistence", "screenshots": ["m6-restored.png"]},
+    {"id": "m7.creative", "screenshots": ["m7-creative.png"]},
+    {"id": "m7.portal", "screenshots": ["m7-craft-activator.png", "m7-portal-overworld.png", "m7-portal-gielinor.png"]},
+    {"id": "m7.terrain", "screenshots": ["m7-biomes.png"]},
+    {"id": "m7.sleep_spawn", "screenshots": []}
   ]
 }

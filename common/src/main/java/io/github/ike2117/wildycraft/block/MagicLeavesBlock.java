@@ -1,15 +1,16 @@
 package io.github.ike2117.wildycraft.block;
 
+import io.github.ike2117.wildycraft.registry.ModBlocks;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21 {
 import com.mojang.serialization.MapCodec;
 //?}
-//? if >=1.21.5 {
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-//?}
 
 /**
  * Magic Leaves ({@code BlockRSLeaves}): jungle leaves tinted purple. Like 1.7.10 leaves they decay when no log is
@@ -49,6 +50,34 @@ public class MagicLeavesBlock extends LeavesBlock {
         return CODEC;
     }
     *///?}
+
+    // Blood Wood supports the giant trees' oak canopies, but never sustained Magic Leaves.
+    @Override
+    //? if >=26.1 {
+    public BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+            net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos neighbor,
+            BlockState adjacent, RandomSource random) {
+        if (adjacent.is(ModBlocks.BLOOD_WOOD.get())) ticks.scheduleTick(pos, this, 1);
+        return super.updateShape(state, level, ticks, pos, side, neighbor, adjacent, random);
+    //?} else {
+    /*public BlockState updateShape(BlockState state, Direction side, BlockState adjacent,
+            net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighbor) {
+        if (adjacent.is(ModBlocks.BLOOD_WOOD.get())) level.scheduleTick(pos, this, 1);
+        return super.updateShape(state, side, adjacent, level, pos, neighbor);
+    *///?}
+    }
+
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        int distance = LeavesBlock.DECAY_DISTANCE;
+        for (Direction side : Direction.values()) {
+            var neighbor = level.getBlockState(pos.relative(side));
+            if (!neighbor.is(ModBlocks.BLOOD_WOOD.get())) {
+                distance = Math.min(distance, getOptionalDistanceAt(neighbor).orElse(LeavesBlock.DECAY_DISTANCE) + 1);
+            }
+        }
+        level.setBlockAndUpdate(pos, state.setValue(DISTANCE, distance));
+    }
 
     @Override
     protected boolean decaying(BlockState state) {

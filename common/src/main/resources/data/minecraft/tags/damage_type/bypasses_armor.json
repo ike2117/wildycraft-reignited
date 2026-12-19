@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "wildycraft:super_poison"
+    "wildycraft:super_poison",
+    "wildycraft:taint"
   ]
 }

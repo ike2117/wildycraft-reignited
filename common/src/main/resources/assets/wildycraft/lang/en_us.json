@@ -262,5 +262,16 @@
   "key.category.wildycraft.runescape": "RuneScape",
   "key.wildycraft.rs_inventory": "Open RuneScape Inventory",
   "death.attack.wildycraft.recoil": "%1$s was killed by a Ring of Recoil",
-  "death.attack.wildycraft.vengeance": "%1$s fell to vengeance"
+  "death.attack.wildycraft.vengeance": "%1$s fell to vengeance",
+  "block.wildycraft.rs_portal": "RSPortal",
+  "block.wildycraft.tainted_earth": "Tainted Earth",
+  "block.wildycraft.basalt": "Basalt",
+  "item.wildycraft.portal_activator": "Portal Activator",
+  "death.attack.wildycraft.taint": "%1$s had their life forced drained out",
+  "biome.wildycraft.common_forest": "Common Forest",
+  "biome.wildycraft.common_desert": "Common Desert",
+  "biome.wildycraft.wilderness": "Wilderness",
+  "biome.wildycraft.fremennik_icelands": "Fremennik Icelands",
+  "biome.wildycraft.morytania": "Morytania",
+  "biome.wildycraft.volcanic_lands": "Volcanic Lands"
 }

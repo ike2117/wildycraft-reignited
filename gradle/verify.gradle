@@ -313,16 +313,16 @@ class Terrain {
     /** Vanilla block tag path to the terrain blocks it must contain, exactly. */
     static Map<String, List<String>> blockTags(VersionFormat format) {
         def tags = [
-                'mineable/pickaxe': ['dense_stone'],
-                // Only soil and sand had a shovel harvest tool; ash and farmland were not shovel-effective.
-                'mineable/shovel' : ['gielinor_soil', 'gielinor_sand'],
+                'mineable/pickaxe': ['dense_stone', 'basalt'],
+                // Ash and farmland are not shovel-effective.
+                'mineable/shovel' : ['gielinor_soil', 'gielinor_sand', 'tainted_earth'],
                 'mineable/axe'    : ['blood_wood', 'magic_wood', 'magic_planks'],
                 'mineable/hoe'    : ['magic_leaves'],
                 'leaves'          : ['magic_leaves'],
                 'dirt'            : ['gielinor_soil'],
                 'sand'            : ['gielinor_sand'],
-                // Only Magic Wood sustains leaves; Blood Wood (meta 0) never did.
-                'logs'            : ['magic_wood'],
+                // Generated Blood Wood giants support their oak canopies through the block log tag.
+                'logs'            : ['magic_wood', 'blood_wood'],
                 // No sapling, plank or log-burning tags: they would add vanilla recipes and behavior.
                 'planks'          : [],
                 'saplings'        : [],
@@ -1082,6 +1082,7 @@ normalize = { value ->
 
 def equipmentChecksums = rootProject.file('gradle/equipment-textures.sha256')
 def terrainChecksums = rootProject.file('gradle/terrain-textures.sha256')
+def travelChecksums = rootProject.file('gradle/travel-terrain-textures.sha256')
 def magicChecksums = rootProject.file('gradle/magic-textures.sha256')
 def playerStateChecksums = rootProject.file('gradle/player-state-textures.sha256')
 def foodRangedChecksums = rootProject.file('gradle/food-ranged-textures.sha256')
@@ -1353,7 +1354,7 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
     Terrain.blocks().each { block -> expectJson("assets/${ns}/blockstates/${block}.json", Terrain.blockstate(block)) }
     Terrain.models().each { model, json -> expectJson("assets/${ns}/models/${model}.json", json) }
     if (format.itemDefinitions) {
-        (Terrain.blocks() + Terrain.ITEM_NAMES.keySet()).each { item -> expectJson("assets/${ns}/items/${item}.json", Terrain.itemDefinition(item)) }
+        (Terrain.blocks() + Terrain.ITEM_NAMES.keySet() + ['basalt', 'tainted_earth']).each { item -> expectJson("assets/${ns}/items/${item}.json", Terrain.itemDefinition(item)) }
     }
     def terrainHashes = terrainChecksums.readLines('UTF-8').collectEntries { line ->
         def (hash, path) = line.split('  ', 2)
@@ -1384,7 +1385,7 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
     }
     Terrain.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
     Terrain.lootTables(format).each { block, table -> expectJson("data/${ns}/${format.lootDir()}/blocks/${block}.json", table) }
-    def terrainIds = (Terrain.blocks() + Terrain.ITEM_NAMES.keySet()).collect { ModContent.id(it) } as Set
+    def terrainIds = (Terrain.blocks() + Terrain.ITEM_NAMES.keySet() + ['basalt', 'tainted_earth']).collect { ModContent.id(it) } as Set
     Terrain.blockTags(format).each { tag, values ->
         def path = "data/minecraft/${format.blockTagDir()}/${tag}.json"
         if (values.isEmpty() && !source.exists(path)) {
@@ -1491,7 +1492,7 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
     ])
     expectJson('data/minecraft/tags/damage_type/witch_resistant_to.json', [
             replace: false,
-            values : [Magic.id('magic_blast')],
+            values : [Magic.id('magic_blast'), 'wildycraft:taint'],
     ])
     if (format.idResult) {
         def bows = FoodRanged.BOWS.keySet().collect { FoodRanged.id(it) }
@@ -1680,7 +1681,61 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
         expectJson("data/${ns}/damage_type/${name}.json", [exhaustion: 0.0, message_id: "wildycraft.${name}".toString(), scaling: 'never'])
     }
 
-    expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false, values: [FoodRanged.id('super_poison')]])
+    expectJson('data/minecraft/tags/damage_type/bypasses_armor.json', [replace: false, values: [FoodRanged.id('super_poison'), 'wildycraft:taint']])
+    // TravelTerrain: shared portal assets, loader-independent worldgen data and versioned formats.
+    def travelHashes = travelChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    def travelTextures = ['block/rs_portal': 'blocks/RSteleporter.png', 'block/tainted_earth_top': 'blocks/taintedEarthRS1.png',
+                          'block/tainted_earth_side': 'blocks/taintedEarthRS2.png', 'block/basalt': 'blocks/rsLavastone.png',
+                          'item/portal_activator': 'items/portalactivator.png']
+    errors.check(travelHashes.keySet() == travelTextures.values().toSet(), 'incorrect travel-terrain texture manifest')
+    travelTextures.each { name, original ->
+        def path = "assets/wildycraft/textures/${name}.png"
+        expectPng(path)
+        if (source.exists(path)) errors.check(sha256(source.bytes(path)) == travelHashes[original], "${path} differs from ${original}")
+    }
+    ['tainted_earth', 'basalt'].each { name ->
+        def model = "wildycraft:block/${name}".toString()
+        expectJson("assets/wildycraft/blockstates/${name}.json", [variants: ['': [model: model]]])
+        expectJson("assets/wildycraft/models/item/${name}.json", [parent: model])
+        expectJson("data/wildycraft/${format.lootDir()}/blocks/${name}.json", Terrain.selfDrop(name))
+        errors.check(lang?."block.wildycraft.${name}" != null, "missing translation for ${name}")
+    }
+    expectJson('assets/wildycraft/models/block/basalt.json', [parent: 'minecraft:block/cube_all', textures: [all: 'wildycraft:block/basalt']])
+    expectJson('assets/wildycraft/models/block/tainted_earth.json', [parent: 'minecraft:block/cube_bottom_top',
+            textures: [top: 'wildycraft:block/tainted_earth_top', side: 'wildycraft:block/tainted_earth_side', bottom: 'wildycraft:block/tainted_earth_side']])
+    expectJson('assets/wildycraft/blockstates/rs_portal.json', [variants: ['axis=x': [model: 'wildycraft:block/rs_portal'],
+            'axis=z': [model: 'wildycraft:block/rs_portal', y: 90]]])
+    errors.check(jsonAt('assets/wildycraft/models/block/rs_portal.json')?.textures?.particle == 'wildycraft:block/rs_portal', 'portal model')
+    errors.check(!source.exists('assets/wildycraft/models/item/rs_portal.json'), 'portal must have no item')
+    expectJson('assets/wildycraft/models/item/portal_activator.json', [parent: 'minecraft:item/generated',
+            textures: [layer0: 'wildycraft:item/portal_activator']])
+    if (format.itemDefinitions) {
+        ['tainted_earth', 'basalt', 'portal_activator'].each { name ->
+            expectJson("assets/wildycraft/items/${name}.json", [model: [type: 'minecraft:model', model: "wildycraft:item/${name}".toString()]])
+        }
+    }
+    def ingredient7 = { item -> format.stringIngredients ? item : [item: item] }
+    expectJson("data/wildycraft/${format.recipeDir()}/portal_activator.json", [type: 'minecraft:crafting_shaped',
+            category: 'equipment', pattern: ['XXX', 'XVX', 'XXX'], key: [X: ingredient7('minecraft:paper'), V: ingredient7('minecraft:iron_sword')],
+            result: format.craftingResult('portal_activator', 1)])
+    expectJson('data/wildycraft/damage_type/taint.json', [exhaustion: 0.0, message_id: 'wildycraft.taint', scaling: 'never'])
+    def dimension = jsonAt('data/wildycraft/dimension/gielinor.json')
+    def dimensionType = jsonAt('data/wildycraft/dimension_type/gielinor.json')
+    errors.check(dimension?.type == 'wildycraft:gielinor' && dimension?.generator?.type == dimension.type
+            && dimension?.generator?.biome_source?.type == dimension.type, 'Gielinor codecs')
+    errors.check(dimensionType?.min_y == 0 && dimensionType?.height == 256 && dimensionType?.logical_height == 256
+            && dimensionType?.has_skylight && dimensionType?.coordinate_scale == 1, 'Gielinor dimension type')
+    ['common_forest', 'common_desert', 'wilderness', 'fremennik_icelands', 'morytania', 'volcanic_lands'].each { name ->
+        def biome = jsonAt("data/wildycraft/worldgen/biome/${name}.json")
+        errors.check(dimension?.generator?.biome_source?.containsValue("wildycraft:${name}".toString())
+                && lang?."biome.wildycraft.${name}" != null && biome?.spawners?.monster instanceof List
+                && biome?.temperature == (name == 'fremennik_icelands' ? 0.1 : 0.5)
+                && (format.itemDefinitions ? biome?.attributes?.containsKey('minecraft:visual/sky_color')
+                        : biome?.effects?.sky_color instanceof Number), "invalid Gielinor biome ${name}")
+    }
 }
 
 def versionFormat = new VersionFormat({ String version -> stonecutter.eval(mcVersion, ">=${version}") })
@@ -1694,6 +1749,7 @@ if (loader == 'common') {
         inputs.dir(resourcesDir)
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
+        inputs.file(travelChecksums)
         inputs.file(magicChecksums)
         inputs.file(foodRangedChecksums)
         inputs.file(playerStateChecksums)
@@ -1828,6 +1884,7 @@ if (isPlatformLoader) {
         inputs.file(releaseJarFile)
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
+        inputs.file(travelChecksums)
         inputs.file(magicChecksums)
         inputs.file(foodRangedChecksums)
         inputs.file(playerStateChecksums)
@@ -1960,7 +2017,7 @@ if (isPlatformLoader) {
                 def atLeast = { String version -> stonecutter.eval(mcVersion, ">=${version}") }
                 def commonMixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                                     'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
-                                    'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin']
+                                    'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin']
                 if (atLeast('1.20.5')) commonMixins << 'CustomPacketPayloadMixin'
                 // Counted smelting and wood fuel go through FuelValues from 1.21.2; crops read tags from 26.1.
                 commonMixins += atLeast('1.21.2') ? ['FuelValuesBuilderMixin'] : ['AbstractFurnaceBlockEntityMixin']

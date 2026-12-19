@@ -326,6 +326,43 @@ both the inventory and nest unchanged.
 - Crystal Key halves await stage 9. Their 1% rare-table roll yields no
   item until then.
 
+### Milestone 7 — Travel and terrain checks
+
+Run `./qa/run --suite m7 --packaged` for the six clients and the release
+jar probe. In a new world, surround an iron sword with paper. Use the
+Portal Activator on a Dense Stone frame with a 2 by 3 opening. Test both
+axes, with and without corners. Break an interior block or a side of the
+frame and check that the entire opening clears.
+
+Stay in the opening for 80 ticks. Step out on arrival for ten ticks and
+return through the same frame. Repeat after saving, unloading the original
+chunks and restarting the server. Check that a nearby second frame wins
+only when it is closer.
+
+Set `UseCustomSeed=true` and compare new worlds with the same `Seed`.
+Numeric seeds are signed longs. Other strings use Java's string hash.
+Compare river and beach boundaries, all six surfaces, Blood Wood, Oak and
+Magic trees, freezing in the Icelands and the three ore ceilings. Check
+that Tainted Earth hurts living animals and heals and extinguishes undead.
+
+With `EnableRunescapeSpawning=true`, sleep in a Gielinor bed and respawn
+there after death. Turn off `EnableRunescapeSleeping` and repeat at night.
+The clock should stay on the same night. Disable spawning and verify
+that a previously saved bed redirects respawn to the Overworld and using
+another bed causes an explosion.
+
+### Travel and terrain differences to revisit
+
+- Each player has a separate portal timer and arrival lock. Transfer runs
+  during the server player tick after collision detection.
+- Tree choice uses the chunk's seeded random stream. The 1.7.2 snapshot
+  used `Math.random()` and left `getRandomWorldGenForTrees` unrenamed.
+  Its Blood Wood ground check rejected `rsAsh`. The port explicitly selects
+  giant trees on Ash, Tainted Earth and Basalt. Blood Wood joins the block
+  log tag so the generated oak leaves can maintain their distance to wood.
+- Stage 9 structures remain deferred. Compare their placement separately
+  when that stage lands.
+
 ## Implementation order
 
 | Stage | Work | How to check it |

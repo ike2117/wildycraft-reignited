@@ -28,6 +28,7 @@ public final class PackagedProbe implements DedicatedServerModInitializer {
             checks.section("environment", () -> environment(checks));
             Reloaded data = new Reloaded();
             checks.section("data", () -> data.run(checks));
+            checks.section("travel and terrain", () -> TravelTerrainChecks.run(checks, data.lookup));
             checks.section("knife", () -> KnifeChecks.run(checks));
             checks.section("config", () -> ConfigChecks.run(checks));
             checks.section("birds nest", () -> NestChecks.run(checks));

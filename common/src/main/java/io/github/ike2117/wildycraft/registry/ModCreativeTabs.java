@@ -44,6 +44,8 @@ public final class ModCreativeTabs {
         add(INGREDIENTS, ModItems.FISHING_BAIT, ModItems.UNICORN_HORN, ModItems.POTATO_CACTUS, ModItems.WINE_OF_ZAMORAK,
                 ModItems.RUNE_ARROWHEAD);
         add(TOOLS_AND_UTILITIES, ModItems.BAITED_FISHING_ROD);
+        add(NATURAL_BLOCKS, ModItems.TAINTED_EARTH, ModItems.BASALT);
+        add(TOOLS_AND_UTILITIES, ModItems.PORTAL_ACTIVATOR);
         add(COMBAT, ModItems.MAGIC_SHORT_BOW, ModItems.ZARYTE_BOW, ModItems.RUNE_ARROW, ModItems.CHINCHOMPA);
         // Stage 6: 1.7.10 kept the jewelry in its own tab; gems go with the ingredients and worn gear with combat,
         // the two plain rings included.

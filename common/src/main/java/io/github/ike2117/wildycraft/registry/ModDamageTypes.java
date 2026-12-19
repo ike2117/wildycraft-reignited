@@ -16,6 +16,12 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> RECOIL = key("recoil");
     public static final ResourceKey<DamageType> VENGEANCE = key("vengeance");
 
+    public static final ResourceKey<DamageType> TAINT = key("taint");
+
+    public static DamageSource taint(Level level) {
+        return source(level, TAINT);
+    }
+
     private ModDamageTypes() {
     }
 

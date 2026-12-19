@@ -47,11 +47,11 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 232;
-    private static final int BLOCKS = 16;
+    private static final int ITEMS = 235;
+    private static final int BLOCKS = 19;
     private static final int ENTITIES = 12;
-    private static final int RECIPES = 146;
-    private static final int BLOCK_LOOT_TABLES = 16;
+    private static final int RECIPES = 147;
+    private static final int BLOCK_LOOT_TABLES = 18;
     private static final int MOB_EFFECTS = 6;
 
     HolderLookup.Provider lookup;
@@ -150,7 +150,7 @@ final class Reloaded {
         tag(checks, Registries.ITEM, "minecraft:foot_armor", "wildycraft:rune_boots", true);
         tag(checks, Registries.ITEM, "wildycraft:unrepairable", "wildycraft:rune_bar", false);
         tag(checks, Registries.BLOCK, "minecraft:logs", "wildycraft:magic_wood", true);
-        tag(checks, Registries.BLOCK, "minecraft:logs", "wildycraft:blood_wood", false);
+        tag(checks, Registries.BLOCK, "minecraft:logs", "wildycraft:blood_wood", true);
         tag(checks, Registries.BLOCK, "minecraft:leaves", "wildycraft:magic_leaves", true);
         tag(checks, Registries.BLOCK, "minecraft:leaves", "wildycraft:blood_wood", false);
         tag(checks, Registries.ITEM, "minecraft:planks", "wildycraft:magic_planks", false);

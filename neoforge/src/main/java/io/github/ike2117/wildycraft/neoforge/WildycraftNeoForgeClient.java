@@ -107,6 +107,7 @@ public final class WildycraftNeoForgeClient {
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.RS_PORTAL.get(), RenderType.translucent());
             ResourceLocation pull = ResourceLocation.withDefaultNamespace("pull");
             ResourceLocation pulling = ResourceLocation.withDefaultNamespace("pulling");
             for (Supplier<? extends MagicStaffItem> staff : ModItems.pullingStaves()) {

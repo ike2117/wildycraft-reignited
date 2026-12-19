@@ -37,6 +37,15 @@ final class ConfigChecks {
                 && initial.contains("useQuartzRecipe=false") && initial.contains("useLapisRecipe=false"), initial);
         values(checks, "config: first launch values", false, true, false, false);
 
+        checks.check("travel defaults", WildycraftConfig.enableRunescapeSleeping()
+                && WildycraftConfig.enableRunescapeSpawning() && !WildycraftConfig.useCustomSeed()
+                && WildycraftConfig.customSeed() == "Runescape".hashCode(), initial);
+        write(file, "EnableRunescapeSleeping=false\nEnableRunescapeSpawning=false\nUseCustomSeed=true\nSeed=-42  \n");
+        WildycraftConfig.load();
+        checks.check("travel overrides", !WildycraftConfig.enableRunescapeSleeping()
+                && !WildycraftConfig.enableRunescapeSpawning() && WildycraftConfig.useCustomSeed()
+                && WildycraftConfig.customSeed() == -42, Files.readString(file));
+
         write(file, "EnableHealthBoosts=false\nEnableAlternateCobbleRecipe=true\nsomeOtherOption=42\n");
         WildycraftConfig.load();
         values(checks, "config: explicit values honored", false, false, true, false);
@@ -76,7 +85,7 @@ final class ConfigChecks {
 
     private static void unchanged(Checks checks, String name, Path file, String content,
                                   boolean vanilla, boolean health, boolean altCobble, boolean quartz) throws Exception {
-        unchanged(checks, name, file, content.getBytes(StandardCharsets.UTF_8), vanilla, health, altCobble, quartz);
+        unchanged(checks, name, file, ("EnableRunescapeSleeping=true\nEnableRunescapeSpawning=true\nUseCustomSeed=false\nSeed=Runescape\n" + content).getBytes(StandardCharsets.UTF_8), vanilla, health, altCobble, quartz);
     }
 
     private static void unchanged(Checks checks, String name, Path file, byte[] content,

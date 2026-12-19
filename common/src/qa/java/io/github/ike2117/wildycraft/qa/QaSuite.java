@@ -47,8 +47,15 @@ final class QaSuite {
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.waitClient("title screen", Integer.MAX_VALUE,
                 () -> q.mc.getOverlay() == null && q.mc.screen instanceof TitleScreen);
-        q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD));
-        joinWorld(q);
+        if (spec.tests().contains("m7.terrain") && spec.tests().stream().allMatch(id -> id.startsWith("m7."))) {
+            M7Tests.withCustomSeed(() -> {
+                q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 43L));
+                joinWorld(q);
+            });
+        } else {
+            q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 42L));
+            joinWorld(q);
+        }
         configureWorld(q);
         runtime.deadline = Long.MAX_VALUE;
 

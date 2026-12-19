@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "wildycraft:block/rs_portal"
+    },
+    "axis=z": {
+      "model": "wildycraft:block/rs_portal",
+      "y": 90
+    }
+  }
+}

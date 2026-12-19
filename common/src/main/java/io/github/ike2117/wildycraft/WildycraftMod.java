@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft;
 
 import io.github.ike2117.wildycraft.config.WildycraftConfig;
+import io.github.ike2117.wildycraft.world.ModWorldGen;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.registry.ModCreativeTabs;
@@ -62,6 +63,7 @@ public final class WildycraftMod {
         }
         contentRegistered = true;
         ModBlocks.register();
+        ModWorldGen.register();
         // Effects first: potions, food and weapons apply them.
         ModEffects.register();
         ModItems.register();

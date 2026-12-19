@@ -17,7 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class ItemBlockRenderTypesMixin {
     @Inject(method = "getChunkRenderType", at = @At("HEAD"), cancellable = true)
     private static void wildycraft$cutoutSapling(BlockState state, CallbackInfoReturnable<RenderType> cir) {
-        if (state.is(ModBlocks.MAGIC_SAPLING.get())) {
+        if (state.is(ModBlocks.RS_PORTAL.get())) {
+            cir.setReturnValue(RenderType.translucent());
+        } else if (state.is(ModBlocks.MAGIC_SAPLING.get())) {
             cir.setReturnValue(RenderType.cutout());
         }
     }

@@ -60,6 +60,27 @@ public final class WildycraftConfig {
         return get().useLapisRecipe();
     }
 
+    public static boolean enableRunescapeSleeping() {
+        return get().sleeping();
+    }
+
+    public static boolean enableRunescapeSpawning() {
+        return get().spawning();
+    }
+
+    public static boolean useCustomSeed() {
+        return get().useCustomSeed();
+    }
+
+    public static long customSeed() {
+        String seed = get().seed();
+        try {
+            return Long.parseLong(seed.trim());
+        } catch (NumberFormatException ignored) {
+            return seed.hashCode();
+        }
+    }
+
     private static Values get() {
         Values current = values;
         if (current == null) {
@@ -78,13 +99,17 @@ public final class WildycraftConfig {
         } catch (IOException | IllegalArgumentException e) {
             // Properties.load can fail after reading only part of a file. Never write that partial state back.
             WildycraftMod.LOGGER.warn("Could not read {}; using defaults and leaving the file unchanged", file, e);
-            return new Values(false, true, false, false, false);
+            return new Values(false, true, false, false, false, true, true, false, "Runescape");
         }
         boolean changed = setDefault(properties, USE_VANILLA_BALANCE_MODE, false);
         changed |= setDefault(properties, ENABLE_HEALTH_BOOSTS, true);
         changed |= setDefault(properties, ENABLE_ALTERNATE_COBBLE_RECIPE, false);
         changed |= setDefault(properties, USE_QUARTZ_RECIPE, false);
         changed |= setDefault(properties, USE_LAPIS_RECIPE, false);
+        changed |= setDefault(properties, "EnableRunescapeSleeping", true);
+        changed |= setDefault(properties, "EnableRunescapeSpawning", true);
+        changed |= setDefault(properties, "UseCustomSeed", false);
+        changed |= properties.putIfAbsent("Seed", "Runescape") == null;
         if (changed) {
             try {
                 Files.createDirectories(file.toAbsolutePath().getParent());
@@ -100,7 +125,11 @@ public final class WildycraftConfig {
                 parseBoolean(properties, ENABLE_HEALTH_BOOSTS, true),
                 parseBoolean(properties, ENABLE_ALTERNATE_COBBLE_RECIPE, false),
                 parseBoolean(properties, USE_QUARTZ_RECIPE, false),
-                parseBoolean(properties, USE_LAPIS_RECIPE, false)
+                parseBoolean(properties, USE_LAPIS_RECIPE, false),
+                parseBoolean(properties, "EnableRunescapeSleeping", true),
+                parseBoolean(properties, "EnableRunescapeSpawning", true),
+                parseBoolean(properties, "UseCustomSeed", false),
+                properties.getProperty("Seed")
         );
     }
 
@@ -125,6 +154,7 @@ public final class WildycraftConfig {
     }
 
     record Values(boolean useVanillaBalanceMode, boolean enableHealthBoosts,
-                  boolean enableAlternateCobbleRecipe, boolean useQuartzRecipe, boolean useLapisRecipe) {
+                  boolean enableAlternateCobbleRecipe, boolean useQuartzRecipe, boolean useLapisRecipe,
+                  boolean sleeping, boolean spawning, boolean useCustomSeed, String seed) {
     }
 }

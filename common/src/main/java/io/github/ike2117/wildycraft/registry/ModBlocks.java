@@ -4,6 +4,8 @@ import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
 import io.github.ike2117.wildycraft.block.MagicSaplingBlock;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
+import io.github.ike2117.wildycraft.block.RsPortalBlock;
+import io.github.ike2117.wildycraft.block.TaintedEarthBlock;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -65,6 +67,23 @@ public final class ModBlocks {
                     .instrument(NoteBlockInstrument.SNARE)
                     .sound(SoundType.SNOW)
                     .strength(1.0F, 24.0F)));
+    public static final Supplier<Block> BASALT = PlatformServices.INSTANCE.registerBlock("basalt",
+            () -> new Block(RegistryHelpers.blockProperties("basalt").mapColor(MapColor.COLOR_BLACK)
+                    .instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
+                    .strength(10.0F, 900.0F).requiresCorrectToolForDrops()));
+    public static final Supplier<TaintedEarthBlock> TAINTED_EARTH = PlatformServices.INSTANCE.registerBlock("tainted_earth",
+            () -> new TaintedEarthBlock(RegistryHelpers.blockProperties("tainted_earth")
+                    .mapColor(MapColor.TERRACOTTA_GREEN).sound(SoundType.GRASS).strength(1.0F, 12.0F)));
+    public static final Supplier<RsPortalBlock> RS_PORTAL = PlatformServices.INSTANCE.registerBlock("rs_portal",
+            () -> new RsPortalBlock(RegistryHelpers.blockProperties("rs_portal").strength(-1.0F)
+                    .sound(SoundType.GLASS).lightLevel(state -> 11)
+                    //? if >=26.1 {
+                    .noCollision()
+                    //?} else {
+                    /*.noCollission()
+                    *///?}
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK).noLootTable()));
     // BlockRSWood metadata 0 and 1, Material.wood. Plain blocks: they keep their orientation and cannot be stripped.
     public static final Supplier<Block> BLOOD_WOOD = wood("blood_wood", 4.0F);
     public static final Supplier<Block> MAGIC_WOOD = wood("magic_wood", 4.0F);

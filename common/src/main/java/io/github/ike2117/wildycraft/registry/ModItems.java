@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
+import io.github.ike2117.wildycraft.item.PortalActivatorItem;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
@@ -176,6 +177,10 @@ public final class ModItems {
     // Not in any creative tab, as in 1.7.10; tilling makes it, and it drops and picks as Gielinor Soil.
     public static final Supplier<BlockItem> GIELINOR_FARMLAND = blockItem("gielinor_farmland", ModBlocks.GIELINOR_FARMLAND);
     public static final Supplier<BlockItem> GIELINOR_SAND = blockItem("gielinor_sand", ModBlocks.GIELINOR_SAND);
+    public static final Supplier<BlockItem> BASALT = blockItem("basalt", ModBlocks.BASALT);
+    public static final Supplier<BlockItem> TAINTED_EARTH = blockItem("tainted_earth", ModBlocks.TAINTED_EARTH);
+    public static final Supplier<PortalActivatorItem> PORTAL_ACTIVATOR = PlatformServices.INSTANCE.registerItem("portal_activator",
+            () -> new PortalActivatorItem(RegistryHelpers.itemProperties("portal_activator").stacksTo(1)));
     public static final Supplier<BlockItem> ASH = blockItem("ash", ModBlocks.ASH);
     public static final Supplier<BlockItem> BLOOD_WOOD = blockItem("blood_wood", ModBlocks.BLOOD_WOOD);
     public static final Supplier<BlockItem> MAGIC_WOOD = blockItem("magic_wood", ModBlocks.MAGIC_WOOD);

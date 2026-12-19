@@ -34,6 +34,35 @@ import net.minecraft.world.level.GameRules;
  * per player tick, which also covers a new player entity after login, respawn or a dimension change.
  */
 public final class WildyPlayerState {
+    private boolean inRsPortal;
+    private boolean rsPortalLocked;
+    private int rsPortalTicks;
+    private int outsideTicks;
+
+    public void markInRsPortal() {
+        inRsPortal = true;
+    }
+
+    public void lockRsPortal() {
+        rsPortalLocked = true;
+        outsideTicks = 0;
+        rsPortalTicks = 0;
+    }
+
+    private void tickPortal(ServerPlayer player) {
+        if (!inRsPortal) {
+            rsPortalTicks = 0;
+            if (rsPortalLocked && ++outsideTicks >= 10) rsPortalLocked = false;
+            return;
+        }
+        inRsPortal = false;
+        outsideTicks = 0;
+        if (!rsPortalLocked && ++rsPortalTicks >= 80) {
+            rsPortalTicks = 0;
+            io.github.ike2117.wildycraft.world.GielinorTeleporter.transferPlayer(player);
+        }
+    }
+
     /** The key of the 1.7.10 extended properties, used for the saved compound. */
     public static final String SAVE_KEY = "ExtendedRSPlayer";
     static final String INVENTORY_KEY = "RunescapeInvTag";
@@ -128,6 +157,7 @@ public final class WildyPlayerState {
      * timer is per player here; 1.7.10 shared one timer between every player wearing the bracelet.
      */
     public void tickServer(ServerPlayer player) {
+        tickPortal(player);
         if (inventory.getItem(WildyExtendedInventory.SLOT_GLOVES).is(ModItems.REGEN_BRACELET.get())) {
             regenTimer--;
             if (regenTimer < 0) {
@@ -179,6 +209,8 @@ public final class WildyPlayerState {
      * @param restoreAll a dimension change (End exit included) or a death with {@code keepInventory}
      */
     public void copyFrom(WildyPlayerState old, boolean restoreAll) {
+        rsPortalLocked = old.rsPortalLocked;
+        outsideTicks = old.outsideTicks;
         for (int slot = 0; slot < WildyExtendedInventory.SIZE; slot++) {
             inventory.setItem(slot, old.inventory.getItem(slot).copy());
         }

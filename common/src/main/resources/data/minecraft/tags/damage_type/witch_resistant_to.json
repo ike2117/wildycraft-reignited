@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "wildycraft:magic_blast"
+    "wildycraft:magic_blast",
+    "wildycraft:taint"
   ]
 }

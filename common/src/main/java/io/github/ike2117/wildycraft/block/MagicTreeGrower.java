@@ -106,7 +106,7 @@ public final class MagicTreeGrower {
      */
     private static boolean isClear(BlockState state) {
         return state.isAir() || state.is(BlockTags.LEAVES) || state.is(ModBlocks.GIELINOR_SOIL.get())
-                || state.is(BlockTags.LOGS) && !state.is(ModBlocks.MAGIC_WOOD.get());
+                || state.is(BlockTags.LOGS) && !state.is(ModBlocks.MAGIC_WOOD.get()) && !state.is(ModBlocks.BLOOD_WOOD.get());
     }
 
     /**
@@ -123,7 +123,7 @@ public final class MagicTreeGrower {
     }
 
     /** Each new leaf's distance to the nearest log through leaves, as vanilla leaves compute it, capped at 7. */
-    private static Map<BlockPos, Integer> leafDistances(ServerLevel level, Set<BlockPos> leaves) {
+    public static Map<BlockPos, Integer> leafDistances(net.minecraft.world.level.BlockGetter level, Set<BlockPos> leaves) {
         Map<BlockPos, Integer> distances = new HashMap<>();
         leaves.forEach(leaf -> distances.put(leaf, LeavesBlock.DECAY_DISTANCE));
         boolean changed = true;

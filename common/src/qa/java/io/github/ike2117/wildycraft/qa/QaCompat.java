@@ -44,9 +44,9 @@ final class QaCompat {
     private QaCompat() {
     }
 
-    /** Starts creating a new flat, peaceful, creative world with cheats and seed 42. */
-    static void createFlatWorld(Minecraft mc, String name) {
-        WorldOptions options = new WorldOptions(42L, false, false);
+    /** Starts creating a new flat, peaceful, creative world with cheats. */
+    static void createFlatWorld(Minecraft mc, String name, long seed) {
+        WorldOptions options = new WorldOptions(seed, false, false);
         //? if >=26.1 {
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);

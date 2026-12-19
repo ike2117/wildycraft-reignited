@@ -19,6 +19,7 @@ public final class WildycraftForge {
         ForgePlatformServices.registerModBusListeners(modEventBus);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModDispenseBehaviors::register));
         ForgeCombatEvents.register();
+        ForgeDimensionEvents.register();
         ForgePlayerEvents.register(modEventBus);
         ForgeNetworking.register();
         ForgeTerrainEvents.register();

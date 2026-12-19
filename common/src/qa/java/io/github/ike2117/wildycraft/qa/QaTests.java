@@ -50,6 +50,10 @@ final class QaTests {
         tests.put("m6.inventory", M6Tests::inventory);
         tests.put("m6.combat_effects", M6Tests::combatEffects);
         tests.put("m6.persistence", M6Tests::persistence);
+        tests.put("m7.creative", M7Tests::creative);
+        tests.put("m7.portal", M7Tests::portal);
+        tests.put("m7.terrain", M7Tests::terrain);
+        tests.put("m7.sleep_spawn", M7Tests::sleepSpawn);
         return tests;
     }
 }

@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.fabric;
 
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
@@ -166,5 +168,23 @@ public final class FabricPlatformServices implements PlatformServices {
     @Override
     public void sendOpenRsInventory() {
         FabricClientNetworking.sendOpenRsInventory();
+    }
+
+    @Override
+    //? if >=1.21 {
+    public void registerBiomeSource(com.mojang.serialization.MapCodec<? extends BiomeSource> codec) {
+    //?} else {
+    /*public void registerBiomeSource(com.mojang.serialization.Codec<? extends BiomeSource> codec) {
+    *///?}
+        Registry.register(BuiltInRegistries.BIOME_SOURCE, WildycraftMod.id("gielinor"), codec);
+    }
+
+    @Override
+    //? if >=1.21 {
+    public void registerChunkGenerator(com.mojang.serialization.MapCodec<? extends ChunkGenerator> codec) {
+    //?} else {
+    /*public void registerChunkGenerator(com.mojang.serialization.Codec<? extends ChunkGenerator> codec) {
+    *///?}
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, WildycraftMod.id("gielinor"), codec);
     }
 }

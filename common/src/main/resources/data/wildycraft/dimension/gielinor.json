@@ -1,0 +1,19 @@
+{
+  "type": "wildycraft:gielinor",
+  "generator": {
+    "type": "wildycraft:gielinor",
+    "biome_source": {
+      "type": "wildycraft:gielinor",
+      "forest": "wildycraft:common_forest",
+      "desert": "wildycraft:common_desert",
+      "wilderness": "wildycraft:wilderness",
+      "snow": "wildycraft:fremennik_icelands",
+      "morytania": "wildycraft:morytania",
+      "volcanic": "wildycraft:volcanic_lands",
+      "ocean": "minecraft:ocean",
+      "river": "minecraft:river",
+      "beach": "minecraft:beach",
+      "mushroom_fields": "minecraft:mushroom_fields"
+    }
+  }
+}

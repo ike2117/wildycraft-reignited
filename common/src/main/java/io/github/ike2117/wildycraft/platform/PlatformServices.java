@@ -1,5 +1,12 @@
 package io.github.ike2117.wildycraft.platform;
 
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+//? if >=1.21 {
+import com.mojang.serialization.MapCodec;
+//?} else {
+/*import com.mojang.serialization.Codec;
+*///?}
 import io.github.ike2117.wildycraft.block.GielinorFarmlandBlock;
 import io.github.ike2117.wildycraft.network.RsInventorySyncPayload;
 import io.github.ike2117.wildycraft.player.WildyPlayerState;
@@ -123,4 +130,16 @@ public interface PlatformServices {
     interface MenuFactory<T extends AbstractContainerMenu> {
         T create(int containerId, Inventory inventory);
     }
+
+    //? if >=1.21 {
+    void registerBiomeSource(MapCodec<? extends BiomeSource> codec);
+    //?} else {
+    /*void registerBiomeSource(Codec<? extends BiomeSource> codec);
+    *///?}
+
+    //? if >=1.21 {
+    void registerChunkGenerator(MapCodec<? extends ChunkGenerator> codec);
+    //?} else {
+    /*void registerChunkGenerator(Codec<? extends ChunkGenerator> codec);
+    *///?}
 }

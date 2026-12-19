@@ -43,7 +43,7 @@ def mixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
     def mixins = ['BuiltInPackSourceAccessor', 'BuiltInRegistriesMixin', 'CraftingRemainderMixin', 'CreativeModeTabMixin',
                   'HoeItemAccessor', 'LivingEntityMixin', 'PackRepositoryMixin', 'PlayerMixin', 'ServerEntityMixin',
-                  'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin']
+                  'ServerGamePacketListenerImplMixin', 'ServerPlayerMixin', 'BedBlockMixin', 'ServerLevelMixin']
     // Runescape inventory payloads in vanilla's payload codecs, which exist from 1.20.5.
     if (atLeast('1.20.5')) mixins << 'CustomPacketPayloadMixin'
     // Counted smelting and wood fuel until smelting results carry counts and fuels come from FuelValues (1.21.2).
