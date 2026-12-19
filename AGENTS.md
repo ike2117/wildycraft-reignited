@@ -19,3 +19,7 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
 - **Protected branches:** both `main` and `legacy` are permanent primary branches. Never delete or force-push either branch (locally or on `origin`).
 - **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 26.1.2 Fabric and NeoForge.
 - **Verification:** run `./gradlew collectJars` to verify all targets build cleanly.
+- **Releases:** `main` and `legacy` share one GitHub release list, so every release names its line:
+  - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
+  - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
+  - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.
