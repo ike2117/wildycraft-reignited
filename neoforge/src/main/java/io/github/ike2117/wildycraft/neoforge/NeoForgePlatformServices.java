@@ -12,14 +12,14 @@ import net.minecraft.world.item.ArmorMaterial;
 *///?}
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-//? if <1.21.2 {
-/*import net.minecraft.world.item.crafting.RecipeSerializer;
-*///?}
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
@@ -29,26 +29,25 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class NeoForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, WildycraftMod.MOD_ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, WildycraftMod.MOD_ID);
     //? if >=1.20.5 && <1.21.2 {
     /*private static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, WildycraftMod.MOD_ID);
     *///?}
-    //? if <1.21.2 {
-    /*private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
-    *///?}
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
 
     /** Hooks the deferred registers and creative tab listener to the mod event bus once common init has run. */
     static void registerModBusListeners(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
         //? if >=1.20.5 && <1.21.2 {
         /*ARMOR_MATERIALS.register(modEventBus);
         *///?}
-        //? if <1.21.2 {
-        /*RECIPE_SERIALIZERS.register(modEventBus);
-        *///?}
+        RECIPE_SERIALIZERS.register(modEventBus);
         modEventBus.addListener(NeoForgePlatformServices::buildCreativeTabContents);
     }
 
@@ -87,6 +86,11 @@ public final class NeoForgePlatformServices implements PlatformServices {
         return ITEMS.register(path, factory);
     }
 
+    @Override
+    public <T extends Entity> Supplier<EntityType<T>> registerEntityType(String path, Supplier<EntityType<T>> factory) {
+        return ENTITY_TYPES.register(path, factory);
+    }
+
     //? if >=1.20.5 && <1.21.2 {
     /*@Override
     public Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory) {
@@ -94,12 +98,10 @@ public final class NeoForgePlatformServices implements PlatformServices {
     }
     *///?}
 
-    //? if <1.21.2 {
-    /*@Override
+    @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory) {
         return RECIPE_SERIALIZERS.register(path, factory);
     }
-    *///?}
 
     @Override
     public Block createGielinorSoil(BlockBehaviour.Properties properties) {

@@ -11,14 +11,14 @@ import net.minecraft.resources.ResourceKey;
 //? if >=1.20.5 && <1.21.2 {
 /*import net.minecraft.world.item.ArmorMaterial;
 *///?}
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-//? if <1.21.2 {
-/*import net.minecraft.world.item.crafting.RecipeSerializer;
-*///?}
 
 public interface PlatformServices {
     PlatformServices INSTANCE = ServiceLoader.load(PlatformServices.class)
@@ -43,17 +43,22 @@ public interface PlatformServices {
      */
     <T extends Item> Supplier<T> registerItem(String path, Supplier<T> factory);
 
+    /**
+     * Registers an entity type under the {@code wildycraft} namespace, with the same deferral rules as {@link #registerBlock}.
+     */
+    <T extends Entity> Supplier<EntityType<T>> registerEntityType(String path, Supplier<EntityType<T>> factory);
+
     // 1.20.5 to 1.21.1 only: registers an armor material under the wildycraft namespace. Call it before registering
     // the items that use it; the returned holder is bound by the time items need its value.
     //? if >=1.20.5 && <1.21.2 {
     /*Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory);
     *///?}
 
-    // Before 1.21.2 only: registers a recipe serializer under the wildycraft namespace, with the same deferral rules as
-    // registerBlock. Vanilla smelting recipes of those versions cannot yield more than one item.
-    //? if <1.21.2 {
-    /*<T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory);
-    *///?}
+    /**
+     * Registers a recipe serializer under the {@code wildycraft} namespace, with the same deferral rules as
+     * {@link #registerBlock}.
+     */
+    <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory);
 
     /**
      * Creates Gielinor Soil. Loaders that till blocks through {@code getToolModifiedState} return a subclass that tills

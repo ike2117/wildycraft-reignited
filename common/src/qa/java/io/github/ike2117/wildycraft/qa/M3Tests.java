@@ -491,7 +491,10 @@ final class M3Tests {
                     }
                 }
             }
-            return QaContext.id(q.level().getBlockState(new BlockPos(16, FLOOR, 10))).equals("wildycraft:gielinor_soil");
+            BlockState plantedState = q.level().getBlockState(new BlockPos(14, FLOOR, 10));
+            return QaContext.id(q.level().getBlockState(new BlockPos(16, FLOOR, 10))).equals("wildycraft:gielinor_soil")
+                    && (!QaContext.id(plantedState).equals("wildycraft:gielinor_farmland")
+                    || plantedState.getValue(BlockStateProperties.MOISTURE) == 0);
         });
         // Check planted farmland dried to 0 and survived.
         BlockState planted = q.state(14, FLOOR, 10);

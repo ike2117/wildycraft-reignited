@@ -1,5 +1,9 @@
 package wildycraft.qa;
 
+import com.mojang.serialization.Lifecycle;
+import io.github.ike2117.wildycraft.config.WildycraftConfig;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,9 +45,10 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * loot. The reload also binds item components, which {@link KnifeChecks} and {@link NestChecks} rely on.
  */
 final class Reloaded {
-    private static final int ITEMS = 100;
+    private static final int ITEMS = 135;
     private static final int BLOCKS = 16;
-    private static final int RECIPES = 43;
+    private static final int ENTITIES = 8;
+    private static final int RECIPES = 81;
     private static final int BLOCK_LOOT_TABLES = 16;
 
     private HolderLookup.Provider lookup;
@@ -54,8 +59,10 @@ final class Reloaded {
     void run(Checks checks) throws Exception {
         long items = BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("wildycraft")).count();
         long blocks = BuiltInRegistries.BLOCK.keySet().stream().filter(k -> k.getNamespace().equals("wildycraft")).count();
+        long entities = BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(k -> k.getNamespace().equals("wildycraft")).count();
         checks.check("registered wildycraft items", items == ITEMS, items + " (expected " + ITEMS + ")");
         checks.check("registered wildycraft blocks", blocks == BLOCKS, blocks + " (expected " + BLOCKS + ")");
+        checks.check("registered wildycraft entity types", entities == ENTITIES, entities + " (expected " + ENTITIES + ")");
 
         PackRepository packs = ServerPacksSource.createPackRepository(Path.of("datapacks"), new DirectoryValidator(path -> false));
         packs.reload();
@@ -78,7 +85,10 @@ final class Reloaded {
                 blockLoot.size() + " (expected " + BLOCK_LOOT_TABLES + ")");
 
         tags(checks);
+        magicDamageType(checks);
         crafting(checks);
+        magicCrafting(checks);
+        configGatedCrafting(checks);
         smelting(checks);
         fuel(checks);
         checks.check("no crafting recipe failed to match", matchErrors.isEmpty(), matchErrors);
@@ -103,6 +113,9 @@ final class Reloaded {
                     .<HolderLookup.RegistryLookup<?>>map(e -> e.value()).toList();
             var worldgen = RegistryDataLoader.load(rm, staticLookups, RegistryDataLoader.WORLDGEN_REGISTRIES, Runnable::run).join();
             layers = layers.replaceFrom(RegistryLayer.WORLDGEN, worldgen);
+            checks.check("worldgen registries stay Lifecycle.stable() (no experimental warning on reload)",
+                    layers.compositeAccess().allRegistriesLifecycle() == Lifecycle.stable(),
+                    layers.compositeAccess().allRegistriesLifecycle());
             var pendingTags = TagLoader.loadTagsForExistingRegistries(rm, layers.compositeAccess());
             resources = ReloadableServerResources.loadResources(rm, layers, pendingTags, FeatureFlags.DEFAULT_FLAGS,
                     Commands.CommandSelection.DEDICATED, PermissionSet.NO_PERMISSIONS, Runnable::run, Runnable::run).join();
@@ -142,6 +155,92 @@ final class Reloaded {
         }
         tag(checks, Registries.BLOCK, "minecraft:dirt", "wildycraft:gielinor_soil", true);
         tag(checks, Registries.BLOCK, "minecraft:sand", "wildycraft:gielinor_sand", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/bow", "wildycraft:fire_staff", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/bow", "wildycraft:lunar_staff", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/bow", "wildycraft:freeze_staff", false);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:fire_staff", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:lunar_staff", true);
+        tag(checks, Registries.ITEM, "minecraft:enchantable/durability", "wildycraft:freeze_staff", true);
+    }
+
+    private void magicDamageType(Checks checks) {
+        var types = lookup.lookupOrThrow(Registries.DAMAGE_TYPE);
+        var key = ResourceKey.create(Registries.DAMAGE_TYPE, id("wildycraft:magic_blast"));
+        var opt = types.get(key);
+        checks.check("damage type wildycraft:magic_blast exists", opt.isPresent(), "present=" + opt.isPresent());
+        if (opt.isPresent()) {
+            var dt = opt.get().value();
+            checks.check("magic_blast msgId is indirectMagic", dt.msgId().equals("indirectMagic"), dt.msgId());
+        }
+        tag(checks, Registries.DAMAGE_TYPE, "minecraft:witch_resistant_to", "wildycraft:magic_blast", true);
+        tag(checks, Registries.DAMAGE_TYPE, "minecraft:bypasses_armor", "wildycraft:magic_blast", false);
+        tag(checks, Registries.DAMAGE_TYPE, "minecraft:is_projectile", "wildycraft:magic_blast", false);
+    }
+
+    private void magicCrafting(Checks checks) {
+        ItemStack stone = stack("minecraft:stone");
+        craft(checks, "nether star + knife", grid(stack("minecraft:nether_star"), stack("wildycraft:knife")),
+                "wildycraft:astral_shards", "4xwildycraft:astral_shards");
+        craft(checks, "ghast tear soul rune", grid(stone, stone, stone, stone, stack("minecraft:ghast_tear"), stone, stone, stone, stone),
+                "wildycraft:soul_rune", "16xwildycraft:soul_rune");
+        craft(checks, "nether star soul rune", grid(stone, stone, stone, stone, stack("minecraft:nether_star"), stone, stone, stone, stone),
+                "wildycraft:soul_rune_from_nether_star", "32xwildycraft:soul_rune");
+        craft(checks, "blood wood blood rune", grid(stone, stone, stone, stone, stack("wildycraft:blood_wood"), stone, stone, stone, stone),
+                "wildycraft:blood_rune", "15xwildycraft:blood_rune");
+        craft(checks, "magic wood blood rune rejected", grid(stone, stone, stone, stone, stack("wildycraft:magic_wood"), stone, stone, stone, stone),
+                null, null);
+        craft(checks, "oak sapling nature rune", grid(stone, stone, stone, stone, stack("minecraft:oak_sapling"), stone, stone, stone, stone),
+                "wildycraft:nature_rune", "4xwildycraft:nature_rune");
+        craft(checks, "astral shards astral rune", grid(stone, stone, stone, stone, stack("wildycraft:astral_shards"), stone, stone, stone, stone),
+                "wildycraft:astral_rune", "8xwildycraft:astral_rune");
+        craft(checks, "quartz astral rune disabled by default", grid(stone, stone, stone, stone, stack("minecraft:quartz"), stone, stone, stone, stone),
+                null, null);
+        ItemStack pearl = stack("minecraft:ender_pearl");
+        ItemStack stick = stack("minecraft:stick");
+        craft(checks, "fire staff", grid(pearl, stack("wildycraft:fire_rune"), pearl, null, stick, null, null, stick, null),
+                "wildycraft:fire_staff", "1xwildycraft:fire_staff");
+        craft(checks, "fire battlestaff", grid(null, stack("wildycraft:fire_staff"), null, null, stack("minecraft:blaze_rod"), null, null, stack("minecraft:blaze_rod"), null),
+                "wildycraft:fire_battlestaff", "1xwildycraft:fire_battlestaff");
+        craft(checks, "mystic fire staff", grid(stack("minecraft:diamond"), stack("wildycraft:fire_battlestaff"), stack("minecraft:diamond"),
+                stack("minecraft:gold_ingot"), stack("minecraft:gold_ingot"), stack("minecraft:gold_ingot"),
+                stack("minecraft:gold_ingot"), stack("minecraft:gold_ingot"), stack("minecraft:gold_ingot")),
+                "wildycraft:mystic_fire_staff", "1xwildycraft:mystic_fire_staff");
+        craft(checks, "blood staff from death staff", grid(stack("wildycraft:death_staff"), stack("wildycraft:blood_rune")),
+                "wildycraft:blood_staff_from_death_staff", "1xwildycraft:blood_staff");
+        craft(checks, "death staff from blood staff", grid(stack("wildycraft:blood_staff"), stack("wildycraft:death_rune")),
+                "wildycraft:death_staff_from_blood_staff", "1xwildycraft:death_staff");
+        craft(checks, "ancient death staff", grid(null, stack("wildycraft:death_staff"), null,
+                null, stack("wildycraft:ancient_staff_piece"), null, null, stack("wildycraft:ancient_staff_piece"), null),
+                "wildycraft:ancient_death_staff", "1xwildycraft:ancient_death_staff");
+        ItemStack bm = stack("minecraft:brown_mushroom");
+        craft(checks, "polypore staff", grid(pearl, stack("wildycraft:fire_rune"), pearl, bm, stack("minecraft:diamond"), bm, bm, stick, bm),
+                "wildycraft:polypore_staff", "1xwildycraft:polypore_staff");
+        ItemStack wr = stack("wildycraft:water_rune");
+        craft(checks, "freeze staff", grid(wr, stack("wildycraft:ice_staff"), wr, wr, stack("minecraft:diamond"), wr, wr, stack("minecraft:blaze_rod"), wr),
+                "wildycraft:freeze_staff", "1xwildycraft:freeze_staff");
+    }
+
+    private void configGatedCrafting(Checks checks) throws Exception {
+        Path file = ConfigChecks.verifiedConfigFile();
+        String previous = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+        try {
+            Files.writeString(file, "EnableAlternateCobbleRecipe=true\nuseQuartzRecipe=true\n", StandardCharsets.UTF_8);
+            WildycraftConfig.load();
+            ItemStack cob = stack("minecraft:cobblestone");
+            ItemStack stone = stack("minecraft:stone");
+            craft(checks, "alternate cobble enabled: 9 cobble rejected", grid(cob, cob, cob, cob, cob, cob, cob, cob, cob), null, null);
+            craft(checks, "alternate cobble enabled: 8 cobble + iron", grid(cob, cob, cob, cob, stack("minecraft:iron_ingot"), cob, cob, cob, cob),
+                    "wildycraft:dense_stone_alternate", "1xwildycraft:dense_stone");
+            craft(checks, "quartz astral enabled: 8 stone + quartz", grid(stone, stone, stone, stone, stack("minecraft:quartz"), stone, stone, stone, stone),
+                    "wildycraft:astral_rune_from_quartz", "1xwildycraft:astral_rune");
+        } finally {
+            if (previous != null) {
+                Files.writeString(file, previous, StandardCharsets.UTF_8);
+            } else {
+                Files.deleteIfExists(file);
+            }
+            WildycraftConfig.load();
+        }
     }
 
     private void crafting(Checks checks) {

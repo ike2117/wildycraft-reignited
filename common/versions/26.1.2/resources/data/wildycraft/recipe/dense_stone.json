@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "wildycraft:config_shaped",
+  "condition": "default_cobble",
   "category": "building",
   "key": {
     "X": "minecraft:cobblestone"

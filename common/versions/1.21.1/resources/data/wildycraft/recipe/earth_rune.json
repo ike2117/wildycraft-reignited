@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:stone"
+    },
+    "V": {
+      "item": "minecraft:dirt"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XVX",
+    "XXX"
+  ],
+  "result": {
+    "id": "wildycraft:earth_rune",
+    "count": 20
+  }
+}

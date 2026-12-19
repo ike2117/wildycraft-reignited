@@ -267,7 +267,7 @@ class Terrain {
             count == 1 ? r : r + [count: count]
         }
         def recipes = [
-                dense_stone : [type: 'minecraft:crafting_shaped', category: 'building', key: [X: ing('minecraft:cobblestone')], pattern: ['XXX', 'XXX', 'XXX'], result: result(id('dense_stone'), 1)],
+                dense_stone : [type: 'wildycraft:config_shaped', condition: 'default_cobble', category: 'building', key: [X: ing('minecraft:cobblestone')], pattern: ['XXX', 'XXX', 'XXX'], result: result(id('dense_stone'), 1)],
                 magic_planks: [type: 'minecraft:crafting_shapeless', category: 'building', ingredients: [ing(id('magic_wood'))], result: result(id('magic_planks'), 4)],
                 magic_stick : [type: 'minecraft:crafting_shaped', category: 'misc', key: [X: ing(id('magic_planks'))], pattern: ['X', 'X'], result: result(id('magic_stick'), 4)],
                 knife       : [type: 'minecraft:crafting_shaped', category: 'equipment', key: [X: ing('minecraft:iron_ingot'), Y: ing(id('magic_stick'))], pattern: ['X', 'X', 'Y'], result: result(id('knife'), 1)],
@@ -339,6 +339,172 @@ class Terrain {
 
     /** Vanilla item tags that must not name terrain items, so they add no vanilla recipe or fuel. */
     static final List<String> FORBIDDEN_ITEM_TAGS = ['logs', 'logs_that_burn', 'planks', 'saplings', 'leaves', 'sand', 'dirt', 'wooden_slabs']
+}
+
+/** M4 magic: 35 items, 96 upstream textures, pulling models, 26.1.2 item definitions, damage type, enchantable tags, and recipes. */
+class Magic {
+    static final Map<String, String> ITEM_NAMES = [
+            astral_shards       : 'Astral Shards',
+            ancient_staff_piece : 'Ancient Staff Piece',
+            air_rune            : 'Air Rune',
+            water_rune          : 'Water Rune',
+            earth_rune          : 'Earth Rune',
+            fire_rune           : 'Fire Rune',
+            body_rune           : 'Body Rune',
+            blood_rune          : 'Blood Rune',
+            death_rune          : 'Death Rune',
+            soul_rune           : 'Soul Rune',
+            cosmic_rune         : 'Cosmic Rune',
+            astral_rune         : 'Astral Rune',
+            mind_rune           : 'Mind Rune',
+            law_rune            : 'Law Rune',
+            nature_rune         : 'Nature Rune',
+            fire_staff          : 'Fire Staff',
+            ice_staff           : 'Ice Staff',
+            air_staff           : 'Air Staff',
+            earth_staff         : 'Earth Staff',
+            fire_battlestaff    : 'Fire Battlestaff',
+            ice_battlestaff     : 'Ice Battlestaff',
+            air_battlestaff     : 'Air Battlestaff',
+            earth_battlestaff   : 'Earth Battlestaff',
+            mystic_fire_staff   : 'Mystic Fire Staff',
+            mystic_ice_staff    : 'Mystic Ice Staff',
+            mystic_air_staff    : 'Mystic Air Staff',
+            mystic_earth_staff  : 'Mystic Earth Staff',
+            body_staff          : 'Body Staff',
+            death_staff         : 'Death Staff',
+            blood_staff         : 'Blood Staff',
+            ancient_death_staff : 'Ancient Death Staff',
+            ancient_blood_staff : 'Ancient Blood Staff',
+            polypore_staff      : 'Polypore Staff',
+            lunar_staff         : 'Lunar Staff',
+            freeze_staff        : 'Freeze Staff',
+    ]
+
+    static final Map<String, String> GENERATED_TEXTURES = [
+            astral_shards       : 'astralShards',
+            ancient_staff_piece : 'AncientStick',
+            air_rune            : 'AirRune',
+            water_rune          : 'WaterRune',
+            earth_rune          : 'EarthRune',
+            fire_rune           : 'FireRune',
+            body_rune           : 'BodyRune',
+            blood_rune          : 'BloodRune',
+            death_rune          : 'DeathRune',
+            soul_rune           : 'SoulRune',
+            cosmic_rune         : 'CosmicRune',
+            astral_rune         : 'AstralRune',
+            mind_rune           : 'MindRune',
+            law_rune            : 'LawRune',
+            nature_rune         : 'NatureRune',
+    ]
+
+    static final Map<String, String> PULLING_STAVES = [
+            fire_staff          : 'Staff',
+            ice_staff           : 'IceStaff',
+            air_staff           : 'AirStaff',
+            earth_staff         : 'EarthStaff',
+            fire_battlestaff    : 'BattleStaff',
+            ice_battlestaff     : 'BattleIceStaff',
+            air_battlestaff     : 'BattleAirStaff',
+            earth_battlestaff   : 'BattleEarthStaff',
+            mystic_fire_staff   : 'MysticStaff',
+            mystic_ice_staff    : 'MysticIceStaff',
+            mystic_air_staff    : 'MysticAirStaff',
+            mystic_earth_staff  : 'MysticEarthStaff',
+            body_staff          : 'WeakenStaff',
+            death_staff         : 'DeathStaff',
+            blood_staff         : 'BloodStaff',
+            ancient_death_staff : 'AncientDeathStaff',
+            ancient_blood_staff : 'AncientBloodStaff',
+            polypore_staff      : 'PolyporeStaff',
+    ]
+
+    static final Map<String, List<String>> SINGLE_STAVES = [
+            lunar_staff : ['lunarStaff', 'wildycraft:item/handheld_large'],
+            freeze_staff: ['IceStick', 'minecraft:item/handheld'],
+    ]
+
+    static final Map<String, String> ENTITY_TEXTURES = [
+            fire_blast    : 'mobs/fireblast.png',
+            water_blast   : 'mobs/waterblast.png',
+            air_blast     : 'mobs/airblast.png',
+            earth_blast   : 'mobs/earthblast.png',
+            weaken_blast  : 'mobs/confuse.png',
+            death_blast   : 'mobs/deathblast.png',
+            polypore_blast: 'mobs/polyporeblast.png',
+    ]
+
+    static String id(String path) { ModContent.id(path) }
+
+    static Map<String, String> allTextures() {
+        Map<String, String> out = [:]
+        GENERATED_TEXTURES.each { item, tex -> out["item/${item}".toString()] = "items/${tex}.png".toString() }
+        PULLING_STAVES.each { item, tex ->
+            out["item/${item}".toString()] = "items/${tex}.png".toString()
+            (0..2).each { i -> out["item/${item}_pulling_${i}".toString()] = "items/${tex}${i}.png".toString() }
+        }
+        SINGLE_STAVES.each { item, info -> out["item/${item}".toString()] = "items/${info[0]}.png".toString() }
+        ENTITY_TEXTURES.each { name, upstream -> out["entity/${name}".toString()] = upstream }
+        return out
+    }
+
+    static List<String> combatStaves() {
+        (PULLING_STAVES.keySet() + ['lunar_staff']).collect { id(it) }
+    }
+
+    static List<String> allStaves() {
+        combatStaves() + [id('freeze_staff')]
+    }
+
+    static Map<String, Map> recipes(VersionFormat format) {
+        def ing = { String item -> format.stringIngredients ? item : [item: item] }
+        def result = { String item, int count = 1 ->
+            def r = format.idResult ? [id: item] : [item: item]
+            count == 1 ? r : r + [count: count]
+        }
+        def shaped = { String category, List<String> pattern, Map<String, String> key, String out, int count = 1, String cond = null ->
+            def m = cond != null ? [type: 'wildycraft:config_shaped', condition: cond] : [type: 'minecraft:crafting_shaped']
+            m + [category: category, key: key.collectEntries { k, v -> [(k): ing(v)] }, pattern: pattern, result: result(out, count)]
+        }
+        def shapeless = { String category, List<String> items, String out, int count = 1 ->
+            [type: 'minecraft:crafting_shapeless', category: category, ingredients: items.collect { ing(it) }, result: result(out, count)]
+        }
+        Map<String, Map> r = [
+                dense_stone_alternate: shaped('building', ['XXX', 'XYX', 'XXX'], [X: 'minecraft:cobblestone', Y: 'minecraft:iron_ingot'], id('dense_stone'), 1, 'alternate_cobble'),
+                astral_shards        : shapeless('misc', ['minecraft:nether_star', id('knife')], id('astral_shards'), 4),
+                air_rune             : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:feather'], id('air_rune'), 20),
+                water_rune           : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:snowball'], id('water_rune'), 20),
+                earth_rune           : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:dirt'], id('earth_rune'), 20),
+                fire_rune            : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:torch'], id('fire_rune'), 20),
+                body_rune            : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:chicken'], id('body_rune'), 20),
+                blood_rune           : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: id('blood_wood')], id('blood_rune'), 15),
+                death_rune           : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:bone'], id('death_rune'), 4),
+                soul_rune            : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:ghast_tear'], id('soul_rune'), 16),
+                soul_rune_from_nether_star: shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:nether_star'], id('soul_rune'), 32),
+                cosmic_rune          : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:glowstone_dust'], id('cosmic_rune'), 4),
+                astral_rune          : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: id('astral_shards')], id('astral_rune'), 8),
+                astral_rune_from_quartz: shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:quartz'], id('astral_rune'), 1, 'quartz_astral'),
+                mind_rune            : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:book'], id('mind_rune'), 2),
+                law_rune             : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:ender_pearl'], id('law_rune'), 8),
+                nature_rune          : shaped('misc', ['XXX', 'XVX', 'XXX'], [X: 'minecraft:stone', V: 'minecraft:oak_sapling'], id('nature_rune'), 4),
+        ]
+        [fire: 'fire_rune', ice: 'water_rune', air: 'air_rune', earth: 'earth_rune'].each { elem, rune ->
+            r["${elem}_staff".toString()] = shaped('equipment', ['WXW', ' Z ', ' Z '], [W: 'minecraft:ender_pearl', X: id(rune), Z: 'minecraft:stick'], id("${elem}_staff"))
+            r["${elem}_battlestaff".toString()] = shaped('equipment', ['X', 'Z', 'Z'], [X: id("${elem}_staff"), Z: 'minecraft:blaze_rod'], id("${elem}_battlestaff"))
+            r["mystic_${elem}_staff".toString()] = shaped('equipment', ['WXW', 'ZZZ', 'ZZZ'], [W: 'minecraft:diamond', X: id("${elem}_battlestaff"), Z: 'minecraft:gold_ingot'], id("mystic_${elem}_staff"))
+        }
+        r.body_staff = shaped('equipment', ['WXW', ' Z ', ' Z '], [W: 'minecraft:ender_pearl', X: id('body_rune'), Z: 'minecraft:stick'], id('body_staff'))
+        r.death_staff = shaped('equipment', ['WXW', ' Z ', ' Y '], [W: 'minecraft:ender_pearl', X: id('death_rune'), Z: 'minecraft:diamond', Y: 'minecraft:stick'], id('death_staff'))
+        r.death_staff_from_blood_staff = shapeless('equipment', [id('blood_staff'), id('death_rune')], id('death_staff'))
+        r.blood_staff = shaped('equipment', ['WXW', ' Z ', ' Y '], [W: 'minecraft:ender_pearl', X: id('blood_rune'), Z: 'minecraft:diamond', Y: 'minecraft:stick'], id('blood_staff'))
+        r.blood_staff_from_death_staff = shapeless('equipment', [id('death_staff'), id('blood_rune')], id('blood_staff'))
+        r.ancient_death_staff = shaped('equipment', ['X', 'Y', 'Y'], [X: id('death_staff'), Y: id('ancient_staff_piece')], id('ancient_death_staff'))
+        r.ancient_blood_staff = shaped('equipment', ['X', 'Y', 'Y'], [X: id('blood_staff'), Y: id('ancient_staff_piece')], id('ancient_blood_staff'))
+        r.polypore_staff = shaped('equipment', ['WXW', 'AZA', 'AYA'], [W: 'minecraft:ender_pearl', X: id('fire_rune'), Z: 'minecraft:diamond', Y: 'minecraft:stick', A: 'minecraft:brown_mushroom'], id('polypore_staff'))
+        r.freeze_staff = shaped('equipment', ['WXW', 'WZW', 'WYW'], [W: id('water_rune'), X: id('ice_staff'), Z: 'minecraft:diamond', Y: 'minecraft:blaze_rod'], id('freeze_staff'))
+        return r
+    }
 }
 
 /** Directory names and JSON shapes that changed between the supported Minecraft versions. */
@@ -647,6 +813,7 @@ normalize = { value ->
 
 def equipmentChecksums = rootProject.file('gradle/equipment-textures.sha256')
 def terrainChecksums = rootProject.file('gradle/terrain-textures.sha256')
+def magicChecksums = rootProject.file('gradle/magic-textures.sha256')
 // The original art in the shared resources, which the packaged copies are compared against.
 def sourceTextures = rootProject.file('common/src/main/resources/assets/wildycraft/textures')
 
@@ -847,11 +1014,17 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
             }
             json.textures?.values()?.findAll { !it.startsWith('#') }?.each { references << ['textures', it] }
         } else if (path.startsWith("assets/${ns}/items/")) {
-            // A select can contain another select in any case or in its fallback.
+            // A select/condition/range_dispatch can nest further model nodes.
             def collectModels
             collectModels = { model ->
                 if (model?.type == 'minecraft:select') {
                     model.cases?.each { entry -> collectModels(entry.model) }
+                    collectModels(model.fallback)
+                } else if (model?.type == 'minecraft:condition') {
+                    collectModels(model.on_true)
+                    collectModels(model.on_false)
+                } else if (model?.type == 'minecraft:range_dispatch') {
+                    model.entries?.each { entry -> collectModels(entry.model) }
                     collectModels(model.fallback)
                 } else if (model?.model instanceof String) {
                     references << ['models', model.model]
@@ -958,6 +1131,98 @@ def verifyContent = { ResourceSource source, VerificationErrors errors, VersionF
             errors.check(entries.isEmpty(), "${path} must not name terrain items, found ${entries}")
         }
     }
+
+    // M4 magic: names, textures, checksums, models, 26.1.2 item definitions, damage type, enchantable tags, and recipes.
+    if (lang != null) {
+        Magic.ITEM_NAMES.each { item, name -> errors.check(lang["item.${ns}.${item}".toString()] == name, "en_us.json: item.${ns}.${item} must be '${name}'") }
+    }
+    def magicHashes = magicChecksums.readLines('UTF-8').collectEntries { line ->
+        def (hash, path) = line.split('  ', 2)
+        [(path): hash]
+    }
+    def expectedMagicTextures = Magic.allTextures()
+    errors.check(magicHashes.keySet() == (expectedMagicTextures.values() as Set), "magic-textures.sha256 must pin exactly ${expectedMagicTextures.size()} upstream textures")
+    expectedMagicTextures.each { texture, upstream ->
+        def path = "assets/${ns}/textures/${texture}.png"
+        def originalFile = new File(sourceTextures, "${texture}.png")
+        if (!originalFile.isFile()) {
+            errors.check(false, "missing source art ${originalFile}")
+            return
+        }
+        byte[] original = originalFile.bytes
+        errors.check(sha256(original) == magicHashes[upstream], "source art ${originalFile} differs from upstream ${upstream}")
+        def (srcWidth, srcHeight) = pngSize(original)
+        def (width, height) = texture.startsWith('item/') ? format.packagedIconSize(srcWidth, srcHeight) : [srcWidth, srcHeight]
+        expectPng(path, width, height)
+        if (width == srcWidth && height == srcHeight) {
+            if (source.exists(path)) {
+                errors.check(sha256(source.bytes(path)) == magicHashes[upstream], "${path} differs from upstream ${upstream}")
+            }
+        } else if (source.exists(path)) {
+            def mismatch = scaledMismatch(original, source.bytes(path))
+            errors.check(mismatch == null, "${path} is not the nearest-neighbor upscale of upstream ${upstream}: ${mismatch}")
+        }
+    }
+    Magic.GENERATED_TEXTURES.keySet().each { item ->
+        expectJson("assets/${ns}/models/item/${item}.json", [parent: 'minecraft:item/generated', textures: [layer0: Magic.id("item/${item}")]])
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: [type: 'minecraft:model', model: Magic.id("item/${item}")]])
+        }
+    }
+    Magic.PULLING_STAVES.keySet().each { item ->
+        expectJson("assets/${ns}/models/item/${item}.json", [
+                parent   : 'minecraft:item/handheld',
+                textures : [layer0: Magic.id("item/${item}")],
+                overrides: [
+                        [predicate: [pulling: 1], model: Magic.id("item/${item}_pulling_0")],
+                        [predicate: [pulling: 1, pull: 0.7], model: Magic.id("item/${item}_pulling_1")],
+                        [predicate: [pulling: 1, pull: 0.9], model: Magic.id("item/${item}_pulling_2")],
+                ],
+        ])
+        (0..2).each { i ->
+            expectJson("assets/${ns}/models/item/${item}_pulling_${i}.json", [
+                    parent  : 'minecraft:item/handheld',
+                    textures: [layer0: Magic.id("item/${item}_pulling_${i}")],
+            ])
+        }
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: [
+                    type    : 'minecraft:condition',
+                    property: 'minecraft:using_item',
+                    on_false: [type: 'minecraft:model', model: Magic.id("item/${item}")],
+                    on_true : [
+                            type    : 'minecraft:range_dispatch',
+                            property: 'minecraft:use_duration',
+                            scale   : 0.05,
+                            fallback: [type: 'minecraft:model', model: Magic.id("item/${item}_pulling_0")],
+                            entries : [
+                                    [threshold: 0.7, model: [type: 'minecraft:model', model: Magic.id("item/${item}_pulling_1")]],
+                                    [threshold: 0.9, model: [type: 'minecraft:model', model: Magic.id("item/${item}_pulling_2")]],
+                            ],
+                    ],
+            ]])
+        }
+    }
+    Magic.SINGLE_STAVES.each { item, info ->
+        expectJson("assets/${ns}/models/item/${item}.json", [parent: info[1], textures: [layer0: Magic.id("item/${item}")]])
+        if (format.itemDefinitions) {
+            expectJson("assets/${ns}/items/${item}.json", [model: [type: 'minecraft:model', model: Magic.id("item/${item}")]])
+        }
+    }
+    Magic.recipes(format).each { name, recipe -> expectJson("data/${ns}/${format.recipeDir()}/${name}.json", recipe) }
+    expectJson("data/${ns}/damage_type/magic_blast.json", [
+            exhaustion: 0.0,
+            message_id: 'indirectMagic',
+            scaling   : 'when_caused_by_living_non_player',
+    ])
+    expectJson('data/minecraft/tags/damage_type/witch_resistant_to.json', [
+            replace: false,
+            values : [Magic.id('magic_blast')],
+    ])
+    if (format.idResult) {
+        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/bow.json", [replace: false, values: Magic.combatStaves()])
+        expectJson("data/minecraft/${format.itemTagDir()}/enchantable/durability.json", [replace: false, values: Magic.allStaves()])
+    }
 }
 
 def versionFormat = new VersionFormat({ String version -> stonecutter.eval(mcVersion, ">=${version}") })
@@ -971,6 +1236,7 @@ if (loader == 'common') {
         inputs.dir(resourcesDir)
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
+        inputs.file(magicChecksums)
         inputs.dir(sourceTextures)
         doLast {
             def errors = new VerificationErrors("Resources of ${project.path}")
@@ -1102,6 +1368,7 @@ if (isPlatformLoader) {
         inputs.file(releaseJarFile)
         inputs.file(equipmentChecksums)
         inputs.file(terrainChecksums)
+        inputs.file(magicChecksums)
         inputs.dir(sourceTextures)
         inputs.files(runtimeGameJars).withPropertyName('runtimeGameJars')
         doLast {
@@ -1138,6 +1405,13 @@ if (isPlatformLoader) {
              'io.github.ike2117.wildycraft.block.MagicSaplingBlock',
              'io.github.ike2117.wildycraft.block.MagicTreeGrower',
              'io.github.ike2117.wildycraft.registry.ModRecipeSerializers',
+             'io.github.ike2117.wildycraft.registry.ModEntities',
+             'io.github.ike2117.wildycraft.entity.SpellBlastEntity',
+             'io.github.ike2117.wildycraft.item.MagicStaffItem',
+             'io.github.ike2117.wildycraft.item.LunarStaffItem',
+             'io.github.ike2117.wildycraft.item.FreezeStaffItem',
+             'io.github.ike2117.wildycraft.recipe.ConfigShapedRecipe',
+             'io.github.ike2117.wildycraft.registry.ModDispenseBehaviors',
              serviceImplementation].each { errors.check(jar.exists(classFile(it)), "missing class ${it}") }
             // Before 1.21.2 Gielinor Sand's four glass need the wildycraft:smelting serializer.
             def countedSmelting = 'io.github.ike2117.wildycraft.recipe.CountedSmeltingRecipe'
@@ -1154,6 +1428,8 @@ if (isPlatformLoader) {
             if (loader == 'fabric') {
                 def modJson = jar.json('fabric.mod.json')
                 errors.check(modJson.id == 'wildycraft', 'fabric.mod.json id must be wildycraft')
+                errors.check(modJson.entrypoints?.client == ['io.github.ike2117.wildycraft.fabric.WildycraftFabricClient'], 'fabric.mod.json must declare WildycraftFabricClient')
+                errors.check(jar.exists(classFile('io.github.ike2117.wildycraft.fabric.WildycraftFabricClient')), 'missing WildycraftFabricClient')
                 errors.check(modJson.mixins == ['wildycraft.mixins.json'], 'fabric.mod.json must declare wildycraft.mixins.json')
                 errors.check(!(modJson.depends ?: [:]).keySet().any { it.startsWith('fabric') && it != 'fabricloader' }, 'fabric.mod.json must not depend on Fabric API')
 
@@ -1173,9 +1449,9 @@ if (isPlatformLoader) {
                 // Before 1.20.5 armor textures are located by material name, which the client mixin namespaces. Magic
                 // Leaves are tinted in BlockColors; before 1.21.4 also in ItemColors, and before 26.1 the sapling's
                 // cutout layer is assigned in ItemBlockRenderTypes.
-                def clientMixins = ['BlockColorsMixin']
+                def clientMixins = ['BlockColorsMixin', 'EntityRenderersAccessor']
                 if (!versionFormat.idResult) clientMixins << 'HumanoidArmorLayerMixin'
-                if (!versionFormat.itemDefinitions) clientMixins << 'ItemColorsMixin'
+                if (!versionFormat.itemDefinitions) clientMixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']
                 if (!atLeast('26.1')) clientMixins << 'ItemBlockRenderTypesMixin'
                 errors.check((mixins.client ?: []) == clientMixins.sort(), "client mixins must be ${clientMixins.sort()}, found ${mixins.client}")
                 mixinClasses.each { name ->

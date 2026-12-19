@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "minecraft:stone"
+    },
+    "V": {
+      "item": "minecraft:ghast_tear"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XVX",
+    "XXX"
+  ],
+  "result": {
+    "item": "wildycraft:soul_rune",
+    "count": 16
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "wildycraft:fire_staff",
+    "wildycraft:ice_staff",
+    "wildycraft:air_staff",
+    "wildycraft:earth_staff",
+    "wildycraft:fire_battlestaff",
+    "wildycraft:ice_battlestaff",
+    "wildycraft:air_battlestaff",
+    "wildycraft:earth_battlestaff",
+    "wildycraft:mystic_fire_staff",
+    "wildycraft:mystic_ice_staff",
+    "wildycraft:mystic_air_staff",
+    "wildycraft:mystic_earth_staff",
+    "wildycraft:body_staff",
+    "wildycraft:death_staff",
+    "wildycraft:blood_staff",
+    "wildycraft:ancient_death_staff",
+    "wildycraft:ancient_blood_staff",
+    "wildycraft:polypore_staff",
+    "wildycraft:lunar_staff",
+    "wildycraft:freeze_staff"
+  ]
+}

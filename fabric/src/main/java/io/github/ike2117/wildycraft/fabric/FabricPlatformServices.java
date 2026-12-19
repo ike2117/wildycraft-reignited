@@ -10,15 +10,15 @@ import net.fabricmc.loader.api.FabricLoader;
 /*import net.minecraft.core.Holder;
 import net.minecraft.world.item.ArmorMaterial;
 *///?}
-//? if <1.21.2 {
-/*import net.minecraft.world.item.crafting.RecipeSerializer;
-*///?}
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,6 +65,12 @@ public final class FabricPlatformServices implements PlatformServices {
         return () -> item;
     }
 
+    @Override
+    public <T extends Entity> Supplier<EntityType<T>> registerEntityType(String path, Supplier<EntityType<T>> factory) {
+        EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, WildycraftMod.id(path), factory.get());
+        return () -> type;
+    }
+
     //? if >=1.20.5 && <1.21.2 {
     /*@Override
     public Holder<ArmorMaterial> registerArmorMaterial(String path, Supplier<ArmorMaterial> factory) {
@@ -72,13 +78,11 @@ public final class FabricPlatformServices implements PlatformServices {
     }
     *///?}
 
-    //? if <1.21.2 {
-    /*@Override
+    @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String path, Supplier<T> factory) {
         T serializer = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, WildycraftMod.id(path), factory.get());
         return () -> serializer;
     }
-    *///?}
 
     @Override
     public void addToCreativeTab(ResourceKey<CreativeModeTab> tabKey, Supplier<? extends ItemLike> item) {

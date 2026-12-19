@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -23,6 +25,8 @@ import net.minecraftforge.registries.DeferredRegister;
 public final class ForgePlatformServices implements PlatformServices {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, WildycraftMod.MOD_ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, WildycraftMod.MOD_ID);
+    private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, WildycraftMod.MOD_ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, WildycraftMod.MOD_ID);
     private static final CreativeTabContents CREATIVE_TAB_CONTENTS = new CreativeTabContents();
@@ -31,6 +35,7 @@ public final class ForgePlatformServices implements PlatformServices {
     static void registerModBusListeners(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         modEventBus.addListener(ForgePlatformServices::buildCreativeTabContents);
     }
@@ -64,6 +69,11 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public <T extends Item> Supplier<T> registerItem(String path, Supplier<T> factory) {
         return ITEMS.register(path, factory);
+    }
+
+    @Override
+    public <T extends Entity> Supplier<EntityType<T>> registerEntityType(String path, Supplier<EntityType<T>> factory) {
+        return ENTITY_TYPES.register(path, factory);
     }
 
     @Override

@@ -1,10 +1,15 @@
 package io.github.ike2117.wildycraft.registry;
 
+import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.item.ArmorPiece;
 import io.github.ike2117.wildycraft.item.BirdsNestItem;
 import io.github.ike2117.wildycraft.item.EquipmentItems;
+import io.github.ike2117.wildycraft.item.FreezeStaffItem;
 import io.github.ike2117.wildycraft.item.GraniteMaulItem;
 import io.github.ike2117.wildycraft.item.KnifeItem;
+import io.github.ike2117.wildycraft.item.LunarStaffItem;
+import io.github.ike2117.wildycraft.item.MagicStaffItem;
+import io.github.ike2117.wildycraft.item.MagicStaffItem.StaffSpec;
 import io.github.ike2117.wildycraft.item.ToolKind;
 import io.github.ike2117.wildycraft.item.WildyArmorItem;
 import io.github.ike2117.wildycraft.item.WildyArmorSet;
@@ -16,8 +21,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
 /** Items ported from 1.7.10 Wildycraft, including the block items of {@link ModBlocks}. */
@@ -26,6 +33,9 @@ public final class ModItems {
     private static final List<Supplier<? extends Item>> TOOLS = new ArrayList<>();
     private static final List<Supplier<? extends Item>> WEAPONS = new ArrayList<>();
     private static final List<Supplier<? extends Item>> ARMOR = new ArrayList<>();
+    private static final List<Supplier<? extends Item>> RUNES = new ArrayList<>();
+    private static final List<Supplier<? extends MagicStaffItem>> PULLING_STAVES = new ArrayList<>();
+    private static final List<Supplier<? extends Item>> COMBAT_STAVES = new ArrayList<>();
 
     static {
         // Armor materials must be registered before the armor items on the versions that keep them in a registry.
@@ -161,6 +171,69 @@ public final class ModItems {
     public static final Supplier<Item> DIAMOND_RING = PlatformServices.INSTANCE.registerItem("diamond_ring",
             () -> new Item(RegistryHelpers.itemProperties("diamond_ring").stacksTo(1)));
 
+    // Stage 4: magic materials, runes, and staves.
+    public static final Supplier<Item> ASTRAL_SHARDS = item("astral_shards");
+    public static final Supplier<Item> ANCIENT_STAFF_PIECE = item("ancient_staff_piece");
+
+    public static final Supplier<Item> AIR_RUNE = rune("air_rune");
+    public static final Supplier<Item> WATER_RUNE = rune("water_rune");
+    public static final Supplier<Item> EARTH_RUNE = rune("earth_rune");
+    public static final Supplier<Item> FIRE_RUNE = rune("fire_rune");
+    public static final Supplier<Item> BODY_RUNE = rune("body_rune");
+    public static final Supplier<Item> BLOOD_RUNE = rune("blood_rune");
+    public static final Supplier<Item> DEATH_RUNE = rune("death_rune");
+    public static final Supplier<Item> SOUL_RUNE = rune("soul_rune");
+    public static final Supplier<Item> COSMIC_RUNE = rune("cosmic_rune");
+    public static final Supplier<Item> ASTRAL_RUNE = rune("astral_rune");
+    public static final Supplier<Item> MIND_RUNE = rune("mind_rune");
+    public static final Supplier<Item> LAW_RUNE = rune("law_rune");
+    public static final Supplier<Item> NATURE_RUNE = rune("nature_rune");
+
+    public static final Supplier<MagicStaffItem> FIRE_STAFF = staff("fire_staff", 300,
+            StaffSpec.of(SpellElement.FIRE, 0.0D, 1, 0.1F, SoundEvents.FIRE_EXTINGUISH, List.of(FIRE_RUNE)));
+    public static final Supplier<MagicStaffItem> ICE_STAFF = staff("ice_staff", 300,
+            StaffSpec.of(SpellElement.ICE, 0.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(WATER_RUNE)));
+    public static final Supplier<MagicStaffItem> AIR_STAFF = staff("air_staff", 300,
+            StaffSpec.of(SpellElement.AIR, 0.0D, 1, 0.1F, SoundEvents.PLAYER_ATTACK_SWEEP, List.of(AIR_RUNE)));
+    public static final Supplier<MagicStaffItem> EARTH_STAFF = staff("earth_staff", 300,
+            StaffSpec.of(SpellElement.EARTH, 0.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(EARTH_RUNE)));
+
+    public static final Supplier<MagicStaffItem> FIRE_BATTLESTAFF = staff("fire_battlestaff", 400,
+            StaffSpec.of(SpellElement.FIRE, 20.0D, 1, 0.1F, SoundEvents.FIRE_EXTINGUISH, List.of(FIRE_RUNE)));
+    public static final Supplier<MagicStaffItem> ICE_BATTLESTAFF = staff("ice_battlestaff", 400,
+            StaffSpec.of(SpellElement.ICE, 20.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(WATER_RUNE)));
+    public static final Supplier<MagicStaffItem> AIR_BATTLESTAFF = staff("air_battlestaff", 400,
+            StaffSpec.of(SpellElement.AIR, 20.0D, 1, 0.1F, SoundEvents.PLAYER_ATTACK_SWEEP, List.of(AIR_RUNE)));
+    public static final Supplier<MagicStaffItem> EARTH_BATTLESTAFF = staff("earth_battlestaff", 400,
+            StaffSpec.of(SpellElement.EARTH, 25.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(EARTH_RUNE)));
+
+    public static final Supplier<MagicStaffItem> MYSTIC_FIRE_STAFF = staff("mystic_fire_staff", 6000,
+            StaffSpec.of(SpellElement.FIRE, 30.0D, 15, 0.8F, SoundEvents.FIRE_EXTINGUISH, List.of(FIRE_RUNE)));
+    public static final Supplier<MagicStaffItem> MYSTIC_ICE_STAFF = staff("mystic_ice_staff", 6000,
+            StaffSpec.of(SpellElement.ICE, 30.0D, 15, 0.8F, SoundEvents.ITEM_PICKUP, List.of(WATER_RUNE)));
+    public static final Supplier<MagicStaffItem> MYSTIC_AIR_STAFF = staff("mystic_air_staff", 6000,
+            StaffSpec.of(SpellElement.AIR, 30.0D, 15, 0.8F, SoundEvents.PLAYER_ATTACK_SWEEP, List.of(AIR_RUNE)));
+    public static final Supplier<MagicStaffItem> MYSTIC_EARTH_STAFF = staff("mystic_earth_staff", 6000,
+            StaffSpec.of(SpellElement.EARTH, 35.0D, 15, 0.8F, SoundEvents.ITEM_PICKUP, List.of(EARTH_RUNE)));
+
+    public static final Supplier<MagicStaffItem> BODY_STAFF = staff("body_staff", 200,
+            StaffSpec.of(SpellElement.WEAKEN, 0.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(BODY_RUNE, WATER_RUNE, EARTH_RUNE)));
+    public static final Supplier<MagicStaffItem> DEATH_STAFF = staff("death_staff", 200,
+            StaffSpec.of(SpellElement.DEATH, 15.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(DEATH_RUNE, SOUL_RUNE)));
+    public static final Supplier<MagicStaffItem> BLOOD_STAFF = staff("blood_staff", 200,
+            StaffSpec.of(SpellElement.BLOOD, 15.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(SOUL_RUNE, BLOOD_RUNE)));
+    public static final Supplier<MagicStaffItem> ANCIENT_DEATH_STAFF = staff("ancient_death_staff", 6000,
+            StaffSpec.of(SpellElement.DEATH, 30.0D, 15, 0.1F, SoundEvents.ITEM_PICKUP, List.of(SOUL_RUNE, DEATH_RUNE)));
+    public static final Supplier<MagicStaffItem> ANCIENT_BLOOD_STAFF = staff("ancient_blood_staff", 6000,
+            StaffSpec.of(SpellElement.BLOOD, 30.0D, 15, 0.1F, SoundEvents.ITEM_PICKUP, List.of(SOUL_RUNE, BLOOD_RUNE)));
+    public static final Supplier<MagicStaffItem> POLYPORE_STAFF = staff("polypore_staff", 200,
+            StaffSpec.withAlt(SpellElement.POLYPORE, 5.0D, 1, 0.1F, SoundEvents.ITEM_PICKUP, List.of(FIRE_RUNE),
+                    () -> Items.BROWN_MUSHROOM, () -> Items.RED_MUSHROOM));
+
+    public static final Supplier<LunarStaffItem> LUNAR_STAFF = lunarStaff("lunar_staff");
+    public static final Supplier<FreezeStaffItem> FREEZE_STAFF = PlatformServices.INSTANCE.registerItem("freeze_staff",
+            () -> new FreezeStaffItem(RegistryHelpers.itemProperties("freeze_staff")));
+
     private ModItems() {
     }
 
@@ -189,6 +262,42 @@ public final class ModItems {
     /** Armor pieces, in registration order. */
     public static List<Supplier<? extends Item>> armor() {
         return Collections.unmodifiableList(ARMOR);
+    }
+
+    /** Runes, in registration order. */
+    public static List<Supplier<? extends Item>> runes() {
+        return Collections.unmodifiableList(RUNES);
+    }
+
+    /** The 18 bow-drawn staves that use pulling animations, in registration order. */
+    public static List<Supplier<? extends MagicStaffItem>> pullingStaves() {
+        return Collections.unmodifiableList(PULLING_STAVES);
+    }
+
+    /** The 19 combat staves (18 bow-drawn + Lunar Staff), in registration order. */
+    public static List<Supplier<? extends Item>> combatStaves() {
+        return Collections.unmodifiableList(COMBAT_STAVES);
+    }
+
+    private static Supplier<Item> rune(String path) {
+        Supplier<Item> item = item(path);
+        RUNES.add(item);
+        return item;
+    }
+
+    private static Supplier<MagicStaffItem> staff(String path, int maxDamage, StaffSpec spec) {
+        Supplier<MagicStaffItem> staff = PlatformServices.INSTANCE.registerItem(path,
+                () -> new MagicStaffItem(spec, maxDamage, RegistryHelpers.itemProperties(path)));
+        PULLING_STAVES.add(staff);
+        COMBAT_STAVES.add(staff);
+        return staff;
+    }
+
+    private static Supplier<LunarStaffItem> lunarStaff(String path) {
+        Supplier<LunarStaffItem> staff = PlatformServices.INSTANCE.registerItem(path,
+                () -> new LunarStaffItem(RegistryHelpers.itemProperties(path)));
+        COMBAT_STAVES.add(staff);
+        return staff;
     }
 
     private static Supplier<BlockItem> blockItem(String path, Supplier<? extends Block> block) {

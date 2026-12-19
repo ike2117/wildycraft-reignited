@@ -51,9 +51,9 @@ def mixinsFor = { String version ->
 }
 def clientMixinsFor = { String version ->
     def atLeast = { String v -> stonecutter.eval(version, ">=${v}") }
-    def mixins = ['BlockColorsMixin']
+    def mixins = ['BlockColorsMixin', 'EntityRenderersAccessor']
     if (!atLeast('1.20.5')) mixins << 'HumanoidArmorLayerMixin'
-    if (!atLeast('1.21.4')) mixins << 'ItemColorsMixin'
+    if (!atLeast('1.21.4')) mixins += ['ItemColorsMixin', 'ItemPropertiesAccessor']
     if (!atLeast('26.1')) mixins << 'ItemBlockRenderTypesMixin'
     return mixins.sort()
 }

@@ -44,6 +44,14 @@ final class KnifeChecks {
             checks.check("knife damage " + damage + ": stack and template inputs unchanged",
                     stack.getDamageValue() == damage && stack.getCount() == 1 && template.create().getDamageValue() == damage,
                     "stack=" + describe(stack) + " template=" + describe(template.create()));
+
+            NonNullList<ItemStack> astralRemainders = CraftingRecipe.defaultCraftingReminder(
+                    gridWith(Reloaded.stack("minecraft:nether_star"), knifeAt(knife, damage)));
+            checks.check("astral shards knife damage " + damage + ": nether star slot empty",
+                    astralRemainders.get(0).isEmpty(), describe(astralRemainders.get(0)));
+            checks.check("astral shards knife damage " + damage + ": knife remainder",
+                    describe(astralRemainders.get(1)).equals(want),
+                    "remainder=" + describe(astralRemainders.get(1)) + " expected=" + want);
         }
     }
 
@@ -53,9 +61,11 @@ final class KnifeChecks {
         return stack;
     }
 
-    private static CraftingInput gridWith(ItemStack first) {
+    private static CraftingInput gridWith(ItemStack... items) {
         List<ItemStack> slots = new ArrayList<>();
-        slots.add(first);
+        for (ItemStack item : items) {
+            slots.add(item);
+        }
         while (slots.size() < 9) {
             slots.add(ItemStack.EMPTY);
         }

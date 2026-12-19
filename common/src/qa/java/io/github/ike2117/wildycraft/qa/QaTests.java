@@ -35,6 +35,11 @@ final class QaTests {
         tests.put("m3.nest_drops", M3Tests::nestDrops);
         tests.put("m3.crafting", M3Tests::crafting);
         tests.put("m3.smelting", M3Tests::smelting);
+        tests.put("m4.creative", M4Tests::creative);
+        tests.put("m4.crafting", M4Tests::crafting);
+        tests.put("m4.dispensers", M4Tests::dispensers);
+        tests.put("m4.staves", M4Tests::staves);
+        tests.put("m4.freeze_staff", M4Tests::freezeStaff);
         return tests;
     }
 }

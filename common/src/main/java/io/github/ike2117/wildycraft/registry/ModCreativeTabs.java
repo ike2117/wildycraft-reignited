@@ -32,6 +32,11 @@ public final class ModCreativeTabs {
         add(TOOLS_AND_UTILITIES, ModItems.tools());
         add(COMBAT, ModItems.weapons());
         add(COMBAT, ModItems.armor());
+        // Stage 4: magic materials, runes, and staves.
+        add(INGREDIENTS, ModItems.ASTRAL_SHARDS, ModItems.ANCIENT_STAFF_PIECE);
+        add(COMBAT, ModItems.runes());
+        add(COMBAT, ModItems.combatStaves());
+        add(TOOLS_AND_UTILITIES, ModItems.FREEZE_STAFF);
     }
 
     private static void add(ResourceKey<CreativeModeTab> tabKey, List<Supplier<? extends Item>> items) {

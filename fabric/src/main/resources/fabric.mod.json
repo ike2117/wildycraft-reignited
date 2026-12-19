@@ -16,6 +16,9 @@
   "entrypoints": {
     "main": [
       "io.github.ike2117.wildycraft.fabric.WildycraftFabric"
+    ],
+    "client": [
+      "io.github.ike2117.wildycraft.fabric.WildycraftFabricClient"
     ]
   },
   "mixins": [

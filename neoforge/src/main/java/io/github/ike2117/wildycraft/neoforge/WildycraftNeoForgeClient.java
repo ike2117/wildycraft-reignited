@@ -2,18 +2,26 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.block.MagicLeavesBlock;
+import io.github.ike2117.wildycraft.client.SpellBlastRenderer;
+import io.github.ike2117.wildycraft.entity.SpellElement;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
+import io.github.ike2117.wildycraft.registry.ModEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 //? if >=26.1 {
 import java.util.List;
 import net.minecraft.client.color.block.BlockTintSources;
 //?} else {
-/*import io.github.ike2117.wildycraft.registry.ModItems;
+/*import io.github.ike2117.wildycraft.item.MagicStaffItem;
+import io.github.ike2117.wildycraft.registry.ModItems;
+import java.util.function.Supplier;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 *///?}
 
@@ -24,6 +32,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod(value = WildycraftMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildycraftNeoForgeClient {
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
+        modEventBus.addListener(WildycraftNeoForgeClient::onEntityRenderers);
         //? if >=26.1 {
         modEventBus.addListener(WildycraftNeoForgeClient::onBlockTints);
         //?} else {
@@ -33,6 +42,17 @@ public final class WildycraftNeoForgeClient {
         *///?}
     }
 
+    private static void onEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.MAGIC_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.FIRE));
+        event.registerEntityRenderer(ModEntities.ICE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.ICE));
+        event.registerEntityRenderer(ModEntities.AIR_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.AIR));
+        event.registerEntityRenderer(ModEntities.EARTH_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.EARTH));
+        event.registerEntityRenderer(ModEntities.WEAKEN_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.WEAKEN));
+        event.registerEntityRenderer(ModEntities.DEATH_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.DEATH));
+        event.registerEntityRenderer(ModEntities.POLYPORE_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.POLYPORE));
+        event.registerEntityRenderer(ModEntities.BLOOD_BLAST.get(), ctx -> new SpellBlastRenderer(ctx, SpellElement.BLOOD));
+    }
+
     //? if >=26.1 {
     private static void onBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(BlockTintSources.constant(MagicLeavesBlock.COLOR)), ModBlocks.MAGIC_LEAVES.get());
@@ -40,7 +60,22 @@ public final class WildycraftNeoForgeClient {
     //?} else {
     /*@SuppressWarnings("deprecation")
     private static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout()));
+        event.enqueueWork(() -> {
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.MAGIC_SAPLING.get(), RenderType.cutout());
+            ResourceLocation pull = ResourceLocation.withDefaultNamespace("pull");
+            ResourceLocation pulling = ResourceLocation.withDefaultNamespace("pulling");
+            for (Supplier<? extends MagicStaffItem> staff : ModItems.pullingStaves()) {
+                MagicStaffItem item = staff.get();
+                ItemProperties.register(item, pull, (stack, level, entity, seed) -> {
+                    if (entity == null || entity.getUseItem() != stack) {
+                        return 0.0F;
+                    }
+                    return (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 20.0F;
+                });
+                ItemProperties.register(item, pulling, (stack, level, entity, seed) ->
+                        entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+            }
+        });
     }
 
     private static void onBlockColors(RegisterColorHandlersEvent.Block event) {

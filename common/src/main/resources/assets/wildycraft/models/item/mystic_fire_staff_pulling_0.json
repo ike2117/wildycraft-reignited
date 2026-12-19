@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildycraft:item/mystic_fire_staff_pulling_0"
+  }
+}

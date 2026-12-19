@@ -21,6 +21,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 //? if >=1.20.5 {
+import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 //?}
 import net.minecraft.server.packs.repository.PackSource;
@@ -53,17 +54,20 @@ public final class ModResourcePackSource implements RepositorySource {
         List<Path> roots = mod.getRootPaths().stream()
                 .filter(root -> Files.isDirectory(root.resolve(packType.getDirectory())))
                 .toList();
+        String version = mod.getMetadata().getVersion().getFriendlyString();
         for (int i = 0; i < roots.size(); i++) {
             String id = i == 0 ? WildycraftMod.MOD_ID : WildycraftMod.MOD_ID + "_" + i;
-            consumer.accept(createPack(id, title, roots.get(i)));
+            consumer.accept(createPack(id, title, version, roots.get(i)));
         }
     }
 
-    private Pack createPack(String id, Component title, Path root) {
+    private Pack createPack(String id, Component title, String version, Path root) {
         // Keep the required pack at the bottom so user packs can override its textures.
         //? if >=1.20.5 {
+        // Supplying KnownPack marks dynamic registry entries (such as damage types) as stable instead of experimental.
         return new Pack(
-                new PackLocationInfo(id, title, PackSource.BUILT_IN, Optional.empty()),
+                new PackLocationInfo(id, title, PackSource.BUILT_IN,
+                        Optional.of(new KnownPack(WildycraftMod.MOD_ID, id, version))),
                 new PathPackResources.PathResourcesSupplier(root),
                 new Pack.Metadata(title, PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of()),
                 new PackSelectionConfig(true, Pack.Position.BOTTOM, false)

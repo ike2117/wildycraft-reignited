@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:ender_pearl"
+    },
+    "X": {
+      "item": "wildycraft:air_rune"
+    },
+    "Z": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "WXW",
+    " Z ",
+    " Z "
+  ],
+  "result": {
+    "item": "wildycraft:air_staff"
+  }
+}

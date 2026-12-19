@@ -1,9 +1,11 @@
 package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.registry.ModDispenseBehaviors;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
@@ -15,6 +17,7 @@ public final class WildycraftForge {
         WildycraftMod.init();
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ForgePlatformServices.registerModBusListeners(modEventBus);
+        modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModDispenseBehaviors::register));
         ForgeCombatEvents.register();
         ForgeTerrainEvents.register();
         if (FMLEnvironment.dist == Dist.CLIENT) {

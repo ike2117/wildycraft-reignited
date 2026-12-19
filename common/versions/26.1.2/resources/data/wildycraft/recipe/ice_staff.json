@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:ender_pearl",
+    "X": "wildycraft:water_rune",
+    "Z": "minecraft:stick"
+  },
+  "pattern": [
+    "WXW",
+    " Z ",
+    " Z "
+  ],
+  "result": {
+    "id": "wildycraft:ice_staff"
+  }
+}

@@ -211,6 +211,36 @@ test this, fill the inventory except for one space in a stack of eggs.
 Opening a nest should either add one egg and consume the nest or leave
 both the inventory and nest unchanged.
 
+### Magic checks
+
+- Craft Astral Shards from a Nether Star and the Wildycraft Knife; verify
+  the knife loses 1 durability (and breaks on its last use) and yields 4
+  Astral Shards.
+- Craft all 13 runes (8 Stone around the center item) and verify exact
+  output counts, including both Soul Rune recipes (16 from Ghast Tear, 32
+  from Nether Star), Blood Rune from Blood Wood (not Magic Wood), and
+  Nature Rune from Oak Sapling only.
+- Toggle `useQuartzRecipe` and `EnableAlternateCobbleRecipe` in
+  `wildycraft.properties`: verify Astral Rune from Nether Quartz (1) and
+  alternate Dense Cobblestone (8 Cobblestone + 1 Iron Ingot) are disabled by
+  default and activate when enabled (with default 9-Cobblestone Dense
+  Cobblestone disabling when `EnableAlternateCobbleRecipe=true`).
+- Fire Air, Water, Earth and Fire Runes from Dispensers; verify each
+  consumes 1 rune and launches its corresponding blast entity (with Air
+  Blast carrying knockback 3).
+- Test all 20 staves: basic elemental, battlestaves, 15-shot Mystic staves
+  (minimum charge 0.8, 1 rune per 3 shots), Body/Death/Blood/Ancient/Polypore
+  multi-rune staves (Polypore prefers Brown Mushroom over Red Mushroom),
+  Lunar Staff (4 random elemental blasts for 1 Astral Rune and 1 durability)
+  and Freeze Staff (places Ice on right-clicked block face for 1 Water Rune
+  and 1 durability).
+- Verify projectile hit effects (Fire ignites 5s, Ice Slowness VI, Air
+  vertical knockback, Earth small explosion, Weaken Weakness scaling with
+  target attack damage, Death Wither XI, Polypore Poison XI, Blood heals
+  shooter `dmg / 20`), block impact discards without dropping arrows, magic
+  damage bypasses Bandos melee boost while respecting armor, and rune
+  consumption stays synchronized on a dedicated server.
+
 ## Implementation order
 
 | Stage | Work | How to check it |

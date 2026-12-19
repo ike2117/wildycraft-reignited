@@ -16,63 +16,85 @@ final class ConfigChecks {
     private ConfigChecks() {
     }
 
-    static void run(Checks checks) throws Exception {
+    static Path verifiedConfigFile() throws Exception {
         Path dir = FabricLoader.getInstance().getConfigDir();
         Path file = dir.resolve("wildycraft.properties");
         if (!dir.toRealPath().equals(Path.of("").toRealPath().resolve("config")) || Files.isSymbolicLink(file)) {
             throw new IllegalStateException("Refusing to change config outside the isolated run folder: " + file);
         }
+        return file;
+    }
+
+    static void run(Checks checks) throws Exception {
+        Path file = verifiedConfigFile();
+        Path dir = file.getParent();
 
         // Mod initialization loaded the configuration from an empty config folder.
         String initial = Files.exists(file) ? Files.readString(file) : "<missing>";
         checks.check("config: first launch writes defaults", initial.contains("useVanillaBalanceMode=false")
-                && initial.contains("EnableHealthBoosts=true"), initial);
-        values(checks, "config: first launch values", false, true);
+                && initial.contains("EnableHealthBoosts=true")
+                && initial.contains("EnableAlternateCobbleRecipe=false")
+                && initial.contains("useQuartzRecipe=false"), initial);
+        values(checks, "config: first launch values", false, true, false, false);
 
-        write(file, "EnableHealthBoosts=false\nsomeOtherOption=42\n");
+        write(file, "EnableHealthBoosts=false\nEnableAlternateCobbleRecipe=true\nsomeOtherOption=42\n");
         WildycraftConfig.load();
-        values(checks, "config: explicit false honored", false, false);
+        values(checks, "config: explicit values honored", false, false, true, false);
         String completed = Files.readString(file);
-        checks.check("config: explicit value and unknown key kept, missing default added",
-                completed.contains("EnableHealthBoosts=false") && completed.contains("someOtherOption=42")
-                        && completed.contains("useVanillaBalanceMode=false"), completed);
+        checks.check("config: explicit value and unknown key kept, missing defaults added",
+                completed.contains("EnableHealthBoosts=false") && completed.contains("EnableAlternateCobbleRecipe=true")
+                        && completed.contains("someOtherOption=42") && completed.contains("useVanillaBalanceMode=false")
+                        && completed.contains("useQuartzRecipe=false"), completed);
 
-        unchanged(checks, "config: TRUE is case-insensitive", file, "useVanillaBalanceMode=TRUE\nEnableHealthBoosts=true\n", true, true);
-        unchanged(checks, "config: invalid booleans read as defaults", file, "useVanillaBalanceMode=maybe\nEnableHealthBoosts=yes\n", false, true);
-        unchanged(checks, "config: malformed escape kept, defaults used", file, "EnableHealthBoosts=false\nbad=\\uZZZZ\n", false, true);
+        unchanged(checks, "config: TRUE is case-insensitive", file,
+                "useVanillaBalanceMode=TRUE\nEnableHealthBoosts=true\nEnableAlternateCobbleRecipe=TRUE\nuseQuartzRecipe=TRUE\n",
+                true, true, true, true);
+        unchanged(checks, "config: invalid booleans read as defaults", file,
+                "useVanillaBalanceMode=maybe\nEnableHealthBoosts=yes\nEnableAlternateCobbleRecipe=nope\nuseQuartzRecipe=1\n",
+                false, true, false, false);
+        unchanged(checks, "config: malformed escape kept, defaults used", file, "EnableHealthBoosts=false\nbad=\\uZZZZ\n", false, true, false, false);
         unchanged(checks, "config: truncated escape kept, defaults used", file,
-                "useVanillaBalanceMode=true\nEnableHealthBoosts=false\nx=\\u12", false, true);
+                "useVanillaBalanceMode=true\nEnableHealthBoosts=false\nuseQuartzRecipe=true\nx=\\u12", false, true, false, false);
         byte[] badUtf8 = {'E', 'n', 'a', 'b', 'l', 'e', 'H', 'e', 'a', 'l', 't', 'h', 'B', 'o', 'o', 's', 't', 's', '=', 'f', 'a', 'l', 's', 'e',
                 '\n', (byte) 0xFF, (byte) 0xFE, 'x', '=', '1', '\n'};
-        unchanged(checks, "config: invalid UTF-8 kept, defaults used", file, badUtf8, false, true);
+        unchanged(checks, "config: invalid UTF-8 kept, defaults used", file, badUtf8, false, true, false, false);
 
         Files.delete(file);
         Files.delete(dir);
         WildycraftConfig.load();
         checks.check("config: missing config folder recreated with defaults", Files.exists(file)
-                && Files.readString(file).contains("EnableHealthBoosts=true"), "exists=" + Files.exists(file));
-        values(checks, "config: recreated values", false, true);
+                && Files.readString(file).contains("EnableHealthBoosts=true")
+                && Files.readString(file).contains("EnableAlternateCobbleRecipe=false")
+                && Files.readString(file).contains("useQuartzRecipe=false"), "exists=" + Files.exists(file));
+        values(checks, "config: recreated values", false, true, false, false);
     }
 
-    private static void unchanged(Checks checks, String name, Path file, String content, boolean vanilla, boolean health) throws Exception {
-        unchanged(checks, name, file, content.getBytes(StandardCharsets.UTF_8), vanilla, health);
+    private static void unchanged(Checks checks, String name, Path file, String content,
+                                  boolean vanilla, boolean health, boolean altCobble, boolean quartz) throws Exception {
+        unchanged(checks, name, file, content.getBytes(StandardCharsets.UTF_8), vanilla, health, altCobble, quartz);
     }
 
-    private static void unchanged(Checks checks, String name, Path file, byte[] content, boolean vanilla, boolean health) throws Exception {
+    private static void unchanged(Checks checks, String name, Path file, byte[] content,
+                                  boolean vanilla, boolean health, boolean altCobble, boolean quartz) throws Exception {
         // Start from the opposite values so a load that keeps stale values cannot pass.
-        write(file, "useVanillaBalanceMode=" + !vanilla + "\nEnableHealthBoosts=" + !health + "\n");
+        write(file, "useVanillaBalanceMode=" + !vanilla + "\nEnableHealthBoosts=" + !health
+                + "\nEnableAlternateCobbleRecipe=" + !altCobble + "\nuseQuartzRecipe=" + !quartz + "\n");
         WildycraftConfig.load();
         Files.write(file, content);
         WildycraftConfig.load();
-        values(checks, name, vanilla, health);
+        values(checks, name, vanilla, health, altCobble, quartz);
         checks.check(name + ": file unchanged", Arrays.equals(content, Files.readAllBytes(file)), "bytes=" + Files.size(file));
     }
 
-    private static void values(Checks checks, String name, boolean vanilla, boolean health) {
+    private static void values(Checks checks, String name, boolean vanilla, boolean health, boolean altCobble, boolean quartz) {
         boolean v = WildycraftConfig.useVanillaBalanceMode();
         boolean h = WildycraftConfig.enableHealthBoosts();
-        checks.check(name, v == vanilla && h == health, "useVanillaBalanceMode=" + v + " EnableHealthBoosts=" + h
-                + " (expected " + vanilla + "/" + health + ")");
+        boolean c = WildycraftConfig.enableAlternateCobbleRecipe();
+        boolean q = WildycraftConfig.useQuartzRecipe();
+        checks.check(name, v == vanilla && h == health && c == altCobble && q == quartz,
+                "useVanillaBalanceMode=" + v + " EnableHealthBoosts=" + h
+                        + " EnableAlternateCobbleRecipe=" + c + " useQuartzRecipe=" + q
+                        + " (expected " + vanilla + "/" + health + "/" + altCobble + "/" + quartz + ")");
     }
 
     private static void write(Path file, String content) throws Exception {

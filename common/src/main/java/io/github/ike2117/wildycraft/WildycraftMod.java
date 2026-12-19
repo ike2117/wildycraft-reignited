@@ -4,6 +4,7 @@ import io.github.ike2117.wildycraft.config.WildycraftConfig;
 import io.github.ike2117.wildycraft.platform.PlatformServices;
 import io.github.ike2117.wildycraft.registry.ModBlocks;
 import io.github.ike2117.wildycraft.registry.ModCreativeTabs;
+import io.github.ike2117.wildycraft.registry.ModEntities;
 import io.github.ike2117.wildycraft.registry.ModItems;
 import io.github.ike2117.wildycraft.registry.ModRecipeSerializers;
 //? if >=1.21.11 {
@@ -60,6 +61,7 @@ public final class WildycraftMod {
         contentRegistered = true;
         ModBlocks.register();
         ModItems.register();
+        ModEntities.register();
         ModRecipeSerializers.register();
         ModCreativeTabs.register();
     }

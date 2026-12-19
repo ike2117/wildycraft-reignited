@@ -19,6 +19,11 @@
     {"id": "m3.leaves", "screenshots": []},
     {"id": "m3.nest_drops", "screenshots": ["m3-nest-full.png"]},
     {"id": "m3.crafting", "screenshots": ["m3-craft-planks.png", "m3-craft-stick.png", "m3-craft-torch.png", "m3-craft-charcoal-torch.png", "m3-craft-knife.png", "m3-craft-bloodwood.png", "m3-craft-dense.png"]},
-    {"id": "m3.smelting", "screenshots": []}
+    {"id": "m3.smelting", "screenshots": []},
+    {"id": "m4.creative", "screenshots": ["m4-creative.png"]},
+    {"id": "m4.crafting", "screenshots": ["m4-craft-shards.png", "m4-craft-soul.png"]},
+    {"id": "m4.dispensers", "screenshots": ["m4-dispensers.png"]},
+    {"id": "m4.staves", "screenshots": ["m4-staff-draw.png", "m4-blasts.png"]},
+    {"id": "m4.freeze_staff", "screenshots": ["m4-freeze-staff.png"]}
   ]
 }

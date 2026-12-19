@@ -1,0 +1,21 @@
+{
+  "type": "wildycraft:config_shaped",
+  "condition": "alternate_cobble",
+  "category": "building",
+  "key": {
+    "X": {
+      "item": "minecraft:cobblestone"
+    },
+    "Y": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XXX"
+  ],
+  "result": {
+    "item": "wildycraft:dense_stone"
+  }
+}
