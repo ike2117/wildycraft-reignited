@@ -14,6 +14,10 @@ A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecr
 
 See the [porting plan](PORTING.md) for the implementation order, source references and gameplay checks.
 
+## Wiki
+
+The [player wiki](docs/wiki/Home.md) covers every feature of the mod, with screenshots: installation, metals and equipment, magic, accessories, the Gielinor dimension, creatures, structures, advancements and configuration.
+
 ## Targets
 
 Built from a single source tree using [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom:
