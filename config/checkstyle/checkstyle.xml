@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+    The statically checkable part of the Power of 10 coding standards in AGENTS.md. Each module's id starts with its
+    rule number. To accept a specific, justified exception, annotate the smallest possible declaration with
+    @SuppressWarnings("checkstyle:<id>") and say why in a comment. Imports cannot be annotated; end that line with
+    "// checkstyle:allow <id>: <reason>" instead.
+    When changing a check, update config/checkstyle/fixtures/Violations.java (./gradlew checkstyleRulesTest).
+-->
+<module name="Checker">
+    <property name="severity" value="error"/>
+    <module name="SuppressWarningsFilter"/>
+
+    <module name="TreeWalker">
+        <module name="SuppressWarningsHolder"/>
+        <module name="SuppressWithNearbyCommentFilter">
+            <property name="commentFormat" value="checkstyle:allow (r\d\w+): \S"/>
+            <property name="idFormat" value="$1"/>
+            <property name="influenceFormat" value="0"/>
+        </module>
+
+        <!-- 1. Simple control flow -->
+        <module name="MatchXpath">
+            <property name="id" value="r1recursion"/>
+            <property name="query" value="//METHOD_DEF//METHOD_CALL[
+                (IDENT/@text = ancestor::METHOD_DEF[1]/IDENT/@text
+                    or DOT[LITERAL_THIS]/IDENT/@text = ancestor::METHOD_DEF[1]/IDENT/@text)
+                and count(ELIST/*[not(self::COMMA)]) = count(ancestor::METHOD_DEF[1]/PARAMETERS/PARAMETER_DEF)
+                and not(ancestor::LAMBDA/ancestor::METHOD_CALL[(IDENT | DOT/IDENT)/@text =
+                    ('execute', 'schedule', 'enqueueWork', 'submit', 'queue')])]"/>
+            <message key="matchxpath.match" value="Power of 10 #1: no recursion."/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r1nesting"/>
+            <!-- An else-if adds no level, and depth restarts inside a lambda or a method of a local or anonymous class. -->
+            <property name="query" value="//*[self::LITERAL_IF[not(parent::LITERAL_ELSE)] or self::LITERAL_FOR
+                or self::LITERAL_WHILE or self::LITERAL_DO or self::LITERAL_SWITCH]
+                [count(ancestor::*[self::LITERAL_IF[not(parent::LITERAL_ELSE)] or self::LITERAL_FOR
+                or self::LITERAL_WHILE or self::LITERAL_DO or self::LITERAL_SWITCH])
+                - count(ancestor::*[self::METHOD_DEF or self::CTOR_DEF or self::LAMBDA][1]
+                /ancestor::*[self::LITERAL_IF[not(parent::LITERAL_ELSE)] or self::LITERAL_FOR
+                or self::LITERAL_WHILE or self::LITERAL_DO or self::LITERAL_SWITCH]) = 3]"/>
+            <message key="matchxpath.match" value="Power of 10 #1: nest at most 3 levels; return early or extract a method."/>
+        </module>
+
+        <!-- 2. Fixed loop bounds. Only obviously endless loops; whether another condition is bounded is on review. -->
+        <module name="MatchXpath">
+            <property name="id" value="r2loop"/>
+            <property name="query" value="//LITERAL_WHILE[EXPR/LITERAL_TRUE] | //LITERAL_DO[EXPR/LITERAL_TRUE]
+                | //LITERAL_FOR[FOR_CONDITION[not(*) or EXPR/LITERAL_TRUE]]"/>
+            <message key="matchxpath.match" value="Power of 10 #2: unbounded loop; give it an explicit upper bound."/>
+        </module>
+
+        <!-- 3. No allocations in hot paths (checked by method name; calls into helpers are not followed) -->
+        <module name="MatchXpath">
+            <property name="id" value="r3hotpath"/>
+            <property name="query" value="//METHOD_DEF[IDENT[@text = ('tick', 'serverTick', 'clientTick', 'animateTick', 'baseTick',
+                'aiStep', 'customServerAiStep', 'render', 'submit', 'extractRenderState', 'renderWidget', 'renderBg',
+                'getShape', 'getCollisionShape', 'getVisualShape', 'getLightEmission')]]
+                //*[self::LITERAL_NEW[not(ancestor::LITERAL_THROW)] or self::LAMBDA or self::METHOD_REF
+                or self::ARRAY_INIT[not(ancestor::LITERAL_NEW)]
+                or self::METHOD_CALL[DOT/IDENT/@text = ('stream', 'parallelStream')
+                or DOT/IDENT[1]/@text = ('Stream', 'IntStream', 'LongStream', 'DoubleStream')]]"/>
+            <message key="matchxpath.match" value="Power of 10 #3: no allocations, lambdas or streams in hot paths."/>
+        </module>
+
+        <!-- 4. Short methods -->
+        <module name="MethodLength">
+            <property name="id" value="r4length"/>
+            <property name="max" value="60"/>
+        </module>
+
+        <!-- 5. No silently swallowed errors -->
+        <module name="MatchXpath">
+            <property name="id" value="r5emptycatch"/>
+            <!-- A comment alone does not count as handling. -->
+            <property name="query" value="//LITERAL_CATCH/SLIST[not(*[not(self::RCURLY or self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN
+                or self::EMPTY_STAT or self::SLIST[count(*) = 1])])]"/>
+            <message key="matchxpath.match" value="Power of 10 #5: do not swallow exceptions; handle or log them."/>
+        </module>
+        <module name="IllegalCatch">
+            <property name="id" value="r5broadcatch"/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r5stacktrace"/>
+            <property name="query" value="//METHOD_CALL/DOT/IDENT[@text = 'printStackTrace'] | //METHOD_REF/IDENT[@text = 'printStackTrace']"/>
+            <message key="matchxpath.match" value="Power of 10 #5: log through the mod logger."/>
+        </module>
+
+        <!-- 6. Minimal scope and side safety -->
+        <module name="VisibilityModifier">
+            <property name="id" value="r6visibility"/>
+            <property name="protectedAllowed" value="true"/>
+            <property name="allowPublicFinalFields" value="true"/>
+            <property name="ignoreAnnotationCanonicalNames" value="org.spongepowered.asm.mixin.Shadow"/>
+        </module>
+        <!-- Vanilla render states are plain public fields. -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="id" value="r6visibility"/>
+            <property name="query" value="//CLASS_DEF[ends-with(IDENT/@text, 'RenderState')]/OBJBLOCK/VARIABLE_DEF/IDENT"/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r6static"/>
+            <property name="query" value="//OBJBLOCK/VARIABLE_DEF[(MODIFIERS/LITERAL_STATIC or parent::OBJBLOCK/parent::INTERFACE_DEF)
+                and ((not(MODIFIERS/FINAL) and not(parent::OBJBLOCK/parent::INTERFACE_DEF))
+                or (TYPE/ARRAY_DECLARATOR and not(MODIFIERS/LITERAL_PRIVATE))
+                or ASSIGN/EXPR/LITERAL_NEW[(IDENT | DOT/IDENT)[@text = ('ArrayList', 'LinkedList', 'HashMap', 'LinkedHashMap', 'TreeMap', 'HashSet',
+                'LinkedHashSet', 'TreeSet', 'ConcurrentHashMap', 'WeakHashMap', 'IdentityHashMap', 'EnumMap', 'ArrayDeque',
+                'CopyOnWriteArrayList', 'BitSet', 'ThreadLocal', 'AtomicInteger', 'AtomicLong', 'AtomicBoolean',
+                'AtomicReference')
+                or ends-with(@text, 'OpenHashMap') or ends-with(@text, 'OpenHashSet') or ends-with(@text, 'ArrayList')]]
+                or ASSIGN/EXPR/METHOD_CALL[starts-with(DOT/IDENT[last()]/@text, 'synchronized')]/ELIST/EXPR/LITERAL_NEW[(IDENT | DOT/IDENT)[@text = ('ArrayList', 'LinkedList', 'HashMap', 'LinkedHashMap', 'TreeMap', 'HashSet',
+                'LinkedHashSet', 'TreeSet', 'ConcurrentHashMap', 'WeakHashMap', 'IdentityHashMap', 'EnumMap', 'ArrayDeque',
+                'CopyOnWriteArrayList', 'BitSet', 'ThreadLocal', 'AtomicInteger', 'AtomicLong', 'AtomicBoolean',
+                'AtomicReference')
+                or ends-with(@text, 'OpenHashMap') or ends-with(@text, 'OpenHashSet') or ends-with(@text, 'ArrayList')]]
+                or ASSIGN/EXPR/METHOD_CALL[matches(DOT/IDENT[last()]/@text, '^(new.*(Map|Set|List)|noneOf|newKeySet)$')])]
+                | //STATIC_INIT//EXPR/ASSIGN[LITERAL_NEW[(IDENT | DOT/IDENT)[@text = ('ArrayList', 'LinkedList', 'HashMap', 'LinkedHashMap', 'TreeMap', 'HashSet',
+                'LinkedHashSet', 'TreeSet', 'ConcurrentHashMap', 'WeakHashMap', 'IdentityHashMap', 'EnumMap', 'ArrayDeque',
+                'CopyOnWriteArrayList', 'BitSet', 'ThreadLocal', 'AtomicInteger', 'AtomicLong', 'AtomicBoolean',
+                'AtomicReference')
+                or ends-with(@text, 'OpenHashMap') or ends-with(@text, 'OpenHashSet') or ends-with(@text, 'ArrayList')]]]"/>
+            <message key="matchxpath.match" value="Power of 10 #6: no mutable static state; it leaks across worlds."/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r6clientimport"/>
+            <!-- Client classes may only be used from a package with a "client" segment. -->
+            <property name="query" value="//COMPILATION_UNIT[not(PACKAGE_DEF//IDENT[@text = 'client'])]
+                /*[self::IMPORT or self::STATIC_IMPORT][.//IDENT[@text = ('client', 'blaze3d')]]
+                | //COMPILATION_UNIT[not(PACKAGE_DEF//IDENT[@text = 'client'])]
+                //DOT[IDENT[@text = 'client'] and DOT[IDENT[@text = 'net'] and IDENT[@text = 'minecraft']]]
+                [not(ancestor::IMPORT or ancestor::STATIC_IMPORT)]"/>
+            <message key="matchxpath.match" value="Power of 10 #6: use client classes only from a client package."/>
+        </module>
+
+        <!-- 8. No reflection or Mixin overwrites -->
+        <module name="IllegalImport">
+            <property name="id" value="r8reflection"/>
+            <property name="illegalPkgs" value="java.lang.reflect"/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r8access"/>
+            <property name="query" value="//METHOD_CALL/DOT/IDENT[@text = ('setAccessible', 'trySetAccessible')]"/>
+            <message key="matchxpath.match" value="Power of 10 #8: avoid reflection."/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="r8overwrite"/>
+            <property name="query" value="//ANNOTATION[IDENT/@text = 'Overwrite' or DOT/IDENT/@text = 'Overwrite']"/>
+            <message key="matchxpath.match" value="Power of 10 #8: never @Overwrite; use @Inject or @WrapOperation."/>
+        </module>
+
+        <!-- 9. Short dereference chains. Only getter chains, so builders stay readable. -->
+        <module name="MatchXpath">
+            <property name="id" value="r9chain"/>
+            <property name="query" value="//METHOD_CALL[DOT[IDENT[starts-with(@text, 'get')]]
+                /METHOD_CALL[DOT[IDENT[starts-with(@text, 'get')]]
+                /METHOD_CALL[(IDENT | DOT/IDENT)[starts-with(@text, 'get')]]]]"/>
+            <message key="matchxpath.match" value="Power of 10 #9: extract and check intermediate references."/>
+        </module>
+    </module>
+</module>

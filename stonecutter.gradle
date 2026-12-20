@@ -10,6 +10,9 @@ plugins {
 // Test-only gameplay harness behind ./qa/run.
 apply from: file('gradle/qa.gradle')
 
+// Self-test of the Power of 10 static checks.
+apply from: file('gradle/checkstyle-rules-test.gradle')
+
 // The version whose code is active in src/. The "Set active project to ..." tasks rewrite this line.
 stonecutter.active '26.1.2'
 

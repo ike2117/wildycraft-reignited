@@ -26,7 +26,7 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
 
 ## Coding Standards: Power of 10 (Minecraft Modding Adaptation)
 
-Apply these rules to all mod code, especially tick handlers, worldgen, rendering, and network packets.
+Apply these rules to all mod code, especially tick handlers, worldgen, rendering, and network packets. `./gradlew check` enforces what it can (`config/checkstyle/checkstyle.xml`, plus `-Werror`); the rest, including all of rule 7, is on review. Suppress a finding only with `@SuppressWarnings("checkstyle:<id>")` on the smallest scope and a comment saying why (on an import line: `// checkstyle:allow <id>: <reason>`). Rule 1 cannot tell an overload with the same number of parameters from recursion; suppress those.
 
 1. **Simple Control Flow:** Avoid recursion and deep nesting (max 3 levels). Use early returns and guard clauses. Never write recursive block/neighbor updates that can trigger infinite tick loops or stack overflows.
 2. **Fixed Loop Bounds:** Every loop (entity scans, block area searches, raycasts, particle bursts) must have an explicit, hard-coded or config-capped upper bound. Never write unbounded `while` loops on the server or render thread.

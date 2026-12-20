@@ -24,6 +24,7 @@ version = "${rootProject.mod_version}+${project.minecraft_version}"
 // loom.platform (neoforge/versions/<version>/gradle.properties) must be set before Loom is applied.
 apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
 apply plugin: 'architectury-plugin'
+apply plugin: 'checkstyle'
 apply plugin: 'maven-publish'
 if (isPlatformLoader) {
     apply plugin: 'com.gradleup.shadow'
@@ -103,6 +104,19 @@ tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
     it.options.release = javaVersion
     it.options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+// Power of 10 rules apply to shipped mod code only, not the test-only QA source set.
+checkstyle {
+    toolVersion = rootProject.checkstyle_version
+    configDirectory = rootProject.file('config/checkstyle')
+    sourceSets = [project.sourceSets.main]
+}
+
+// Rule 10: mod code compiles without warnings. 'processing' and 'classfile' report on tools and dependencies, and
+// 'this-escape' fires on ordinary constructor setup in entity, menu and screen subclasses.
+tasks.named('compileJava') {
+    options.compilerArgs += ['-Xlint:all,-processing,-classfile,-this-escape', '-Werror']
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
