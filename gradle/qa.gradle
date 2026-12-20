@@ -1,0 +1,120 @@
+// Test-only gameplay harness: builds the QA agent and runtime and exports direct client launch specs for ./qa/run.
+// Applied to the root project (stonecutter.gradle) and to every version node (shared.gradle). Nothing here is part of
+// main, jar, shadowJar, releaseJar or a normal runClient.
+//
+//   ./gradlew qaPrepare [-PqaSpecDir=<absolute dir>] [-PqaTargets=fabric:26.1.2,neoforge:26.1.2]
+//
+// writes <qaSpecDir>/<loader>-<version>.json (default build/qa/specs, every target) as
+//   {"target": "fabric:26.1.2", "command": [java, jvm args..., main class, game args...], "env": {...}}
+// The command starts the same development client as runClient, plus the QA agent, without Gradle. It uses the working
+// directory as the game directory, so the caller runs it inside a fresh, isolated directory. The agent does nothing
+// unless -Dwildycraft.qa.spec=<run spec> is added right after the java executable.
+
+import groovy.json.JsonOutput
+
+final String QA_TARGETS = 'fabric:26.1.2,neoforge:26.1.2'
+
+if (project == rootProject) {
+    def agentDir = layout.buildDirectory.dir('qa/agent')
+    // The agent compiles against the ASM in Loom's class loader (already on the build classpath).
+    def asmJar = files({
+        def loom = subprojects.findResult { it.extensions.findByName('loom') }
+        loom.getClass().classLoader.loadClass('org.objectweb.asm.ClassReader').protectionDomain.codeSource.location
+    })
+
+    def compileAgent = tasks.register('qaAgentCompile', JavaCompile) {
+        description = 'Compiles the test-only QA agent and bridge.'
+        source = fileTree('qa/agent/src/main/java')
+        classpath = asmJar
+        destinationDirectory = agentDir.map { it.dir('classes') }
+        sourceCompatibility = '17'
+        targetCompatibility = '17'
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+    tasks.register('qaAgentJar', Jar) {
+        description = 'Packages the test-only QA agent. It uses the ASM that every loader puts on the class path.'
+        from(compileAgent) { exclude 'io/github/ike2117/wildycraft/qa/bootstrap/**' }
+        manifest.attributes('Premain-Class': 'io.github.ike2117.wildycraft.qa.agent.QaAgent')
+        destinationDirectory = agentDir
+        archiveFileName = 'wildycraft-qa-agent.jar'
+    }
+    tasks.register('qaBridgeJar', Jar) {
+        description = 'Packages the one-class QA bridge that the agent adds to the bootstrap class path.'
+        from(compileAgent) { include 'io/github/ike2117/wildycraft/qa/bootstrap/**' }
+        destinationDirectory = agentDir
+        archiveFileName = 'wildycraft-qa-bridge.jar'
+    }
+
+    def selected = (findProperty('qaTargets') ?: QA_TARGETS).toString().split(',')*.trim().findAll()
+    def unknown = selected - QA_TARGETS.split(',').toList()
+    if (!unknown.isEmpty()) {
+        throw new GradleException("Unknown qaTargets ${unknown}; expected some of ${QA_TARGETS}")
+    }
+    tasks.register('qaPrepare') {
+        group = 'verification'
+        description = 'Builds the QA harness and writes a direct client launch spec for each selected target.'
+        dependsOn selected.collect { ":${it}:exportQaLaunchSpec" }
+    }
+    return
+}
+
+def loader = project.parent.name
+def mcVersion = stonecutter.current.version as String
+
+if (loader == 'common') {
+    // Version-specific QA runtime (common/src/qa), compiled against this version's game and the mod. Never shipped.
+    def qa = sourceSets.create('qa') {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+    tasks.register('qaJar', Jar) {
+        description = 'Packages the test-only QA runtime for this Minecraft version.'
+        from qa.output
+        from(rootProject.file('qa/tests.json')) { into 'wildycraft-qa' }
+        destinationDirectory = layout.buildDirectory.dir('qa')
+        archiveFileName = 'wildycraft-qa-runtime.jar'
+    }
+    return
+}
+
+tasks.register('exportQaLaunchSpec') {
+    description = 'Writes the direct QA client launch spec for this loader and Minecraft version.'
+    def commonNode = ":common:${stonecutter.current.project}"
+    dependsOn { def run = tasks.getByName('runClient'); run.taskDependencies.getDependencies(run) }
+    dependsOn "${commonNode}:qaJar", ':qaAgentJar', ':qaBridgeJar'
+    notCompatibleWithConfigurationCache('Reads the configured runClient task')
+    outputs.upToDateWhen { false }
+    doLast {
+        def run = tasks.getByName('runClient')
+        def file = { String path, String task -> project.project(path).tasks.getByName(task).archiveFile.get().asFile.absolutePath }
+        def specDir = new File((rootProject.findProperty('qaSpecDir') ?: rootProject.layout.buildDirectory.dir('qa/specs').get().asFile.path).toString())
+        if (!specDir.absolute) {
+            throw new GradleException("qaSpecDir must be absolute: ${specDir}")
+        }
+
+        // Same environment runClient passes, including Architectury Loom's MOD_CLASSES on NeoForge.
+        Map<String, Object> env = new LinkedHashMap<>(run.internalEnvironmentVars.get())
+        run.configureForgeModClasses([getEnvironment: { env }, environment: { String key, Object value -> env[key] = value; null }]
+                as org.gradle.process.ProcessForkOptions)
+        if (env.values().any { it.toString().contains('{source_roots}') }) {
+            throw new GradleException("Unresolved Loom environment ${env}")
+        }
+
+        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, '-Xmx1536m']
+        command += run.internalJvmArgs.get()
+        command += run.jvmArgs
+        command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }
+        command += ["-javaagent:${file(':', 'qaAgentJar')}".toString(),
+                    "-Dwildycraft.qa.bridge=${file(':', 'qaBridgeJar')}".toString(),
+                    "-Dwildycraft.qa.jar=${file(commonNode, 'qaJar')}".toString(),
+                    '-cp', run.internalClasspath.files*.absolutePath.join(File.pathSeparator),
+                    run.mainClass.get()]
+        command += run.args
+        command += run.argumentProviders.collectMany { it.asArguments() as List }
+
+        specDir.mkdirs()
+        def spec = [target: "${loader}:${mcVersion}".toString(), command: command*.toString(),
+                    env: env.collectEntries { key, value -> [key, value.toString()] }]
+        new File(specDir, "${loader}-${mcVersion}.json").setText(JsonOutput.prettyPrint(JsonOutput.toJson(spec)) + '\n', 'UTF-8')
+    }
+}
