@@ -12,6 +12,9 @@ description = '''
 A modernized reimagining of the Wildycraft mod for modern Minecraft.
 '''
 
+[[mixins]]
+config = "wildycraft-common.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
@@ -30,5 +33,19 @@ side = "BOTH"
 modId = "architectury"
 type = "required"
 versionRange = "[${architectury_api_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "curios"
+type = "required"
+versionRange = "${curios_range}"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "apothic_attributes"
+type = "optional"
+versionRange = "[3.1.0,)"
 ordering = "AFTER"
 side = "BOTH"

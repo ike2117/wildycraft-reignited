@@ -1,6 +1,9 @@
 package io.github.ike2117.wildycraft;
 
 import dev.architectury.platform.Platform;
+import io.github.ike2117.wildycraft.prayer.PrayerContent;
+import io.github.ike2117.wildycraft.prayer.PrayerEvents;
+import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,5 +28,8 @@ public final class WildycraftMod {
                 Platform.isDevelopmentEnvironment(),
                 id("wildycraft")
         );
+        PrayerContent.register();
+        PrayerNetwork.register();
+        PrayerEvents.register();
     }
 }

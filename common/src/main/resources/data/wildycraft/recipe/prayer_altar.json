@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:bone_block",
+    "S": "minecraft:polished_deepslate"
+  },
+  "pattern": [
+    "GGG",
+    "SBS",
+    "SSS"
+  ],
+  "result": {
+    "id": "wildycraft:prayer_altar"
+  }
+}

@@ -57,7 +57,7 @@ public final class PackagedProbe implements DedicatedServerModInitializer {
         checks.check("wildycraft version matches the built project", version.equals(expectedVersion),
                 "version=" + version + " expected=" + expectedVersion);
 
-        for (String mod : List.of("architectury", "fabric-api")) {
+        for (String mod : List.of("architectury", "fabric-api", "trinkets")) {
             checks.check("required mod " + mod + " is loaded", loader.isModLoaded(mod), "loaded=" + loader.isModLoaded(mod));
         }
 

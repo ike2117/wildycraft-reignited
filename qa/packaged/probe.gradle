@@ -23,13 +23,15 @@ gradle.afterProject { Project p ->
     def libraries = p.configurations.runtimeClasspath.incoming.artifactView {
         componentFilter { id ->
             !(id instanceof ProjectComponentIdentifier)
-                    && !(id instanceof ModuleComponentIdentifier && id.group in ['net.fabricmc.fabric-api', 'dev.architectury'])
+                    && !(id instanceof ModuleComponentIdentifier && (id.group in ['net.fabricmc.fabric-api', 'dev.architectury', 'eu.pb4']
+                    || id.group.startsWith('dev.yumi')))
         }
     }.files
     // The published jars of the required mods, exactly as a player would download them.
     def requiredMods = p.configurations.detachedConfiguration(
             p.dependencies.create("net.fabricmc.fabric-api:fabric-api:${p.fabric_api_version}"),
-            p.dependencies.create("dev.architectury:architectury-fabric:${p.architectury_api_version}"))
+            p.dependencies.create("dev.architectury:architectury-fabric:${p.architectury_api_version}"),
+            p.dependencies.create("eu.pb4:trinkets:${p.trinkets_version}"))
     requiredMods.transitive = false
     def work = p.layout.buildDirectory.dir('qaPackaged')
 

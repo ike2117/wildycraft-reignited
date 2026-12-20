@@ -1,0 +1,42 @@
+package io.github.ike2117.wildycraft.client.prayer;
+
+import dev.architectury.networking.NetworkManager;
+import io.github.ike2117.wildycraft.prayer.net.PrayerOverheadPayload;
+import io.github.ike2117.wildycraft.prayer.net.PrayerSyncPayload;
+import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+
+/** Client receivers for the Prayer packets; both write into the target player's attachment on the client thread. */
+public final class PrayerClientNetwork {
+    private PrayerClientNetwork() {
+    }
+
+    public static void register() {
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerSyncPayload.TYPE, PrayerSyncPayload.CODEC,
+                (payload, context) -> context.queue(() -> applySync(payload)));
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerOverheadPayload.TYPE, PrayerOverheadPayload.CODEC,
+                (payload, context) -> context.queue(() -> applyOverhead(payload)));
+    }
+
+    private static void applySync(PrayerSyncPayload payload) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            payload.applyTo(PrayerPlatform.getPrayerData(player));
+        }
+    }
+
+    private static void applyOverhead(PrayerOverheadPayload payload) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        Entity entity = level.getEntity(payload.entityId());
+        if (entity instanceof Player player) {
+            PrayerPlatform.getPrayerData(player).setOverhead(Math.max(0, Math.min(OverheadRenderer.ICONS, payload.overhead())));
+        }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "wildycraft:block/prayer_altar",
+  "textures": {
+    "stone": "wildycraft:block/prayer_altar_base",
+    "trim": "minecraft:block/stripped_oak_log",
+    "edge": "minecraft:block/dark_oak_planks",
+    "cloth": "minecraft:block/white_wool"
+  }
+}
