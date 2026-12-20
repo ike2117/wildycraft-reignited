@@ -1,0 +1,60 @@
+// Proves that each check in config/checkstyle/checkstyle.xml still fires: ./gradlew checkstyleRulesTest runs it on
+// config/checkstyle/fixtures and compares the reports with the "expect: <id>" markers. Applied to the root project.
+apply plugin: 'checkstyle'
+
+repositories {
+    mavenCentral()
+}
+
+checkstyle {
+    toolVersion = property('checkstyle_version')
+}
+
+def fixtures = tasks.register('checkstyleFixtures', Checkstyle) {
+    description = 'Runs the Power of 10 checks on the deliberately broken fixtures.'
+    source = fileTree('config/checkstyle/fixtures')
+    classpath = files()
+    configFile = file('config/checkstyle/checkstyle.xml')
+    ignoreFailures = true
+    showViolations = false
+    reports.xml.required = true
+}
+
+tasks.register('checkstyleRulesTest') {
+    group = 'verification'
+    description = 'Checks that every Power of 10 rule reports exactly the marked fixture lines.'
+    dependsOn fixtures
+    def report = fixtures.flatMap { it.reports.xml.outputLocation }
+    def sources = fileTree('config/checkstyle/fixtures')
+    doLast {
+        def expected = [] as SortedSet
+        sources.files.each { file ->
+            file.readLines().eachWithIndex { line, index ->
+                def marker = line =~ /\/\/ expect: (\w+)$/
+                if (marker) {
+                    expected << "${file.name}:${index + 1} ${marker.group(1)}".toString()
+                }
+            }
+        }
+        def actual = [] as SortedSet
+        new groovy.xml.XmlSlurper().parse(report.get().asFile).file.each { file ->
+            def name = new File(file.@name.text()).name
+            file.error.each { error ->
+                // Checkstyle names the source "<check class>#<id>".
+                def id = error.@source.text().tokenize('#').last()
+                actual << "${name}:${error.@line.text()} ${id}".toString()
+            }
+        }
+        def configured = (file('config/checkstyle/checkstyle.xml').text =~ /name="id" value="(\w+)"/)
+                .collect { it[1] } as Set
+        def untested = configured - expected.collect { it.tokenize(' ').last() }
+        if (untested) {
+            throw new GradleException("Power of 10 rules without a fixture: ${untested}")
+        }
+        if (expected != actual) {
+            throw new GradleException("Power of 10 rules disagree with the fixtures.\n"
+                    + "Not reported: ${expected - actual}\nUnexpected: ${actual - expected}")
+        }
+        println "All ${expected.size()} expected violations were reported."
+    }
+}

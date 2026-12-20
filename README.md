@@ -34,6 +34,7 @@ Built with [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom
 - `common/`: shared mod code using Architectury API
 - `fabric/`, `neoforge/`: loader entrypoints and mod metadata
 - `versions/<mc>/gradle.properties`: per-Minecraft-version dependency and toolchain versions
+- `qa/`, `common/src/qa/`: development-only [gameplay tests](qa/README.md), never shipped
 
 ## Building
 
@@ -43,6 +44,10 @@ Requires JDK 25 (Gradle toolchains resolve it automatically or via `~/.gradle/gr
 # Build all loader/version jars into build/libs/
 ./gradlew collectJars
 ```
+
+## Testing
+
+On Linux with Python 3, Xvfb and an OpenGL driver, `./qa/run` builds both targets, checks the packaged Fabric jar and runs the gameplay tests in real clients. See the [QA guide](qa/README.md).
 
 ## Licensing and attribution
 

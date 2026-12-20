@@ -1,0 +1,77 @@
+# Gameplay tests
+
+Run commands from the repository root.
+
+```sh
+./qa/run
+./qa/run --list-tests
+./qa/run --target fabric:26.1.2 --test smoke.world
+```
+
+With no options, `./qa/run` makes one Gradle invocation to run
+`check collectJars`, check the [packaged Fabric jar](packaged/README.md)
+and prepare the Fabric and NeoForge 26.1.2 development clients. It then
+runs every test in both clients, each in a fresh single-player world.
+Multiplayer and dedicated-server gameplay need separate tests.
+
+Any target, suite or test filter gives a focused run, which skips the
+build checks and the packaged probe. Add `--packaged` to include the
+probe, or `--skip-packaged` to leave it out of a full run.
+
+## Environment
+
+Use Linux with Python 3.8 or newer, Xvfb, an OpenGL driver and a JDK on
+`PATH` or in `JAVA_HOME` (the build uses a JDK 25 toolchain). On a VM without a GPU,
+install Mesa's software rendering drivers and set
+`LIBGL_ALWAYS_SOFTWARE=1`. The runner needs at least 2 GiB of free disk
+space, plus more for Gradle dependencies and Minecraft assets on the
+first run.
+
+Each client gets its own virtual display. Set `XVFB_BIN` to override the
+search for `Xvfb` on `PATH`. Two clients run at a time; use `--jobs 1`
+on a machine with limited RAM.
+
+## Reading a run
+
+Open `build/qa/runs/<id>/summary.md` for timings, failures and links to
+the evidence. `summary.json` holds the same data for automated use. The
+command exits with 0 on success, 1 on failure, 2 for a usage or setup
+error and 130 on interruption.
+
+- Check `gradle.log` for build failures. For gameplay issues, start with
+  the first failing assertion in the target's `results.jsonl` and read the
+  surrounding events in `client.log`.
+- The runner allows 240 seconds for the first test to start. Use
+  `--test-timeout` (default 120 seconds between test events) and
+  `--target-timeout` (default 480 seconds per client) to change the other
+  limits. Each test also has a 110-second deadline inside the game.
+- Passing clients discard their worlds. Failed clients keep their game
+  folders. Copy anything you want to keep out of `build/` before a clean.
+
+The runner rejects missing, corrupt or blank screenshots. Still look at
+the pictures for missing textures and rendering mistakes, and compare the
+same view across loaders.
+
+## Testing the runner
+
+`python3 -B qa/tests/test_runner.py -v` runs the runner's self-tests with
+simulated builds and clients. To check failure reporting in Minecraft,
+add `--inject-failure` to a focused run and expect exit code 1.
+
+## Adding a gameplay check
+
+1. Add a method to a test class in the
+   [QA source set](../common/src/qa/java/io/github/ike2117/wildycraft/qa/).
+   Use [SmokeTests](../common/src/qa/java/io/github/ike2117/wildycraft/qa/SmokeTests.java)
+   as a starting point. The arena and player are reset before each test.
+2. Use `q.input` for gameplay actions, `q.server` to inspect the
+   integrated server and `q.client` for client state. Wait with
+   `q.waitServer` or `q.waitClient` and a tick limit, and put the observed
+   values in failure messages.
+3. Register the method in `QaTests.all()` and add the same ID in the same
+   position in [tests.json](tests.json). The prefix before the dot names
+   the suite. List every screenshot by a unique filename and take it with
+   `q.screenshot`.
+
+The harness is never part of a release jar. `gradle/qa.gradle` builds it
+into separate jars that only the QA launch specs load.

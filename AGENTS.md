@@ -4,11 +4,11 @@
 
 - At the start of every thread in T3 Code, load the `parallelize` skill so we can see whether it's effective for the task at hand.
 
-<!-- Comment out the line below to disable automatic Neon–Opus orchestration -->
-- At the start of every top-level thread in T3 Code, and again after a mid-thread model switch, load the `neon-opus-orchestrator` skill so we can see whether it's effective for the task at hand — **except** on a built-in Antigravity Orchestrator model: any model ID containing `orchestrator` (e.g. `gemini-pro-orchestrator-neon`), which `<runtime_info>` names as `… through the Antigravity harness, as <model-id>`. There, skip the skill and let the native Orchestrator plan and execute unless the user explicitly asks for Opus delegation.
+<!-- Comment out the line below to disable automatic orchestration -->
+- At the start of every top-level thread in T3 Code, and again after a mid-thread model switch, load the `orchestrator` skill — **except** on a built-in Antigravity Orchestrator model (any model ID containing `orchestrator` in `<runtime_info>`), where the native Orchestrator handles planning and execution unless explicitly asked otherwise.
 
 <!-- Comment out the line below to turn off the quick routing comparison -->
-- In a top-level thread, before starting the work, do a quick comparison to pick one route: **inline** for Q&A and small or tightly coupled changes; **`parallelize`** for 2+ minor, independent items in separate files, fanned out quickly on fast models; **`neon-opus-orchestrator`** for real intensive work (a substantial feature, cross-cutting refactor, or UX-heavy UI) where a plan, Opus-quality code, and review pay off. If intensive work also splits cleanly, stay with `neon-opus-orchestrator` and fan out its implementation step. On an Orchestrator model, the native Orchestrator takes the intensive route instead of Opus. Only route to a skill that was loaded above; otherwise work inline.
+- In a top-level thread, briefly pick one route before starting: **inline** for Q&A and small/tightly coupled edits; **Gemini Helium (`medium`/`high`)** for a single-thread routine feature; **`parallelize`** for 2+ independent parts in separate files; or **`orchestrator`** for intensive work (substantial features, refactors, game dev, or UX-heavy UI). If intensive work splits cleanly, stay with `orchestrator` and fan out its implementation step. Only route to a loaded skill; otherwise work inline.
 
 ## Project context (`main`)
 
@@ -17,9 +17,24 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
 - **`main`** (this branch): modernization. Modern techniques and APIs (Architectury API and Fabric API allowed); redesigns and new features as the owner decides.
 - **`legacy`**: faithful 1.7.10 port with zero extra runtime dependencies. Targets 1.20.1, 1.21.1, and 26.1.2.
 - **Protected branches:** both `main` and `legacy` are permanent primary branches. Never delete or force-push either branch (locally or on `origin`).
-- **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 26.1.2 Fabric and NeoForge.
-- **Verification:** run `./gradlew collectJars` to verify all targets build cleanly.
+- **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 26.1.2 Fabric and NeoForge. Always reset the Stonecutter active version (in `stonecutter.gradle`) to `26.1.2` before committing.
+- **Verification:** run `./gradlew collectJars` to verify all targets build cleanly, and `./qa/run` for gameplay changes (see `qa/README.md`; add tests there with new content).
 - **Releases:** `main` and `legacy` share one GitHub release list, so every release names its line:
   - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
   - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
   - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.
+
+## Coding Standards: Power of 10 (Minecraft Modding Adaptation)
+
+Apply these rules to all mod code, especially tick handlers, worldgen, rendering, and network packets. `./gradlew check` enforces what it can (`config/checkstyle/checkstyle.xml`, plus `-Werror`); the rest, including all of rule 7, is on review. Suppress a finding only with `@SuppressWarnings("checkstyle:<id>")` on the smallest scope and a comment saying why (on an import line: `// checkstyle:allow <id>: <reason>`). Rule 1 cannot tell an overload with the same number of parameters from recursion; suppress those.
+
+1. **Simple Control Flow:** Avoid recursion and deep nesting (max 3 levels). Use early returns and guard clauses. Never write recursive block/neighbor updates that can trigger infinite tick loops or stack overflows.
+2. **Fixed Loop Bounds:** Every loop (entity scans, block area searches, raycasts, particle bursts) must have an explicit, hard-coded or config-capped upper bound. Never write unbounded `while` loops on the server or render thread.
+3. **Zero-Allocation Hot Paths:** Avoid heap allocations inside per-tick (`tick()`), per-frame (`render()`), or high-frequency methods (`getShape()`, `getLightEmission()`). Reuse `BlockPos.MutableBlockPos`, cache `VoxelShape`s and `AABB`s, and avoid stream/lambda allocations in hot loops.
+4. **Short Functions (~60 Lines Max):** Keep methods focused on a single responsibility and under ~60 lines. Split complex tick logic, rendering passes, or packet handlers into private helper methods.
+5. **Defensive Invariants:** Validate assumptions explicitly at method boundaries. Use `Objects.requireNonNull`, early guards, and clear error logging for impossible states—never silently swallow exceptions or ignore invalid states.
+6. **Minimal Scope & Side Safety:** Declare variables at the smallest possible scope. Prefer `private final` fields. Avoid mutable `static` state (which leaks across worlds/integrated server sessions) and strictly isolate client-only code from server logic.
+7. **Validate All Inputs & Returns:** Always handle nullable returns (`level.getBlockEntity()`, `getOwner()`, `Optional`) and check non-void return values. Treat all incoming client-to-server network packets as untrusted—validate bounds, distance, and permissions on the server.
+8. **Minimize Mixin & Reflection Magic:** Prefer official modloader events, registries, and APIs over Mixins or reflection. When a Mixin is unavoidable, use targeted `@Inject`/`@WrapOperation`—never `@Overwrite`—and document the exact vanilla invariant it relies on.
+9. **Limit Dereference Chains:** Avoid deep chained calls (`a.getB().getC().getD()`) that obscure `NullPointerException`s. Extract intermediate references, validate them, and keep callback/event chains shallow and traceable.
+10. **Zero-Warning Builds:** Code must compile cleanly with zero new compiler warnings, unchecked casts, or deprecated API usage. Treat static analysis, `@Nullable`/`@NotNull` contracts, and build checks as hard gates before finishing a task.

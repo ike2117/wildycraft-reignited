@@ -1,0 +1,10 @@
+{
+  "tests": [
+    {
+      "id": "smoke.world",
+      "screenshots": [
+        "smoke-world.png"
+      ]
+    }
+  ]
+}
