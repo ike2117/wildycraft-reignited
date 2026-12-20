@@ -8,7 +8,7 @@ alone, without a display or GPU:
 ```
 
 The Gradle init script builds a test-only Fabric mod, puts it in an empty
-game directory with the release jar, Fabric API and Architectury API,
+game directory with the release jar, Fabric API, Architectury API and Trinkets Updated,
 and starts a dedicated server in production mode. The probe runs during
 mod initialization and exits before the EULA check or world creation.
 

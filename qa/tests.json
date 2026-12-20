@@ -5,6 +5,34 @@
       "screenshots": [
         "smoke-world.png"
       ]
+    },
+    {
+      "id": "prayer.progression",
+      "screenshots": [
+        "prayer-altar.png"
+      ]
+    },
+    {
+      "id": "prayer.book_and_ui",
+      "screenshots": [
+        "prayer-inventory-orb.png",
+        "prayer-book-screen.png"
+      ]
+    },
+    {
+      "id": "prayer.drain_and_lifecycle",
+      "screenshots": [
+        "prayer-hud-overhead.png",
+        "prayer-inventory-active.png",
+        "prayer-left-handed.png",
+        "prayer-attack-indicator.png"
+      ]
+    },
+    {
+      "id": "prayer.combat",
+      "screenshots": [
+        "prayer-combat.png"
+      ]
     }
   ]
 }

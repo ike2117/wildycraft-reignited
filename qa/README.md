@@ -52,6 +52,18 @@ The runner rejects missing, corrupt or blank screenshots. Still look at
 the pictures for missing textures and rendering mistakes, and compare the
 same view across loaders.
 
+For `prayer.drain_and_lifecycle`, check that the overhead appears in third
+person and disappears in the inventory portrait. The orb should clear the
+active effect card in the inventory, the right-side offhand shield in the
+left-handed view, and the hotbar attack indicator during cooldown.
+
+## Optional mods
+
+`ORG_GRADLE_PROJECT_qaApothic=true ./qa/run --target neoforge:26.1.2 --suite prayer`
+adds Apothic Attributes and Placebo to the NeoForge development client, to
+check the prayer crit compatibility with them installed. They are never
+dependencies of the release jar.
+
 ## Testing the runner
 
 `python3 -B qa/tests/test_runner.py -v` runs the runner's self-tests with

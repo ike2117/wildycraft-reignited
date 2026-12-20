@@ -1,0 +1,9 @@
+{
+  "parent": "wildycraft:block/prayer_altar",
+  "textures": {
+    "stone": "minecraft:block/polished_blackstone",
+    "trim": "minecraft:block/red_nether_bricks",
+    "edge": "minecraft:block/blackstone",
+    "cloth": "minecraft:block/red_wool"
+  }
+}

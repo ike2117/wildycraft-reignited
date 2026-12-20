@@ -1,0 +1,8 @@
+{
+  "order": 45,
+  "size": 1,
+  "icon": "wildycraft:slot/empty_tome_slot",
+  "validators": [
+    "curios:tag"
+  ]
+}

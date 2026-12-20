@@ -20,12 +20,22 @@ configurations {
     }
 }
 
+repositories {
+    // Trinkets Updated (required accessory slot API on Fabric).
+    maven {
+        name = 'Nucleoid'
+        url = 'https://maven.nucleoid.xyz/'
+        content { includeGroupAndSubgroups 'eu.pb4'; includeGroupAndSubgroups 'dev.yumi' }
+    }
+}
+
 def commonNode = ":common:${stonecutter.current.project}"
 
 dependencies {
     add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
     add(project.modImplementation, "net.fabricmc.fabric-api:fabric-api:$project.fabric_api_version")
     add(project.modImplementation, "dev.architectury:architectury-fabric:$project.architectury_api_version")
+    add(project.modImplementation, "eu.pb4:trinkets:$project.trinkets_version")
 
     common(commonNamed(commonNode)) { transitive false }
     shadowBundle project(path: commonNode, configuration: 'transformProductionFabric')
@@ -40,6 +50,7 @@ processResources {
             java_version            : project.java_version,
             fabric_loader_version   : rootProject.fabric_loader_version,
             architectury_api_version: project.architectury_api_version,
+            trinkets_range          : project.trinkets_range,
     ]
     inputs.properties props
 

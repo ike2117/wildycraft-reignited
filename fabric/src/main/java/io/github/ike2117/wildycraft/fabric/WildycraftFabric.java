@@ -7,5 +7,6 @@ public final class WildycraftFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         WildycraftMod.init();
+        FabricPrayer.init();
     }
 }

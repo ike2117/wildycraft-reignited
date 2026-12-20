@@ -177,6 +177,9 @@ publishing {
                     add('dev.architectury', "architectury-$loader", project.architectury_api_version)
                     if (loader == 'fabric') {
                         add('net.fabricmc.fabric-api', 'fabric-api', project.fabric_api_version)
+                        add('eu.pb4', 'trinkets', project.trinkets_version)
+                    } else {
+                        add('top.theillusivec4.curios', 'curios-neoforge', project.curios_version)
                     }
                 }
             }
