@@ -66,6 +66,7 @@ final class PrayerItemTests {
             q.waitServer("helmet bonus to apply", 40, () -> Math.abs(PrayerBonus.value(q.player()) - 1.0) < 1.0E-6);
             q.waitClient("client to see the +1 bonus", 40, () -> Math.abs(PrayerBonus.value(q.mc.player) - 1.0) < 1.0E-6);
             tooltip(q);
+            offhand(q);
             drain(q);
         } finally {
             q.server(() -> {
@@ -77,6 +78,24 @@ final class PrayerItemTests {
             });
         }
         q.note("intrinsic -2 + Devotion III = +1; +30 halves drain");
+    }
+
+    private static void offhand(QaContext q) {
+        try {
+            q.server(() -> {
+                ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                //? if >=1.21 {
+                sword.enchant(enchantment(q, PrayerBonus.DEVOTION), 2);
+                //?} else {
+                /*sword.enchant(PrayerBonus.DEVOTION.get(), 2);
+                *///?}
+                q.player().setItemSlot(EquipmentSlot.OFFHAND, sword);
+            });
+            q.waitServer("offhand Devotion II plus helmet", 40, () -> PrayerBonus.value(q.player()) == 3.0);
+        } finally {
+            q.server(() -> q.player().setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY));
+        }
+        q.waitServer("offhand bonus removed", 40, () -> PrayerBonus.value(q.player()) == 1.0);
     }
 
     /** A diamond helmet with an intrinsic -2 Prayer bonus on the head and Devotion III. */

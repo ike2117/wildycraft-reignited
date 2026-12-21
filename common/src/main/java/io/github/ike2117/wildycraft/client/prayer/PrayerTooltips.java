@@ -20,7 +20,7 @@ public final class PrayerTooltips {
     }
 
     /** Hover text for a prayer in the book's grid. */
-    public static List<Component> slot(PrayerSlot slot, int level, boolean selected) {
+    public static List<Component> slot(PrayerSlot slot, int level, boolean selected, double prayerBonus) {
         List<Component> lines = new ArrayList<>();
         lines.add(name(slot, level).withStyle(ChatFormatting.GOLD));
         int tier = slot.tier(level);
@@ -30,7 +30,8 @@ public final class PrayerTooltips {
             return lines;
         }
         lines.add(effect(slot, tier).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("gui.wildycraft.prayer.drain", slot.drainPerMinute(level)).withStyle(ChatFormatting.DARK_AQUA));
+        double drain = slot.drainPerMinute(level) * PrayerRules.drainMultiplier(prayerBonus);
+        lines.add(Component.translatable("gui.wildycraft.prayer.drain", rate(drain)).withStyle(ChatFormatting.DARK_AQUA));
         if (tier + 1 < slot.tierCount()) {
             lines.add(Component.translatable("gui.wildycraft.prayer.next_tier",
                     Component.translatable(slot.nameKey(slot.unlockLevel(tier + 1))), slot.unlockLevel(tier + 1))

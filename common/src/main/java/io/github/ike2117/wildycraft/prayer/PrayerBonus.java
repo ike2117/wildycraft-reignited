@@ -37,8 +37,8 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  * top of the item's own bonus, negative ones included (-2 with Devotion III totals +1). From 1.21 it is a data-driven
  * enchantment ({@code data/wildycraft/enchantment/devotion.json}) whose {@code minecraft:attributes} effect applies in
  * any equipment slot. On 1.20.1 enchantments are code-based, so the loaders add its modifier where an item's modifiers
- * are collected (Forge's ItemAttributeModifierEvent, a Fabric ItemStack mixin), in the slot the item is normally
- * equipped in.
+ * are collected (Forge's ItemAttributeModifierEvent, a Fabric ItemStack mixin), in the armor slot or either hand
+ * for handheld gear.
  *
  * <p>Players get the attribute through NeoForge's and Forge's EntityAttributeModificationEvent and Fabric API's
  * default attribute registry.</p>
@@ -99,8 +99,8 @@ public final class PrayerBonus {
 
     //? if <1.21 {
     /*/^*
-     * Devotion's modifier for an item in a slot, or null: only in the slot the item is normally equipped in (so the
-     * tooltip shows one line and a held armor piece adds nothing). The loaders' item modifier hooks call this.
+     * Devotion's modifier for an item in a slot, or null: handheld gear works in either hand. Armor only
+     * applies when worn. The loaders' item modifier hooks call this.
      ^/
     @Nullable
     public static AttributeModifier devotionModifier(ItemStack stack, EquipmentSlot slot) {
@@ -108,7 +108,11 @@ public final class PrayerBonus {
             return null;
         }
         int level = Math.min(DEVOTION_MAX_LEVEL, EnchantmentHelper.getItemEnchantmentLevel(DEVOTION.get(), stack));
-        if (level <= 0 || LivingEntity.getEquipmentSlotForItem(stack) != slot) {
+        if (level <= 0) {
+            return null;
+        }
+        EquipmentSlot natural = LivingEntity.getEquipmentSlotForItem(stack);
+        if (natural != slot && !(natural.getType() == EquipmentSlot.Type.HAND && slot.getType() == EquipmentSlot.Type.HAND)) {
             return null;
         }
         return DEVOTION_MODIFIERS[slot.ordinal()][level - 1];

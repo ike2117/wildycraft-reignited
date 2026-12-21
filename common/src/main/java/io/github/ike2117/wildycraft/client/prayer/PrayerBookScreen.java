@@ -307,7 +307,7 @@ public final class PrayerBookScreen extends Screen {
         int mask = data.presetMask(shownPreset < 0 ? data.selectedPreset() : shownPreset);
         if (hovered >= 0) {
             PrayerGui.tooltip(graphics, font, PrayerTooltips.slot(PrayerSlot.byBit(hovered), data.level(),
-                    PrayerRules.has(mask, PrayerSlot.byBit(hovered))), mouseX, mouseY);
+                    PrayerRules.has(mask, PrayerSlot.byBit(hovered)), text.bonus), mouseX, mouseY);
         } else if (mouseX >= pageLeft && mouseX < pageLeft + 122 && mouseY >= top + 36 && mouseY < top + 46) {
             PrayerGui.tooltip(graphics, font, xpTooltip(data), mouseX, mouseY);
         }
@@ -382,6 +382,7 @@ public final class PrayerBookScreen extends Screen {
     private static final class PageText {
         private final List<Component> summary = new ArrayList<>(SUMMARY_LINES);
         private long signature = Long.MIN_VALUE;
+        private double bonus;
         private Component level = Component.empty();
         private Component points = Component.empty();
         private Component status = Component.empty();
@@ -393,12 +394,13 @@ public final class PrayerBookScreen extends Screen {
             double drainRate = PrayerRules.effectiveDrainPerMinute(mask, data.level(), prayerBonus);
             int seconds = PrayerRules.durationSeconds(data.points(), data.drainAccumulator(), drainRate);
             long sig = ((long) mask << 40) ^ ((long) data.level() << 32) ^ ((long) data.points() << 24)
-                    ^ ((long) (seconds & 0xFFFF) << 4) ^ (Math.round(drainRate * 10.0) << 20)
+                    ^ ((long) (seconds & 0xFFFF) << 4)
                     ^ (data.active() ? 1L : 0L);
-            if (sig == signature) {
+            if (sig == signature && bonus == prayerBonus) {
                 return;
             }
             signature = sig;
+            bonus = prayerBonus;
             level = Component.translatable("gui.wildycraft.prayer.level", data.level());
             points = Component.translatable("gui.wildycraft.prayer.points_short", data.points(), data.level());
             status = Component.translatable(data.active() ? "gui.wildycraft.prayer.on" : "gui.wildycraft.prayer.off");
