@@ -1,9 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
-import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.PrayerRegenerationEffect;
@@ -148,24 +146,62 @@ final class PrayerItemTests {
         QaContext.equal(mismatch, "", "items where Devotion and Unbreaking disagree");
     }
 
-    /** The helmet's tooltip lists the Prayer bonus with the other attribute modifiers. */
+    /**
+     * Devotion folds into the item's own Prayer bonus line: the -2 + III helmet shows one "+1 Prayer Bonus" under
+     * "When on Head:", and a Devotion III sword one "+3 Prayer Bonus" under "When in Main Hand:" (1.20.1 also lists the
+     * off hand, where it applies too). With Apothic Attributes on 1.20.1 its own merged lines must read the same.
+     */
     private static void tooltip(QaContext q) {
-        List<String> lines = q.client(() -> {
-            ItemStack helmet = q.mc.player.getItemBySlot(EquipmentSlot.HEAD);
+        List<String> helmet = tooltipLines(q, q.client(() -> q.mc.player.getItemBySlot(EquipmentSlot.HEAD).copy()));
+        q.note("helmet tooltip: " + helmet);
+        QaContext.check(helmet.stream().anyMatch(line -> line.startsWith("Devotion")), "tooltip should name Devotion, got " + helmet);
+        assertPrayerSection(helmet, "When on Head:", "+1 Prayer Bonus", 1);
+        ItemStack sword = q.server(() -> {
+            ItemStack stack = new ItemStack(Items.DIAMOND_SWORD);
             //? if >=1.21 {
-            List<Component> components = helmet.getTooltipLines(Item.TooltipContext.of(q.mc.level), q.mc.player,
+            stack.enchant(enchantment(q, PrayerBonus.DEVOTION), 3);
+            //?} else {
+            /*stack.enchant(PrayerBonus.DEVOTION.get(), 3);
+            *///?}
+            return stack;
+        });
+        List<String> lines = tooltipLines(q, sword);
+        q.note("sword tooltip: " + lines);
+        //? if >=1.21 {
+        assertPrayerSection(lines, "When in Main Hand:", "+3 Prayer Bonus", 1);
+        //?} else {
+        /*assertPrayerSection(lines, "When in Main Hand:", "+3 Prayer Bonus", 2);
+        assertPrayerSection(lines, "When in Off Hand:", "+3 Prayer Bonus", 2);
+        *///?}
+    }
+
+    private static List<String> tooltipLines(QaContext q, ItemStack stack) {
+        return q.client(() -> {
+            //? if >=1.21 {
+            List<Component> components = stack.getTooltipLines(Item.TooltipContext.of(q.mc.level), q.mc.player,
                     TooltipFlag.NORMAL);
             //?} else {
-            /*List<Component> components = helmet.getTooltipLines(q.mc.player, TooltipFlag.NORMAL);
+            /*List<Component> components = stack.getTooltipLines(q.mc.player, TooltipFlag.NORMAL);
             *///?}
             return components.stream().map(Component::getString).toList();
         });
-        q.note("helmet tooltip: " + lines);
-        boolean merged = lines.contains("+1 Prayer Bonus");
-        boolean separate = lines.contains("+3 Prayer Bonus") && lines.contains("-2 Prayer Bonus");
-        QaContext.check(separate || merged && Platform.isModLoaded(PrayerCombat.APOTHIC_ID),
-                "tooltip should list +3 and -2 Prayer Bonus, got " + lines);
-        QaContext.check(lines.stream().anyMatch(line -> line.startsWith("Devotion")), "tooltip should name Devotion, got " + lines);
+    }
+
+    /**
+     * The tooltip has no "When equipped:" section, {@code total} Prayer Bonus lines in all, and the one in the
+     * {@code heading} section reads {@code expected}.
+     */
+    private static void assertPrayerSection(List<String> lines, String heading, String expected, int total) {
+        QaContext.check(!lines.contains("When equipped:"), "Devotion should not have its own section, got " + lines);
+        QaContext.equal(lines.stream().filter(line -> line.endsWith(" Prayer Bonus")).count(), (long) total,
+                "Prayer Bonus lines in " + lines);
+        int start = lines.indexOf(heading);
+        QaContext.check(start >= 0, "tooltip should have " + heading + " got " + lines);
+        List<String> section = new ArrayList<>();
+        for (int i = start + 1; i < Math.min(lines.size(), start + 16) && !lines.get(i).isEmpty(); i++) {
+            section.add(lines.get(i));
+        }
+        QaContext.check(section.contains(expected), heading + " should list " + expected + ", got " + lines);
     }
 
     /** +30 total (base 29 plus the helmet's +1) halves the drain of the same prayers. */

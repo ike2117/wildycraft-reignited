@@ -4,6 +4,7 @@ import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientScreenInputEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.prayer.DevotionTooltip;
 import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
 import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
@@ -16,6 +17,7 @@ public final class WildycraftClient {
 
     public static void init() {
         PrayerClientNetwork.register();
+        DevotionTooltip.register();
         PrayerHud hud = new PrayerHud();
         PrayerKeybinds keys = new PrayerKeybinds(hud);
         keys.register();

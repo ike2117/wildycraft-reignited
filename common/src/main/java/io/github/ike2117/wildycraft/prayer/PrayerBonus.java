@@ -38,7 +38,8 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  * enchantment ({@code data/wildycraft/enchantment/devotion.json}) whose {@code minecraft:attributes} effect applies in
  * any equipment slot. On 1.20.1 enchantments are code-based, so the loaders add its modifier where an item's modifiers
  * are collected (Forge's ItemAttributeModifierEvent, a Fabric ItemStack mixin), in the armor slot or either hand
- * for handheld gear.
+ * for handheld gear. On every version the tooltip shows Devotion folded into the item's own net Prayer Bonus line
+ * ({@code DevotionTooltip}).
  *
  * <p>Players get the attribute through NeoForge's and Forge's EntityAttributeModificationEvent and Fabric API's
  * default attribute registry.</p>

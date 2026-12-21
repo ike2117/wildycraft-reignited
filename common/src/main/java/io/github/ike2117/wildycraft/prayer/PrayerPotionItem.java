@@ -148,8 +148,5 @@ public final class PrayerPotionItem extends Item {
         if (kind == PrayerPotions.Kind.SUPER_RESTORE) {
             builder.accept(Component.translatable("item.wildycraft.super_restore.cures").withStyle(ChatFormatting.DARK_AQUA));
         }
-        if (doses < PrayerPotions.DOSES) {
-            builder.accept(Component.translatable("item.wildycraft.prayer_potion.tooltip.decant").withStyle(ChatFormatting.DARK_GRAY));
-        }
     }
 }
