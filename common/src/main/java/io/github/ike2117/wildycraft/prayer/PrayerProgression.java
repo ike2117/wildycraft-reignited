@@ -1,9 +1,13 @@
 package io.github.ike2117.wildycraft.prayer;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,27 +16,56 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import org.jspecify.annotations.Nullable;
 
-/** Prayer XP from bones (buried or offered at an altar) and point restoration at the altar. */
+/**
+ * Prayer XP from bones (buried in the field) and offerings (made at an altar), point restoration at the altar, and the
+ * bone drops from player-killed mobs.
+ */
 public final class PrayerProgression {
-    /** XP for burying a bone in {@code #wildycraft:prayer_bones} that has no entry in {@link #BONE_XP}. */
-    public static final double DEFAULT_BONE_XP = 15.0;
-    public static final double ALTAR_MULTIPLIER = 2.5;
+    /** XP for an item in {@code #wildycraft:prayer_offerings} that has no entry in {@link #OFFERING_XP}. */
+    public static final double DEFAULT_OFFERING_XP = 25.0;
     public static final int BURY_COOLDOWN_TICKS = 10;
-    /** XP per bone by item id, for bone tiers that are worth more than a plain bone. */
-    private static final Map<Identifier, Double> BONE_XP = Map.of(Identifier.withDefaultNamespace("bone"), 15.0);
+    /** Prayer XP multiplier per lit candle next to a Gilded altar. */
+    public static final double CANDLE_BONUS = 0.5;
+    /** Lit candles that count towards the Gilded altar bonus. */
+    public static final int MAX_CANDLES = 2;
+    /** Base XP (buried, before any altar multiplier) per offering by item id. */
+    private static final Map<Identifier, Double> OFFERING_XP = Map.of(
+            Identifier.withDefaultNamespace("bone"), 25.0,
+            Identifier.withDefaultNamespace("bone_block"), 75.0,
+            Identifier.withDefaultNamespace("blaze_rod"), 200.0,
+            Identifier.withDefaultNamespace("blaze_powder"), 100.0,
+            WildycraftMod.id("big_bones"), 100.0,
+            WildycraftMod.id("charred_bones"), 250.0,
+            WildycraftMod.id("ender_bones"), 250.0,
+            WildycraftMod.id("dragon_bones"), 600.0,
+            WildycraftMod.id("superior_bones"), 1200.0,
+            WildycraftMod.id("boss_remains"), 15000.0);
 
     private PrayerProgression() {
     }
 
-    public static double boneXp(ItemStack stack) {
-        Double xp = BONE_XP.get(BuiltInRegistries.ITEM.getKey(stack.getItem()));
-        return xp == null ? DEFAULT_BONE_XP : xp;
+    /** Base Prayer XP for one of this item: what burying it gives, before any altar multiplier. */
+    public static double offeringXp(ItemStack stack) {
+        Double xp = OFFERING_XP.get(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        return xp == null ? DEFAULT_OFFERING_XP : xp;
     }
 
     /** Right-clicking with a prayer bone buries it. Runs on both sides; only the server changes state. */
@@ -49,7 +82,7 @@ public final class PrayerProgression {
             return InteractionResult.CONSUME;
         }
         data.setBuryCooldownTicks(BURY_COOLDOWN_TICKS);
-        double xp = boneXp(stack);
+        double xp = offeringXp(stack);
         stack.consume(1, serverPlayer);
         ServerLevel level = serverPlayer.level();
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
@@ -60,15 +93,139 @@ public final class PrayerProgression {
         return InteractionResult.SUCCESS_SERVER;
     }
 
-    /** Offering a bone on an altar consumes it for {@link #ALTAR_MULTIPLIER} times the burying XP. */
-    public static void offerBone(ServerPlayer player, ItemStack stack, BlockPos altar) {
-        double xp = boneXp(stack) * ALTAR_MULTIPLIER;
-        stack.consume(1, player);
-        player.level().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, altar.getX() + 0.5, altar.getY() + 1.05, altar.getZ() + 0.5,
-                10, 0.2, 0.05, 0.2, 0.01);
-        PrayerService.playSound(player, SoundEvents.SOUL_ESCAPE, 1.0F);
-        player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.offer", formatXp(xp)));
+    /**
+     * Offers every stack of the held item the player carries (hotbar, main inventory and offhand; never armor) at an
+     * altar of the given tier. On a Dark altar each item may be saved, staying in its slot but still giving XP.
+     */
+    public static void offerAtAltar(ServerPlayer player, PrayerAltarBlock.Tier tier, ItemStack held, BlockPos altar) {
+        Objects.requireNonNull(tier, "tier");
+        if (held.isEmpty()) {
+            return;
+        }
+        Item target = held.getItem();
+        Component itemName = held.getHoverName();
+        double baseXp = offeringXp(held);
+        double multiplier = altarMultiplier(player.level(), tier, altar);
+        Inventory inventory = player.getInventory();
+        RandomSource random = player.getRandom();
+        int offered = 0;
+        int saved = 0;
+        for (int i = 0; i <= Inventory.INVENTORY_SIZE; i++) {
+            int slot = i < Inventory.INVENTORY_SIZE ? i : Inventory.SLOT_OFFHAND;
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.isEmpty() || !stack.is(target)) {
+                continue;
+            }
+            int count = stack.getCount();
+            int kept = rollSaves(random, count, tier.saveChance());
+            stack.consume(count - kept, player);
+            offered += count;
+            saved += kept;
+        }
+        if (offered == 0) {
+            return;
+        }
+        inventory.setChanged();
+        double xp = offered * baseXp * multiplier;
+        PrayerNetwork.animate(player, altar, true, saved > 0);
+        PrayerService.playSound(player, SoundEvents.SOUL_ESCAPE, saved > 0 ? 1.15F : 1.0F);
+        player.sendOverlayMessage(offeringMessage(itemName, offered, saved, xp));
         addXp(player, xp);
+    }
+
+    /** The XP multiplier of an altar: its tier's, plus {@link #CANDLE_BONUS} per adjacent lit candle on a Gilded altar. */
+    public static double altarMultiplier(Level level, PrayerAltarBlock.Tier tier, BlockPos altar) {
+        if (!tier.candleBonus()) {
+            return tier.multiplier();
+        }
+        return tier.multiplier() + CANDLE_BONUS * litCandles(level, altar);
+    }
+
+    /** Counts lit candle blocks in the 8 horizontal and diagonal neighbors, stopping at {@link #MAX_CANDLES}. */
+    private static int litCandles(Level level, BlockPos altar) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int lit = 0;
+        for (int dx = -1; dx <= 1 && lit < MAX_CANDLES; dx++) {
+            for (int dz = -1; dz <= 1 && lit < MAX_CANDLES; dz++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(cursor.set(altar.getX() + dx, altar.getY(), altar.getZ() + dz));
+                if (state.is(BlockTags.CANDLES) && state.hasProperty(CandleBlock.LIT) && state.getValue(CandleBlock.LIT)) {
+                    lit++;
+                }
+            }
+        }
+        return lit;
+    }
+
+    /** How many of {@code count} items are saved, each independently with the given chance. */
+    private static int rollSaves(RandomSource random, int count, double chance) {
+        if (chance <= 0.0) {
+            return 0;
+        }
+        int saved = 0;
+        for (int i = 0; i < count; i++) {
+            if (random.nextDouble() < chance) {
+                saved++;
+            }
+        }
+        return saved;
+    }
+
+    private static Component offeringMessage(Component itemName, int offered, int saved, double xp) {
+        if (saved > 0) {
+            return Component.translatable("message.wildycraft.prayer.offer_saved", offered, itemName, saved, formatXp(xp))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE);
+        }
+        if (offered == 1) {
+            return Component.translatable("message.wildycraft.prayer.offer_single", itemName, formatXp(xp));
+        }
+        return Component.translatable("message.wildycraft.prayer.offer", offered, itemName, formatXp(xp));
+    }
+
+    /**
+     * A non-player mob killed by a player drops one offering if its type is in a {@code #wildycraft:drops_*} tag; the
+     * highest tier wins when a data pack puts a mob in several.
+     */
+    public static void onMobDeath(LivingEntity entity, DamageSource source) {
+        if (entity instanceof Player || entity.isRemoved() || entity.deathTime != 0) {
+            return;
+        }
+        if (!(entity.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_DROPS)) {
+            return;
+        }
+        boolean playerKill = source.getEntity() instanceof ServerPlayer || entity.getKillCredit() instanceof ServerPlayer;
+        if (!playerKill) {
+            return;
+        }
+        Item drop = mobDrop(entity.typeHolder());
+        if (drop != null) {
+            entity.spawnAtLocation(level, drop);
+        }
+    }
+
+    /** The offering a mob type drops, highest tier first, or null. */
+    private static @Nullable Item mobDrop(Holder<EntityType<?>> type) {
+        if (type.is(PrayerContent.DROPS_BOSS_REMAINS)) {
+            return PrayerContent.BOSS_REMAINS.get();
+        }
+        if (type.is(PrayerContent.DROPS_SUPERIOR_BONES)) {
+            return PrayerContent.SUPERIOR_BONES.get();
+        }
+        if (type.is(PrayerContent.DROPS_DRAGON_BONES)) {
+            return PrayerContent.DRAGON_BONES.get();
+        }
+        if (type.is(PrayerContent.DROPS_CHARRED_BONES)) {
+            return PrayerContent.CHARRED_BONES.get();
+        }
+        if (type.is(PrayerContent.DROPS_ENDER_BONES)) {
+            return PrayerContent.ENDER_BONES.get();
+        }
+        if (type.is(PrayerContent.DROPS_BIG_BONES)) {
+            return PrayerContent.BIG_BONES.get();
+        }
+        return null;
     }
 
     /** Praying at an altar refills Prayer points and clears the fractional drain. */
@@ -80,8 +237,7 @@ public final class PrayerProgression {
         }
         data.setPoints(data.level());
         data.setDrainAccumulator(0.0);
-        player.level().sendParticles(ParticleTypes.END_ROD, altar.getX() + 0.5, altar.getY() + 1.2, altar.getZ() + 0.5,
-                16, 0.3, 0.3, 0.3, 0.02);
+        PrayerNetwork.animate(player, altar, false, false);
         PrayerService.playSound(player, SoundEvents.BEACON_ACTIVATE, 1.2F);
         player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.restored", data.points())
                 .withStyle(ChatFormatting.AQUA));
@@ -105,6 +261,6 @@ public final class PrayerProgression {
     }
 
     private static String formatXp(double xp) {
-        return xp == Math.rint(xp) ? Integer.toString((int) xp) : String.format(java.util.Locale.ROOT, "%.1f", xp);
+        return xp == Math.rint(xp) ? Long.toString((long) xp) : String.format(Locale.ROOT, "%.1f", xp);
     }
 }

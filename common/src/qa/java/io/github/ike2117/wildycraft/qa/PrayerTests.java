@@ -2,6 +2,9 @@ package io.github.ike2117.wildycraft.qa;
 
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import io.github.ike2117.wildycraft.client.prayer.PrayerBookScreen;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -16,20 +19,32 @@ import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Prayer progression, the book and orb UI, drain and its lifecycle, and the combat prayers. */
 final class PrayerTests {
@@ -102,16 +117,108 @@ final class PrayerTests {
 
     // ---- Tests ----
 
-    /** Burying bones gives XP and uses the bone; levels raise max points; the altar restores points and the remainder. */
+    static void altarAnimations(QaContext q) {
+        setup(q, 10, 10);
+        q.gameMode(GameType.SURVIVAL);
+        q.setblock(0, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:prayer_altar");
+        q.input.hold("minecraft:bone");
+        lookUp(q);
+        q.input.use();
+        q.waitServer("burial", 30, () -> q.player().getMainHandItem().isEmpty());
+        inactive(q, "ordinary burial");
+        q.ticks(8);
+        q.input.aimInside(0, QaSuite.FLOOR + 1, ALTAR_Z, 0.70);
+        q.input.use();
+        inactive(q, "already full");
+        captureGesture(q, false, true, "prayer-restore-third.png");
+        captureGesture(q, false, false, "prayer-restore-first.png");
+        captureGesture(q, true, true, "prayer-offer-third.png");
+        captureGesture(q, true, false, "prayer-offer-first.png");
+        q.cmd("item replace entity @s armor.chest with minecraft:diamond_chestplate");
+        q.cmd("item replace entity @s armor.head with minecraft:diamond_helmet");
+        q.cmd("item replace entity @s armor.legs with minecraft:diamond_leggings");
+        captureGesture(q, false, true, "prayer-altar-armored.png");
+        q.resetView();
+        beginGesture(q, false);
+        beginGesture(q, true);
+        q.input.attack();
+        inactive(q, "attack");
+        q.ticks(8);
+        beginGesture(q, false);
+        q.input.moveTo(0.8, QaSuite.FLOOR + 1, 0.5);
+        q.ticks(4);
+        inactive(q, "movement");
+        q.note("restore, offer, armor, and cancel animations verified");
+    }
+
+    private static void inactive(QaContext q, String reason) {
+        QaContext.check(q.client(() -> {
+            AltarPose pose = new AltarPose();
+            AltarAnimations.INSTANCE.sample(q.mc.player, 0.5F, pose);
+            return pose.weight() == 0;
+        }), "unexpected altar pose after " + reason);
+    }
+
+    private static void beginGesture(QaContext q, boolean offering) {
+        if (offering) {
+            q.input.hold("minecraft:bone");
+        } else {
+            q.server(() -> PrayerService.data(q.player()).setPoints(1));
+        }
+        q.input.aimInside(0, QaSuite.FLOOR + 1, ALTAR_Z, 0.70);
+        q.input.use();
+        AltarPose pose = new AltarPose();
+        q.waitClient(offering ? "offering gesture" : "restore gesture", 12, () -> {
+            AltarAnimations.INSTANCE.sample(q.mc.player, 0.5F, pose);
+            return pose.weight() > 0 && pose.offering() == offering;
+        });
+    }
+
+    private static void captureGesture(QaContext q, boolean offering, boolean third, String file) {
+        // Isolate the current gesture from long-lived vanilla end rods in previous captures.
+        q.client(() -> q.mc.particleEngine.clearParticles());
+        q.view(third ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON, third);
+        beginGesture(q, offering);
+        if (third) {
+            q.client(() -> q.mc.player.setXRot(-13.0F));
+        }
+        // The input settles for four ticks before beginGesture returns.
+        q.ticks(offering ? 11 : 14);
+        q.screenshot(file);
+        q.ticks(offering ? 17 : 22);
+        inactive(q, "natural expiry");
+    }
+
+    /** Holds an offering, uses it on an altar and checks the Prayer XP it gave. */
+    private static void offer(QaContext q, int x, String item, double expectedXp) {
+        q.input.hold(item);
+        double before = serverData(q).xp();
+        q.input.aimInside(x, QaSuite.FLOOR + 1, ALTAR_Z, 0.75);
+        q.input.use();
+        q.waitServer(item + " offering XP at x=" + x, 40, () -> PrayerService.data(q.player()).xp() >= before + expectedXp - 0.001);
+        QaContext.near(serverData(q).xp() - before, expectedXp, 0.001, "XP for offering " + item + " at x=" + x);
+        QaContext.equal(q.count(QaContext.itemId(item)), 0, "items left after offering " + item + " at x=" + x);
+    }
+
+    /**
+     * Burying bones gives XP and uses one bone; levels raise max points; altar-only offerings cannot be buried; each altar
+     * offers every matching stack at its own multiplier; the altar restores points and the drain remainder.
+     */
     static void progression(QaContext q) {
         setup(q, 1, 1);
         q.gameMode(GameType.SURVIVAL);
         q.input.hold("minecraft:bone 3");
         lookUp(q);
         q.input.use();
-        q.waitServer("bone XP", 40, () -> PrayerService.data(q.player()).xp() >= 15.0);
+        q.waitServer("bone XP", 40, () -> PrayerService.data(q.player()).xp() >= 25.0);
         QaContext.equal(q.count("minecraft:bone"), 2, "bones after burying one");
-        QaContext.near(serverData(q).xp(), 15.0, 0.001, "XP after one bone");
+        QaContext.near(serverData(q).xp(), 25.0, 0.001, "XP after one bone");
+        q.ticks(PrayerProgression.BURY_COOLDOWN_TICKS + 2);
+        q.input.hold("minecraft:blaze_rod 2");
+        q.input.use();
+        q.ticks(5);
+        QaContext.equal(q.count("minecraft:blaze_rod"), 2, "blaze rods are altar-only and must not be buried");
+        QaContext.near(serverData(q).xp(), 25.0, 0.001, "XP after trying to bury a blaze rod");
         q.server(() -> PrayerProgression.addXp(q.player(),
                 PrayerXp.xpForLevel(10) - PrayerService.data(q.player()).xp()));
         PrayerData leveled = serverData(q);
@@ -120,11 +227,62 @@ final class PrayerTests {
 
         q.setblock(0, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:prayer_altar");
         q.ticks(10);
+        // Bulk offer: the held stack, another main-inventory stack and the offhand, but never an armor slot.
+        q.cmd("give @s minecraft:bone 64", "item replace entity @s weapon.offhand with minecraft:bone 5",
+                "item replace entity @s armor.head with minecraft:bone");
+        offerAllBones(q);
+        gildedCandles(q);
+        altarTiers(q);
+        restoreAndScreenshot(q);
+    }
+
+    /** The Gilded altar offers every bone outside the armor slots at 2.5x. */
+    private static void offerAllBones(QaContext q) {
+        q.input.hold("minecraft:bone 2");
+        double before = serverData(q).xp();
+        int bones = q.count("minecraft:bone") - 1;
         q.input.aimInside(0, QaSuite.FLOOR + 1, ALTAR_Z, 0.75);
         q.input.use();
-        q.waitServer("altar offering XP", 40, () -> PrayerService.data(q.player()).xp() >= PrayerXp.xpForLevel(10) + 37.0);
-        QaContext.equal(q.count("minecraft:bone"), 1, "bones after offering one at the altar");
+        double expected = bones * 25.0 * 2.5;
+        q.waitServer("bulk bone offering XP", 40, () -> PrayerService.data(q.player()).xp() >= before + expected - 0.001);
+        QaContext.near(serverData(q).xp() - before, expected, 0.001, "XP for " + bones + " bones at the Gilded altar");
+        QaContext.equal(q.count("minecraft:bone"), 1, "bones left (the helmet slot) after a bulk offering " + q.inventory());
+        q.cmd("item replace entity @s armor.head with minecraft:air");
+    }
 
+    /** Lit candles beside a Gilded altar add 0.5x each, up to two; unlit candles do not count. */
+    private static void gildedCandles(QaContext q) {
+        q.setblock(-1, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:candle[lit=true]");
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:white_candle[lit=true,candles=3]");
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z - 1, "minecraft:candle[lit=true]");
+        offer(q, 0, "minecraft:bone_block 4", 4 * 75.0 * 3.5);
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:white_candle[lit=false,candles=3]");
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z - 1, "minecraft:air");
+        offer(q, 0, "minecraft:blaze_powder 2", 2 * 100.0 * 3.0);
+        for (int x : new int[]{-1, 1}) {
+            q.setblock(x, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:air");
+        }
+    }
+
+    /** Oak offers at 2x; Dark offers at 3.5x and saves about half of the items, which stay in the inventory. */
+    private static void altarTiers(QaContext q) {
+        q.setblock(-1, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:oak_prayer_altar");
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:dark_prayer_altar");
+        q.ticks(5);
+        offer(q, -1, "minecraft:blaze_rod 3", 3 * 200.0 * 2.0);
+        q.input.hold("minecraft:bone 64");
+        double before = serverData(q).xp();
+        q.input.aimInside(1, QaSuite.FLOOR + 1, ALTAR_Z, 0.7);
+        q.input.use();
+        double expected = 64 * 25.0 * 3.5;
+        q.waitServer("Dark altar offering XP", 40, () -> PrayerService.data(q.player()).xp() >= before + expected - 0.001);
+        QaContext.near(serverData(q).xp() - before, expected, 0.001, "XP for 64 bones at the Dark altar");
+        int saved = q.count("minecraft:bone");
+        QaContext.check(saved > 0 && saved < 64, "the Dark altar should save some but not all of 64 bones, saved " + saved);
+        q.note("Dark altar saved " + saved + " of 64 bones");
+    }
+
+    private static void restoreAndScreenshot(QaContext q) {
         q.server(() -> {
             PrayerData data = PrayerService.data(q.player());
             data.setPoints(3);
@@ -132,17 +290,17 @@ final class PrayerTests {
         });
         q.cmd("item replace entity @s weapon.mainhand with minecraft:air");
         q.ticks(2);
+        q.input.aimInside(0, QaSuite.FLOOR + 1, ALTAR_Z, 0.75);
         q.input.use();
         q.waitServer("altar restore", 40, () -> PrayerService.data(q.player()).points() == PrayerService.data(q.player()).level());
         QaContext.near(serverData(q).drainAccumulator(), 0.0, 0.0001, "drain remainder after restoring");
         // All finishes share the same interactions. Inspect their silhouettes and book orientation together.
-        q.setblock(-1, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:oak_prayer_altar");
-        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z, "wildycraft:dark_prayer_altar");
         for (int x : new int[]{-1, 1}) {
             q.server(() -> PrayerService.data(q.player()).setPoints(1));
             q.input.aimInside(x, QaSuite.FLOOR + 1, ALTAR_Z, 0.7);
             q.input.use();
-            q.waitServer("variant restores points", 40, () -> PrayerService.data(q.player()).points() == 10);
+            q.waitServer("variant restores points", 40,
+                    () -> PrayerService.data(q.player()).points() == PrayerService.data(q.player()).level());
         }
         q.view(CameraType.FIRST_PERSON, true);
         q.input.moveTo(0.5, QaSuite.FLOOR + 1, 0.45);
@@ -150,7 +308,72 @@ final class PrayerTests {
         q.ticks(75);
         q.screenshot("prayer-altar.png");
         q.resetView();
-        q.note("bury +15 XP, level 10, altar offering and restore");
+        q.note("bury +25 XP, level " + serverData(q).level() + ", bulk offerings at every tier and restore");
+    }
+
+    /** Altar loot tables and recipes match their tiers, and player-killed mobs in the drop tags drop their bones. */
+    static void dropsAndLoot(QaContext q) {
+        q.gameMode(GameType.CREATIVE);
+        q.server(() -> {
+            ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+            ItemStack silk = pickaxe.copy();
+            silk.enchant(q.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+            QaContext.equal(altarDrops(q, "oak_prayer_altar", new ItemStack(Items.DIAMOND_AXE)), List.of("1x wildycraft:oak_prayer_altar"),
+                    "Oak altar drops with an axe");
+            QaContext.equal(altarDrops(q, "prayer_altar", pickaxe), List.of(), "Gilded altar drops without Silk Touch");
+            QaContext.equal(altarDrops(q, "prayer_altar", silk), List.of("1x wildycraft:prayer_altar"), "Gilded altar drops with Silk Touch");
+            QaContext.equal(altarDrops(q, "dark_prayer_altar", silk), List.of(), "Dark altar drops with Silk Touch");
+            RecipeManager recipes = q.level().getServer().getRecipeManager();
+            QaContext.check(recipes.byKey(recipeKey("oak_prayer_altar")).isPresent(), "the Oak altar should be craftable");
+            QaContext.check(recipes.byKey(recipeKey("prayer_altar")).isEmpty(), "the Gilded altar must not be craftable");
+            QaContext.check(recipes.byKey(recipeKey("dark_prayer_altar")).isEmpty(), "the Dark altar must not be craftable");
+        });
+        expectDrop(q, EntityType.HOGLIN, "wildycraft:big_bones");
+        expectDrop(q, EntityType.WITHER_SKELETON, "wildycraft:charred_bones");
+        expectDrop(q, EntityType.SHULKER, "wildycraft:ender_bones");
+        expectDrop(q, EntityType.ELDER_GUARDIAN, "wildycraft:dragon_bones");
+        expectDrop(q, EntityType.WARDEN, "wildycraft:boss_remains");
+        List<String> generic = killDrops(q, EntityType.HOGLIN, false);
+        QaContext.check(!generic.contains("1x wildycraft:big_bones"), "a hoglin not killed by a player dropped Big Bones: " + generic);
+        q.note("altar loot, recipes and player-kill bone drops");
+    }
+
+    private static ResourceKey<Recipe<?>> recipeKey(String name) {
+        return ResourceKey.create(Registries.RECIPE, WildycraftMod.id(name));
+    }
+
+    /** What breaking an altar with a tool drops, as "count id" strings. Call inside server(...). */
+    private static List<String> altarDrops(QaContext q, String name, ItemStack tool) {
+        BlockState state = BuiltInRegistries.BLOCK.getValue(WildycraftMod.id(name)).defaultBlockState();
+        BlockPos pos = new BlockPos(0, QaSuite.FLOOR + 1, ALTAR_Z);
+        return Block.getDrops(state, q.level(), pos, null, q.player(), tool).stream().map(QaContext::describe).toList();
+    }
+
+    private static void expectDrop(QaContext q, EntityType<?> type, String bones) {
+        List<String> drops = killDrops(q, type, true);
+        QaContext.check(drops.contains("1x " + bones), EntityType.getKey(type) + " killed by a player should drop " + bones
+                + ", dropped " + drops);
+    }
+
+    /** Spawns a mob, kills it in one hit (by the player or not) and returns the items it dropped. */
+    private static List<String> killDrops(QaContext q, EntityType<?> type, boolean byPlayer) {
+        q.clearDrops();
+        int x = 4;
+        int z = 4;
+        q.server(() -> {
+            Entity created = type.create(q.level(), EntitySpawnReason.COMMAND);
+            QaContext.check(created instanceof LivingEntity, "could not create " + EntityType.getKey(type));
+            LivingEntity mob = (LivingEntity) created;
+            mob.setPos(x + 0.5, QaSuite.FLOOR + 1, z + 0.5);
+            q.level().addFreshEntity(mob);
+            var sources = q.level().damageSources();
+            mob.hurtServer(q.level(), byPlayer ? sources.playerAttack(q.player()) : sources.generic(), 100000.0F);
+            QaContext.check(mob.isDeadOrDying(), EntityType.getKey(type) + " survived the killing blow");
+        });
+        List<String> drops = q.droppedItems(x, QaSuite.FLOOR + 1, z, 3.0);
+        q.discardMobs();
+        q.clearDrops();
+        return drops;
     }
 
     /** Using the book equips it; the inventory orb appears; the book screen edits presets with the conflict rules. */

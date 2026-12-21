@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderState;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -14,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Overhead prayer icons above players. Neither Architectury nor Fabric has a player render-state hook, so this adds
+ * Altar gestures and overhead prayer icons for players. Neither Architectury nor Fabric has a player render-state hook, so this adds
  * two TAIL injections. Invariant (26.1.2): {@code AvatarRenderer#extractRenderState(Avatar, AvatarRenderState, float)}
  * fills the state once per frame, and {@code submitNameDisplay(AvatarRenderState, ...)} is called from
  * {@code EntityRenderer#submit} with the pose stack at the entity's feet, after the body has been submitted.
@@ -25,6 +27,7 @@ abstract class AvatarRendererMixin {
             + "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
     private void wildycraft$extractOverhead(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         ((OverheadRenderState) state).wildycraft$setOverhead(OverheadRenderer.overheadOf(entity));
+        AltarAnimations.INSTANCE.sample(entity, partialTicks, ((AltarRenderState) state).wildycraft$altarPose());
     }
 
     @Inject(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;"

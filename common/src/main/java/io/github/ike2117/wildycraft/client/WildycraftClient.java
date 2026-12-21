@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.client;
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientScreenInputEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
+import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
 import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
@@ -20,6 +21,7 @@ public final class WildycraftClient {
         keys.register();
         InventoryPrayerOrb orb = new InventoryPrayerOrb(hud);
         ClientTickEvent.CLIENT_POST.register(mc -> {
+            AltarAnimations.INSTANCE.tick(mc);
             hud.clientTick(mc);
             keys.clientTick(mc);
         });

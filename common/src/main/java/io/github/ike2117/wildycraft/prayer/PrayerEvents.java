@@ -7,6 +7,7 @@ import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 /** Hooks the Prayer system into Architectury's loader-neutral events. */
 public final class PrayerEvents {
@@ -33,6 +34,8 @@ public final class PrayerEvents {
         EntityEvent.LIVING_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
                 PrayerCombat.onPlayerDeath(player, source);
+            } else if (!(entity instanceof Player)) {
+                PrayerProgression.onMobDeath(entity, source);
             }
             return EventResult.pass();
         });

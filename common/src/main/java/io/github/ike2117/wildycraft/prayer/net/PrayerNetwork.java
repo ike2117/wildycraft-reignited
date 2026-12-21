@@ -6,6 +6,8 @@ import dev.architectury.utils.Env;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +31,20 @@ public final class PrayerNetwork {
         if (Platform.getEnvironment() == Env.SERVER) {
             NetworkManager.registerS2CPayloadType(PrayerSyncPayload.TYPE, PrayerSyncPayload.CODEC);
             NetworkManager.registerS2CPayloadType(PrayerOverheadPayload.TYPE, PrayerOverheadPayload.CODEC);
+            NetworkManager.registerS2CPayloadType(PrayerAltarAnimationPayload.TYPE, PrayerAltarAnimationPayload.CODEC);
         }
+    }
+
+    public static void animate(ServerPlayer player, BlockPos altar, boolean offering, boolean saved) {
+        byte flags = (byte) ((offering ? 1 : 0) | (saved ? 2 : 0));
+        var payload = new PrayerAltarAnimationPayload(player.getId(), altar, flags);
+        // Architectury wraps registered payloads in its own wire format on both loaders.
+        var encoded = NetworkManager.toPacket(NetworkManager.Side.S2C, payload, player.registryAccess());
+        if (!(encoded instanceof ClientboundCustomPayloadPacket packet)) {
+            WildycraftMod.LOGGER.error("Unexpected altar packet {}", encoded);
+            return;
+        }
+        player.level().getChunkSource().sendToTrackingPlayersAndSelf(player, packet);
     }
 
     /** Sends the player their full Prayer state. */

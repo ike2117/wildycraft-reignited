@@ -9,7 +9,9 @@
   "client": [
     "client.AbstractContainerScreenAccessor",
     "client.AvatarRenderStateMixin",
-    "client.AvatarRendererMixin"
+    "client.AvatarRendererMixin",
+    "client.HumanoidModelMixin",
+    "client.ItemInHandRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
