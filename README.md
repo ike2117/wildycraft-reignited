@@ -46,6 +46,7 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 - **Drain.** Active prayers drain points per minute. At 0 points they switch off. Taking the book out of the Tome slot also switches them off.
 - **Prayer bonus.** `wildycraft:prayer_bonus` is a player attribute that equipment can carry like attack damage (it shows in the item's attribute tooltip and in Apothic Attributes). Vanilla gear has none. As with Old School RuneScape's drain resistance of 60 + 2 × bonus, drain is multiplied by 30 / (30 + bonus): +30 halves it, +60 cuts it to a third. The bonus counts from -15 (double drain) to +300.
 - **Devotion.** An enchantment for anything Unbreaking can go on, up to level III, that adds +1 Prayer bonus per level on top of the item's own bonus (an item with -2 and Devotion III gives +1). It is in the enchanting table. On 1.21.1 and 26.1.2 it counts in any equipment slot; on 1.20.1 it counts in the slot the item is normally worn or held in.
+- **Restore potions.** Prayer potions restore 7 + ¼ of your Prayer level in points, Super restores 8 + ¼ and cure Weakness, Slowness and Mining Fatigue, and Prayer regeneration potions restore 1 point every 3 seconds for a minute. Each has four doses: drinking one leaves the next lower dose and the last leaves a glass bottle. Put partly drunk potions of one kind in a crafting grid to decant them into full ones, with the leftover doses and empty bottles kept in the grid. They have no brewing recipes yet.
 
 | Prayers | Effect |
 | --- | --- |

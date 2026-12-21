@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft;
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
+import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 //? if >=26.1 {
@@ -50,6 +51,7 @@ public final class WildycraftMod {
         );
         PrayerBonus.register();
         PrayerContent.register();
+        PrayerPotions.register();
         PrayerNetwork.register();
         PrayerEvents.register();
     }

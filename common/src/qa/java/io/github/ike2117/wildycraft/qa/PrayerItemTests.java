@@ -5,6 +5,8 @@ import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
+import io.github.ike2117.wildycraft.prayer.PrayerPotions;
+import io.github.ike2117.wildycraft.prayer.PrayerRegenerationEffect;
 import io.github.ike2117.wildycraft.prayer.PrayerRules;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
@@ -34,8 +36,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
 
-/** The Prayer bonus attribute and Devotion enchantment. */
+/** The Prayer bonus attribute and Devotion enchantment, and the prayer restore potions with decanting. */
 final class PrayerItemTests {
+    private static final String POTION = "wildycraft:prayer_potion_";
+    private static final String SUPER_RESTORE = "wildycraft:super_restore_";
+    private static final String REGENERATION = "wildycraft:prayer_regeneration_potion_";
+
     private PrayerItemTests() {
     }
 
@@ -168,5 +174,118 @@ final class PrayerItemTests {
         double used = (start.points() - start.drainAccumulator()) - (end.points() - end.drainAccumulator());
         double expected = halved * ticks;
         QaContext.near(used, expected, expected * 0.15 + 0.05, "points drained in " + ticks + " ticks at +30 bonus");
+    }
+
+    // ---- Potions ----
+
+    /** Each potion restores its amount and leaves the next lower dose; regeneration restores over time. */
+    static void potions(QaContext q) {
+        checkTables(q);
+        PrayerTests.setup(q, 40, 5);
+        q.gameMode(GameType.SURVIVAL);
+        PrayerTests.lookUp(q);
+        drink(q, POTION + 4, POTION + 3);
+        QaContext.equal(PrayerTests.serverData(q).points(), 5 + 7 + 10, "points after a prayer potion at level 40");
+        drink(q, POTION + 1, "minecraft:glass_bottle");
+        QaContext.equal(PrayerTests.serverData(q).points(), 39, "points after the last dose (capped at the level)");
+
+        q.server(() -> PrayerService.data(q.player()).setPoints(1));
+        q.cmd("effect give @s minecraft:weakness 60 0", "effect give @s minecraft:slowness 60 0",
+                "effect give @s minecraft:mining_fatigue 60 0");
+        drink(q, SUPER_RESTORE + 2, SUPER_RESTORE + 1);
+        QaContext.equal(PrayerTests.serverData(q).points(), 1 + 8 + 10, "points after a super restore at level 40");
+        int effects = q.server(() -> q.player().getActiveEffects().size());
+        QaContext.equal(effects, 0, "effects left after a super restore");
+
+        q.server(() -> PrayerService.data(q.player()).setPoints(1));
+        drink(q, REGENERATION + 4, REGENERATION + 3);
+        int after = PrayerTests.serverData(q).points();
+        boolean regenerating = q.server(() -> !q.player().getActiveEffects().isEmpty());
+        QaContext.check(regenerating, "Prayer Regeneration should be active after drinking");
+        q.waitServer("Prayer Regeneration to restore two more points", PrayerRegenerationEffect.INTERVAL * 2 + 20,
+                () -> PrayerService.data(q.player()).points() >= after + 2);
+
+        q.gameMode(GameType.CREATIVE);
+        q.server(() -> PrayerService.data(q.player()).setPoints(1));
+        q.input.hold(POTION + 2);
+        q.input.holdUseUntil("creative drink", 80, () -> PrayerService.data(q.player()).points() > 1);
+        QaContext.equal(QaContext.id(q.mainHand()), POTION + 2, "a creative drink keeps the potion");
+        q.cmd("effect clear @s");
+        q.note("prayer potion +17, super restore +18 and cures, regeneration ticks, creative keeps the potion");
+        decanting(q);
+    }
+
+    private static void drink(QaContext q, String potion, String left) {
+        q.input.hold(potion);
+        q.input.holdUseUntil("drinking " + potion, 80, () -> QaContext.id(q.player().getMainHandItem()).equals(left));
+    }
+
+    /** Partial potions decant in the inventory crafting grid, keeping doses and vials; full grids and mixed kinds do not. */
+    private static void decanting(QaContext q) {
+        q.gameMode(GameType.SURVIVAL);
+        q.clearInventory();
+        q.cmd("item replace entity @s hotbar.0 with " + POTION + 3, "item replace entity @s hotbar.1 with " + POTION + 3,
+                "item replace entity @s hotbar.2 with " + POTION + 3, "item replace entity @s hotbar.3 with " + SUPER_RESTORE + 2);
+        q.input.openInventory();
+        // Three (3)s: a (4) as the result, then a (4) and a (1) left in the grid. Inventory menu: 0 result, 1-4 grid,
+        // 36-44 hotbar.
+        place(q, 36, 1);
+        place(q, 37, 2);
+        place(q, 38, 3);
+        q.input.waitMenuItem(0, POTION + 4, 1);
+        q.input.click(0, 0);
+        q.input.waitMenuItem(1, "minecraft:air", 0);
+        q.input.waitMenuItem(2, POTION + 4, 1);
+        q.input.waitMenuItem(3, POTION + 1, 1);
+        q.input.click(9, 0);
+        q.input.waitMenuItem(9, POTION + 4, 1);
+        q.input.waitMenuItem(0, "minecraft:air", 0);
+        q.screenshot("prayer-potions-decant.png");
+        // A (1) beside a Super restore (2) is two kinds: nothing to decant.
+        place(q, 39, 1);
+        q.ticks(5);
+        QaContext.equal(QaContext.id(q.input.menuItem(0)), "minecraft:air", "result for mixed potion kinds");
+        q.input.closeScreen();
+        QaContext.equal(q.count(POTION + 4), 2, "full prayer potions after decanting " + q.inventory());
+        QaContext.equal(q.count(POTION + 1), 1, "one-dose prayer potions after decanting " + q.inventory());
+        fourOnes(q);
+    }
+
+    /** Four (1)s shift-click into one (4) and three glass bottles. */
+    private static void fourOnes(QaContext q) {
+        q.clearInventory();
+        q.cmd("item replace entity @s hotbar.0 with " + REGENERATION + 1, "item replace entity @s hotbar.1 with " + REGENERATION + 1,
+                "item replace entity @s hotbar.2 with " + REGENERATION + 1, "item replace entity @s hotbar.3 with " + REGENERATION + 1);
+        q.input.openInventory();
+        for (int i = 0; i < 4; i++) {
+            place(q, 36 + i, 1 + i);
+        }
+        q.input.waitMenuItem(0, REGENERATION + 4, 1);
+        q.input.quickMove(0);
+        q.input.waitMenuItem(0, "minecraft:air", 0);
+        q.input.closeScreen();
+        QaContext.equal(q.count(REGENERATION + 4), 1, "full potions from four (1)s " + q.inventory());
+        QaContext.equal(q.count(REGENERATION + 1), 0, "one-dose potions left " + q.inventory());
+        QaContext.equal(q.count("minecraft:glass_bottle"), 3, "glass bottles from four (1)s " + q.inventory());
+        q.note("decanted 3x(3) -> (4)+(4)+(1), 4x(1) -> (4) + 3 bottles; mixed kinds refused");
+    }
+
+    private static void place(QaContext q, int from, int to) {
+        q.input.click(from, 0);
+        q.input.click(to, 0);
+        q.ticks(2);
+    }
+
+    /** Every kind and dose maps to the item registered under its id. */
+    private static void checkTables(QaContext q) {
+        for (PrayerPotions.Kind kind : PrayerPotions.Kind.values()) {
+            for (int doses = 1; doses <= PrayerPotions.DOSES; doses++) {
+                String id = BuiltInRegistries.ITEM.getKey(PrayerPotions.item(kind, doses)).toString();
+                QaContext.equal(id, "wildycraft:" + kind.path() + "_" + doses, "potion item id");
+            }
+        }
+        QaContext.equal(PrayerPotions.Kind.PRAYER.restoreAmount(99), 31, "prayer potion restore at level 99");
+        QaContext.equal(PrayerPotions.Kind.SUPER_RESTORE.restoreAmount(99), 32, "super restore at level 99");
+        q.note("potion tables checked");
     }
 }

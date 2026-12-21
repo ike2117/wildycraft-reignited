@@ -51,6 +51,12 @@
     {
       "id": "prayer.bonus",
       "screenshots": []
+    },
+    {
+      "id": "prayer.potions",
+      "screenshots": [
+        "prayer-potions-decant.png"
+      ]
     }
   ]
 }

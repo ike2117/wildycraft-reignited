@@ -108,6 +108,20 @@ final class QaInput {
         press(mc.options.keyPickItem);
     }
 
+    /**
+     * Holds the use key (right mouse button) until a server-side condition holds, as holding right-click to drink or
+     * eat does, then releases it.
+     */
+    void holdUseUntil(String what, int maxTicks, java.util.function.BooleanSupplier serverCheck) {
+        q.client(() -> KeyMapping.set(mc.options.keyUse.getDefaultKey(), true));
+        try {
+            q.waitServer(what, maxTicks, serverCheck);
+        } finally {
+            q.client(() -> KeyMapping.set(mc.options.keyUse.getDefaultKey(), false));
+        }
+        settle();
+    }
+
     private void press(KeyMapping key) {
         q.client(() -> KeyMapping.click(key.getDefaultKey()));
         settle();

@@ -243,6 +243,24 @@ public final class PrayerService {
         return PrayerRules.effectiveDrainPerMinute(mask, level, PrayerBonus.value(player)) / TICKS_PER_MINUTE;
     }
 
+    /**
+     * Restores up to {@code amount} points (never above the level) and syncs; returns how many were restored. Used by
+     * prayer potions and Prayer Regeneration. The fractional drain is kept, as OSRS restores do not reset it.
+     */
+    public static int restorePoints(ServerPlayer player, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        PrayerData data = data(player);
+        int before = data.points();
+        data.setPoints(before + amount);
+        int restored = data.points() - before;
+        if (restored > 0) {
+            PrayerNetwork.sync(player);
+        }
+        return restored;
+    }
+
     /** Adds drain to the fractional accumulator and takes whole points from it; turns prayers off at zero. */
     public static void drain(ServerPlayer player, PrayerData data, double amount) {
         double total = data.drainAccumulator() + amount;
