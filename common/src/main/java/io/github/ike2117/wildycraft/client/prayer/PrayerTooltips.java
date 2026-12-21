@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerRules;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -19,7 +20,7 @@ public final class PrayerTooltips {
     }
 
     /** Hover text for a prayer in the book's grid. */
-    public static List<Component> slot(PrayerSlot slot, int level, boolean selected) {
+    public static List<Component> slot(PrayerSlot slot, int level, boolean selected, double prayerBonus) {
         List<Component> lines = new ArrayList<>();
         lines.add(name(slot, level).withStyle(ChatFormatting.GOLD));
         int tier = slot.tier(level);
@@ -29,7 +30,8 @@ public final class PrayerTooltips {
             return lines;
         }
         lines.add(effect(slot, tier).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("gui.wildycraft.prayer.drain", slot.drainPerMinute(level)).withStyle(ChatFormatting.DARK_AQUA));
+        double drain = slot.drainPerMinute(level) * PrayerRules.drainMultiplier(prayerBonus);
+        lines.add(Component.translatable("gui.wildycraft.prayer.drain", rate(drain)).withStyle(ChatFormatting.DARK_AQUA));
         if (tier + 1 < slot.tierCount()) {
             lines.add(Component.translatable("gui.wildycraft.prayer.next_tier",
                     Component.translatable(slot.nameKey(slot.unlockLevel(tier + 1))), slot.unlockLevel(tier + 1))
@@ -70,8 +72,20 @@ public final class PrayerTooltips {
         return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
-    /** Hover text for the inventory orb. */
-    public static List<Component> orb(PrayerData data) {
+    /** A drain rate with at most one decimal ("12", "7.5"). */
+    public static String rate(double perMinute) {
+        double rounded = Math.round(perMinute * 10.0) / 10.0;
+        return rounded == Math.rint(rounded) ? Long.toString((long) rounded) : Double.toString(rounded);
+    }
+
+    /** A signed Prayer bonus ("+3", "-2", "+0.5"). */
+    public static String signed(double bonus) {
+        String text = rate(Math.abs(bonus));
+        return (bonus < 0.0 ? "-" : "+") + text;
+    }
+
+    /** Hover text for the inventory orb; {@code prayerBonus} is the player's total Prayer bonus. */
+    public static List<Component> orb(PrayerData data, double prayerBonus) {
         List<Component> lines = new ArrayList<>();
         int preset = data.selectedPreset();
         lines.add(Component.literal(data.presetName(preset)).withStyle(ChatFormatting.GOLD)
@@ -81,8 +95,12 @@ public final class PrayerTooltips {
         lines.add(Component.translatable("gui.wildycraft.prayer.points", data.points(), data.level())
                 .withStyle(ChatFormatting.WHITE));
         int mask = data.activeMask();
-        int drain = PrayerRules.drainPerMinute(mask, data.level());
-        lines.add(Component.translatable("gui.wildycraft.prayer.drain", drain).withStyle(ChatFormatting.DARK_AQUA));
+        double drain = PrayerRules.effectiveDrainPerMinute(mask, data.level(), prayerBonus);
+        lines.add(Component.translatable("gui.wildycraft.prayer.drain", rate(drain)).withStyle(ChatFormatting.DARK_AQUA));
+        if (prayerBonus != 0.0) {
+            lines.add(Component.translatable("gui.wildycraft.prayer.bonus", signed(prayerBonus),
+                    String.format(Locale.ROOT, "%.2f", PrayerRules.drainMultiplier(prayerBonus))).withStyle(ChatFormatting.DARK_AQUA));
+        }
         lines.add(Component.translatable("gui.wildycraft.prayer.duration",
                 duration(PrayerRules.durationSeconds(data.points(), data.drainAccumulator(), drain))).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("gui.wildycraft.prayer.orb_controls").withStyle(ChatFormatting.DARK_GRAY));

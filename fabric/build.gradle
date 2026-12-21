@@ -81,6 +81,11 @@ processResources {
             trinkets_range          : project.trinkets_range,
             // Mixin 0.8 knows Java levels up to 21; newer class files still load at that level.
             mixin_java_version      : Math.min((project.java_version as String).toInteger(), 21),
+            // ItemStackMixin applies Devotion on 1.20.1 only; it compiles empty and stays unlisted from 1.21.
+            fabric_mixins           : groovy.json.JsonOutput.toJson(
+                    ['LivingEntityMixin']
+                            + (stonecutter.eval(stonecutter.current.version, '<26.1') ? ['AttributeSupplierAccessor'] : [])
+                            + (stonecutter.eval(stonecutter.current.version, '<1.21') ? ['ItemStackMixin'] : [])),
     ]
     inputs.properties props
 

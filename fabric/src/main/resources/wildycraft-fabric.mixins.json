@@ -3,9 +3,7 @@
   "minVersion": "0.8",
   "package": "io.github.ike2117.wildycraft.fabric.mixin",
   "compatibilityLevel": "JAVA_${mixin_java_version}",
-  "mixins": [
-    "LivingEntityMixin"
-  ],
+  "mixins": ${fabric_mixins},
   "injectors": {
     "defaultRequire": 1
   }

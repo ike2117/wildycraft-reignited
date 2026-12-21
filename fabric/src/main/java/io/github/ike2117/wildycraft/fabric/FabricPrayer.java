@@ -12,24 +12,34 @@ import dev.emi.trinkets.api.TrinketsApi;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 *///?}
+//? if <26.1 {
+/*import com.google.common.collect.ImmutableMap;
+import io.github.ike2117.wildycraft.fabric.mixin.AttributeSupplierAccessor;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+*///?}
 //? if >=1.21 && <26.1 {
 /*import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 *///?}
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Fabric registration for the Prayer system: the player attachment and the Tome slot callbacks (Trinkets Updated from
  * 26.1, Trinkets before). Before 26.1 Architectury has no start-tracking or post-damage event, so Fabric API's are used
- * (on 1.20.1 the post-damage hook is in the common PlayerMixin).
+ * (on 1.20.1 the post-damage hook is in the common PlayerMixin). Devotion on 1.20.1 is applied by ItemStackMixin.
  */
 public final class FabricPrayer {
     /** Trinkets slot id ("group/slot") of the Tome slot defined in data/trinkets/slots/offhand/tome.json. */
@@ -51,6 +61,7 @@ public final class FabricPrayer {
     }
 
     public static void init() {
+        registerPlayerAttributes();
         //? if >=26.1 {
         TrinketCallback.setCallback(PrayerContent.PRAYER_BOOK.get(), new BookCallback());
         //?} else {
@@ -60,6 +71,29 @@ public final class FabricPrayer {
         //? if >=1.21 && <26.1 {
         /*ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) ->
                 PrayerCombat.onDamagePost(entity, source, damageTaken));
+        *///?}
+    }
+
+    /**
+     * Players get the Prayer bonus attribute. Vanilla builds the default attribute suppliers in Bootstrap before mod
+     * initializers run, so the attribute is added through Fabric API instead of a {@code Player#createAttributes}
+     * mixin. Older versions must merge into the registered supplier to preserve other mods' defaults.
+     */
+    private static void registerPlayerAttributes() {
+        //? if >=26.1 {
+        FabricDefaultAttributeRegistry.MODIFY.register(context ->
+                context.modify(EntityType.PLAYER, (type, builder) -> builder.add(PrayerBonus.attribute())));
+        //?} else {
+        /*AttributeSupplier current = DefaultAttributes.getSupplier(EntityType.PLAYER);
+        if (current.hasAttribute(PrayerBonus.attribute())) {
+            return;
+        }
+        AttributeSupplier extra = AttributeSupplier.builder().add(PrayerBonus.attribute()).build();
+        var merged = ImmutableMap.<Object, AttributeInstance>builder()
+                .putAll(((AttributeSupplierAccessor) current).wildycraft$instances())
+                .putAll(((AttributeSupplierAccessor) extra).wildycraft$instances())
+                .build();
+        FabricDefaultAttributeRegistry.register(EntityType.PLAYER, AttributeSupplierAccessor.wildycraft$create(merged));
         *///?}
     }
 

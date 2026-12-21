@@ -232,10 +232,33 @@ public final class PrayerService {
             deactivate(player, data, Reason.EMPTY_PRESET);
             return;
         }
-        drain(player, data, PrayerRules.drainPerMinute(mask, data.level()) / TICKS_PER_MINUTE);
+        drain(player, data, drainPerTick(player, mask, data.level()));
         if (data.active() && PrayerRules.has(mask, PrayerSlot.RAPID_HEAL)) {
             PrayerCombat.tickRapidHeal(player, data);
         }
+    }
+
+    /** Points a mask drains per tick for this player, after their Prayer bonus. Allocation-free. */
+    public static double drainPerTick(ServerPlayer player, int mask, int level) {
+        return PrayerRules.effectiveDrainPerMinute(mask, level, PrayerBonus.value(player)) / TICKS_PER_MINUTE;
+    }
+
+    /**
+     * Restores up to {@code amount} points (never above the level) and syncs; returns how many were restored. Used by
+     * prayer potions and Prayer Regeneration. The fractional drain is kept, as OSRS restores do not reset it.
+     */
+    public static int restorePoints(ServerPlayer player, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        PrayerData data = data(player);
+        int before = data.points();
+        data.setPoints(before + amount);
+        int restored = data.points() - before;
+        if (restored > 0) {
+            PrayerNetwork.sync(player);
+        }
+        return restored;
     }
 
     /** Adds drain to the fractional accumulator and takes whole points from it; turns prayers off at zero. */

@@ -1,14 +1,17 @@
 package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.prayer.PrayerEvents;
@@ -49,6 +52,7 @@ public final class NeoForgePrayer {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onCurioChange);
+        modEventBus.addListener(NeoForgePrayer::onAttributeModification);
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onDamagePost);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onStartTracking);
@@ -66,6 +70,13 @@ public final class NeoForgePrayer {
         }
     }
     *///?}
+
+    /** Players get the Prayer bonus attribute (base 0); equipment and Devotion raise or lower it. */
+    private static void onAttributeModification(EntityAttributeModificationEvent event) {
+        if (!event.has(EntityType.PLAYER, PrayerBonus.attribute())) {
+            event.add(EntityType.PLAYER, PrayerBonus.attribute());
+        }
+    }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         float amount = event.getAmount();

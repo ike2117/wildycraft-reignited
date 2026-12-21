@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
@@ -12,6 +13,8 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.Capability;
@@ -21,6 +24,8 @@ import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.ItemAttributeModifierEvent;
+import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -48,6 +53,26 @@ public final class ForgePrayer {
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onHurt);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onCurioChange);
+        modEventBus.addListener(ForgePrayer::onAttributeModification);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onItemAttributes);
+    }
+
+    /** Players get the Prayer bonus attribute (base 0); equipment raises or lowers it. */
+    private static void onAttributeModification(EntityAttributeModificationEvent event) {
+        if (!event.has(EntityType.PLAYER, PrayerBonus.attribute())) {
+            event.add(EntityType.PLAYER, PrayerBonus.attribute());
+        }
+    }
+
+    /**
+     * Devotion's Prayer bonus. Enchantments are code-based on 1.20.1, so the modifier is added here, where Forge
+     * collects an item's modifiers for both equipping and the tooltip.
+     */
+    private static void onItemAttributes(ItemAttributeModifierEvent event) {
+        AttributeModifier modifier = PrayerBonus.devotionModifier(event.getItemStack(), event.getSlotType());
+        if (modifier != null) {
+            event.addModifier(PrayerBonus.attribute(), modifier);
+        }
     }
 
     /** The player's prayer data; a detached default only if the capability is missing, which should never happen. */
