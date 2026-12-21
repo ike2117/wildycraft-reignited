@@ -34,6 +34,8 @@ import org.jetbrains.annotations.Nullable;
  * already decanted (all full but at most one) does not match, so shift-clicking stops on its own.
  */
 public final class PotionDecantingRecipe extends CustomRecipe {
+    private static final int MAX_GRID_SLOTS = 9;
+
     //? if >=26.1 {
     public static final PotionDecantingRecipe INSTANCE = new PotionDecantingRecipe();
     public static final RecipeSerializer<PotionDecantingRecipe> SERIALIZER =
@@ -134,6 +136,9 @@ public final class PotionDecantingRecipe extends CustomRecipe {
     /** The grid's kind and doses, or null if it is not two or more potions of one kind that decanting would change. */
     @Nullable
     private static Plan plan(List<ItemStack> items) {
+        if (items.size() > MAX_GRID_SLOTS) {
+            return null;
+        }
         PrayerPotions.Kind kind = null;
         int doses = 0;
         int vials = 0;
@@ -142,7 +147,8 @@ public final class PotionDecantingRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (!(stack.getItem() instanceof PrayerPotionItem potion) || kind != null && potion.kind() != kind) {
+            if (stack.getCount() != 1 || !(stack.getItem() instanceof PrayerPotionItem potion)
+                    || kind != null && potion.kind() != kind) {
                 return null;
             }
             kind = potion.kind();

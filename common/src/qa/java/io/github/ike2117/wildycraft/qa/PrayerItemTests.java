@@ -224,12 +224,13 @@ final class PrayerItemTests {
         q.waitServer("Prayer Regeneration to restore two more points", PrayerRegenerationEffect.INTERVAL * 2 + 20,
                 () -> PrayerService.data(q.player()).points() >= after + 2);
 
+        q.cmd("effect clear @s");
         q.gameMode(GameType.CREATIVE);
         q.server(() -> PrayerService.data(q.player()).setPoints(1));
         q.input.hold(POTION + 2);
         q.input.holdUseUntil("creative drink", 80, () -> PrayerService.data(q.player()).points() > 1);
         QaContext.equal(QaContext.id(q.mainHand()), POTION + 2, "a creative drink keeps the potion");
-        q.cmd("effect clear @s");
+        QaContext.equal(PrayerTests.serverData(q).points(), 18, "creative drink restores one dose");
         q.note("prayer potion +17, super restore +18 and cures, regeneration ticks, creative keeps the potion");
         decanting(q);
     }
