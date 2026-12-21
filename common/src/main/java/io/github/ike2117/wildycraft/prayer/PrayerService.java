@@ -1,13 +1,18 @@
 package io.github.ike2117.wildycraft.prayer;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.prayer.net.PrayerActionPayload;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} elif >=1.21 {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -15,13 +20,24 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+//? if <1.21 {
+/*import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+*///?}
 
 /**
  * Server-authoritative Prayer state changes: activation, presets, drain, effects and syncing. Every entry point runs
  * on the server thread. Points are synced when their integer value changes, never every tick.
  */
 public final class PrayerService {
+    //? if >=26.1 {
     public static final Identifier MELEE_MODIFIER = WildycraftMod.id("prayer_melee_damage");
+    //?} elif >=1.21 {
+    /*public static final ResourceLocation MELEE_MODIFIER = WildycraftMod.id("prayer_melee_damage");
+    *///?} else {
+    /*public static final UUID MELEE_MODIFIER =
+            UUID.nameUUIDFromBytes("wildycraft:prayer_melee_damage".getBytes(StandardCharsets.UTF_8));
+    *///?}
     /** Ticks between Tome slot checks that back up the accessory mods' equip callbacks. */
     private static final int BOOK_CHECK_INTERVAL = 10;
     private static final double TICKS_PER_MINUTE = 1200.0;
@@ -49,7 +65,8 @@ public final class PrayerService {
         }
         refreshBook(player, data, false);
         if (!data.bookEquipped()) {
-            player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.no_book").withStyle(ChatFormatting.RED));
+            ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.no_book")
+                    .withStyle(ChatFormatting.RED));
             PrayerNetwork.sync(player);
             return;
         }
@@ -74,13 +91,15 @@ public final class PrayerService {
     /** Turns the selected preset on if the player has points and the preset has a usable prayer. */
     public static boolean tryActivate(ServerPlayer player, PrayerData data) {
         if (data.points() <= 0) {
-            player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.no_points").withStyle(ChatFormatting.RED));
+            ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.no_points")
+                    .withStyle(ChatFormatting.RED));
             playSound(player, SoundEvents.BEACON_DEACTIVATE, 0.6F);
             PrayerNetwork.sync(player);
             return false;
         }
         if (data.activeMask() == 0) {
-            player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.empty_preset", data.presetName(data.selectedPreset()))
+            ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.empty_preset",
+                    data.presetName(data.selectedPreset()))
                     .withStyle(ChatFormatting.YELLOW));
             PrayerNetwork.sync(player);
             return false;
@@ -142,12 +161,13 @@ public final class PrayerService {
     private static void announceDeactivation(ServerPlayer player, Reason reason) {
         switch (reason) {
             case DEPLETED -> {
-                player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.depleted").withStyle(ChatFormatting.RED));
+                ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.depleted")
+                        .withStyle(ChatFormatting.RED));
                 playSound(player, SoundEvents.RESPAWN_ANCHOR_DEPLETE, 1.0F);
             }
-            case BOOK_REMOVED -> player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.book_removed")
+            case BOOK_REMOVED -> ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.book_removed")
                     .withStyle(ChatFormatting.YELLOW));
-            case EMPTY_PRESET -> player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.empty_preset",
+            case EMPTY_PRESET -> ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.empty_preset",
                     data(player).presetName(data(player).selectedPreset())).withStyle(ChatFormatting.YELLOW));
             case DEATH, REDEMPTION, SPECTATOR -> {
             }
@@ -169,8 +189,14 @@ public final class PrayerService {
         } else {
             float bonus = PrayerRules.meleeDamage(mask, data.level());
             if (bonus > 0.0F) {
+                //? if >=1.21 {
                 attack.addOrUpdateTransientModifier(new AttributeModifier(MELEE_MODIFIER, bonus,
                         AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                //?} else {
+                /*attack.removeModifier(MELEE_MODIFIER);
+                attack.addTransientModifier(new AttributeModifier(MELEE_MODIFIER, "Prayer melee damage", bonus,
+                        AttributeModifier.Operation.MULTIPLY_TOTAL));
+                *///?}
             } else {
                 attack.removeModifier(MELEE_MODIFIER);
             }
@@ -278,10 +304,12 @@ public final class PrayerService {
     // ---- Shared helpers ----
 
     static void playSound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, pitch);
+        ServerCompat.level(player).playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, pitch);
     }
 
+    // Not recursion: an overload for sounds that are registry holders on some versions; it calls the SoundEvent one.
+    @SuppressWarnings("checkstyle:r1recursion")
     static void playSound(ServerPlayer player, Holder<SoundEvent> sound, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, pitch);
+        playSound(player, sound.value(), pitch);
     }
 }

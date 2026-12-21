@@ -1,0 +1,8 @@
+{
+  "amount": 1,
+  "order": 5,
+  "icon": "wildycraft:gui/slots/tome",
+  "validator_predicates": [
+    "trinkets:tag"
+  ]
+}

@@ -4,7 +4,11 @@ import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,14 +20,29 @@ public final class WildycraftMod {
     private WildycraftMod() {
     }
 
+    //? if >=26.1 {
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
+    //?} elif >=1.21 {
+    /*public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+    *///?} else {
+    /*public static ResourceLocation id(String path) {
+        return new ResourceLocation(MOD_ID, path);
+    }
+    *///?}
 
     public static void init() {
+        //? if >=1.21 {
+        String loader = Platform.isFabric() ? "Fabric" : "NeoForge";
+        //?} else {
+        /*String loader = Platform.isFabric() ? "Fabric" : "Forge";
+        *///?}
         LOGGER.info(
                 "Initializing WildyCraft Reignited on {} for Minecraft {} (dev={}, root id={})",
-                Platform.isFabric() ? "Fabric" : "NeoForge",
+                loader,
                 MINECRAFT_VERSION,
                 Platform.isDevelopmentEnvironment(),
                 id("wildycraft")

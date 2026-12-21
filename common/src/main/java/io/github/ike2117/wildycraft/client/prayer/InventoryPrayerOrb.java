@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -40,7 +39,12 @@ public final class InventoryPrayerOrb {
      */
     private static boolean effectsShown(Screen screen) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return screen instanceof InventoryScreen inventory && inventory.showsActiveEffects() && player != null
+        //? if >=26.1 {
+        boolean column = screen instanceof InventoryScreen inventory && inventory.showsActiveEffects();
+        //?} else {
+        /*boolean column = screen instanceof InventoryScreen inventory && inventory.canSeeEffects();
+        *///?}
+        return column && player != null
                 && !player.getActiveEffects().isEmpty();
     }
 
@@ -70,18 +74,18 @@ public final class InventoryPrayerOrb {
         }
         PrayerHud.drawOrb(graphics, data, orbX(screen), orbY(screen), 1.0F, mc.gui.getGuiTicks() + partialTick);
         if (inside(screen, mouseX, mouseY)) {
-            graphics.setComponentTooltipForNextFrame(mc.font, PrayerTooltips.orb(data), mouseX, mouseY);
+            PrayerGui.tooltip(graphics, mc.font, PrayerTooltips.orb(data), mouseX, mouseY);
         }
     }
 
-    public EventResult mouseClicked(Minecraft mc, Screen screen, MouseButtonEvent event) {
-        if (!shown(screen, ClientPrayer.data(mc)) || !inside(screen, event.x(), event.y())) {
+    public EventResult mouseClicked(Minecraft mc, Screen screen, double mouseX, double mouseY, int button) {
+        if (!shown(screen, ClientPrayer.data(mc)) || !inside(screen, mouseX, mouseY)) {
             return EventResult.pass();
         }
-        if (event.button() == 0) {
+        if (button == 0) {
             ClientPrayer.send(PrayerActionPayload.toggle());
             hud.poke();
-        } else if (event.button() == 1) {
+        } else if (button == 1) {
             mc.setScreen(new PrayerBookScreen(screen));
         } else {
             return EventResult.pass();

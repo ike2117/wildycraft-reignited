@@ -17,12 +17,28 @@ public final class PrayerClientNetwork {
     }
 
     public static void register() {
+        //? if >=1.21 {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerAltarAnimationPayload.TYPE, PrayerAltarAnimationPayload.CODEC,
                 (payload, context) -> context.queue(() -> AltarAnimations.INSTANCE.start(payload)));
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerSyncPayload.TYPE, PrayerSyncPayload.CODEC,
                 (payload, context) -> context.queue(() -> applySync(payload)));
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerOverheadPayload.TYPE, PrayerOverheadPayload.CODEC,
                 (payload, context) -> context.queue(() -> applyOverhead(payload)));
+        //?} else {
+        /*// Decode on the network thread: the buffer is released once the receiver returns.
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerAltarAnimationPayload.ID, (buf, context) -> {
+            PrayerAltarAnimationPayload payload = PrayerAltarAnimationPayload.read(buf);
+            context.queue(() -> AltarAnimations.INSTANCE.start(payload));
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerSyncPayload.ID, (buf, context) -> {
+            PrayerSyncPayload payload = PrayerSyncPayload.read(buf);
+            context.queue(() -> applySync(payload));
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerOverheadPayload.ID, (buf, context) -> {
+            PrayerOverheadPayload payload = PrayerOverheadPayload.read(buf);
+            context.queue(() -> applyOverhead(payload));
+        });
+        *///?}
     }
 
     private static void applySync(PrayerSyncPayload payload) {

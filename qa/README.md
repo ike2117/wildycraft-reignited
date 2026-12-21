@@ -10,8 +10,8 @@ Run commands from the repository root.
 
 With no options, `./qa/run` makes one Gradle invocation to run
 `check collectJars`, check the [packaged Fabric jar](packaged/README.md)
-and prepare the Fabric and NeoForge 26.1.2 development clients. It then
-runs every test in both clients, each in a fresh single-player world.
+and prepare the six development clients (Fabric and Forge 1.20.1, Fabric
+and NeoForge 1.21.1 and 26.1.2). It then runs every test in each client, each in a fresh single-player world.
 Multiplayer and dedicated-server gameplay need separate tests.
 
 Any target, suite or test filter gives a focused run, which skips the
@@ -60,8 +60,9 @@ left-handed view, and the hotbar attack indicator during cooldown.
 ## Optional mods
 
 `ORG_GRADLE_PROJECT_qaApothic=true ./qa/run --target neoforge:26.1.2 --suite prayer`
-adds Apothic Attributes and Placebo to the NeoForge development client, to
-check the prayer crit compatibility with them installed. They are never
+adds Apothic Attributes and Placebo to the Forge and NeoForge development
+clients (use `--target forge:1.20.1` or `neoforge:1.21.1` for the older
+versions), to check the prayer crit compatibility with them installed. They are never
 dependencies of the release jar.
 
 ## Testing the runner

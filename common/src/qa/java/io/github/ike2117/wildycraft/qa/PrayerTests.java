@@ -1,10 +1,11 @@
 package io.github.ike2117.wildycraft.qa;
 
-import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
+import io.github.ike2117.wildycraft.client.prayer.ClientPrayer;
+import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.client.prayer.PrayerBookScreen;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -21,25 +22,32 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.crafting.Recipe;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.monster.Zombie;
+*///?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+//? if >=1.21 {
+import net.minecraft.core.Holder;
+//?}
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
@@ -96,7 +104,7 @@ final class PrayerTests {
 
     /** Sends a toggle like the orb and keybind do, and waits for the server to reach the wanted state. */
     private static void toggle(QaContext q, boolean wanted) {
-        q.client(() -> NetworkManager.sendToServer(PrayerActionPayload.toggle()));
+        q.client(() -> ClientPrayer.send(PrayerActionPayload.toggle()));
         q.waitServer("prayers " + (wanted ? "on" : "off"), 40, () -> PrayerService.data(q.player()).active() == wanted);
     }
 
@@ -176,7 +184,11 @@ final class PrayerTests {
 
     private static void captureGesture(QaContext q, boolean offering, boolean third, String file) {
         // Isolate the current gesture from long-lived vanilla end rods in previous captures.
+        //? if >=26.1 {
         q.client(() -> q.mc.particleEngine.clearParticles());
+        //?} else {
+        /*q.client(() -> q.mc.particleEngine.setLevel(q.mc.level));
+        *///?}
         q.view(third ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON, third);
         beginGesture(q, offering);
         if (third) {
@@ -317,7 +329,11 @@ final class PrayerTests {
         q.server(() -> {
             ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
             ItemStack silk = pickaxe.copy();
+            //? if >=1.21 {
             silk.enchant(q.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+            //?} else {
+            /*silk.enchant(Enchantments.SILK_TOUCH, 1);
+            *///?}
             QaContext.equal(altarDrops(q, "oak_prayer_altar", new ItemStack(Items.DIAMOND_AXE)), List.of("1x wildycraft:oak_prayer_altar"),
                     "Oak altar drops with an axe");
             QaContext.equal(altarDrops(q, "prayer_altar", pickaxe), List.of(), "Gilded altar drops without Silk Touch");
@@ -338,13 +354,32 @@ final class PrayerTests {
         q.note("altar loot, recipes and player-kill bone drops");
     }
 
+    //? if >=26.1 {
     private static ResourceKey<Recipe<?>> recipeKey(String name) {
         return ResourceKey.create(Registries.RECIPE, WildycraftMod.id(name));
+    }
+    //?} else {
+    /*private static ResourceLocation recipeKey(String name) {
+        return WildycraftMod.id(name);
+    }
+    *///?}
+
+    /** A new, unspawned entity of a type, as /summon makes it; null if the type cannot be created. */
+    private static <T extends Entity> T create(QaContext q, EntityType<T> type) {
+        //? if >=26.1 {
+        return type.create(q.level(), EntitySpawnReason.COMMAND);
+        //?} else {
+        /*return type.create(q.level());
+        *///?}
     }
 
     /** What breaking an altar with a tool drops, as "count id" strings. Call inside server(...). */
     private static List<String> altarDrops(QaContext q, String name, ItemStack tool) {
+        //? if >=26.1 {
         BlockState state = BuiltInRegistries.BLOCK.getValue(WildycraftMod.id(name)).defaultBlockState();
+        //?} else {
+        /*BlockState state = BuiltInRegistries.BLOCK.get(WildycraftMod.id(name)).defaultBlockState();
+        *///?}
         BlockPos pos = new BlockPos(0, QaSuite.FLOOR + 1, ALTAR_Z);
         return Block.getDrops(state, q.level(), pos, null, q.player(), tool).stream().map(QaContext::describe).toList();
     }
@@ -361,13 +396,13 @@ final class PrayerTests {
         int x = 4;
         int z = 4;
         q.server(() -> {
-            Entity created = type.create(q.level(), EntitySpawnReason.COMMAND);
+            Entity created = create(q, type);
             QaContext.check(created instanceof LivingEntity, "could not create " + EntityType.getKey(type));
             LivingEntity mob = (LivingEntity) created;
             mob.setPos(x + 0.5, QaSuite.FLOOR + 1, z + 0.5);
             q.level().addFreshEntity(mob);
             var sources = q.level().damageSources();
-            mob.hurtServer(q.level(), byPlayer ? sources.playerAttack(q.player()) : sources.generic(), 100000.0F);
+            ServerCompat.hurt(mob, q.level(), byPlayer ? sources.playerAttack(q.player()) : sources.generic(), 100000.0F);
             QaContext.check(mob.isDeadOrDying(), EntityType.getKey(type) + " survived the killing blow");
         });
         List<String> drops = q.droppedItems(x, QaSuite.FLOOR + 1, z, 3.0);
@@ -514,13 +549,13 @@ final class PrayerTests {
             ServerPlayer player = q.player();
             player.setHealth(20.0F);
             player.invulnerableTime = 0;
-            player.hurtServer(q.level(), q.level().damageSources().magic(), 10.0F);
+            ServerCompat.hurt(player, q.level(), q.level().damageSources().magic(), 10.0F);
             return player.getHealth();
         });
         QaContext.near(health, 20.0 - 10.0 * 0.85 * 0.6, 0.05, "health after a 10-damage magic hit with Piety + Protect from Magic");
 
         int zombieId = q.server(() -> {
-            Zombie zombie = EntityType.ZOMBIE.create(q.level(), EntitySpawnReason.COMMAND);
+            Zombie zombie = create(q, EntityType.ZOMBIE);
             QaContext.check(zombie != null, "could not create a zombie");
             zombie.setPos(2.5, QaSuite.FLOOR + 1, 2.5);
             zombie.setNoAi(true);
@@ -545,7 +580,7 @@ final class PrayerTests {
             ServerPlayer player = q.player();
             player.setHealth(20.0F);
             player.invulnerableTime = 0;
-            player.hurtServer(q.level(), q.level().damageSources().magic(), 19.0F);
+            ServerCompat.hurt(player, q.level(), q.level().damageSources().magic(), 19.0F);
             return player.getHealth();
         });
         PrayerData after = serverData(q);
@@ -597,9 +632,16 @@ final class PrayerTests {
         q.ticks(30);
         String result = q.server(() -> {
             ServerPlayer player = q.player();
+            //? if >=26.1 {
             Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
                     Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
-            QaContext.check(crit != null, "apothic_attributes:crit_chance is not registered");
+            //?} elif >=1.21 {
+            /*Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.getHolder(
+                    ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+            *///?} else {
+            /*Attribute crit = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, "crit_chance"));
+            *///?}
+            QaContext.check(crit != null, PrayerCombat.APOTHIC_ID + ":crit_chance is not registered");
             AttributeInstance instance = player.getAttribute(crit);
             QaContext.check(instance != null, "player has no Apothic crit chance attribute");
             double base = instance.getValue();
@@ -610,8 +652,12 @@ final class PrayerTests {
             double boosted = instance.getValue();
             PrayerCombat.endApothicSwing(player, PrayerService.data(player));
             AttributeModifier afterSwing = instance.getModifier(PrayerCombat.APOTHIC_SWING_MODIFIER);
-            return (during == null ? "none" : Double.toString(during.amount())) + "|" + base + "|" + boosted + "|"
-                    + (afterSwing == null ? "removed" : "left");
+            //? if >=1.21 {
+            String amount = during == null ? "none" : Double.toString(during.amount());
+            //?} else {
+            /*String amount = during == null ? "none" : Double.toString(during.getAmount());
+            *///?}
+            return amount + "|" + base + "|" + boosted + "|" + (afterSwing == null ? "removed" : "left");
         });
         String[] parts = result.split("\\|");
         QaContext.equal(parts[0], "0.25", "Piety's per-swing crit modifier (" + result + ")");

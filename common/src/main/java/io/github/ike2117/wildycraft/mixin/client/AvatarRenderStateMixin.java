@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.mixin.client;
 
+//? if >=26.1 {
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderState;
@@ -31,3 +32,4 @@ abstract class AvatarRenderStateMixin implements OverheadRenderState, AltarRende
         wildycraft$overhead = overhead;
     }
 }
+//?}

@@ -38,8 +38,8 @@ def commonNode = ":common:${stonecutter.current.project}"
 dependencies {
     neoForge "net.neoforged:neoforge:$project.neoforge_version"
     add(project.modImplementation, "dev.architectury:architectury-neoforge:$project.architectury_api_version")
-    compileOnly "top.theillusivec4.curios:curios-neoforge:${project.curios_version}:api"
-    runtimeOnly "top.theillusivec4.curios:curios-neoforge:${project.curios_version}"
+    add(project.modCompileOnly, "top.theillusivec4.curios:curios-neoforge:${project.curios_version}:api")
+    add(project.modRuntimeOnly, "top.theillusivec4.curios:curios-neoforge:${project.curios_version}")
 
     common(commonNamed(commonNode)) { transitive false }
     shadowBundle project(path: commonNode, configuration: 'transformProductionNeoForge')
@@ -54,6 +54,7 @@ processResources {
             neoforge_range          : project.neoforge_range,
             architectury_api_version: project.architectury_api_version,
             curios_range            : project.curios_range,
+            apothic_range           : project.apothic_range,
     ]
     inputs.properties props
 
@@ -82,7 +83,7 @@ if (findProperty('qaApothic') == 'true') {
         }
     }
     dependencies {
-        runtimeOnly "maven.modrinth:apothic-attributes:${project.qa_apothic_version}"
-        runtimeOnly "maven.modrinth:placebo:${project.qa_placebo_version}"
+        add(project.modRuntimeOnly, "maven.modrinth:apothic-attributes:${project.qa_apothic_version}")
+        add(project.modRuntimeOnly, "maven.modrinth:placebo:${project.qa_placebo_version}")
     }
 }

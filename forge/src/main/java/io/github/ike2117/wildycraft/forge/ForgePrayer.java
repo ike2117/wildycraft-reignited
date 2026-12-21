@@ -1,0 +1,131 @@
+package io.github.ike2117.wildycraft.forge;
+
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.prayer.PrayerCombat;
+import io.github.ike2117.wildycraft.prayer.PrayerContent;
+import io.github.ike2117.wildycraft.prayer.PrayerData;
+import io.github.ike2117.wildycraft.prayer.PrayerEvents;
+import io.github.ike2117.wildycraft.prayer.PrayerService;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import top.theillusivec4.curios.api.event.CurioChangeEvent;
+
+/**
+ * Forge registration for the Prayer system: a player capability saved with the player and copied on respawn, the
+ * Curios Tome slot events, incoming damage scaling and start-tracking sync. Post-damage effects on 1.20.1 come from
+ * the common PlayerMixin, as Forge's LivingDamageEvent fires before health is reduced.
+ */
+public final class ForgePrayer {
+    /** Curios slot id of the Tome slot defined in data/wildycraft/curios/slots/tome.json. */
+    public static final String TOME_SLOT = "tome";
+    static final Capability<PrayerData> PRAYER_DATA = CapabilityManager.get(new CapabilityToken<>() {
+    });
+    private static final ResourceLocation KEY = WildycraftMod.id("prayer_data");
+
+    private ForgePrayer() {
+    }
+
+    static void init(IEventBus modEventBus) {
+        modEventBus.addListener((RegisterCapabilitiesEvent event) -> event.register(PrayerData.class));
+        MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, ForgePrayer::onAttachCapabilities);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onClone);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onHurt);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onStartTracking);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onCurioChange);
+    }
+
+    /** The player's prayer data; a detached default only if the capability is missing, which should never happen. */
+    public static PrayerData get(Player player) {
+        LazyOptional<PrayerData> capability = player.getCapability(PRAYER_DATA);
+        if (capability.isPresent()) {
+            return capability.orElseThrow(IllegalStateException::new);
+        }
+        WildycraftMod.LOGGER.error("No prayer data capability on {}", player);
+        return PrayerData.createDefault();
+    }
+
+    private static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
+        if (event.getObject() instanceof Player) {
+            event.addCapability(KEY, new Provider());
+        }
+    }
+
+    /** Prayer data survives death and the End return, like copyOnDeath attachments on the other loaders. */
+    private static void onClone(PlayerEvent.Clone event) {
+        Player original = event.getOriginal();
+        original.reviveCaps();
+        try {
+            original.getCapability(PRAYER_DATA).ifPresent(old -> get(event.getEntity()).copyFrom(old));
+        } finally {
+            original.invalidateCaps();
+        }
+    }
+
+    private static void onHurt(LivingHurtEvent event) {
+        float amount = event.getAmount();
+        float modified = PrayerCombat.modifyIncomingDamage(event.getEntity(), event.getSource(), amount);
+        if (modified != amount) {
+            event.setAmount(modified);
+        }
+    }
+
+    private static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PrayerEvents.onStartTracking(event.getTarget(), player);
+        }
+    }
+
+    /** Tome slot changes: stop prayers at once when the book leaves, refresh when it arrives. */
+    private static void onCurioChange(CurioChangeEvent event) {
+        if (!TOME_SLOT.equals(event.getIdentifier()) || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getFrom().is(PrayerContent.PRAYER_BOOK.get()) && !event.getTo().is(PrayerContent.PRAYER_BOOK.get())) {
+            PrayerService.onBookRemoved(player);
+        } else {
+            PrayerService.onBookChanged(player);
+        }
+    }
+
+    private static final class Provider implements ICapabilitySerializable<CompoundTag> {
+        private final PrayerData data = PrayerData.createDefault();
+        private final LazyOptional<PrayerData> optional = LazyOptional.of(() -> data);
+
+        @Override
+        public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+            return PRAYER_DATA.orEmpty(capability, optional);
+        }
+
+        @Override
+        public CompoundTag serializeNBT() {
+            return PrayerData.CODEC.encodeStart(NbtOps.INSTANCE, data)
+                    .resultOrPartial(error -> WildycraftMod.LOGGER.error("Could not save prayer data: {}", error))
+                    .filter(CompoundTag.class::isInstance)
+                    .map(CompoundTag.class::cast)
+                    .orElseGet(CompoundTag::new);
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag tag) {
+            PrayerData.CODEC.parse(NbtOps.INSTANCE, tag)
+                    .resultOrPartial(error -> WildycraftMod.LOGGER.error("Could not load prayer data: {}", error))
+                    .ifPresent(data::copyFrom);
+        }
+    }
+}

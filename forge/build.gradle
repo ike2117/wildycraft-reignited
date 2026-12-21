@@ -1,0 +1,95 @@
+apply from: rootProject.file('gradle/shared.gradle')
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+repositories {
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+    // Curios API (required accessory slot API on Forge).
+    maven {
+        name = 'Curios'
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroupAndSubgroups 'top.theillusivec4' }
+    }
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentForge.extendsFrom common
+
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+def commonNode = ":common:${stonecutter.current.project}"
+
+loom {
+    forge {
+        mixinConfig 'wildycraft-common.mixins.json'
+    }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+    add(project.modImplementation, "dev.architectury:architectury-forge:$project.architectury_api_version")
+    add(project.modCompileOnly, "top.theillusivec4.curios:curios-forge:${project.curios_version}:api")
+    add(project.modRuntimeOnly, "top.theillusivec4.curios:curios-forge:${project.curios_version}")
+
+    common(commonNamed(commonNode)) { transitive false }
+    shadowBundle project(path: commonNode, configuration: 'transformProductionForge')
+}
+
+processResources {
+    def props = [
+            mod_id                  : rootProject.mod_id,
+            mod_name                : rootProject.mod_name,
+            version                 : project.version,
+            minecraft_range         : project.minecraft_range_forge,
+            forge_range             : project.forge_range,
+            architectury_api_version: project.architectury_api_version,
+            curios_range            : project.curios_range,
+            apothic_range           : project.apothic_range,
+    ]
+    inputs.properties props
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand props
+    }
+}
+
+jar {
+    archiveClassifier = 'raw'
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowBundle]
+    mergeServiceFiles()
+}
+
+// Development only: ORG_GRADLE_PROJECT_qaApothic=true adds Apothic Attributes and Placebo to the Forge dev client
+// (runClient and ./qa/run) to exercise the optional compatibility. Never part of the release jar or its metadata.
+if (findProperty('qaApothic') == 'true') {
+    repositories {
+        maven {
+            name = 'Modrinth'
+            url = 'https://api.modrinth.com/maven'
+            content { includeGroup 'maven.modrinth' }
+        }
+    }
+    dependencies {
+        add(project.modRuntimeOnly, "maven.modrinth:apothic-attributes:${project.qa_apothic_version}")
+        add(project.modRuntimeOnly, "maven.modrinth:placebo:${project.qa_placebo_version}")
+    }
+}

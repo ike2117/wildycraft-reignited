@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.client.prayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 /** Reusable sample shared by the avatar and its equipment, or sampled separately for a hand. */
@@ -14,7 +15,7 @@ public final class AltarPose {
     private float action;
 
     static float smooth(float t) {
-        float u = Math.clamp(t, 0, 1);
+        float u = Mth.clamp(t, 0.0F, 1.0F);
         return u * u * (3 - 2 * u);
     }
 
@@ -34,13 +35,22 @@ public final class AltarPose {
         return offering;
     }
 
+    /** How far the restore gesture moves the head, body and arms forward (model units); 0 when there is no gesture. */
+    public float forwardShift() {
+        return weight() <= 0 || offering ? 0 : 2.5F * bow();
+    }
+
+    private float bow() {
+        return offering ? action : action + anticipation * 0.45F;
+    }
+
     public void applyModel(HumanoidModel<?> model) {
         if (weight() <= 0) {
             return;
         }
-        float bow = offering ? action : action + anticipation * 0.45F;
+        float bow = bow();
         float drop = action * (offering ? 0.75F : 6.5F);
-        float forward = offering ? 0 : 2.5F * bow;
+        float forward = forwardShift();
         model.head.z -= forward;
         model.body.z -= forward;
         model.rightArm.z -= forward;
@@ -61,6 +71,10 @@ public final class AltarPose {
             tuck(model.rightLeg, angle, hip);
             tuck(model.leftLeg, angle, hip);
         }
+        //? if <26.1 {
+        /*// Before 26.1 the hat layer is a sibling of the head that vanilla copied before this ran.
+        model.hat.copyFrom(model.head);
+        *///?}
     }
 
     private void tuck(ModelPart leg, float angle, float hip) {

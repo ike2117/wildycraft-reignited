@@ -2,40 +2,39 @@ package io.github.ike2117.wildycraft.client.prayer;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
-import net.minecraft.resources.Identifier;
 
-/** GUI sprite ids (assets/wildycraft/textures/gui/sprites/prayer/...), created once. */
+/** GUI sprites (assets/wildycraft/textures/gui/sprites/prayer/...), created once. */
 public final class PrayerSprites {
-    public static final Identifier BOOK = sprite("book");
-    public static final Identifier CELL = sprite("cell");
-    public static final Identifier CELL_HOVER = sprite("cell_hover");
-    public static final Identifier CELL_SELECTED = sprite("cell_selected");
-    public static final Identifier CELL_LOCKED = sprite("cell_locked");
-    public static final Identifier TAB = sprite("tab");
-    public static final Identifier TAB_SELECTED = sprite("tab_selected");
-    public static final Identifier BUTTON = sprite("button");
-    public static final Identifier BUTTON_HIGHLIGHTED = sprite("button_highlighted");
-    public static final Identifier BUTTON_DISABLED = sprite("button_disabled");
-    public static final Identifier XP_BAR = sprite("xp_bar");
-    public static final Identifier XP_BAR_FILL = sprite("xp_bar_fill");
-    public static final Identifier ORB = sprite("orb");
-    public static final Identifier ORB_FILL = sprite("orb_fill");
-    public static final Identifier ORB_FILL_LOW = sprite("orb_fill_low");
-    public static final Identifier ORB_GLOW = sprite("orb_glow");
-    public static final Identifier ORB_STAR = sprite("orb_star");
-    public static final Identifier ORB_STAR_ACTIVE = sprite("orb_star_active");
-    public static final Identifier LOCK = sprite("lock");
+    public static final PrayerSprite BOOK = sprite("book", 288, 180);
+    public static final PrayerSprite CELL = sprite("cell", 26, 26);
+    public static final PrayerSprite CELL_HOVER = sprite("cell_hover", 26, 26);
+    public static final PrayerSprite CELL_SELECTED = sprite("cell_selected", 26, 26);
+    public static final PrayerSprite CELL_LOCKED = sprite("cell_locked", 26, 26);
+    public static final PrayerSprite TAB = nineSlice("tab", 22, 18);
+    public static final PrayerSprite TAB_SELECTED = nineSlice("tab_selected", 22, 18);
+    public static final PrayerSprite BUTTON = nineSlice("button", 20, 16);
+    public static final PrayerSprite BUTTON_HIGHLIGHTED = nineSlice("button_highlighted", 20, 16);
+    public static final PrayerSprite BUTTON_DISABLED = nineSlice("button_disabled", 20, 16);
+    public static final PrayerSprite XP_BAR = sprite("xp_bar", 122, 6);
+    public static final PrayerSprite XP_BAR_FILL = sprite("xp_bar_fill", 120, 4);
+    public static final PrayerSprite ORB = sprite("orb", 22, 22);
+    public static final PrayerSprite ORB_FILL = sprite("orb_fill", 18, 18);
+    public static final PrayerSprite ORB_FILL_LOW = sprite("orb_fill_low", 18, 18);
+    public static final PrayerSprite ORB_GLOW = sprite("orb_glow", 26, 26);
+    public static final PrayerSprite ORB_STAR = sprite("orb_star", 16, 16);
+    public static final PrayerSprite ORB_STAR_ACTIVE = sprite("orb_star_active", 16, 16);
+    public static final PrayerSprite LOCK = sprite("lock", 8, 8);
 
     /** Icon per slot and tier: ICONS[bit][tier]. Single-tier slots repeat their one icon. */
-    private static final Identifier[][] ICONS = new Identifier[PrayerSlot.COUNT][3];
-    private static final Identifier[] OVERHEADS = new Identifier[7];
+    private static final PrayerSprite[][] ICONS = new PrayerSprite[PrayerSlot.COUNT][3];
+    private static final PrayerSprite[] OVERHEADS = new PrayerSprite[7];
 
     static {
         for (int bit = 0; bit < PrayerSlot.COUNT; bit++) {
             PrayerSlot slot = PrayerSlot.byBit(bit);
             for (int tier = 0; tier < 3; tier++) {
                 String name = slot.tierCount() == 1 ? slot.key() : slot.key() + "_" + (tier + 1);
-                ICONS[bit][tier] = sprite("icon/" + (slot.tierCount() == 1 || tier < slot.tierCount() ? name : slot.key()));
+                ICONS[bit][tier] = sprite("icon/" + (slot.tierCount() == 1 || tier < slot.tierCount() ? name : slot.key()), 16, 16);
             }
         }
         OVERHEADS[0] = ICONS[PrayerSlot.PROTECT_FROM_MAGIC.ordinal()][0];
@@ -48,16 +47,35 @@ public final class PrayerSprites {
     }
 
     /** The icon of a slot at a level: the highest unlocked tier, or the first tier while locked. */
-    public static Identifier icon(PrayerSlot slot, int level) {
+    public static PrayerSprite icon(PrayerSlot slot, int level) {
         return ICONS[slot.ordinal()][Math.max(0, slot.tier(level))];
     }
 
     /** The small icon for an overhead index 1-6. */
-    public static Identifier overhead(int index) {
+    public static PrayerSprite overhead(int index) {
         return OVERHEADS[Math.max(0, Math.min(6, index))];
     }
 
-    private static Identifier sprite(String path) {
+    private static PrayerSprite sprite(String path, int width, int height) {
+        return new PrayerSprite(spriteId(path), width, height, 0);
+    }
+
+    /** A sprite whose .mcmeta declares nine-slice scaling with a 3-pixel border. */
+    private static PrayerSprite nineSlice(String path, int width, int height) {
+        return new PrayerSprite(spriteId(path), width, height, 3);
+    }
+
+    //? if >=26.1 {
+    private static net.minecraft.resources.Identifier spriteId(String path) {
         return WildycraftMod.id("prayer/" + path);
     }
+    //?} elif >=1.21 {
+    /*private static net.minecraft.resources.ResourceLocation spriteId(String path) {
+        return WildycraftMod.id("prayer/" + path);
+    }
+    *///?} else {
+    /*private static net.minecraft.resources.ResourceLocation spriteId(String path) {
+        return WildycraftMod.id("textures/gui/sprites/prayer/" + path + ".png");
+    }
+    *///?}
 }

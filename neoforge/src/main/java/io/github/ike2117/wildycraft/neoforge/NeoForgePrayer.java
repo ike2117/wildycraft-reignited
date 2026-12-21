@@ -10,13 +10,23 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+//? if <26.1 {
+/*import io.github.ike2117.wildycraft.prayer.PrayerEvents;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+*///?}
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+//? if >=26.1 {
 import top.theillusivec4.curios.api.SlotContext;
+//?}
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
-/** NeoForge registration for the Prayer system: the player attachment, Curios Tome slot events and damage scaling. */
+/**
+ * NeoForge registration for the Prayer system: the player attachment, Curios Tome slot events and damage scaling.
+ * Before 26.1 Architectury has no start-tracking or post-damage event, so NeoForge's are used.
+ */
 public final class NeoForgePrayer {
     /** Curios slot id of the Tome slot defined in data/wildycraft/curios/slots/tome.json. */
     public static final String TOME_SLOT = "tome";
@@ -24,8 +34,13 @@ public final class NeoForgePrayer {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, WildycraftMod.MOD_ID);
     /** Persistent, survives death (copyOnDeath); the overhead and timers inside are runtime-only fields. */
+    //? if >=26.1 {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PrayerData>> PRAYER_DATA = ATTACHMENTS.register("prayer_data",
             () -> AttachmentType.builder(PrayerData::createDefault).serialize(PrayerData.MAP_CODEC).copyOnDeath().build());
+    //?} else {
+    /*public static final DeferredHolder<AttachmentType<?>, AttachmentType<PrayerData>> PRAYER_DATA = ATTACHMENTS.register("prayer_data",
+            () -> AttachmentType.builder(PrayerData::createDefault).serialize(PrayerData.CODEC).copyOnDeath().build());
+    *///?}
 
     private NeoForgePrayer() {
     }
@@ -34,7 +49,23 @@ public final class NeoForgePrayer {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onCurioChange);
+        //? if <26.1 {
+        /*NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onDamagePost);
+        NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onStartTracking);
+        *///?}
     }
+    //? if <26.1 {
+
+    /*private static void onDamagePost(LivingDamageEvent.Post event) {
+        PrayerCombat.onDamagePost(event.getEntity(), event.getSource(), event.getNewDamage());
+    }
+
+    private static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PrayerEvents.onStartTracking(event.getTarget(), player);
+        }
+    }
+    *///?}
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         float amount = event.getAmount();
@@ -45,11 +76,18 @@ public final class NeoForgePrayer {
     }
 
     /** Tome slot changes: stop prayers at once when the book leaves, refresh when it arrives. */
+    //? if >=26.1 {
     private static void onCurioChange(CurioChangeEvent.Item event) {
         SlotContext slot = event.getSlotContext();
         if (slot.cosmetic() || !TOME_SLOT.equals(slot.identifier()) || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+    //?} else {
+    /*private static void onCurioChange(CurioChangeEvent event) {
+        if (!TOME_SLOT.equals(event.getIdentifier()) || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+    *///?}
         if (event.getFrom().is(PrayerContent.PRAYER_BOOK.get()) && !event.getTo().is(PrayerContent.PRAYER_BOOK.get())) {
             PrayerService.onBookRemoved(player);
         } else {

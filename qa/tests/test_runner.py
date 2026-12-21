@@ -83,7 +83,7 @@ class Manifest(unittest.TestCase):
             manifest.select_tests(m, ["m9"], [])
         with self.assertRaises(manifest.ManifestError):
             manifest.select_tests(m, [], ["m3.hoe"])
-        self.assertEqual(manifest.normalize_target("neoforge-26.1.2"), "neoforge:26.1.2")
+        self.assertEqual(manifest.normalize_target("forge-1.20.1"), "forge:1.20.1")
         with self.assertRaises(manifest.ManifestError):
             manifest.normalize_target("quilt:26.1.2")
 
@@ -372,7 +372,7 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("-PqaSpecDir=%s" % (run / "specs"), argv)
         self.assertTrue(s["passed"])
         self.assertTrue(s["packaged"]["passed"])
-        self.assertEqual(len(s["targets"]), 2)
+        self.assertEqual(len(s["targets"]), 6)
         for t in s["targets"]:
             d = run / t["dir"]
             spec = json.loads((d / "run-spec.json").read_text())

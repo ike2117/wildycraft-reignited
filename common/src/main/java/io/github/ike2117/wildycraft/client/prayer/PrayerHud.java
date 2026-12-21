@@ -2,14 +2,11 @@ package io.github.ike2117.wildycraft.client.prayer;
 
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerRules;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
@@ -84,16 +81,16 @@ public final class PrayerHud {
     }
 
     /** HUD render callback. Allocation-free: cached strings and sprite ids only. */
-    public void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void renderHud(GuiGraphicsExtractor graphics, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        float shown = Mth.lerp(deltaTracker.getGameTimeDeltaPartialTick(false), previousAlpha, alpha);
+        float shown = Mth.lerp(partialTick, previousAlpha, alpha);
         PrayerData data = ClientPrayer.data(mc);
         if (shown <= 0.02F || data == null || mc.options.hideGui) {
             return;
         }
         int x = graphics.guiWidth() / 2 + HOTBAR_OFFSET_X + hotbarShift(mc);
         int y = graphics.guiHeight() - SIZE - 1;
-        drawOrb(graphics, data, x, y, shown, ticks + deltaTracker.getGameTimeDeltaPartialTick(false));
+        drawOrb(graphics, data, x, y, shown, ticks + partialTick);
         drawText(graphics, mc.font, data, x, y, shown);
     }
 
@@ -114,47 +111,42 @@ public final class PrayerHud {
         boolean low = data.active() && isLow(data);
         boolean empty = data.points() <= 0;
         float pulse = low || empty ? 0.65F + 0.35F * Mth.sin(time * 0.35F) : 1.0F;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.ORB, x, y, SIZE, SIZE, ARGB.white(alpha));
+        PrayerGui.blit(graphics, PrayerSprites.ORB, x, y, SIZE, SIZE, PrayerGui.white(alpha));
         int inner = SIZE - 4;
         int fill = Math.round(inner * (data.points() / (float) Math.max(1, data.level())));
         if (fill > 0) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, low ? PrayerSprites.ORB_FILL_LOW : PrayerSprites.ORB_FILL,
-                    inner, inner, 0, inner - fill, x + 2, y + 2 + inner - fill, inner, fill, ARGB.white(alpha * pulse));
+            PrayerGui.blitRegion(graphics, low ? PrayerSprites.ORB_FILL_LOW : PrayerSprites.ORB_FILL,
+                    0, inner - fill, x + 2, y + 2 + inner - fill, inner, fill, PrayerGui.white(alpha * pulse));
         }
         if (data.active()) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.ORB_GLOW, x - 2, y - 2, SIZE + 4, SIZE + 4,
-                    ARGB.white(alpha * (0.6F + 0.4F * Mth.sin(time * 0.15F))));
+            PrayerGui.blit(graphics, PrayerSprites.ORB_GLOW, x - 2, y - 2, SIZE + 4, SIZE + 4,
+                    PrayerGui.white(alpha * (0.6F + 0.4F * Mth.sin(time * 0.15F))));
         }
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, data.active() ? PrayerSprites.ORB_STAR_ACTIVE : PrayerSprites.ORB_STAR,
-                x + 3, y + 3, 16, 16, ARGB.white(alpha * (empty ? pulse : 1.0F)));
+        PrayerGui.blit(graphics, data.active() ? PrayerSprites.ORB_STAR_ACTIVE : PrayerSprites.ORB_STAR,
+                x + 3, y + 3, 16, 16, PrayerGui.white(alpha * (empty ? pulse : 1.0F)));
     }
 
     private void drawText(GuiGraphicsExtractor graphics, Font font, PrayerData data, int x, int y, float alpha) {
         int textAlpha = Math.max(5, Math.round(alpha * 255.0F));
         boolean low = data.active() && isLow(data);
         float pulse = 0.5F + 0.5F * Mth.sin(ticks * 0.35F);
-        int color = data.points() <= 0 || low ? ARGB.color(textAlpha, lerpColor(0xFF5555, 0xFFAAAA, pulse))
-                : ARGB.color(textAlpha, data.active() ? 0x7FFFE8 : 0xD8D8D8);
+        int color = data.points() <= 0 || low ? PrayerGui.color(textAlpha, PrayerGui.lerpRgb(pulse, 0xFF5555, 0xFFAAAA))
+                : PrayerGui.color(textAlpha, data.active() ? 0x7FFFE8 : 0xD8D8D8);
         String points = NUMBERS[Math.max(0, Math.min(PrayerRules.MAX_LEVEL, data.points()))];
-        graphics.text(font, points, x + SIZE + 3, y + 7, color, true);
+        PrayerGui.text(graphics, font, points, x + SIZE + 3, y + 7, color, true);
         String preset = NUMBERS[data.selectedPreset() + 1];
-        graphics.text(font, preset, x + SIZE + 3, y - 4, ARGB.color(textAlpha, 0xF2C14E), true);
+        PrayerGui.text(graphics, font, preset, x + SIZE + 3, y - 4, PrayerGui.color(textAlpha, 0xF2C14E), true);
         int overhead = PrayerRules.overhead(data.effectiveMask());
         if (overhead > 0) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.overhead(overhead), x + 3, y - 20, 16, 16,
-                    ARGB.white(alpha));
+            PrayerGui.blit(graphics, PrayerSprites.overhead(overhead), x + 3, y - 20, 16, 16, PrayerGui.white(alpha));
         }
         if (depletedFlash > 0) {
-            graphics.text(font, "!", x - 6, y + 7, ARGB.color(textAlpha, 0xFF5555), true);
+            PrayerGui.text(graphics, font, "!", x - 6, y + 7, PrayerGui.color(textAlpha, 0xFF5555), true);
         }
     }
 
     /** At or below a tenth of the maximum points (at least one point). */
     public static boolean isLow(PrayerData data) {
         return data.points() <= Math.max(1, data.level() / 10);
-    }
-
-    private static int lerpColor(int from, int to, float t) {
-        return ARGB.srgbLerp(t, from, to) & 0xFFFFFF;
     }
 }

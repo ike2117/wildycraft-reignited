@@ -8,16 +8,27 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+//? if >=26.1 {
+import net.minecraft.world.inventory.ContainerInput;
+//?} else {
+/*import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.level.GameRules;
+*///?}
+//? if <1.21 {
+/*import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
+*///?} elif <26.1 {
+/*import net.minecraft.client.gui.screens.GenericMessageScreen;
+*///?}
 
-/** The client APIs the harness needs that tend to change between Minecraft versions. */
+/** The few client APIs the harness needs that differ between the supported Minecraft versions. */
 final class QaCompat {
-    /** Short names tests use, mapped to the game rule ids. */
+    /** Game rules renamed to snake_case ids in 26.1. */
     private static final Map<String, String> GAME_RULES = Map.of(
             "doDaylightCycle", "advance_time",
             "doWeatherCycle", "advance_weather",
@@ -36,44 +47,98 @@ final class QaCompat {
     /** Starts creating a new flat, peaceful, creative world with cheats. */
     static void createFlatWorld(Minecraft mc, String name, long seed) {
         WorldOptions options = new WorldOptions(seed, false, false);
+        //? if >=26.1 {
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options, WorldPresets::createFlatWorldDimensions,
                 new TitleScreen());
+        //?} elif >=1.21 {
+        /*LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, options, registries -> registries
+                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+                .createWorldDimensions(), new TitleScreen());
+        *///?} else {
+        /*LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, options, registries -> registries
+                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+                .createWorldDimensions());
+        *///?}
     }
 
     /** Saves and leaves the single-player world for the title screen, as the pause menu does. */
     static void leaveWorld(Minecraft mc) {
+        //? if >=26.1 {
         mc.disconnectFromWorld(Component.translatable("menu.savingLevel"));
+        //?} elif >=1.21 {
+        /*mc.level.disconnect();
+        mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        mc.setScreen(new TitleScreen());
+        *///?} else {
+        /*mc.level.disconnect();
+        mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+        mc.setScreen(new TitleScreen());
+        *///?}
     }
 
     /** Opens an existing single-player world by its folder name, as the world list does. */
     static void openWorld(Minecraft mc, String name) {
+        //? if >=1.21 {
         mc.createWorldOpenFlows().openWorld(name, () -> mc.setScreen(new TitleScreen()));
+        //?} else {
+        /*mc.createWorldOpenFlows().loadLevel(new TitleScreen(), name);
+        *///?}
     }
 
     /** A container slot click, sent to the server like a real mouse click. */
     static void click(Minecraft mc, int containerId, int slot, int button, boolean quickMove) {
+        //? if >=26.1 {
         mc.gameMode.handleContainerInput(containerId, slot, button,
                 quickMove ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP, mc.player);
+        //?} else {
+        /*mc.gameMode.handleInventoryMouseClick(containerId, slot, button,
+                quickMove ? ClickType.QUICK_MOVE : ClickType.PICKUP, mc.player);
+        *///?}
     }
 
     static void clearToasts(Minecraft mc) {
+        //? if >=26.1 {
         mc.getToastManager().clear();
+        //?} else {
+        /*mc.getToasts().clear();
+        *///?}
     }
 
     /** Saves the last rendered frame as {@code <dir>/screenshots/<file>}; {@code done} runs once it is written. */
     static void screenshot(Minecraft mc, File dir, String file, Consumer<Component> done) {
+        //? if >=26.1 {
         Screenshot.grab(dir, file, mc.getMainRenderTarget(), 1, done);
+        //?} else {
+        /*Screenshot.grab(dir, file, mc.getMainRenderTarget(), done);
+        *///?}
     }
 
-    /** The /gamerule name of a rule known by its short name. */
+    /** The /gamerule name of a rule known by its pre-26.1 name. */
     static String gameRule(String name) {
+        //? if >=26.1 {
         if (name.equals("keepInventory")) return "keep_inventory";
         String renamed = GAME_RULES.get(name);
         if (renamed == null) {
-            throw new IllegalArgumentException("No id for game rule " + name);
+            throw new IllegalArgumentException("No 26.1 name for game rule " + name);
         }
         return renamed;
+        //?} else {
+        /*return name;
+        *///?}
+    }
+
+    /** The /attribute id of a vanilla attribute; 1.21.2 dropped the generic. prefix. */
+    static String attribute(String path) {
+        //? if >=1.21.2 {
+        return "minecraft:" + path;
+        //?} else {
+        /*return "minecraft:generic." + path;
+        *///?}
     }
 }

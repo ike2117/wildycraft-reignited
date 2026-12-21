@@ -1,8 +1,8 @@
-// Shared setup for every Minecraft version node of common, fabric and neoforge.
+// Shared setup for every Minecraft version node of common, fabric, forge and neoforge.
 // Each branch's build.gradle applies this first. The node's Minecraft version is stonecutter.current.version.
 
 def loader = project.parent.name
-def isPlatformLoader = loader in ['fabric', 'neoforge']
+def isPlatformLoader = loader in ['fabric', 'forge', 'neoforge']
 
 // Per-version dependency versions live in versions/<version>/gradle.properties.
 def versionProperties = new Properties()
@@ -15,13 +15,15 @@ def javaVersion = (project.java_version as String).toInteger()
 ext.unobfuscated = unobfuscated
 ext.modImplementation = unobfuscated ? 'implementation' : 'modImplementation'
 ext.modApi = unobfuscated ? 'api' : 'modApi'
+ext.modCompileOnly = unobfuscated ? 'compileOnly' : 'modCompileOnly'
+ext.modRuntimeOnly = unobfuscated ? 'runtimeOnly' : 'modRuntimeOnly'
 ext.commonNamed = { String path -> unobfuscated ? project.project(path) : project.dependencies.project(path: path, configuration: 'namedElements') }
 
 // Give each loader branch a distinct group so :fabric:26.1.2 never resolves :common:26.1.2 to itself.
 group = "${rootProject.maven_group}.${loader}"
 version = "${rootProject.mod_version}+${project.minecraft_version}"
 
-// loom.platform (neoforge/versions/<version>/gradle.properties) must be set before Loom is applied.
+// loom.platform (<loader>/versions/<version>/gradle.properties) must be set before Loom is applied.
 apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
 apply plugin: 'architectury-plugin'
 apply plugin: 'checkstyle'
@@ -53,7 +55,7 @@ dependencies {
 }
 
 if (isPlatformLoader) {
-    def ideFolder = loader == 'fabric' ? 'Fabric' : 'NeoForge'
+    def ideFolder = loader == 'fabric' ? 'Fabric' : (loader == 'forge' ? 'Forge' : 'NeoForge')
     loom.runs {
         configureEach {
             generateRunConfig.set(true)
@@ -113,10 +115,18 @@ checkstyle {
     sourceSets = [project.sourceSets.main]
 }
 
+// Checkstyle 14 needs Java 21+, but 1.20.1 builds on a Java 17 toolchain.
+tasks.withType(Checkstyle).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(Math.max(javaVersion, 21))
+    }
+}
+
 // Rule 10: mod code compiles without warnings. 'processing' and 'classfile' report on tools and dependencies, and
-// 'this-escape' fires on ordinary constructor setup in entity, menu and screen subclasses.
+// 'this-escape' (Java 21+) fires on ordinary constructor setup in entity, menu and screen subclasses.
 tasks.named('compileJava') {
-    options.compilerArgs += ['-Xlint:all,-processing,-classfile,-this-escape', '-Werror']
+    def lint = javaVersion >= 21 ? '-Xlint:all,-processing,-classfile,-this-escape' : '-Xlint:all,-processing,-classfile'
+    options.compilerArgs += [lint, '-Werror']
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
@@ -177,9 +187,9 @@ publishing {
                     add('dev.architectury', "architectury-$loader", project.architectury_api_version)
                     if (loader == 'fabric') {
                         add('net.fabricmc.fabric-api', 'fabric-api', project.fabric_api_version)
-                        add('eu.pb4', 'trinkets', project.trinkets_version)
+                        add(project.trinkets_group, 'trinkets', project.trinkets_version)
                     } else {
-                        add('top.theillusivec4.curios', 'curios-neoforge', project.curios_version)
+                        add('top.theillusivec4.curios', "curios-$loader", project.curios_version)
                     }
                 }
             }

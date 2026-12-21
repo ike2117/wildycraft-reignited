@@ -2,13 +2,22 @@ package io.github.ike2117.wildycraft.prayer;
 
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ServerCompat;
 import java.util.ArrayList;
 import java.util.List;
+//? if >=1.21 {
 import java.util.Optional;
 import net.minecraft.core.Holder;
+//?} else {
+/*import java.util.UUID;
+*///?}
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -17,11 +26,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.entity.EntityTypeTest;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -29,10 +37,24 @@ import net.minecraft.world.phys.AABB;
  * and by Architectury's post-damage and death events; all of them run on the server.
  */
 public final class PrayerCombat {
+    /** Apothic Attributes' mod id, which is also its attribute namespace (Forge only on 1.20.1, as "attributeslib"). */
+    //? if >=1.21 {
     public static final String APOTHIC_ID = "apothic_attributes";
+    //?} else {
+    /*public static final String APOTHIC_ID = "attributeslib";
+    *///?}
     /** Per-swing crit chance bonus on Apothic's crit_chance while a grounded Strength-type prayer swing resolves. */
+    //? if >=26.1 {
     public static final Identifier APOTHIC_SWING_MODIFIER = WildycraftMod.id("prayer_swing_crit_chance");
     private static final Identifier APOTHIC_CRIT_CHANCE = Identifier.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
+    //?} elif >=1.21 {
+    /*public static final ResourceLocation APOTHIC_SWING_MODIFIER = WildycraftMod.id("prayer_swing_crit_chance");
+    private static final ResourceLocation APOTHIC_CRIT_CHANCE = ResourceLocation.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
+    *///?} else {
+    /*public static final UUID APOTHIC_SWING_MODIFIER = UUID.nameUUIDFromBytes(
+            "wildycraft:prayer_swing_crit_chance".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final ResourceLocation APOTHIC_CRIT_CHANCE = new ResourceLocation(APOTHIC_ID, "crit_chance");
+    *///?}
 
     public static final float SMITE_FRACTION = 0.25F;
     public static final float REDEMPTION_THRESHOLD = 0.10F;
@@ -156,7 +178,7 @@ public final class PrayerCombat {
         player.heal(redemptionHeal(player.getMaxHealth()));
         data.setPoints(0);
         data.setDrainAccumulator(0.0);
-        player.level().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(),
+        ServerCompat.level(player).sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(),
                 30, 0.4, 0.6, 0.4, 0.2);
         PrayerService.playSound(player, SoundEvents.TOTEM_USE, 1.3F);
         PrayerService.deactivate(player, data, PrayerService.Reason.REDEMPTION);
@@ -185,7 +207,7 @@ public final class PrayerCombat {
 
     /** Damages up to 32 living things within 3.5 blocks, skipping the caster, spectators, creative players and allies. */
     public static int retribution(ServerPlayer player, int level) {
-        ServerLevel world = player.level();
+        ServerLevel world = ServerCompat.level(player);
         AABB box = player.getBoundingBox().inflate(RETRIBUTION_RADIUS);
         List<LivingEntity> nearby = new ArrayList<>(RETRIBUTION_MAX_TARGETS);
         float damage = 2.0F + 0.12F * level;
@@ -196,7 +218,7 @@ public final class PrayerCombat {
         int hit = 0;
         for (int i = 0; i < nearby.size() && i < RETRIBUTION_MAX_TARGETS; i++) {
             LivingEntity target = nearby.get(i);
-            if (target.hurtServer(world, player.damageSources().indirectMagic(player, player), damage)) {
+            if (ServerCompat.hurt(target, world, player.damageSources().indirectMagic(player, player), damage)) {
                 hit++;
             }
         }
@@ -224,8 +246,7 @@ public final class PrayerCombat {
         if (data.tickRapidHeal() % RAPID_HEAL_INTERVAL != 0) {
             return;
         }
-        ServerLevel level = player.level();
-        if (!level.getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION) || !player.isHurt()) {
+        if (!ServerCompat.naturalRegeneration(ServerCompat.level(player)) || !player.isHurt()) {
             return;
         }
         if (player.getFoodData().getFoodLevel() < RAPID_HEAL_MIN_FOOD) {
@@ -240,7 +261,7 @@ public final class PrayerCombat {
     /** The vanilla crit rules, minus the airborne requirement (vanilla's own crit stays airborne-only). */
     private static boolean canGroundedCrit(ServerPlayer player, Entity target) {
         return target instanceof LivingEntity && player.onGround() && !player.onClimbable() && !player.isInWater()
-                && !player.isMobilityRestricted() && !player.isPassenger() && !player.isSprinting();
+                && !ServerCompat.isMobilityRestricted(player) && !player.isPassenger() && !player.isSprinting();
     }
 
     /**
@@ -272,8 +293,15 @@ public final class PrayerCombat {
         if (chance <= 0.0F || critChance == null) {
             return;
         }
+        //? if >=1.21 {
         critChance.addOrUpdateTransientModifier(new AttributeModifier(APOTHIC_SWING_MODIFIER, chance,
                 AttributeModifier.Operation.ADD_VALUE));
+        //?} else {
+        /*// 1.20.1 has no addOrUpdate, and adding a modifier whose UUID is already present throws.
+        critChance.removeModifier(APOTHIC_SWING_MODIFIER);
+        critChance.addTransientModifier(new AttributeModifier(APOTHIC_SWING_MODIFIER, "Prayer swing crit chance", chance,
+                AttributeModifier.Operation.ADDITION));
+        *///?}
         data.setApothicSwing(true);
     }
 
@@ -289,8 +317,18 @@ public final class PrayerCombat {
         }
     }
 
+    /** Apothic's crit chance attribute on the player, or null without Apothic. */
     private static AttributeInstance apothicCritChance(ServerPlayer player) {
+        //? if >=26.1 {
         Optional<Holder.Reference<Attribute>> attribute = BuiltInRegistries.ATTRIBUTE.get(APOTHIC_CRIT_CHANCE);
+        //?} elif >=1.21 {
+        /*Optional<Holder.Reference<Attribute>> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(APOTHIC_CRIT_CHANCE);
+        *///?}
+        //? if >=1.21 {
         return attribute.isPresent() ? player.getAttribute(attribute.get()) : null;
+        //?} else {
+        /*Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(APOTHIC_CRIT_CHANCE);
+        return attribute == null ? null : player.getAttribute(attribute);
+        *///?}
     }
 }
