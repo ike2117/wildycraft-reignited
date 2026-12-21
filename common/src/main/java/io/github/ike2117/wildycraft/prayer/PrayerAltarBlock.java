@@ -1,10 +1,14 @@
 package io.github.ike2117.wildycraft.prayer;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -22,11 +26,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The prayer altar: praying at it (using it with anything but bones) restores Prayer points to full, and offering a
- * bone on it gives more Prayer XP than burying it.
+ * The prayer altar: praying at it (using it with anything but an offering) restores Prayer points to full, and using
+ * an item in {@code #wildycraft:prayer_offerings} on it offers every matching item the player carries, for more Prayer
+ * XP than burying. Each {@link Tier} has its own multiplier.
  */
 public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<PrayerAltarBlock> CODEC = simpleCodec(PrayerAltarBlock::new);
+    public static final MapCodec<PrayerAltarBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Tier.CODEC.fieldOf("tier").forGetter(PrayerAltarBlock::tier),
+            propertiesCodec()).apply(instance, PrayerAltarBlock::new));
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
             Block.box(0, 0, 2, 16, 1, 14),
             Block.box(1, 1, 3, 15, 2, 13),
@@ -40,9 +47,16 @@ public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
             Block.box(1, 12, 10, 3, 16, 12),
             Block.box(13, 12, 10, 15, 16, 12)));
 
-    public PrayerAltarBlock(Properties properties) {
+    private final Tier tier;
+
+    public PrayerAltarBlock(Tier tier, Properties properties) {
         super(properties);
+        this.tier = Objects.requireNonNull(tier, "tier");
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+    }
+
+    public Tier tier() {
+        return tier;
     }
 
     @Override
@@ -68,13 +82,13 @@ public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(PrayerContent.PRAYER_BONES)) {
+        if (!stack.is(PrayerContent.PRAYER_OFFERINGS)) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            PrayerProgression.offerBone(serverPlayer, stack, pos);
+            PrayerProgression.offerAtAltar(serverPlayer, tier, stack, pos);
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -82,6 +96,50 @@ public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
         if (player instanceof ServerPlayer serverPlayer) {
             PrayerProgression.restoreAtAltar(serverPlayer, pos);
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.CONSUME;
+    }
+
+    /** Altar finishes and what offering at them is worth. */
+    public enum Tier implements StringRepresentable {
+        /** Craftable; mined normally. */
+        OAK("oak", 2.0, 0.0, false),
+        /** Found, not crafted; needs Silk Touch to move. Lit candles next to it raise the multiplier. */
+        GILDED("gilded", 2.5, 0.0, true),
+        /** Found, not crafted; never drops. Each offered item has a chance to be saved. */
+        DARK("dark", 3.5, 0.5, false);
+
+        public static final Codec<Tier> CODEC = StringRepresentable.fromEnum(Tier::values);
+
+        private final String name;
+        private final double multiplier;
+        private final double saveChance;
+        private final boolean candleBonus;
+
+        Tier(String name, double multiplier, double saveChance, boolean candleBonus) {
+            this.name = name;
+            this.multiplier = multiplier;
+            this.saveChance = saveChance;
+            this.candleBonus = candleBonus;
+        }
+
+        /** Prayer XP multiplier per offered item, before any candle bonus. */
+        public double multiplier() {
+            return multiplier;
+        }
+
+        /** Independent chance, per offered item, that the item is not consumed. */
+        public double saveChance() {
+            return saveChance;
+        }
+
+        /** Whether adjacent lit candles raise the multiplier. */
+        public boolean candleBonus() {
+            return candleBonus;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
     }
 }

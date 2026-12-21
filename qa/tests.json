@@ -13,6 +13,20 @@
       ]
     },
     {
+      "id": "prayer.altar_animations",
+      "screenshots": [
+        "prayer-restore-third.png",
+        "prayer-restore-first.png",
+        "prayer-offer-third.png",
+        "prayer-offer-first.png",
+        "prayer-altar-armored.png"
+      ]
+    },
+    {
+      "id": "prayer.drops_and_loot",
+      "screenshots": []
+    },
+    {
       "id": "prayer.book_and_ui",
       "screenshots": [
         "prayer-inventory-orb.png",

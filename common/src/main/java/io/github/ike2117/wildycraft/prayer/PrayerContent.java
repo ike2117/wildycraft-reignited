@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -25,20 +26,51 @@ public final class PrayerContent {
 
     public static final RegistrySupplier<Item> PRAYER_BOOK = ITEMS.register("prayer_book",
             () -> new PrayerBookItem(new Item.Properties().setId(itemKey("prayer_book")).stacksTo(1).rarity(Rarity.UNCOMMON)));
-    private static final RegistrySupplier<Item> GILDED = altar("prayer_altar", MapColor.QUARTZ, SoundType.STONE);
-    private static final RegistrySupplier<Item> OAK = altar("oak_prayer_altar", MapColor.WOOD, SoundType.WOOD);
-    private static final RegistrySupplier<Item> DARK = altar("dark_prayer_altar", MapColor.COLOR_BLACK, SoundType.NETHER_BRICKS);
+    private static final RegistrySupplier<Item> GILDED = altar("prayer_altar", PrayerAltarBlock.Tier.GILDED,
+            MapColor.QUARTZ, SoundType.STONE);
+    private static final RegistrySupplier<Item> OAK = altar("oak_prayer_altar", PrayerAltarBlock.Tier.OAK,
+            MapColor.WOOD, SoundType.WOOD);
+    private static final RegistrySupplier<Item> DARK = altar("dark_prayer_altar", PrayerAltarBlock.Tier.DARK,
+            MapColor.COLOR_BLACK, SoundType.NETHER_BRICKS);
 
-    private static RegistrySupplier<Item> altar(String name, MapColor color, SoundType sound) {
-        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(BlockBehaviour.Properties.of()
+    public static final RegistrySupplier<Item> BIG_BONES = bones("big_bones", Rarity.COMMON, false);
+    public static final RegistrySupplier<Item> CHARRED_BONES = bones("charred_bones", Rarity.UNCOMMON, true);
+    public static final RegistrySupplier<Item> ENDER_BONES = bones("ender_bones", Rarity.UNCOMMON, false);
+    public static final RegistrySupplier<Item> DRAGON_BONES = bones("dragon_bones", Rarity.UNCOMMON, false);
+    public static final RegistrySupplier<Item> SUPERIOR_BONES = bones("superior_bones", Rarity.RARE, false);
+    public static final RegistrySupplier<Item> BOSS_REMAINS = bones("boss_remains", Rarity.EPIC, true);
+
+    private static RegistrySupplier<Item> altar(String name, PrayerAltarBlock.Tier tier, MapColor color, SoundType sound) {
+        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier, BlockBehaviour.Properties.of()
                 .setId(blockKey(name)).mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
                 .sound(sound).noOcclusion().lightLevel(state -> 7)));
         return ITEMS.register(name, () -> new BlockItem(block.get(),
                 new Item.Properties().setId(itemKey(name)).useBlockDescriptionPrefix()));
     }
 
-    /** Items that can be buried or offered for Prayer XP. */
+    private static RegistrySupplier<Item> bones(String name, Rarity rarity, boolean fireResistant) {
+        return ITEMS.register(name, () -> {
+            Item.Properties properties = new Item.Properties().setId(itemKey(name)).rarity(rarity);
+            return new Item(fireResistant ? properties.fireResistant() : properties);
+        });
+    }
+
+    /** Items that can be buried in the field for Prayer XP (and offered at an altar). */
     public static final TagKey<Item> PRAYER_BONES = TagKey.create(Registries.ITEM, WildycraftMod.id("prayer_bones"));
+    /** Items that can be offered at a Prayer Altar: every prayer bone plus altar-only offerings. */
+    public static final TagKey<Item> PRAYER_OFFERINGS = TagKey.create(Registries.ITEM, WildycraftMod.id("prayer_offerings"));
+    /** Mobs that drop Big Bones when a player kills them. */
+    public static final TagKey<EntityType<?>> DROPS_BIG_BONES = entityTag("drops_big_bones");
+    /** Mobs that drop Charred Bones when a player kills them. */
+    public static final TagKey<EntityType<?>> DROPS_CHARRED_BONES = entityTag("drops_charred_bones");
+    /** Mobs that drop Ender Bones when a player kills them. */
+    public static final TagKey<EntityType<?>> DROPS_ENDER_BONES = entityTag("drops_ender_bones");
+    /** Mobs that drop Dragon Bones when a player kills them. */
+    public static final TagKey<EntityType<?>> DROPS_DRAGON_BONES = entityTag("drops_dragon_bones");
+    /** Mobs that drop Superior Bones when a player kills them (none by default; for data packs). */
+    public static final TagKey<EntityType<?>> DROPS_SUPERIOR_BONES = entityTag("drops_superior_bones");
+    /** Mobs that drop Boss Remains when a player kills them. */
+    public static final TagKey<EntityType<?>> DROPS_BOSS_REMAINS = entityTag("drops_boss_remains");
     /** Damage that Protect from Melee and the melee prayers treat as melee (Smite applies to all player-dealt damage). */
     public static final TagKey<DamageType> PRAYER_MELEE = TagKey.create(Registries.DAMAGE_TYPE, WildycraftMod.id("prayer_melee"));
     /** Damage that Protect from Missiles and ranged prayers treat as ranged. */
@@ -59,10 +91,20 @@ public final class PrayerContent {
         CreativeTabRegistry.appendStack(CreativeModeTabs.FUNCTIONAL_BLOCKS, () -> new ItemStack(GILDED.get()));
         CreativeTabRegistry.appendStack(CreativeModeTabs.FUNCTIONAL_BLOCKS, () -> new ItemStack(OAK.get()));
         CreativeTabRegistry.appendStack(CreativeModeTabs.FUNCTIONAL_BLOCKS, () -> new ItemStack(DARK.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(BIG_BONES.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(CHARRED_BONES.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(ENDER_BONES.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(DRAGON_BONES.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(SUPERIOR_BONES.get()));
+        CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(BOSS_REMAINS.get()));
     }
 
     private static ResourceKey<Item> itemKey(String path) {
         return ResourceKey.create(Registries.ITEM, WildycraftMod.id(path));
+    }
+
+    private static TagKey<EntityType<?>> entityTag(String path) {
+        return TagKey.create(Registries.ENTITY_TYPE, WildycraftMod.id(path));
     }
 
     private static ResourceKey<Block> blockKey(String path) {
