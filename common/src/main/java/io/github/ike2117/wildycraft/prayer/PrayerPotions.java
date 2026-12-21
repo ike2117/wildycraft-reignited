@@ -4,6 +4,7 @@ import dev.architectury.registry.CreativeTabRegistry;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,8 +15,8 @@ import net.minecraft.world.item.component.Consumables;
 //?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -142,15 +143,7 @@ public final class PrayerPotions {
             case PRAYER -> PrayerService.restorePoints(player, kind.restoreAmount(data.level()));
             case SUPER_RESTORE -> {
                 PrayerService.restorePoints(player, kind.restoreAmount(data.level()));
-                //? if >=26.1 {
-                player.removeEffect(MobEffects.WEAKNESS);
-                player.removeEffect(MobEffects.SLOWNESS);
-                player.removeEffect(MobEffects.MINING_FATIGUE);
-                //?} else {
-                /*player.removeEffect(MobEffects.WEAKNESS);
-                player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                player.removeEffect(MobEffects.DIG_SLOWDOWN);
-                *///?}
+                cureHarmfulEffects(player);
             }
             case REGENERATION -> {
                 //? if >=1.21 {
@@ -159,6 +152,27 @@ public final class PrayerPotions {
                 //?} else {
                 /*player.addEffect(new MobEffectInstance(PRAYER_REGENERATION.get(), REGENERATION_TICKS));
                 *///?}
+            }
+        }
+    }
+
+    /** Most effects cured by one dose; a player cannot realistically carry more at once. */
+    private static final int MAX_CURED_EFFECTS = 64;
+
+    /** Removes every active effect the game files under {@link MobEffectCategory#HARMFUL}. Add exceptions here. */
+    private static void cureHarmfulEffects(ServerPlayer player) {
+        List<MobEffectInstance> active = new ArrayList<>(player.getActiveEffects());
+        int limit = Math.min(active.size(), MAX_CURED_EFFECTS);
+        for (int i = 0; i < limit; i++) {
+            //? if >=1.21 {
+            var effect = active.get(i).getEffect();
+            MobEffect type = effect.value();
+            //?} else {
+            /*MobEffect effect = active.get(i).getEffect();
+            MobEffect type = effect;
+            *///?}
+            if (type.getCategory() == MobEffectCategory.HARMFUL) {
+                player.removeEffect(effect);
             }
         }
     }

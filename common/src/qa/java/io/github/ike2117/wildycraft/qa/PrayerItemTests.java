@@ -210,11 +210,13 @@ final class PrayerItemTests {
 
         q.server(() -> PrayerService.data(q.player()).setPoints(1));
         q.cmd("effect give @s minecraft:weakness 60 0", "effect give @s minecraft:slowness 60 0",
-                "effect give @s minecraft:mining_fatigue 60 0");
+                "effect give @s minecraft:mining_fatigue 60 0", "effect give @s minecraft:poison 60 0",
+                "effect give @s minecraft:hunger 60 0", "effect give @s minecraft:speed 60 0");
         drink(q, SUPER_RESTORE + 2, SUPER_RESTORE + 1);
         QaContext.equal(PrayerTests.serverData(q).points(), 1 + 8 + 10, "points after a super restore at level 40");
         int effects = q.server(() -> q.player().getActiveEffects().size());
-        QaContext.equal(effects, 0, "effects left after a super restore");
+        QaContext.equal(effects, 1, "only the beneficial effect left after a super restore");
+        q.cmd("effect clear @s");
 
         q.server(() -> PrayerService.data(q.player()).setPoints(1));
         drink(q, REGENERATION + 4, REGENERATION + 3);

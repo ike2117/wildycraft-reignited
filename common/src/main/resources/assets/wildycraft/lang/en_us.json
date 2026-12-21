@@ -107,7 +107,7 @@
   "item.wildycraft.prayer_regeneration_potion_1": "Prayer Regeneration Potion (1)",
   "item.wildycraft.prayer_potion.tooltip": "Restores 7 + ¼ Prayer level",
   "item.wildycraft.super_restore.tooltip": "Restores 8 + ¼ Prayer level",
-  "item.wildycraft.super_restore.cures": "Cures Weakness, Slowness, Fatigue",
+  "item.wildycraft.super_restore.cures": "Cures all harmful effects",
   "item.wildycraft.prayer_regeneration_potion.tooltip": "+1 Prayer every 3s for 1m",
   "item.wildycraft.prayer_potion.tooltip.decant": "Craft together to decant",
   "effect.wildycraft.prayer_regeneration": "Prayer Regeneration",
