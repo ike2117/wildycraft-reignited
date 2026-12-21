@@ -13,7 +13,11 @@ import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 *///?}
 //? if <26.1 {
-/*import net.minecraft.world.entity.player.Player;
+/*import com.google.common.collect.ImmutableMap;
+import io.github.ike2117.wildycraft.fabric.mixin.AttributeSupplierAccessor;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 *///?}
 //? if >=1.21 && <26.1 {
 /*import io.github.ike2117.wildycraft.prayer.PrayerCombat;
@@ -73,15 +77,23 @@ public final class FabricPrayer {
     /**
      * Players get the Prayer bonus attribute. Vanilla builds the default attribute suppliers in Bootstrap before mod
      * initializers run, so the attribute is added through Fabric API instead of a {@code Player#createAttributes}
-     * mixin: the MODIFY event from 26.1, before that a re-registration of the player's supplier built from
-     * {@code createAttributes()} (which keeps other mods' mixin additions).
+     * mixin. Older versions must merge into the registered supplier to preserve other mods' defaults.
      */
     private static void registerPlayerAttributes() {
         //? if >=26.1 {
         FabricDefaultAttributeRegistry.MODIFY.register(context ->
                 context.modify(EntityType.PLAYER, (type, builder) -> builder.add(PrayerBonus.attribute())));
         //?} else {
-        /*FabricDefaultAttributeRegistry.register(EntityType.PLAYER, Player.createAttributes().add(PrayerBonus.attribute()));
+        /*AttributeSupplier current = DefaultAttributes.getSupplier(EntityType.PLAYER);
+        if (current.hasAttribute(PrayerBonus.attribute())) {
+            return;
+        }
+        AttributeSupplier extra = AttributeSupplier.builder().add(PrayerBonus.attribute()).build();
+        var merged = ImmutableMap.<Object, AttributeInstance>builder()
+                .putAll(((AttributeSupplierAccessor) current).wildycraft$instances())
+                .putAll(((AttributeSupplierAccessor) extra).wildycraft$instances())
+                .build();
+        FabricDefaultAttributeRegistry.register(EntityType.PLAYER, AttributeSupplierAccessor.wildycraft$create(merged));
         *///?}
     }
 
