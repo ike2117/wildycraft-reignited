@@ -1,8 +1,16 @@
 package io.github.ike2117.wildycraft.prayer.platform.fabric;
 
+//? if >=26.1 {
 import eu.pb4.trinkets.api.TrinketAttachment;
 import eu.pb4.trinkets.api.TrinketInventory;
 import eu.pb4.trinkets.api.TrinketsApi;
+//?} else {
+/*import dev.emi.trinkets.api.TrinketComponent;
+import dev.emi.trinkets.api.TrinketInventory;
+import dev.emi.trinkets.api.TrinketsApi;
+import java.util.Map;
+import java.util.Optional;
+*///?}
 import io.github.ike2117.wildycraft.fabric.FabricPrayer;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
@@ -10,7 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Fabric side of {@code PrayerPlatform}: Fabric Data Attachment API and the Trinkets Updated "offhand/tome" slot. */
+/**
+ * Fabric side of {@code PrayerPlatform}: Fabric Data Attachment API and the "offhand/tome" slot of Trinkets Updated
+ * (26.1) or Trinkets (before 26.1). Both slot inventories are vanilla containers.
+ */
 public final class PrayerPlatformImpl {
     private PrayerPlatformImpl() {
     }
@@ -39,11 +50,21 @@ public final class PrayerPlatformImpl {
     }
 
     private static TrinketInventory tomeSlot(Player player) {
+        //? if >=26.1 {
         TrinketAttachment attachment = TrinketsApi.getAttachment(player);
         if (attachment == null) {
             return null;
         }
         TrinketInventory tome = attachment.getInventory(FabricPrayer.TOME_SLOT);
+        //?} else {
+        /*Optional<TrinketComponent> component = TrinketsApi.getTrinketComponent(player);
+        if (component.isEmpty()) {
+            return null;
+        }
+        Map<String, Map<String, TrinketInventory>> groups = component.get().getInventory();
+        Map<String, TrinketInventory> group = groups.get(FabricPrayer.TOME_GROUP);
+        TrinketInventory tome = group == null ? null : group.get(FabricPrayer.TOME_NAME);
+        *///?}
         return tome != null && tome.getContainerSize() > 0 ? tome : null;
     }
 }

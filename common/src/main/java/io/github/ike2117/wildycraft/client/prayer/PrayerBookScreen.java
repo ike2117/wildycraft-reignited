@@ -10,12 +10,12 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1 {
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.ARGB;
 
 /**
  * The two-page prayer book. The left page holds the level, points, XP and the 4x4 prayer grid; the right page holds
@@ -39,7 +39,7 @@ public final class PrayerBookScreen extends Screen {
     private static final int INK = 0xFF3B2A1A;
     private static final int INK_SOFT = 0xFF6E5A40;
     private static final int TEAL = 0xFF1E6B6B;
-    private static final int LOCKED_TINT = ARGB.white(0.35F);
+    private static final int LOCKED_TINT = PrayerGui.white(0.35F);
     private static final String[] TAB_LABELS = {"1", "2", "3", "4", "5"};
 
     private final Screen parent;
@@ -67,7 +67,9 @@ public final class PrayerBookScreen extends Screen {
         nameBox.setMaxLength(PrayerData.MAX_NAME_LENGTH);
         nameBox.setBordered(false);
         nameBox.setTextColor(INK);
+        //? if >=1.21.2 {
         nameBox.setTextShadow(false);
+        //?}
         nameBox.setResponder(this::onNameChanged);
         addRenderableWidget(nameBox);
         toggleButton = addRenderableWidget(new ParchmentButton(left + RIGHT_X, top + 154, 70, 16,
@@ -161,21 +163,30 @@ public final class PrayerBookScreen extends Screen {
         refreshFromData();
     }
 
+    //? if >=26.1 {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) {
-            return true;
-        }
-        if (event.button() != 0) {
+        return super.mouseClicked(event, doubleClick) || clickPage(event.x(), event.y(), event.button());
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return super.mouseClicked(mouseX, mouseY, button) || clickPage(mouseX, mouseY, button);
+    }
+    *///?}
+
+    /** A click the widgets did not take: a grid cell or a preset tab. */
+    private boolean clickPage(double mouseX, double mouseY, int button) {
+        if (button != 0) {
             return false;
         }
-        int slot = slotAt(event.x(), event.y());
+        int slot = slotAt(mouseX, mouseY);
         if (slot >= 0 && clickSlot(PrayerSlot.byBit(slot))) {
             setFocused(null);
             playClick();
             return true;
         }
-        int tab = tabAt(event.x(), event.y());
+        int tab = tabAt(mouseX, mouseY);
         if (tab >= 0) {
             setFocused(null);
             clickTab(tab);
@@ -230,14 +241,54 @@ public final class PrayerBookScreen extends Screen {
 
     // ---- Rendering ----
 
+    //? if >=26.1 {
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.BOOK, left, top, WIDTH, HEIGHT);
+        PrayerGui.blit(graphics, PrayerSprites.BOOK, left, top, WIDTH, HEIGHT);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        PrayerData data = drawPages(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (data != null) {
+            drawTooltips(graphics, data, mouseX, mouseY);
+        }
+    }
+    //?} elif >=1.21 {
+    /*/^ Screen.render draws this first, so the book and its pages land over the menu blur and under the widgets. ^/
+    @Override
+    public void renderBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        PrayerGui.blit(graphics, PrayerSprites.BOOK, left, top, WIDTH, HEIGHT);
+        drawPages(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        PrayerData data = ClientPrayer.data(minecraft);
+        if (data != null) {
+            drawTooltips(graphics, data, mouseX, mouseY);
+        }
+    }
+    *///?} else {
+    /*@Override
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // Screen.render does not draw the background before 1.21.
+        renderBackground(graphics);
+        PrayerGui.blit(graphics, PrayerSprites.BOOK, left, top, WIDTH, HEIGHT);
+        PrayerData data = drawPages(graphics, mouseX, mouseY);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        if (data != null) {
+            drawTooltips(graphics, data, mouseX, mouseY);
+        }
+    }
+    *///?}
+
+    /** Draws both pages' contents; returns the data drawn, or null outside a world. */
+    private PrayerData drawPages(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         PrayerData data = ClientPrayer.data(minecraft);
         if (data != null) {
             text.update(data);
@@ -245,29 +296,37 @@ public final class PrayerBookScreen extends Screen {
             extractTabs(graphics, data);
             extractSummary(graphics, data);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        return data;
+    }
+
+    /** The hovered cell's or XP bar's tooltip; drawn after the widgets because older versions draw it at once. */
+    private void drawTooltips(GuiGraphicsExtractor graphics, PrayerData data, int mouseX, int mouseY) {
+        int pageLeft = left + 14;
+        int hovered = slotAt(mouseX, mouseY);
+        int mask = data.presetMask(shownPreset < 0 ? data.selectedPreset() : shownPreset);
+        if (hovered >= 0) {
+            PrayerGui.tooltip(graphics, font, PrayerTooltips.slot(PrayerSlot.byBit(hovered), data.level(),
+                    PrayerRules.has(mask, PrayerSlot.byBit(hovered))), mouseX, mouseY);
+        } else if (mouseX >= pageLeft && mouseX < pageLeft + 122 && mouseY >= top + 36 && mouseY < top + 46) {
+            PrayerGui.tooltip(graphics, font, xpTooltip(data), mouseX, mouseY);
+        }
     }
 
     private void extractLeftPage(GuiGraphicsExtractor graphics, PrayerData data, int mouseX, int mouseY) {
         int pageLeft = left + 14;
-        graphics.text(font, title, left + 75 - font.width(title) / 2, top + 11, TEAL, false);
-        graphics.text(font, text.level, pageLeft, top + 26, INK, false);
-        graphics.text(font, text.points, left + 136 - font.width(text.points), top + 26, data.points() <= 0 ? 0xFFA02020 : TEAL, false);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.XP_BAR, pageLeft, top + 38, 122, 6);
+        PrayerGui.text(graphics, font, title, left + 75 - font.width(title) / 2, top + 11, TEAL, false);
+        PrayerGui.text(graphics, font, text.level, pageLeft, top + 26, INK, false);
+        PrayerGui.text(graphics, font, text.points, left + 136 - font.width(text.points), top + 26,
+                data.points() <= 0 ? 0xFFA02020 : TEAL, false);
+        PrayerGui.blit(graphics, PrayerSprites.XP_BAR, pageLeft, top + 38, 122, 6);
         int fill = Math.round(120 * PrayerXp.progress(data.xp(), data.level()));
         if (fill > 0) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.XP_BAR_FILL, 120, 4, 0, 0, pageLeft + 1, top + 39, fill, 4);
+            PrayerGui.blitRegion(graphics, PrayerSprites.XP_BAR_FILL, 0, 0, pageLeft + 1, top + 39, fill, 4, -1);
         }
         int mask = data.presetMask(shownPreset < 0 ? data.selectedPreset() : shownPreset);
         int hovered = slotAt(mouseX, mouseY);
         for (int bit = 0; bit < PrayerSlot.COUNT; bit++) {
             extractCell(graphics, data, PrayerSlot.byBit(bit), mask, bit == hovered);
-        }
-        if (hovered >= 0) {
-            graphics.setComponentTooltipForNextFrame(font, PrayerTooltips.slot(PrayerSlot.byBit(hovered), data.level(),
-                    PrayerRules.has(mask, PrayerSlot.byBit(hovered))), mouseX, mouseY);
-        } else if (mouseX >= pageLeft && mouseX < pageLeft + 122 && mouseY >= top + 36 && mouseY < top + 46) {
-            graphics.setTooltipForNextFrame(font, xpTooltip(data), mouseX, mouseY);
         }
     }
 
@@ -284,12 +343,12 @@ public final class PrayerBookScreen extends Screen {
         int y = cellY(slot.ordinal());
         boolean locked = slot.tier(data.level()) < 0;
         boolean selected = PrayerRules.has(mask, slot);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, locked ? PrayerSprites.CELL_LOCKED : selected ? PrayerSprites.CELL_SELECTED
+        PrayerGui.blit(graphics, locked ? PrayerSprites.CELL_LOCKED : selected ? PrayerSprites.CELL_SELECTED
                 : hovered ? PrayerSprites.CELL_HOVER : PrayerSprites.CELL, x, y, CELL, CELL);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.icon(slot, data.level()), x + 5, y + 5, 16, 16,
+        PrayerGui.blit(graphics, PrayerSprites.icon(slot, data.level()), x + 5, y + 5, 16, 16,
                 locked ? LOCKED_TINT : -1);
         if (locked) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PrayerSprites.LOCK, x + CELL - 10, y + CELL - 10, 8, 8);
+            PrayerGui.blit(graphics, PrayerSprites.LOCK, x + CELL - 10, y + CELL - 10, 8, 8);
         }
     }
 
@@ -298,22 +357,24 @@ public final class PrayerBookScreen extends Screen {
             boolean selected = i == data.selectedPreset();
             int x = tabX(i);
             int y = tabY() - (selected ? 2 : 0);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? PrayerSprites.TAB_SELECTED : PrayerSprites.TAB, x, y, TAB_W,
+            PrayerGui.blit(graphics, selected ? PrayerSprites.TAB_SELECTED : PrayerSprites.TAB, x, y, TAB_W,
                     TAB_H + (selected ? 2 : 0));
             String label = TAB_LABELS[i];
-            graphics.text(font, label, x + (TAB_W - font.width(label)) / 2, y + 5, selected ? 0xFFFDF3D7 : INK_SOFT, selected);
+            PrayerGui.text(graphics, font, label, x + (TAB_W - font.width(label)) / 2, y + 5,
+                    selected ? 0xFFFDF3D7 : INK_SOFT, selected);
         }
     }
 
     private void extractSummary(GuiGraphicsExtractor graphics, PrayerData data) {
         int x = left + RIGHT_X;
-        graphics.text(font, summaryTitle, x, top + 54, TEAL, false);
-        graphics.text(font, text.status, x + PAGE_WIDTH - font.width(text.status), top + 54, data.active() ? TEAL : INK_SOFT, false);
+        PrayerGui.text(graphics, font, summaryTitle, x, top + 54, TEAL, false);
+        PrayerGui.text(graphics, font, text.status, x + PAGE_WIDTH - font.width(text.status), top + 54,
+                data.active() ? TEAL : INK_SOFT, false);
         for (int i = 0; i < text.summary.size(); i++) {
-            graphics.text(font, text.summary.get(i), x + 4, top + 68 + i * 9, INK, false);
+            PrayerGui.text(graphics, font, text.summary.get(i), x + 4, top + 68 + i * 9, INK, false);
         }
-        graphics.text(font, text.drain, x, top + 130, INK_SOFT, false);
-        graphics.text(font, text.duration, x, top + 141, INK_SOFT, false);
+        PrayerGui.text(graphics, font, text.drain, x, top + 130, INK_SOFT, false);
+        PrayerGui.text(graphics, font, text.duration, x, top + 141, INK_SOFT, false);
     }
 
     /** Text that depends on synced data, rebuilt only when that data changes rather than every frame. */

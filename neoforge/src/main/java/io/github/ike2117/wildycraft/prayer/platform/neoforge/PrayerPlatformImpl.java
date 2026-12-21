@@ -45,7 +45,11 @@ public final class PrayerPlatformImpl {
     }
 
     private static IDynamicStackHandler tomeSlot(Player player) {
+        //? if >=26.1 {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventoryOrNull(player);
+        //?} else {
+        /*ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
+        *///?}
         if (curios == null) {
             return null;
         }

@@ -5,7 +5,9 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import net.minecraft.core.registries.Registries;
+//? if >=26.1 {
 import net.minecraft.resources.ResourceKey;
+//?}
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
@@ -25,7 +27,7 @@ public final class PrayerContent {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BLOCK);
 
     public static final RegistrySupplier<Item> PRAYER_BOOK = ITEMS.register("prayer_book",
-            () -> new PrayerBookItem(new Item.Properties().setId(itemKey("prayer_book")).stacksTo(1).rarity(Rarity.UNCOMMON)));
+            () -> new PrayerBookItem(itemProperties("prayer_book").stacksTo(1).rarity(Rarity.UNCOMMON)));
     private static final RegistrySupplier<Item> GILDED = altar("prayer_altar", PrayerAltarBlock.Tier.GILDED,
             MapColor.QUARTZ, SoundType.STONE);
     private static final RegistrySupplier<Item> OAK = altar("oak_prayer_altar", PrayerAltarBlock.Tier.OAK,
@@ -41,16 +43,19 @@ public final class PrayerContent {
     public static final RegistrySupplier<Item> BOSS_REMAINS = bones("boss_remains", Rarity.EPIC, true);
 
     private static RegistrySupplier<Item> altar(String name, PrayerAltarBlock.Tier tier, MapColor color, SoundType sound) {
-        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier, BlockBehaviour.Properties.of()
-                .setId(blockKey(name)).mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier, blockProperties(name)
+                .mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
                 .sound(sound).noOcclusion().lightLevel(state -> 7)));
-        return ITEMS.register(name, () -> new BlockItem(block.get(),
-                new Item.Properties().setId(itemKey(name)).useBlockDescriptionPrefix()));
+        //? if >=26.1 {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name).useBlockDescriptionPrefix()));
+        //?} else {
+        /*return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name)));
+        *///?}
     }
 
     private static RegistrySupplier<Item> bones(String name, Rarity rarity, boolean fireResistant) {
         return ITEMS.register(name, () -> {
-            Item.Properties properties = new Item.Properties().setId(itemKey(name)).rarity(rarity);
+            Item.Properties properties = itemProperties(name).rarity(rarity);
             return new Item(fireResistant ? properties.fireResistant() : properties);
         });
     }
@@ -99,15 +104,25 @@ public final class PrayerContent {
         CreativeTabRegistry.appendStack(CreativeModeTabs.INGREDIENTS, () -> new ItemStack(BOSS_REMAINS.get()));
     }
 
-    private static ResourceKey<Item> itemKey(String path) {
-        return ResourceKey.create(Registries.ITEM, WildycraftMod.id(path));
+    /** Item properties; from 26.1 they carry the item's registry key. */
+    private static Item.Properties itemProperties(String path) {
+        //? if >=26.1 {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, WildycraftMod.id(path)));
+        //?} else {
+        /*return new Item.Properties();
+        *///?}
+    }
+
+    /** Block properties; from 26.1 they carry the block's registry key. */
+    private static BlockBehaviour.Properties blockProperties(String path) {
+        //? if >=26.1 {
+        return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, WildycraftMod.id(path)));
+        //?} else {
+        /*return BlockBehaviour.Properties.of();
+        *///?}
     }
 
     private static TagKey<EntityType<?>> entityTag(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, WildycraftMod.id(path));
-    }
-
-    private static ResourceKey<Block> blockKey(String path) {
-        return ResourceKey.create(Registries.BLOCK, WildycraftMod.id(path));
     }
 }

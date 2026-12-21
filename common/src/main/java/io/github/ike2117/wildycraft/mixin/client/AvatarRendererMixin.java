@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.mixin.client;
 
+//? if >=26.1 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
@@ -38,3 +39,4 @@ abstract class AvatarRendererMixin {
         OverheadRenderer.submitOverhead(state, ((OverheadRenderState) state).wildycraft$overhead(), poseStack, collector, camera);
     }
 }
+//?}

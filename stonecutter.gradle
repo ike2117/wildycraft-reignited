@@ -18,6 +18,11 @@ stonecutter.active '26.1.2'
 
 stonecutter.parameters {
     swaps.put('minecraft', "\"${current.version}\";")
+    // 26.1 renamed GuiGraphics to GuiGraphicsExtractor and kept passing it around the same way. Swap the type name as
+    // a whole word so GUI code has one source for every version; method calls that changed still use conditionals.
+    replacements.regex(stonecutter.eval(current.version, '<26.1')) {
+        replace('\\bGuiGraphicsExtractor\\b', 'GuiGraphics', '\\bGuiGraphics\\b', 'GuiGraphicsExtractor')
+    }
 }
 
 // Collect the release jar of every loader and Minecraft version into build/libs/.

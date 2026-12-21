@@ -1,18 +1,16 @@
 package io.github.ike2117.wildycraft.prayer;
 
-import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -21,7 +19,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -31,8 +28,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.gamerules.GameRules;
+//? if >=26.1 {
 import org.jspecify.annotations.Nullable;
+//?} else {
+/*import org.jetbrains.annotations.Nullable;
+*///?}
 
 /**
  * Prayer XP from bones (buried in the field) and offerings (made at an altar), point restoration at the altar, and the
@@ -47,24 +47,24 @@ public final class PrayerProgression {
     /** Lit candles that count towards the Gilded altar bonus. */
     public static final int MAX_CANDLES = 2;
     /** Base XP (buried, before any altar multiplier) per offering by item id. */
-    private static final Map<Identifier, Double> OFFERING_XP = Map.of(
-            Identifier.withDefaultNamespace("bone"), 25.0,
-            Identifier.withDefaultNamespace("bone_block"), 75.0,
-            Identifier.withDefaultNamespace("blaze_rod"), 200.0,
-            Identifier.withDefaultNamespace("blaze_powder"), 100.0,
-            WildycraftMod.id("big_bones"), 100.0,
-            WildycraftMod.id("charred_bones"), 250.0,
-            WildycraftMod.id("ender_bones"), 250.0,
-            WildycraftMod.id("dragon_bones"), 600.0,
-            WildycraftMod.id("superior_bones"), 1200.0,
-            WildycraftMod.id("boss_remains"), 15000.0);
+    private static final Map<String, Double> OFFERING_XP = Map.of(
+            "minecraft:bone", 25.0,
+            "minecraft:bone_block", 75.0,
+            "minecraft:blaze_rod", 200.0,
+            "minecraft:blaze_powder", 100.0,
+            "wildycraft:big_bones", 100.0,
+            "wildycraft:charred_bones", 250.0,
+            "wildycraft:ender_bones", 250.0,
+            "wildycraft:dragon_bones", 600.0,
+            "wildycraft:superior_bones", 1200.0,
+            "wildycraft:boss_remains", 15000.0);
 
     private PrayerProgression() {
     }
 
     /** Base Prayer XP for one of this item: what burying it gives, before any altar multiplier. */
     public static double offeringXp(ItemStack stack) {
-        Double xp = OFFERING_XP.get(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        Double xp = OFFERING_XP.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         return xp == null ? DEFAULT_OFFERING_XP : xp;
     }
 
@@ -83,14 +83,18 @@ public final class PrayerProgression {
         }
         data.setBuryCooldownTicks(BURY_COOLDOWN_TICKS);
         double xp = offeringXp(stack);
-        stack.consume(1, serverPlayer);
-        ServerLevel level = serverPlayer.level();
+        ServerCompat.consume(stack, 1, serverPlayer);
+        ServerLevel level = ServerCompat.level(serverPlayer);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()),
                 serverPlayer.getX(), serverPlayer.getY() + 0.1, serverPlayer.getZ(), 12, 0.3, 0.05, 0.3, 0.05);
         PrayerService.playSound(serverPlayer, SoundEvents.ROOTED_DIRT_PLACE, 0.9F);
-        serverPlayer.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.bury", formatXp(xp)));
+        ServerCompat.overlay(serverPlayer, Component.translatable("message.wildycraft.prayer.bury", formatXp(xp)));
         addXp(serverPlayer, xp);
+        //? if >=26.1 {
         return InteractionResult.SUCCESS_SERVER;
+        //?} else {
+        /*return InteractionResult.SUCCESS;
+        *///?}
     }
 
     /**
@@ -105,7 +109,7 @@ public final class PrayerProgression {
         Item target = held.getItem();
         Component itemName = held.getHoverName();
         double baseXp = offeringXp(held);
-        double multiplier = altarMultiplier(player.level(), tier, altar);
+        double multiplier = altarMultiplier(ServerCompat.level(player), tier, altar);
         Inventory inventory = player.getInventory();
         RandomSource random = player.getRandom();
         int offered = 0;
@@ -118,7 +122,7 @@ public final class PrayerProgression {
             }
             int count = stack.getCount();
             int kept = rollSaves(random, count, tier.saveChance());
-            stack.consume(count - kept, player);
+            ServerCompat.consume(stack, count - kept, player);
             offered += count;
             saved += kept;
         }
@@ -129,7 +133,7 @@ public final class PrayerProgression {
         double xp = offered * baseXp * multiplier;
         PrayerNetwork.animate(player, altar, true, saved > 0);
         PrayerService.playSound(player, SoundEvents.SOUL_ESCAPE, saved > 0 ? 1.15F : 1.0F);
-        player.sendOverlayMessage(offeringMessage(itemName, offered, saved, xp));
+        ServerCompat.overlay(player, offeringMessage(itemName, offered, saved, xp));
         addXp(player, xp);
     }
 
@@ -192,37 +196,37 @@ public final class PrayerProgression {
         if (entity instanceof Player || entity.isRemoved() || entity.deathTime != 0) {
             return;
         }
-        if (!(entity.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_DROPS)) {
+        if (!(entity.level() instanceof ServerLevel level) || !ServerCompat.mobDrops(level)) {
             return;
         }
         boolean playerKill = source.getEntity() instanceof ServerPlayer || entity.getKillCredit() instanceof ServerPlayer;
         if (!playerKill) {
             return;
         }
-        Item drop = mobDrop(entity.typeHolder());
+        Item drop = mobDrop(entity);
         if (drop != null) {
-            entity.spawnAtLocation(level, drop);
+            ServerCompat.spawnDrop(entity, level, drop);
         }
     }
 
     /** The offering a mob type drops, highest tier first, or null. */
-    private static @Nullable Item mobDrop(Holder<EntityType<?>> type) {
-        if (type.is(PrayerContent.DROPS_BOSS_REMAINS)) {
+    private static @Nullable Item mobDrop(LivingEntity entity) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_BOSS_REMAINS)) {
             return PrayerContent.BOSS_REMAINS.get();
         }
-        if (type.is(PrayerContent.DROPS_SUPERIOR_BONES)) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_SUPERIOR_BONES)) {
             return PrayerContent.SUPERIOR_BONES.get();
         }
-        if (type.is(PrayerContent.DROPS_DRAGON_BONES)) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_DRAGON_BONES)) {
             return PrayerContent.DRAGON_BONES.get();
         }
-        if (type.is(PrayerContent.DROPS_CHARRED_BONES)) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_CHARRED_BONES)) {
             return PrayerContent.CHARRED_BONES.get();
         }
-        if (type.is(PrayerContent.DROPS_ENDER_BONES)) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_ENDER_BONES)) {
             return PrayerContent.ENDER_BONES.get();
         }
-        if (type.is(PrayerContent.DROPS_BIG_BONES)) {
+        if (ServerCompat.typeIs(entity, PrayerContent.DROPS_BIG_BONES)) {
             return PrayerContent.BIG_BONES.get();
         }
         return null;
@@ -232,14 +236,15 @@ public final class PrayerProgression {
     public static void restoreAtAltar(ServerPlayer player, BlockPos altar) {
         PrayerData data = PrayerService.data(player);
         if (data.points() >= data.level() && data.drainAccumulator() == 0.0) {
-            player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.already_full").withStyle(ChatFormatting.GRAY));
+            ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.already_full")
+                    .withStyle(ChatFormatting.GRAY));
             return;
         }
         data.setPoints(data.level());
         data.setDrainAccumulator(0.0);
         PrayerNetwork.animate(player, altar, false, false);
         PrayerService.playSound(player, SoundEvents.BEACON_ACTIVATE, 1.2F);
-        player.sendOverlayMessage(Component.translatable("message.wildycraft.prayer.restored", data.points())
+        ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.restored", data.points())
                 .withStyle(ChatFormatting.AQUA));
         PrayerNetwork.sync(player);
     }

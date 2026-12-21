@@ -25,10 +25,28 @@ public final class WildycraftClient {
             hud.clientTick(mc);
             keys.clientTick(mc);
         });
-        ClientGuiEvent.RENDER_HUD.register(hud::renderHud);
+        //? if >=1.21 {
+        ClientGuiEvent.RENDER_HUD.register((graphics, delta) -> hud.renderHud(graphics, delta.getGameTimeDeltaPartialTick(false)));
+        //?} else {
+        /*ClientGuiEvent.RENDER_HUD.register(hud::renderHud);
+        *///?}
+        //? if >=1.21 && <26.1 {
+        /*ClientGuiEvent.RENDER_POST.register((screen, graphics, mouseX, mouseY, delta) ->
+                orb.afterScreenRender(screen, graphics, mouseX, mouseY, delta.getGameTimeDeltaPartialTick(false)));
+        *///?} else {
         ClientGuiEvent.RENDER_POST.register(orb::afterScreenRender);
-        ClientScreenInputEvent.MOUSE_CLICKED_PRE.register((mc, screen, event, doubleClick) -> orb.mouseClicked(mc, screen, event));
+        //?}
+        //? if >=26.1 {
+        ClientScreenInputEvent.MOUSE_CLICKED_PRE.register((mc, screen, event, doubleClick) ->
+                orb.mouseClicked(mc, screen, event.x(), event.y(), event.button()));
+        //?} else {
+        /*ClientScreenInputEvent.MOUSE_CLICKED_PRE.register(orb::mouseClicked);
+        *///?}
+        //? if >=1.21 {
         ClientScreenInputEvent.MOUSE_SCROLLED_PRE.register((mc, screen, mouseX, mouseY, scrollX, scrollY) ->
                 orb.mouseScrolled(mc, screen, mouseX, mouseY, scrollY));
+        //?} else {
+        /*ClientScreenInputEvent.MOUSE_SCROLLED_PRE.register(orb::mouseScrolled);
+        *///?}
     }
 }

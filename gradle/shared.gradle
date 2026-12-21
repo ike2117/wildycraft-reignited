@@ -115,10 +115,18 @@ checkstyle {
     sourceSets = [project.sourceSets.main]
 }
 
+// Checkstyle 14 needs Java 21+, but 1.20.1 builds on a Java 17 toolchain.
+tasks.withType(Checkstyle).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(Math.max(javaVersion, 21))
+    }
+}
+
 // Rule 10: mod code compiles without warnings. 'processing' and 'classfile' report on tools and dependencies, and
-// 'this-escape' fires on ordinary constructor setup in entity, menu and screen subclasses.
+// 'this-escape' (Java 21+) fires on ordinary constructor setup in entity, menu and screen subclasses.
 tasks.named('compileJava') {
-    options.compilerArgs += ['-Xlint:all,-processing,-classfile,-this-escape', '-Werror']
+    def lint = javaVersion >= 21 ? '-Xlint:all,-processing,-classfile,-this-escape' : '-Xlint:all,-processing,-classfile'
+    options.compilerArgs += [lint, '-Werror']
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {

@@ -4,6 +4,10 @@ import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.net.PrayerActionPayload;
 import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
 import dev.architectury.networking.NetworkManager;
+//? if <1.21 {
+/*import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
+*///?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -25,8 +29,16 @@ public final class ClientPrayer {
     }
 
     public static void send(PrayerActionPayload payload) {
+        //? if >=1.21 {
         if (NetworkManager.canServerReceive(PrayerActionPayload.TYPE)) {
             NetworkManager.sendToServer(payload);
         }
+        //?} else {
+        /*if (NetworkManager.canServerReceive(PrayerActionPayload.ID)) {
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            PrayerActionPayload.write(buf, payload);
+            NetworkManager.sendToServer(PrayerActionPayload.ID, buf);
+        }
+        *///?}
     }
 }

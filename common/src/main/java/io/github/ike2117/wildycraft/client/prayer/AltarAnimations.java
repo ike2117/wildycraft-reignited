@@ -5,19 +5,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+//? if >=26.1 {
 import org.jspecify.annotations.Nullable;
+//?} else {
+/*import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+*///?}
 
 /** Client-thread gestures keyed by player identity, scoped to the current level. */
 public final class AltarAnimations {
     public static final AltarAnimations INSTANCE = new AltarAnimations();
-    private static final DustParticleOptions BLUE_DEEP = new DustParticleOptions(0x1E6BFF, 0.62F);
-    private static final DustParticleOptions BLUE_CORE = new DustParticleOptions(0x5CE1FF, 0.70F);
-    private static final DustParticleOptions BLUE_WHITE = new DustParticleOptions(0xD6F8FF, 0.55F);
-    private static final DustParticleOptions BLUE_FADE = new DustParticleOptions(0x4CC9F0, 0.38F);
-    private static final DustParticleOptions VIOLET = new DustParticleOptions(0xB479FF, 0.65F);
+    private static final DustParticleOptions BLUE_DEEP = dust(0x1E6BFF, 0.62F);
+    private static final DustParticleOptions BLUE_CORE = dust(0x5CE1FF, 0.70F);
+    private static final DustParticleOptions BLUE_WHITE = dust(0xD6F8FF, 0.55F);
+    private static final DustParticleOptions BLUE_FADE = dust(0x4CC9F0, 0.38F);
+    private static final DustParticleOptions VIOLET = dust(0xB479FF, 0.65F);
     private final Gesture[] slots = new Gesture[128];
     private @Nullable ClientLevel level;
     private long sequence;
@@ -27,6 +32,15 @@ public final class AltarAnimations {
         for (int i = 0; i < slots.length; i++) {
             slots[i] = new Gesture();
         }
+    }
+
+    private static DustParticleOptions dust(int rgb, float scale) {
+        //? if >=26.1 {
+        return new DustParticleOptions(rgb, scale);
+        //?} else {
+        /*return new DustParticleOptions(new Vector3f((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F,
+                (rgb & 0xFF) / 255.0F), scale);
+        *///?}
     }
 
     private void changeLevel(@Nullable ClientLevel current) {
@@ -77,7 +91,7 @@ public final class AltarAnimations {
         }
     }
 
-    public void sample(Avatar actor, float partial, AltarPose pose) {
+    public void sample(Entity actor, float partial, AltarPose pose) {
         if (active == 0) {
             pose.set(false, 0, 0);
             return;

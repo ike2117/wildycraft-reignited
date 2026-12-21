@@ -39,3 +39,11 @@ mandatory = true
 versionRange = "${curios_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+# Optional: with Apothic Attributes (mod id attributeslib on 1.20.1), prayer crits feed its crit chance.
+[[dependencies.${mod_id}]]
+modId = "attributeslib"
+mandatory = false
+versionRange = "${apothic_range}"
+ordering = "AFTER"
+side = "BOTH"

@@ -60,6 +60,7 @@ processResources {
             forge_range             : project.forge_range,
             architectury_api_version: project.architectury_api_version,
             curios_range            : project.curios_range,
+            apothic_range           : project.apothic_range,
     ]
     inputs.properties props
 
@@ -75,4 +76,20 @@ jar {
 shadowJar {
     configurations = [project.configurations.shadowBundle]
     mergeServiceFiles()
+}
+
+// Development only: ORG_GRADLE_PROJECT_qaApothic=true adds Apothic Attributes and Placebo to the Forge dev client
+// (runClient and ./qa/run) to exercise the optional compatibility. Never part of the release jar or its metadata.
+if (findProperty('qaApothic') == 'true') {
+    repositories {
+        maven {
+            name = 'Modrinth'
+            url = 'https://api.modrinth.com/maven'
+            content { includeGroup 'maven.modrinth' }
+        }
+    }
+    dependencies {
+        add(project.modRuntimeOnly, "maven.modrinth:apothic-attributes:${project.qa_apothic_version}")
+        add(project.modRuntimeOnly, "maven.modrinth:placebo:${project.qa_placebo_version}")
+    }
 }

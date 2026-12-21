@@ -2,17 +2,31 @@ package io.github.ike2117.wildycraft.prayer.net;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
+import net.minecraft.network.FriendlyByteBuf;
+//? if >=1.21 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 
 /** Server to client: the receiving player's complete Prayer state. */
+//? if >=1.21 {
 public record PrayerSyncPayload(double xp, int points, double drain, boolean active, int selected, boolean bookEquipped,
                                 String[] names, int[] masks) implements CustomPacketPayload {
+//?} else {
+/*public record PrayerSyncPayload(double xp, int points, double drain, boolean active, int selected, boolean bookEquipped,
+                                String[] names, int[] masks) {
+*///?}
+    //? if >=1.21 {
     public static final CustomPacketPayload.Type<PrayerSyncPayload> TYPE =
             new CustomPacketPayload.Type<>(WildycraftMod.id("prayer_sync"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PrayerSyncPayload> CODEC =
             StreamCodec.of(PrayerSyncPayload::write, PrayerSyncPayload::read);
+    //?} else {
+    /*public static final ResourceLocation ID = WildycraftMod.id("prayer_sync");
+    *///?}
 
     public static PrayerSyncPayload of(PrayerData data) {
         String[] names = new String[PrayerData.PRESETS];
@@ -38,7 +52,7 @@ public record PrayerSyncPayload(double xp, int points, double drain, boolean act
         }
     }
 
-    private static void write(RegistryFriendlyByteBuf buf, PrayerSyncPayload payload) {
+    public static void write(FriendlyByteBuf buf, PrayerSyncPayload payload) {
         buf.writeDouble(payload.xp);
         buf.writeVarInt(payload.points);
         buf.writeDouble(payload.drain);
@@ -51,7 +65,7 @@ public record PrayerSyncPayload(double xp, int points, double drain, boolean act
         }
     }
 
-    private static PrayerSyncPayload read(RegistryFriendlyByteBuf buf) {
+    public static PrayerSyncPayload read(FriendlyByteBuf buf) {
         double xp = buf.readDouble();
         int points = buf.readVarInt();
         double drain = buf.readDouble();
@@ -67,8 +81,10 @@ public record PrayerSyncPayload(double xp, int points, double drain, boolean act
         return new PrayerSyncPayload(xp, points, drain, active, selected, bookEquipped, names, masks);
     }
 
+    //? if >=1.21 {
     @Override
     public CustomPacketPayload.Type<PrayerSyncPayload> type() {
         return TYPE;
     }
+    //?}
 }

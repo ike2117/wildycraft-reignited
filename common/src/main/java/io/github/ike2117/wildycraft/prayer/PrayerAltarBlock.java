@@ -1,8 +1,13 @@
 package io.github.ike2117.wildycraft.prayer;
 
 import com.mojang.serialization.Codec;
+//? if >=1.21 {
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+//?}
+//? if <26.1 {
+/*import java.util.EnumMap;
+*///?}
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
@@ -11,6 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=1.21 && <26.1 {
+/*import net.minecraft.world.ItemInteractionResult;
+*///?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -31,10 +39,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * XP than burying. Each {@link Tier} has its own multiplier.
  */
 public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
+    //? if >=1.21 {
     public static final MapCodec<PrayerAltarBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Tier.CODEC.fieldOf("tier").forGetter(PrayerAltarBlock::tier),
             propertiesCodec()).apply(instance, PrayerAltarBlock::new));
-    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
+    //?}
+    private static final Map<Direction, VoxelShape> SHAPES = rotateHorizontal(Shapes.or(
             Block.box(0, 0, 2, 16, 1, 14),
             Block.box(1, 1, 3, 15, 2, 13),
             Block.box(1, 2, 3, 3, 9, 13),
@@ -69,6 +79,7 @@ public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    //? if >=1.21 {
     @Override
     protected MapCodec<PrayerAltarBlock> codec() {
         return CODEC;
@@ -78,26 +89,95 @@ public final class PrayerAltarBlock extends HorizontalDirectionalBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.getOrDefault(state.getValue(FACING), Shapes.block());
     }
+    //?} else {
+    /*@Override
+    @SuppressWarnings("deprecation") // Block#getShape is the shape hook on 1.20.1.
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES.getOrDefault(state.getValue(FACING), Shapes.block());
+    }
+    *///?}
 
+    //? if >=26.1 {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(PrayerContent.PRAYER_OFFERINGS)) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
+        offer(player, stack, pos);
+        return InteractionResult.CONSUME;
+    }
+    //?} elif >=1.21 {
+    /*@Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(PrayerContent.PRAYER_OFFERINGS)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        offer(player, stack, pos);
+        return ItemInteractionResult.CONSUME;
+    }
+    *///?}
+
+    //? if >=1.21 {
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        restore(player, pos);
+        return InteractionResult.CONSUME;
+    }
+    //?} else {
+    /*@Override
+    @SuppressWarnings("deprecation") // Block#use is the interaction hook on 1.20.1.
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+            BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.is(PrayerContent.PRAYER_OFFERINGS)) {
+            offer(player, stack, pos);
+        } else {
+            restore(player, pos);
+        }
+        return InteractionResult.CONSUME;
+    }
+    *///?}
+
+    private void offer(Player player, ItemStack stack, BlockPos pos) {
         if (player instanceof ServerPlayer serverPlayer) {
             PrayerProgression.offerAtAltar(serverPlayer, tier, stack, pos);
         }
-        return InteractionResult.CONSUME;
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    private static void restore(Player player, BlockPos pos) {
         if (player instanceof ServerPlayer serverPlayer) {
             PrayerProgression.restoreAtAltar(serverPlayer, pos);
         }
-        return InteractionResult.CONSUME;
     }
+
+    /** The north-facing shape and its copies turned to face the other horizontal directions. */
+    private static Map<Direction, VoxelShape> rotateHorizontal(VoxelShape north) {
+        //? if >=26.1 {
+        return Shapes.rotateHorizontal(north);
+        //?} else {
+        /*Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+        VoxelShape shape = north;
+        Direction facing = Direction.NORTH;
+        for (int turn = 0; turn < 4; turn++) {
+            shapes.put(facing, shape);
+            shape = rotateClockwise(shape);
+            facing = facing.getClockWise();
+        }
+        return shapes;
+        *///?}
+    }
+    //? if <26.1 {
+
+    /*/^* One quarter turn clockwise seen from above: (x, z) becomes (1 - z, x). ^/
+    private static VoxelShape rotateClockwise(VoxelShape shape) {
+        VoxelShape[] rotated = {Shapes.empty()};
+        shape.forAllBoxes((minX, minY, minZ, maxX, maxY, maxZ) -> rotated[0] = Shapes.or(rotated[0],
+                Shapes.box(1.0 - maxZ, minY, minX, 1.0 - minZ, maxY, maxX)));
+        return rotated[0];
+    }
+    *///?}
 
     /** Altar finishes and what offering at them is worth. */
     public enum Tier implements StringRepresentable {
