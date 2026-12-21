@@ -2,17 +2,11 @@
   "required": true,
   "minVersion": "0.8",
   "package": "io.github.ike2117.wildycraft.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [
     "PlayerMixin"
   ],
-  "client": [
-    "client.AbstractContainerScreenAccessor",
-    "client.AvatarRenderStateMixin",
-    "client.AvatarRendererMixin",
-    "client.HumanoidModelMixin",
-    "client.ItemInHandRendererMixin"
-  ],
+  "client": ${client_mixins},
   "injectors": {
     "defaultRequire": 1
   }

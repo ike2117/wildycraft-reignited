@@ -1,8 +1,12 @@
 apply from: rootProject.file('gradle/shared.gradle')
 
 architectury {
-    common rootProject.enabled_platforms.split(',')
+    common project.enabled_platforms.split(',')
 }
+
+// Resources whose format differs per Minecraft version live in common/versions/<version>/resources;
+// shared resources stay in common/src/main/resources.
+sourceSets.main.resources.srcDir project.file('resources')
 
 dependencies {
     // Fabric Loader is only on the compile classpath for @Environment annotations,
@@ -10,4 +14,48 @@ dependencies {
     add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
 
     add(project.modImplementation, "dev.architectury:architectury:$project.architectury_api_version")
+}
+
+// Player rendering moved to AvatarRenderer and its render state in 26.1; older versions hook PlayerRenderer.
+// The mixin classes of the other versions compile empty and stay unlisted.
+def clientMixinsFor = { String version ->
+    def mixins = ['client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.ItemInHandRendererMixin']
+    mixins += stonecutter.eval(version, '>=26.1')
+            ? ['client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
+            : ['client.PlayerRendererMixin']
+    return mixins.sort()
+}
+
+// Data packs before 1.21 use plural folder names (recipes, loot_tables, tags/items, ...), which
+// common/versions/1.20.1/resources supplies; leave the 1.21+ copies out there.
+def pluralDataFolders = stonecutter.eval(stonecutter.current.version, '<1.21')
+
+processResources {
+    def props = [
+            // Mixin 0.8 knows Java levels up to 21; newer class files still load at that level.
+            java_version : Math.min((project.java_version as String).toInteger(), 21),
+            client_mixins: groovy.json.JsonOutput.toJson(clientMixinsFor(stonecutter.current.version)),
+    ]
+    inputs.properties props
+    inputs.property('pluralDataFolders', pluralDataFolders)
+
+    filesMatching('wildycraft-common.mixins.json') {
+        expand props
+    }
+    if (pluralDataFolders) {
+        exclude 'data/*/loot_table/**', 'data/*/advancement/**', 'data/*/recipe/**',
+                'data/*/tags/block/**', 'data/*/tags/item/**', 'data/*/tags/entity_type/**'
+    }
+}
+
+// Architectury Transformer shares class-hierarchy lookup state between tasks in the same build, so two Minecraft
+// versions transforming at once can recompute stack frames against the wrong game classes ("Type ... not present").
+// Run the transforms one at a time.
+abstract class ArchitecturyTransformerLock implements org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {}
+
+def transformerLock = gradle.sharedServices.registerIfAbsent('architecturyTransformerLock', ArchitecturyTransformerLock) {
+    maxParallelUsages = 1
+}
+tasks.withType(dev.architectury.plugin.TransformingTask).configureEach {
+    usesService(transformerLock)
 }

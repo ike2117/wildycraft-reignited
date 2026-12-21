@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:book"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "O": {
+      "item": "minecraft:bone"
+    },
+    "P": {
+      "item": "minecraft:lapis_lazuli"
+    }
+  },
+  "pattern": [
+    " G ",
+    "OBO",
+    " P "
+  ],
+  "result": {
+    "id": "wildycraft:prayer_book",
+    "count": 1
+  }
+}
