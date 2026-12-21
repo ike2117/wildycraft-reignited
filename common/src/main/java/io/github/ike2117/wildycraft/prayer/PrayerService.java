@@ -232,10 +232,15 @@ public final class PrayerService {
             deactivate(player, data, Reason.EMPTY_PRESET);
             return;
         }
-        drain(player, data, PrayerRules.drainPerMinute(mask, data.level()) / TICKS_PER_MINUTE);
+        drain(player, data, drainPerTick(player, mask, data.level()));
         if (data.active() && PrayerRules.has(mask, PrayerSlot.RAPID_HEAL)) {
             PrayerCombat.tickRapidHeal(player, data);
         }
+    }
+
+    /** Points a mask drains per tick for this player, after their Prayer bonus. Allocation-free. */
+    public static double drainPerTick(ServerPlayer player, int mask, int level) {
+        return PrayerRules.effectiveDrainPerMinute(mask, level, PrayerBonus.value(player)) / TICKS_PER_MINUTE;
     }
 
     /** Adds drain to the fractional accumulator and takes whole points from it; turns prayers off at zero. */

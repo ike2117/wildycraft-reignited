@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft;
 
 import dev.architectury.platform.Platform;
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
@@ -47,6 +48,7 @@ public final class WildycraftMod {
                 Platform.isDevelopmentEnvironment(),
                 id("wildycraft")
         );
+        PrayerBonus.register();
         PrayerContent.register();
         PrayerNetwork.register();
         PrayerEvents.register();

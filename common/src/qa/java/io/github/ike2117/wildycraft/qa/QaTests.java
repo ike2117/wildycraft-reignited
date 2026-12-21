@@ -22,6 +22,7 @@ final class QaTests {
         tests.put("prayer.book_and_ui", PrayerTests::bookAndUi);
         tests.put("prayer.drain_and_lifecycle", PrayerTests::drainAndLifecycle);
         tests.put("prayer.combat", PrayerTests::combat);
+        tests.put("prayer.bonus", PrayerItemTests::bonus);
         return tests;
     }
 }

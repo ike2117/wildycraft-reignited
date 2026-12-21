@@ -44,7 +44,9 @@ processResources {
     }
     if (pluralDataFolders) {
         exclude 'data/*/loot_table/**', 'data/*/advancement/**', 'data/*/recipe/**',
-                'data/*/tags/block/**', 'data/*/tags/item/**', 'data/*/tags/entity_type/**'
+                'data/*/tags/block/**', 'data/*/tags/item/**', 'data/*/tags/entity_type/**',
+                // Enchantments are code-based before 1.21 (see PrayerBonus), so their data files do not apply.
+                'data/*/enchantment/**', 'data/*/tags/enchantment/**'
     }
 }
 

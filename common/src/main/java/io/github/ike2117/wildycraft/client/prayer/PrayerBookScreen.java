@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.client.prayer;
 
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerRules;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
@@ -291,7 +292,7 @@ public final class PrayerBookScreen extends Screen {
     private PrayerData drawPages(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         PrayerData data = ClientPrayer.data(minecraft);
         if (data != null) {
-            text.update(data);
+            text.update(data, minecraft.player == null ? 0.0 : PrayerBonus.value(minecraft.player));
             extractLeftPage(graphics, data, mouseX, mouseY);
             extractTabs(graphics, data);
             extractSummary(graphics, data);
@@ -387,12 +388,13 @@ public final class PrayerBookScreen extends Screen {
         private Component drain = Component.empty();
         private Component duration = Component.empty();
 
-        void update(PrayerData data) {
+        void update(PrayerData data, double prayerBonus) {
             int mask = PrayerRules.sanitizeMask(data.presetMask(data.selectedPreset()), data.level());
-            int drainRate = PrayerRules.drainPerMinute(mask, data.level());
+            double drainRate = PrayerRules.effectiveDrainPerMinute(mask, data.level(), prayerBonus);
             int seconds = PrayerRules.durationSeconds(data.points(), data.drainAccumulator(), drainRate);
             long sig = ((long) mask << 40) ^ ((long) data.level() << 32) ^ ((long) data.points() << 24)
-                    ^ ((long) (seconds & 0xFFFF) << 4) ^ (data.active() ? 1L : 0L);
+                    ^ ((long) (seconds & 0xFFFF) << 4) ^ (Math.round(drainRate * 10.0) << 20)
+                    ^ (data.active() ? 1L : 0L);
             if (sig == signature) {
                 return;
             }
@@ -400,7 +402,7 @@ public final class PrayerBookScreen extends Screen {
             level = Component.translatable("gui.wildycraft.prayer.level", data.level());
             points = Component.translatable("gui.wildycraft.prayer.points_short", data.points(), data.level());
             status = Component.translatable(data.active() ? "gui.wildycraft.prayer.on" : "gui.wildycraft.prayer.off");
-            drain = Component.translatable("gui.wildycraft.prayer.drain", drainRate);
+            drain = Component.translatable("gui.wildycraft.prayer.drain", PrayerTooltips.rate(drainRate));
             duration = Component.translatable("gui.wildycraft.prayer.duration", PrayerTooltips.duration(seconds));
             rebuildSummary(mask, data.level());
         }

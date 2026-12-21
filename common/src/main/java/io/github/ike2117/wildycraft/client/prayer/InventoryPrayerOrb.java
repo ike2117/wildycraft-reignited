@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.prayer;
 
 import dev.architectury.event.EventResult;
 import io.github.ike2117.wildycraft.mixin.client.AbstractContainerScreenAccessor;
+import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.net.PrayerActionPayload;
 import net.minecraft.client.Minecraft;
@@ -74,7 +75,7 @@ public final class InventoryPrayerOrb {
         }
         PrayerHud.drawOrb(graphics, data, orbX(screen), orbY(screen), 1.0F, mc.gui.getGuiTicks() + partialTick);
         if (inside(screen, mouseX, mouseY)) {
-            PrayerGui.tooltip(graphics, mc.font, PrayerTooltips.orb(data), mouseX, mouseY);
+            PrayerGui.tooltip(graphics, mc.font, PrayerTooltips.orb(data, mc.player == null ? 0.0 : PrayerBonus.value(mc.player)), mouseX, mouseY);
         }
     }
 

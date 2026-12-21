@@ -92,5 +92,10 @@
   "prayer.wildycraft.chivalry.desc": "+%1$s%% melee damage, +%2$s%% grounded crit chance, %3$s%% less combat damage",
   "prayer.wildycraft.piety.desc": "+%1$s%% melee damage, +%2$s%% grounded crit chance, %3$s%% less combat damage",
   "prayer.wildycraft.rigour.desc": "+%1$s%% ranged damage, %2$s%% less combat damage",
-  "prayer.wildycraft.augury.desc": "+%1$s%% magic damage, %2$s%% less combat damage"
+  "prayer.wildycraft.augury.desc": "+%1$s%% magic damage, %2$s%% less combat damage",
+  "enchantment.wildycraft.devotion": "Devotion",
+  "enchantment.wildycraft.devotion.desc": "Adds 1 Prayer bonus per level, slowing prayer drain.",
+  "attribute.name.wildycraft.prayer_bonus": "Prayer Bonus",
+  "attribute.name.wildycraft.prayer_bonus.desc": "Slows prayer drain: drain is multiplied by 30 / (30 + bonus). +30 halves it; negative bonus speeds it up.",
+  "gui.wildycraft.prayer.bonus": "Prayer bonus %s (drain ×%s)"
 }

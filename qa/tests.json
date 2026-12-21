@@ -47,6 +47,10 @@
       "screenshots": [
         "prayer-combat.png"
       ]
+    },
+    {
+      "id": "prayer.bonus",
+      "screenshots": []
     }
   ]
 }

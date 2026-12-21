@@ -64,7 +64,7 @@ final class PrayerTests {
     // ---- Helpers (QA only: these set state directly instead of through survival play) ----
 
     /** Fresh prayer state at a level with some points, the book removed and prayers off. */
-    private static void setup(QaContext q, int level, int points) {
+    static void setup(QaContext q, int level, int points) {
         q.server(() -> {
             ServerPlayer player = q.player();
             PrayerData data = PrayerService.data(player);
@@ -83,7 +83,7 @@ final class PrayerTests {
         });
     }
 
-    private static void equipBook(QaContext q) {
+    static void equipBook(QaContext q) {
         q.server(() -> {
             ServerPlayer player = q.player();
             QaContext.check(PrayerPlatform.tryEquipPrayerBook(player, new ItemStack(PrayerContent.PRAYER_BOOK.get())),
@@ -93,7 +93,7 @@ final class PrayerTests {
         q.waitClient("client to see the equipped book", 40, () -> PrayerPlatform.getPrayerData(q.mc.player).bookEquipped());
     }
 
-    private static void setPreset(QaContext q, int index, int mask) {
+    static void setPreset(QaContext q, int index, int mask) {
         q.server(() -> {
             ServerPlayer player = q.player();
             PrayerData data = PrayerService.data(player);
@@ -103,12 +103,12 @@ final class PrayerTests {
     }
 
     /** Sends a toggle like the orb and keybind do, and waits for the server to reach the wanted state. */
-    private static void toggle(QaContext q, boolean wanted) {
+    static void toggle(QaContext q, boolean wanted) {
         q.client(() -> ClientPrayer.send(PrayerActionPayload.toggle()));
         q.waitServer("prayers " + (wanted ? "on" : "off"), 40, () -> PrayerService.data(q.player()).active() == wanted);
     }
 
-    private static PrayerData serverData(QaContext q) {
+    static PrayerData serverData(QaContext q) {
         return q.server(() -> {
             PrayerData copy = PrayerData.createDefault();
             PrayerData data = PrayerService.data(q.player());
@@ -118,7 +118,7 @@ final class PrayerTests {
         });
     }
 
-    private static void lookUp(QaContext q) {
+    static void lookUp(QaContext q) {
         q.client(() -> q.mc.player.setXRot(-90.0F));
         q.ticks(2);
     }

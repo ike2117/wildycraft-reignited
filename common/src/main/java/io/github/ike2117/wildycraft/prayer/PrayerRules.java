@@ -15,6 +15,15 @@ public final class PrayerRules {
     public static final int MIN_LEVEL = 1;
     public static final int MAX_LEVEL = 99;
     public static final float PROTECT_MULTIPLIER = 0.60F;
+    /**
+     * Prayer bonus drain scaling, after Old School RuneScape's drain resistance of {@code 60 + 2 * bonus}: drain is
+     * multiplied by {@code 30 / (30 + bonus)}, so every 30 points of bonus adds another full drain interval
+     * (+30 halves the drain, +60 cuts it to a third). Bonus is clamped to [{@link #MIN_PRAYER_BONUS},
+     * {@link #MAX_PRAYER_BONUS}]; at the floor a negative bonus doubles the drain.
+     */
+    public static final double PRAYER_BONUS_SCALE = 30.0;
+    public static final double MIN_PRAYER_BONUS = -15.0;
+    public static final double MAX_PRAYER_BONUS = 300.0;
 
     private static final float[] TIER_DAMAGE = {0.05F, 0.10F, 0.15F};
     private static final float[] TIER_CRIT = {0.05F, 0.15F, 0.25F};
@@ -86,8 +95,20 @@ public final class PrayerRules {
         return total;
     }
 
+    /** The factor a total Prayer bonus applies to drain: {@code 30 / (30 + bonus)}, with the bonus clamped. */
+    public static double drainMultiplier(double prayerBonus) {
+        double bonus = Double.isFinite(prayerBonus) ? prayerBonus : 0.0;
+        bonus = Math.max(MIN_PRAYER_BONUS, Math.min(MAX_PRAYER_BONUS, bonus));
+        return PRAYER_BONUS_SCALE / (PRAYER_BONUS_SCALE + bonus);
+    }
+
+    /** Drain in points per minute after the Prayer bonus. */
+    public static double effectiveDrainPerMinute(int mask, int level, double prayerBonus) {
+        return drainPerMinute(mask, level) * drainMultiplier(prayerBonus);
+    }
+
     /** Seconds the remaining points last at a drain rate, or -1 if nothing drains. */
-    public static int durationSeconds(int points, double drainAccumulator, int drainPerMinute) {
+    public static int durationSeconds(int points, double drainAccumulator, double drainPerMinute) {
         if (drainPerMinute <= 0) {
             return -1;
         }
