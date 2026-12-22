@@ -31,12 +31,12 @@ Call `orchestrator_capabilities` (once per thread) to list available providers.
 The parent chooses one model per provider, matching both difficulty and domain fit while protecting subscription quotas:
 
 - **Routine or mechanical parts** (well-scoped features, bug fixes, data/asset JSON, boilerplate, test scaffolding, renames):
+  - **Anthropic:** `Claude Sonnet 5.6` at `low` effort (bump to `medium` for UI/design QA; reserve `Claude Haiku 5.5` for internal subagents, not full worktree tasks).
   - **Google:** `Gemini Helium` at `medium` or `high` thought (never drop to `low` or `minimal` for code edits).
-  - **Anthropic:** `Claude Sonnet 5.5` at `medium` effort (reserve Haiku 5.5 for internal subagents, not full worktree tasks).
 - **Intensive, hard, or design-heavy parts** (tricky logic, concurrency, networking/worldgen architecture, complex refactors, or creative/UI systems):
-  - **Anthropic:** `Claude Opus 5.5` at `medium` effort — best for gnarly refactors, migrations, and strict state/edge-case logic.
-  - **OpenAI:** `GPT-6.3 Astra` at `medium` effort — best for game dev, 3D/shaders, creative prototyping, and frontend/UI polish.
-  - **Google:** `Gemini 4 Neon` at `high` thought — best for heavy cross-file debugging or context-heavy synthesis.
+  - **Anthropic:** `Claude Opus 5.6` at `medium` effort — best for gnarly refactors, migrations, 3D/simulation logic, and strict state/edge-case logic.
+  - **OpenAI:** `GPT-6.3 Astra` at `medium` effort — best for shaders, game-dev math, heavy CLI loops, and security/crypto code.
+  - **Google:** `Gemini 4 Neon` at `high` thought — best for architectural planning, heavy cross-file debugging, or context-heavy synthesis.
 
 Default flagship children to `medium` effort; escalate only if a task stalls. Pass `target: { driverKind / providerInstanceId, model, options }`. If a provider or model is unavailable, say so and drop that child. Never silently fall back to another provider.
 
@@ -57,7 +57,7 @@ Launch with `delegate_task`, `isolation: "worktree"`, a `role`, and a short `tit
 - Keep each `taskId`. Do not poll (`task_status`, sleep, loops); follow each child's `next` and, when you have nothing else to do, wait via `t3_background_wait` (on Claude/OpenCode) or simply end your turn to wait reactively.
 - While they run, do the parent's own share (shared files, glue, docs).
 - When all finish: merge each worktree's branch, resolve conflicts yourself, then run the full build and test suite.
-- **Review**: Review the combined diff yourself, or—for high-risk changes—spin up a single verification child using a model from a provider other than the ones that wrote the code.
+- **Review**: Review the combined diff yourself, or—for high-risk changes—spin up a single verification child (e.g. `Gemini 4 Neon` at `high` thought, or another provider that didn't write the code).
 - Cancel (`task_cancel`) any child you replace or no longer need, then hand off leftover worktree/branch removal to your cleanup skill.
 
 ## 6. Report
