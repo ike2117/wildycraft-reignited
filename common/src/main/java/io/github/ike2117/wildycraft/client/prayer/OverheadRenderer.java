@@ -44,8 +44,8 @@ public final class OverheadRenderer {
     private static final RenderType RENDER_TYPE = RenderType.entityCutout(TEXTURE);
     /^* Players further than this from the camera get no icon, like vanilla name tags. ^/
     private static final double MAX_DISTANCE_SQ = 64.0 * 64.0;
-    /^* Upper bound on players checked per frame. ^/
-    private static final int MAX_PLAYERS = 256;
+    /^* Upper bound on players checked per frame, set well above any real player count so nobody nearby is skipped. ^/
+    private static final int MAX_PLAYERS = 4096;
     *///?}
     private static final float SIZE = 0.55F;
     private static final IconQuad[] QUADS = new IconQuad[ICONS];

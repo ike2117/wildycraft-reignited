@@ -45,7 +45,7 @@ Default flagship children to `medium` effort; escalate only if a task stalls. Pa
 Children get only `task`, with no parent history. Each brief must be self-contained:
 
 - Goal and the exact files/packages it owns, and which it must NOT touch.
-- Relevant conventions (point to existing files to imitate), interfaces it must conform to, and how to run its verification build (`./gradlew collectJars`).
+- Relevant conventions (point to existing files to imitate), interfaces it must conform to, and how to run its verification build (`./gradlew check collectJars`).
 - "Do the work yourself. Start no subagents."
 - No secrets.
 

@@ -34,7 +34,8 @@ import org.jetbrains.annotations.Nullable;
  * already decanted (all full but at most one) does not match, so shift-clicking stops on its own.
  */
 public final class PotionDecantingRecipe extends CustomRecipe {
-    private static final int MAX_GRID_SLOTS = 9;
+    /** Room for the 9x9 crafting tables some mods add; vanilla grids have at most 9 slots. */
+    private static final int MAX_GRID_SLOTS = 81;
 
     //? if >=26.1 {
     public static final PotionDecantingRecipe INSTANCE = new PotionDecantingRecipe();
