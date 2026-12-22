@@ -50,7 +50,7 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 | Prayers | Effect |
 | --- | --- |
-| Attack, Strength, Defence, Ranged, Magic | Five stat prayers with three tiers each that upgrade as you level: melee damage, grounded crit chance, damage reduction, ranged damage and magic damage |
+| Attack, Strength, Defence, Ranged, Magic | Five stat prayers with three tiers each that upgrade as you level: melee damage, melee crit chance, damage reduction, ranged damage and magic damage |
 | Rapid Heal | Heals half a heart every 4 s, but only while the `naturalRegeneration` game rule is on and your food bar is at least 18; uses some hunger |
 | Protect from Magic / Missiles / Melee | 40% less damage of that type; shown above your head to other players |
 | Retribution | Deals magic damage to enemies within 3.5 blocks when you die |
@@ -60,7 +60,7 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 **Damage types.** The damage type tags `#wildycraft:prayer_melee`, `#wildycraft:prayer_ranged` and `#wildycraft:prayer_magic` decide which protection prayer and damage bonus applies. Magic mods can add their damage types to `#wildycraft:prayer_magic` (`#c:is_magic` is included when present).
 
-**Critical hits.** Strength-type prayers let a grounded, fully charged melee swing crit. Without Apothic Attributes, the prayer can turn that swing into a normal vanilla crit, and a jump crit is never doubled. With Apothic Attributes installed, the prayer instead adds its chance to Apothic's crit chance for that one swing only, and Apothic's own crit rules decide the result. Wildycraft never changes or suppresses other mods' modifiers.
+**Critical hits.** Strength-type prayers only help melee hits: a direct hit with your fists or with an item that adds attack damage in the main hand, including sweeps and spear charges. Other held items (a bow, a stick), arrows, thrown tridents, spells, thorns and Retribution never get the bonus. Without Apothic Attributes, the prayer can turn a grounded, fully charged swing into a normal vanilla crit, and a jump crit is never doubled. With Apothic Attributes installed, the prayer instead adds its chance to Apothic's crit chance for as long as it is active, so it shows on the attribute, and Apothic's own crit rules decide the result (charged or not, grounded or jumping). While any other damage rolls for a crit, Wildycraft takes only its own modifier out, so crit chance from gear still works on it. The one exception is Retribution, which never crits, whatever your crit chance. Wildycraft never changes other mods' modifiers.
 
 ## Project layout
 

@@ -11,6 +11,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerProgression;
+import io.github.ike2117.wildycraft.prayer.PrayerRules;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
 import io.github.ike2117.wildycraft.prayer.PrayerXp;
@@ -21,6 +22,8 @@ import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,6 +38,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.entity.monster.Zombie;
 *///?}
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
@@ -44,8 +48,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.core.Holder;
 //?}
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -561,6 +565,11 @@ final class PrayerTests {
             zombie.setNoAi(true);
             // Keep the crit target alive in daylight while the healing test advances the clock.
             zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            // Room for Apothic crits, which would kill a 20-health zombie.
+            AttributeInstance maxHealth = zombie.getAttribute(Attributes.MAX_HEALTH);
+            QaContext.check(maxHealth != null, "zombie has no max health attribute");
+            maxHealth.setBaseValue(100.0);
+            zombie.setHealth(100.0F);
             q.level().addFreshEntity(zombie);
             return zombie.getId();
         });
@@ -600,7 +609,10 @@ final class PrayerTests {
         toggle(q, false);
         q.note("magic hit " + health + " HP left, Retribution hit, Redemption saved at " + saved);
         magicDamage(q, zombieId);
-        apothicSwing(q, zombieId);
+        meleeWeapons(q);
+        apothicCrit(q);
+        apothicCritScope(q, zombieId);
+        vanillaCrit(q, zombieId);
     }
 
     /** Simulates a mod spell with a player owner, using a vanilla damage type in the magic tag. */
@@ -620,50 +632,183 @@ final class PrayerTests {
         toggle(q, false);
     }
 
-    /** With Apothic Attributes loaded, Piety's crit chance is a transient modifier that lasts for one swing only. */
-    private static void apothicSwing(QaContext q, int zombieId) {
+    /** With Apothic Attributes, each Strength-type prayer's crit chance stays on the attribute while active. */
+    private static void apothicCrit(QaContext q) {
         if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
             q.note("Apothic Attributes not loaded: vanilla grounded-crit path");
             return;
         }
         q.server(() -> PrayerService.data(q.player()).setPoints(99));
+        double off = q.server(() -> apothicCritInstance(q).getValue());
+        for (PrayerSlot slot : List.of(PrayerSlot.STRENGTH, PrayerSlot.CHIVALRY, PrayerSlot.PIETY)) {
+            setPreset(q, 0, slot.bit());
+            toggle(q, true);
+            q.ticks(5);
+            float expected = PrayerRules.critChance(slot.bit(), 99);
+            QaContext.near(q.server(() -> apothicCritInstance(q).getValue()) - off, expected, 0.001,
+                    "crit chance while " + slot.key() + " is active");
+            toggle(q, false);
+            QaContext.near(q.server(() -> apothicCritInstance(q).getValue()), off, 0.001,
+                    "crit chance after " + slot.key() + " is turned off");
+        }
+        q.note("Apothic: Strength, Chivalry and Piety add crit chance while active");
+    }
+
+    /** What counts as a melee weapon for the prayer crit bonus, with or without Apothic Attributes. */
+    private static void meleeWeapons(QaContext q) {
+        q.server(() -> {
+            for (Item item : List.of(Items.AIR, Items.IRON_SWORD, Items.STONE_AXE, Items.IRON_PICKAXE, Items.TRIDENT)) {
+                QaContext.check(PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should be a melee weapon");
+            }
+            for (Item item : List.of(Items.BOW, Items.CROSSBOW, Items.STICK, Items.SHIELD)) {
+                QaContext.check(!PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should not be a melee weapon");
+            }
+        });
+    }
+
+    /** Without Apothic Attributes, Piety turns some grounded, charged weapon swings into vanilla crits, fists included. */
+    private static void vanillaCrit(QaContext q, int zombieId) {
+        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
+            return;
+        }
+        q.server(() -> PrayerService.data(q.player()).setPoints(99));
         setPreset(q, 0, PrayerSlot.PIETY.bit());
         toggle(q, true);
+        q.input.hold("minecraft:diamond_sword");
         q.ticks(30);
+        int crits = q.server(() -> vanillaCrits(q, zombieId));
+        q.input.hold("minecraft:bow");
+        q.ticks(30);
+        int punches = q.server(() -> vanillaCrits(q, zombieId));
+        q.server(() -> q.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        q.ticks(30);
+        int fists = q.server(() -> vanillaCrits(q, zombieId));
+        toggle(q, false);
+        QaContext.check(fists > 0 && fists < 80, "a fist should crit on some of 80 rolls, got " + fists);
+        QaContext.check(crits > 0 && crits < 80, "a sword should crit on some of 80 rolls, got " + crits);
+        QaContext.equal(punches, 0, "crits from punching with a bow");
+        q.note("vanilla grounded crits with Piety: sword " + crits + "/80, fist " + fists + "/80, bow punch 0/80");
+    }
+
+    private static int vanillaCrits(QaContext q, int zombieId) {
+        Entity target = q.level().getEntity(zombieId);
+        QaContext.check(target != null, "crit target disappeared");
+        int crits = 0;
+        for (int i = 0; i < 80; i++) {
+            crits += PrayerCombat.rollGroundedCrit(q.player(), target) ? 1 : 0;
+        }
+        return crits;
+    }
+
+    /**
+     * Real damage through Apothic's crit roll with Piety on. With no other crit chance only melee weapon hits may crit;
+     * even with 100% from elsewhere, Retribution never crits.
+     */
+    private static void apothicCritScope(QaContext q, int zombieId) {
+        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
+            return;
+        }
+        setPreset(q, 0, PrayerSlot.PIETY.bit());
+        toggle(q, true);
         String result = q.server(() -> {
             ServerPlayer player = q.player();
-            //? if >=26.1 {
-            Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
-                    Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
-            //?} elif >=1.21 {
-            /*Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.getHolder(
-                    ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
-            *///?} else {
-            /*Attribute crit = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, "crit_chance"));
-            *///?}
-            QaContext.check(crit != null, PrayerCombat.APOTHIC_ID + ":crit_chance is not registered");
-            AttributeInstance instance = player.getAttribute(crit);
-            QaContext.check(instance != null, "player has no Apothic crit chance attribute");
-            double base = instance.getValue();
-            QaContext.check(q.level().getEntity(zombieId) instanceof Zombie, "Apothic swing target disappeared");
-            QaContext.check(player.onGround() && player.getAttackStrengthScale(0.5F) > 0.9F, "expected a charged grounded swing");
-            PrayerCombat.beginApothicSwing(player, q.level().getEntity(zombieId));
-            AttributeModifier during = instance.getModifier(PrayerCombat.APOTHIC_SWING_MODIFIER);
-            double boosted = instance.getValue();
-            PrayerCombat.endApothicSwing(player, PrayerService.data(player));
-            AttributeModifier afterSwing = instance.getModifier(PrayerCombat.APOTHIC_SWING_MODIFIER);
-            //? if >=1.21 {
-            String amount = during == null ? "none" : Double.toString(during.amount());
-            //?} else {
-            /*String amount = during == null ? "none" : Double.toString(during.getAmount());
-            *///?}
-            return amount + "|" + base + "|" + boosted + "|" + (afterSwing == null ? "removed" : "left");
+            Zombie target = (Zombie) q.level().getEntity(zombieId);
+            QaContext.check(target != null && target.isAlive(), "crit target disappeared");
+            AttributeInstance crit = apothicCritInstance(q);
+            double originalBase = crit.getBaseValue();
+            crit.setBaseValue(0.0);
+            try {
+                String report = critCases(q, player, target);
+                critNesting(q, player);
+                Set<Integer> plain = damageDealt(q, target, () -> PrayerCombat.retribution(player, 99));
+                QaContext.check(plain.size() == 1, "Retribution without crit chance should never vary, dealt " + plain);
+                crit.setBaseValue(1.0);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+                Set<Integer> gear = damageDealt(q, target, () -> PrayerCombat.retribution(player, 99));
+                QaContext.check(gear.equals(plain), "Retribution must never crit, even with 100% crit chance, dealt " + gear + " instead of " + plain);
+                return report + ", Retribution with 100% gear crit " + gear;
+            } finally {
+                crit.setBaseValue(originalBase);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
         });
-        String[] parts = result.split("\\|");
-        QaContext.equal(parts[0], "0.25", "Piety's per-swing crit modifier (" + result + ")");
-        QaContext.near(Double.parseDouble(parts[2]) - Double.parseDouble(parts[1]), 0.25, 0.001, "crit chance during the swing");
-        QaContext.equal(parts[3], "removed", "per-swing modifier after the swing");
         toggle(q, false);
-        q.note("Apothic: +25% crit chance for one swing, then removed");
+        q.note("Apothic crits with Piety, damage in hundredths: " + result);
+    }
+
+    private static String critCases(QaContext q, ServerPlayer player, Zombie target) {
+        var sources = q.level().damageSources();
+        var arrow = create(q, EntityType.ARROW);
+        QaContext.check(arrow != null, "could not create an arrow");
+        StringBuilder report = new StringBuilder();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        critCase(q, target, report, "sword swing", true, () -> {
+            player.resetAttackStrengthTicker();
+            player.attack(target);
+        });
+        critCase(q, target, report, "sword hit", true, () -> ServerCompat.hurt(target, q.level(), sources.playerAttack(player), 10.0F));
+        critCase(q, target, report, "arrow", false, () -> ServerCompat.hurt(target, q.level(), sources.arrow(arrow, player), 10.0F));
+        critCase(q, target, report, "thrown trident", false, () -> ServerCompat.hurt(target, q.level(), sources.trident(arrow, player), 10.0F));
+        critCase(q, target, report, "spell", false, () -> ServerCompat.hurt(target, q.level(), sources.indirectMagic(player, player), 10.0F));
+        critCase(q, target, report, "thorns", false, () -> ServerCompat.hurt(target, q.level(), sources.thorns(player), 10.0F));
+        critCase(q, target, report, "Retribution", false, () -> PrayerCombat.retribution(player, 99));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+        critCase(q, target, report, "bow punch", false, () -> ServerCompat.hurt(target, q.level(), sources.playerAttack(player), 10.0F));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        critCase(q, target, report, "fist", true, () -> ServerCompat.hurt(target, q.level(), sources.playerAttack(player), 10.0F));
+        return report.toString();
+    }
+
+    /** A crit shows as a second damage value; the prayer's modifier must be back on the attribute afterwards. */
+    private static void critCase(QaContext q, Zombie target, StringBuilder report, String name, boolean crits, Runnable hit) {
+        Set<Integer> dealt = damageDealt(q, target, hit);
+        QaContext.check(!dealt.contains(0), name + " did no damage: " + dealt);
+        QaContext.check(dealt.size() > 1 == crits, name + (crits ? " should" : " must not") + " crit with Piety, dealt " + dealt);
+        QaContext.near(apothicCritInstance(q).getValue(), 0.25, 0.001, "crit chance on the attribute after " + name);
+        report.append(report.isEmpty() ? "" : ", ").append(name).append(' ').append(dealt);
+    }
+
+    /** The distinct damage of 80 hits, in hundredths. At 25% the odds of no crit at all are about 1 in 10 billion. */
+    private static Set<Integer> damageDealt(QaContext q, Zombie target, Runnable hit) {
+        Set<Integer> dealt = new TreeSet<>();
+        for (int i = 0; i < 80; i++) {
+            target.setHealth(100.0F);
+            target.invulnerableTime = 0;
+            hit.run();
+            dealt.add(Math.round((100.0F - target.getHealth()) * 100.0F));
+        }
+        return dealt;
+    }
+
+    /** Damage caused inside other damage gets its own answer, and leftovers are cleared with the next tick. */
+    private static void critNesting(QaContext q, ServerPlayer player) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        var melee = q.level().damageSources().playerAttack(player);
+        var magic = q.level().damageSources().indirectMagic(player, player);
+        AttributeInstance crit = apothicCritInstance(q);
+        PrayerCombat.beginCritScope(magic);
+        QaContext.near(crit.getValue(), 0.0, 0.001, "crit chance during a spell");
+        PrayerCombat.beginCritScope(melee);
+        QaContext.near(crit.getValue(), 0.25, 0.001, "crit chance during a melee hit caused by the spell");
+        PrayerCombat.endCritScope(melee);
+        QaContext.near(crit.getValue(), 0.0, 0.001, "crit chance back in the spell");
+        PrayerService.serverTick(player);
+        QaContext.near(crit.getValue(), 0.25, 0.001, "crit chance on the tick after an unfinished spell");
+    }
+
+    private static AttributeInstance apothicCritInstance(QaContext q) {
+        //? if >=26.1 {
+        Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
+                Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        //?} elif >=1.21 {
+        /*Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.getHolder(
+                ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        *///?} else {
+        /*Attribute crit = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, "crit_chance"));
+        *///?}
+        QaContext.check(crit != null, PrayerCombat.APOTHIC_ID + ":crit_chance is not registered");
+        AttributeInstance instance = q.player().getAttribute(crit);
+        QaContext.check(instance != null, "player has no Apothic crit chance attribute");
+        return instance;
     }
 }

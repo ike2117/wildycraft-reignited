@@ -23,12 +23,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 
@@ -43,16 +47,20 @@ public final class PrayerCombat {
     //?} else {
     /*public static final String APOTHIC_ID = "attributeslib";
     *///?}
-    /** Per-swing crit chance bonus on Apothic's crit_chance while a grounded Strength-type prayer swing resolves. */
+    /** The modifier on Apothic's crit_chance while a Strength-type prayer is in effect. */
     //? if >=26.1 {
-    public static final Identifier APOTHIC_SWING_MODIFIER = WildycraftMod.id("prayer_swing_crit_chance");
+    public static final Identifier APOTHIC_CRIT_MODIFIER = WildycraftMod.id("prayer_crit_chance");
+    private static final Identifier NO_CRIT_MODIFIER = WildycraftMod.id("retribution_no_crit");
     private static final Identifier APOTHIC_CRIT_CHANCE = Identifier.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
     //?} elif >=1.21 {
-    /*public static final ResourceLocation APOTHIC_SWING_MODIFIER = WildycraftMod.id("prayer_swing_crit_chance");
+    /*public static final ResourceLocation APOTHIC_CRIT_MODIFIER = WildycraftMod.id("prayer_crit_chance");
+    private static final ResourceLocation NO_CRIT_MODIFIER = WildycraftMod.id("retribution_no_crit");
     private static final ResourceLocation APOTHIC_CRIT_CHANCE = ResourceLocation.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
     *///?} else {
-    /*public static final UUID APOTHIC_SWING_MODIFIER = UUID.nameUUIDFromBytes(
-            "wildycraft:prayer_swing_crit_chance".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    /*public static final UUID APOTHIC_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
+            "wildycraft:prayer_crit_chance".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final UUID NO_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
+            "wildycraft:retribution_no_crit".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final ResourceLocation APOTHIC_CRIT_CHANCE = new ResourceLocation(APOTHIC_ID, "crit_chance");
     *///?}
 
@@ -215,17 +223,27 @@ public final class PrayerCombat {
         world.getEntities(EntityTypeTest.forClass(LivingEntity.class), box,
                 target -> isRetributionTarget(player, target) && target.distanceToSqr(player) <= maxDistanceSq,
                 nearby, RETRIBUTION_MAX_TARGETS);
-        int hit = 0;
-        for (int i = 0; i < nearby.size() && i < RETRIBUTION_MAX_TARGETS; i++) {
-            LivingEntity target = nearby.get(i);
-            if (ServerCompat.hurt(target, world, player.damageSources().indirectMagic(player, player), damage)) {
-                hit++;
-            }
-        }
+        int hit = hurtAll(player, world, nearby, damage);
         world.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 0.5, player.getZ(), 60,
                 RETRIBUTION_RADIUS / 2.0, 0.3, RETRIBUTION_RADIUS / 2.0, 0.05);
         world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_SONIC_BOOM,
                 player.getSoundSource(), 0.6F, 1.6F);
+        return hit;
+    }
+
+    /** Deals Retribution's damage from one source instance, so {@link #beginCritScope} can stop it from critting. */
+    private static int hurtAll(ServerPlayer player, ServerLevel world, List<LivingEntity> targets, float damage) {
+        PrayerData data = PrayerService.data(player);
+        DamageSource source = player.damageSources().indirectMagic(player, player);
+        int hit = 0;
+        data.setRetributionSource(source);
+        try {
+            for (int i = 0; i < targets.size() && i < RETRIBUTION_MAX_TARGETS; i++) {
+                hit += ServerCompat.hurt(targets.get(i), world, source, damage) ? 1 : 0;
+            }
+        } finally {
+            data.setRetributionSource(null);
+        }
         return hit;
     }
 
@@ -266,55 +284,137 @@ public final class PrayerCombat {
 
     /**
      * Without Apothic Attributes: called when vanilla decided a fully charged swing is not a crit. Strength-type
-     * prayers may turn a grounded swing into a normal vanilla crit, so a jump crit is never doubled.
+     * prayers may turn a grounded melee weapon swing into a normal vanilla crit, so a jump crit is never doubled.
      */
     public static boolean rollGroundedCrit(ServerPlayer player, Entity target) {
-        if (Platform.isModLoaded(APOTHIC_ID) || !canGroundedCrit(player, target)) {
+        if (Platform.isModLoaded(APOTHIC_ID)) {
             return false;
         }
         PrayerData data = PrayerService.data(player);
         float chance = PrayerRules.critChance(data.effectiveMask(), data.level());
-        return chance > 0.0F && player.getRandom().nextFloat() < chance;
+        // The item check comes last: it is only worth its cost with a Strength-type prayer on.
+        return chance > 0.0F && canGroundedCrit(player, target) && isMeleeWeapon(player.getMainHandItem())
+                && player.getRandom().nextFloat() < chance;
     }
 
     /**
-     * With Apothic Attributes: instead of a second, independent crit roll, the prayer's chance is added to Apothic's
-     * own crit chance for this one grounded, fully charged swing, so Apothic rolls once with its crit damage. The
-     * modifier carries this mod's id only and is removed when the swing ends (and by the next tick as a backstop).
+     * Whether a player's damage may use the prayer crit bonus: a direct hit of a melee damage type, dealt with a melee
+     * weapon. Sweeps count, as they reuse the swing's source. Projectiles, spells, thorns, Retribution and other mods'
+     * bonus damage types do not. Judged by the damage source, so damage caused in the middle of a swing gets its own answer.
      */
-    public static void beginApothicSwing(ServerPlayer player, Entity target) {
-        if (!Platform.isModLoaded(APOTHIC_ID) || player.getAttackStrengthScale(0.5F) <= 0.9F
-                || !canGroundedCrit(player, target)) {
+    public static boolean isMeleeWeaponHit(ServerPlayer attacker, DamageSource source) {
+        if (source.getEntity() != attacker || source.getDirectEntity() != attacker
+                || !source.is(PrayerContent.PRAYER_MELEE) || !isMelee(source)) {
+            return false;
+        }
+        // Other melee types come from the weapon itself, and a charged spear may be in the offhand.
+        return !source.is(DamageTypes.PLAYER_ATTACK) || isMeleeWeapon(attacker.getMainHandItem());
+    }
+
+    /**
+     * Fists count, as does anything that adds attack damage in the main hand: swords, axes, tools, tridents, modded
+     * weapons. Other held items, such as a bow or a stick, do not.
+     */
+    public static boolean isMeleeWeapon(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return true;
+        }
+        double[] damage = new double[1];
+        //? if >=1.21 {
+        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.equals(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                damage[0] += modifier.amount();
+            }
+        });
+        //?} else {
+        /*for (AttributeModifier modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
+            if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
+                damage[0] += modifier.getAmount();
+            }
+        }
+        *///?}
+        return damage[0] > 0.0;
+    }
+
+    /**
+     * With Apothic Attributes, the Strength-type prayers' crit chance is a flat modifier while they are in effect, so
+     * it shows on the attribute. Apothic rolls that attribute for all of a player's damage, so the loaders call this
+     * before its roll and {@link #endCritScope} after it: anything but a melee weapon hit loses the prayer bonus, and
+     * Retribution gets no crit chance at all. Only this mod's modifiers are added or removed. Both calls happen within
+     * one damage event, so clients never see a change.
+     */
+    public static void beginCritScope(DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer attacker)) {
             return;
         }
-        PrayerData data = PrayerService.data(player);
-        float chance = PrayerRules.critChance(data.effectiveMask(), data.level());
+        PrayerData data = PrayerService.data(attacker);
+        boolean suspended = data.critSuspended();
+        boolean blocked = data.critBlocked();
+        boolean retribution = source == data.retributionSource();
+        if (!suspended && !retribution && PrayerRules.critChance(data.effectiveMask(), data.level()) <= 0.0F) {
+            data.pushCritScope(false, false); // Nothing to withhold; the scope still has to balance endCritScope.
+        } else {
+            data.pushCritScope(!isMeleeWeaponHit(attacker, source), retribution);
+        }
+        if (suspended != data.critSuspended() || blocked != data.critBlocked()) {
+            refreshApothicCrit(attacker, data);
+        }
+    }
+
+    /** Ends the innermost {@link #beginCritScope}; must also run when the damage was canceled. */
+    public static void endCritScope(DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer attacker)) {
+            return;
+        }
+        PrayerData data = PrayerService.data(attacker);
+        boolean suspended = data.critSuspended();
+        boolean blocked = data.critBlocked();
+        data.popCritScope();
+        if (suspended != data.critSuspended() || blocked != data.critBlocked()) {
+            refreshApothicCrit(attacker, data);
+        }
+    }
+
+    /** Brings this mod's modifiers on Apothic's crit chance in line with the prayers in effect and the current crit scope. */
+    static void refreshApothicCrit(ServerPlayer player, PrayerData data) {
         AttributeInstance critChance = apothicCritChance(player);
-        if (chance <= 0.0F || critChance == null) {
+        if (critChance == null) {
+            return;
+        }
+        refreshNoCrit(critChance, data.critBlocked());
+        float chance = data.critSuspended() ? 0.0F : PrayerRules.critChance(data.effectiveMask(), data.level());
+        if (chance <= 0.0F) {
+            critChance.removeModifier(APOTHIC_CRIT_MODIFIER);
             return;
         }
         //? if >=1.21 {
-        critChance.addOrUpdateTransientModifier(new AttributeModifier(APOTHIC_SWING_MODIFIER, chance,
+        critChance.addOrUpdateTransientModifier(new AttributeModifier(APOTHIC_CRIT_MODIFIER, chance,
                 AttributeModifier.Operation.ADD_VALUE));
         //?} else {
         /*// 1.20.1 has no addOrUpdate, and adding a modifier whose UUID is already present throws.
-        critChance.removeModifier(APOTHIC_SWING_MODIFIER);
-        critChance.addTransientModifier(new AttributeModifier(APOTHIC_SWING_MODIFIER, "Prayer swing crit chance", chance,
-                AttributeModifier.Operation.ADDITION));
-        *///?}
-        data.setApothicSwing(true);
-    }
-
-    /** Removes the per-swing Apothic modifier if a swing added one. */
-    public static void endApothicSwing(ServerPlayer player, PrayerData data) {
-        if (!data.apothicSwing()) {
+        AttributeModifier current = critChance.getModifier(APOTHIC_CRIT_MODIFIER);
+        if (current != null && current.getAmount() == chance) {
             return;
         }
-        data.setApothicSwing(false);
-        AttributeInstance critChance = apothicCritChance(player);
-        if (critChance != null && critChance.getModifier(APOTHIC_SWING_MODIFIER) != null) {
-            critChance.removeModifier(APOTHIC_SWING_MODIFIER);
+        critChance.removeModifier(APOTHIC_CRIT_MODIFIER);
+        critChance.addTransientModifier(new AttributeModifier(APOTHIC_CRIT_MODIFIER, "Prayer crit chance", chance,
+                AttributeModifier.Operation.ADDITION));
+        *///?}
+    }
+
+    /** A -100% total multiplier, so no crit chance from any source applies to the damage being resolved. */
+    private static void refreshNoCrit(AttributeInstance critChance, boolean blocked) {
+        critChance.removeModifier(NO_CRIT_MODIFIER);
+        if (!blocked) {
+            return;
         }
+        //? if >=1.21 {
+        critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, -1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        //?} else {
+        /*critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, "Retribution cannot crit", -1.0,
+                AttributeModifier.Operation.MULTIPLY_TOTAL));
+        *///?}
     }
 
     /** Apothic's crit chance attribute on the player, or null without Apothic. */
