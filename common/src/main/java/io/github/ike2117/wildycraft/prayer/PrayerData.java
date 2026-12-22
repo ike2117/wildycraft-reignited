@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.prayer;
 
+import net.minecraft.world.damagesource.DamageSource;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -46,7 +47,9 @@ public final class PrayerData {
     private int rapidHealTicks;
     private int buryCooldownTicks;
     private int overhead;
-    private boolean apothicSwing;
+    private int critScopes;
+    private int critBlocks;
+    private DamageSource retributionSource;
 
     public PrayerData() {
         for (int i = 0; i < PRESETS; i++) {
@@ -217,12 +220,45 @@ public final class PrayerData {
         overhead = value;
     }
 
-    /** Whether a per-swing Apothic crit chance modifier may still be on the player. */
-    public boolean apothicSwing() {
-        return apothicSwing;
+    /**
+     * Enters a damage event caused by this player (see PrayerCombat#beginCritScope). Damage can cause more damage, so
+     * these are stacks with one bit per nested event, the innermost lowest: suspended means no prayer crit bonus,
+     * blocked means no crit at all.
+     */
+    public void pushCritScope(boolean suspended, boolean blocked) {
+        critScopes = critScopes << 1 | (suspended ? 1 : 0);
+        critBlocks = critBlocks << 1 | (blocked ? 1 : 0);
     }
 
-    public void setApothicSwing(boolean value) {
-        apothicSwing = value;
+    public void popCritScope() {
+        critScopes >>>= 1;
+        critBlocks >>>= 1;
+    }
+
+    /** Whether the damage being resolved right now must not get the prayer crit bonus. */
+    public boolean critSuspended() {
+        return (critScopes & 1) != 0;
+    }
+
+    /** Whether the damage being resolved right now must not crit at all. */
+    public boolean critBlocked() {
+        return (critBlocks & 1) != 0;
+    }
+
+    /** The source Retribution is dealing damage with right now, or null. */
+    public DamageSource retributionSource() {
+        return retributionSource;
+    }
+
+    public void setRetributionSource(DamageSource source) {
+        retributionSource = source;
+    }
+
+    /** Drops scopes left behind by a damage event that never finished; returns whether there were any. */
+    public boolean clearCritScopes() {
+        boolean stale = critScopes != 0 || critBlocks != 0;
+        critScopes = 0;
+        critBlocks = 0;
+        return stale;
     }
 }

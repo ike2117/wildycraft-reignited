@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.forge;
 
+import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
@@ -28,6 +29,7 @@ import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
@@ -51,6 +53,11 @@ public final class ForgePrayer {
         MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, ForgePrayer::onAttachCapabilities);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onClone);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onHurt);
+        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
+            // Around Apothic's crit roll, which listens at HIGH; another mod can cancel the event in between.
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ForgePrayer::beforeCritRoll);
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, ForgePrayer::afterCritRoll);
+        }
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onCurioChange);
         modEventBus.addListener(ForgePrayer::onAttributeModification);
@@ -100,6 +107,14 @@ public final class ForgePrayer {
         } finally {
             original.invalidateCaps();
         }
+    }
+
+    private static void beforeCritRoll(LivingHurtEvent event) {
+        PrayerCombat.beginCritScope(event.getSource());
+    }
+
+    private static void afterCritRoll(LivingHurtEvent event) {
+        PrayerCombat.endCritScope(event.getSource());
     }
 
     private static void onHurt(LivingHurtEvent event) {

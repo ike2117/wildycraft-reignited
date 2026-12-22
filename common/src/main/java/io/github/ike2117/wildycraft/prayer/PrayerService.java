@@ -201,6 +201,7 @@ public final class PrayerService {
                 attack.removeModifier(MELEE_MODIFIER);
             }
         }
+        PrayerCombat.refreshApothicCrit(player, data);
         int overhead = PrayerRules.overhead(mask);
         if (overhead != data.overhead()) {
             data.setOverhead(overhead);
@@ -219,7 +220,9 @@ public final class PrayerService {
         if (player.tickCount % BOOK_CHECK_INTERVAL == 0) {
             refreshBook(player, data, false);
         }
-        PrayerCombat.endApothicSwing(player, data);
+        if (data.clearCritScopes()) {
+            PrayerCombat.refreshApothicCrit(player, data);
+        }
         if (!data.active() || !player.isAlive()) {
             return;
         }

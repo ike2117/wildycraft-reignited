@@ -132,7 +132,7 @@ public final class PrayerRules {
         return Math.max(bonus, has(mask, PrayerSlot.PIETY) ? 0.15F : 0.0F);
     }
 
-    /** Chance of a grounded, fully charged melee critical hit (Strength tiers, Chivalry, Piety). */
+    /** Extra critical hit chance with melee weapons (Strength tiers, Chivalry, Piety). */
     public static float critChance(int mask, int level) {
         float chance = tierBonus(mask, PrayerSlot.STRENGTH, level, TIER_CRIT);
         chance = Math.max(chance, has(mask, PrayerSlot.CHIVALRY) ? 0.15F : 0.0F);

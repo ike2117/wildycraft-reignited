@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.client.prayer;
 
+import dev.architectury.platform.Platform;
+import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerRules;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
@@ -47,6 +49,10 @@ public final class PrayerTooltips {
         String key = "prayer.wildycraft." + slot.key() + ".desc";
         int level = slot.unlockLevel(Math.min(tier, slot.tierCount() - 1));
         int mask = slot.bit();
+        boolean crits = slot == PrayerSlot.STRENGTH || slot == PrayerSlot.CHIVALRY || slot == PrayerSlot.PIETY;
+        if (crits && Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
+            key += ".apothic";
+        }
         return switch (slot) {
             case ATTACK, CHIVALRY, PIETY -> Component.translatable(key, percent(PrayerRules.meleeDamage(mask, level)),
                     percent(PrayerRules.critChance(mask, level)), percent(PrayerRules.defence(mask, level)));

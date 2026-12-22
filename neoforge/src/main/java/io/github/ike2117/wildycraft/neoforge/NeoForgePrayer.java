@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.neoforge;
 
+import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
@@ -8,6 +9,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
@@ -51,6 +53,11 @@ public final class NeoForgePrayer {
     public static void init(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onIncomingDamage);
+        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
+            // Around Apothic's crit roll, which listens at HIGH; its dodge can cancel the event in between.
+            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, NeoForgePrayer::beforeCritRoll);
+            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, NeoForgePrayer::afterCritRoll);
+        }
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onCurioChange);
         modEventBus.addListener(NeoForgePrayer::onAttributeModification);
         //? if <26.1 {
@@ -76,6 +83,14 @@ public final class NeoForgePrayer {
         if (!event.has(EntityType.PLAYER, PrayerBonus.attribute())) {
             event.add(EntityType.PLAYER, PrayerBonus.attribute());
         }
+    }
+
+    private static void beforeCritRoll(LivingIncomingDamageEvent event) {
+        PrayerCombat.beginCritScope(event.getSource());
+    }
+
+    private static void afterCritRoll(LivingIncomingDamageEvent event) {
+        PrayerCombat.endCritScope(event.getSource());
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {

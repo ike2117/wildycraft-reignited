@@ -1,18 +1,17 @@
 package io.github.ike2117.wildycraft.mixin;
 
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
-import io.github.ike2117.wildycraft.prayer.PrayerService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26.1 {
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //?} else {
 /*import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 *///?}
 //? if <1.21 {
@@ -58,24 +57,13 @@ abstract class PlayerMixin {
     }
     *///?}
 
-    /** With Apothic Attributes, scopes the prayer's crit chance to this one swing (see PrayerCombat). */
+    //? if <26.1 {
+    /*/^* Vanilla only crits a fully charged swing; read the charge before attack resets it. ^/
     @Inject(method = "attack", at = @At("HEAD"))
-    private void wildycraft$beginSwing(Entity target, CallbackInfo ci) {
-        //? if <26.1 {
-        /*// Vanilla only crits a fully charged swing; read the charge before attack resets it.
+    private void wildycraft$beforeAttack(Entity target, CallbackInfo ci) {
         wildycraft$critRollPending = ((Player) (Object) this).getAttackStrengthScale(0.5F) > 0.9F;
-        *///?}
-        if ((Object) this instanceof ServerPlayer player) {
-            PrayerCombat.beginApothicSwing(player, target);
-        }
     }
-
-    @Inject(method = "attack", at = @At("RETURN"))
-    private void wildycraft$endSwing(Entity target, CallbackInfo ci) {
-        if ((Object) this instanceof ServerPlayer player) {
-            PrayerCombat.endApothicSwing(player, PrayerService.data(player));
-        }
-    }
+    *///?}
     //? if <1.21 {
 
     /*@Unique
