@@ -115,6 +115,10 @@
       ]
     },
     {
+      "id": "equipment.scythe_swap",
+      "screenshots": []
+    },
+    {
       "id": "equipment.scythe_visuals",
       "screenshots": [
         "scythe-drops-distance.png",

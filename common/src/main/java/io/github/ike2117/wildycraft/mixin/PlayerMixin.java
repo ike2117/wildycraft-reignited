@@ -12,7 +12,9 @@ import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -64,9 +66,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>Invariant (1.20.1): the vanilla sweep flag is the fourth boolean local of {@code Player#attack(Entity)}, after
  * full charge, sprint knockback and crit. It is only set for sword items (Forge: items that can sweep).
+ *
+ * <p>Invariant (all versions): {@code lastItemInMainHand} is the main hand's item as of the player's last tick. That tick
+ * exchanges the attributes, compares the item with this one and restarts the cooldown if it is another, all before it
+ * ends. An attack that comes between a swap and that tick does the same first if a scythe is involved. From 26.1 on,
+ * the server asks {@code cannotAttackWithItem} before every attack, and before a spear's, which reads the attributes
+ * without {@code Player#attack}.
  */
 @Mixin(Player.class)
 abstract class PlayerMixin implements ScytheSwinger {
+    @Shadow
+    private ItemStack lastItemInMainHand;
+
     @Unique
     private ScytheSwing wildycraft$scytheSwing;
     @Unique
@@ -104,11 +115,33 @@ abstract class PlayerMixin implements ScytheSwinger {
         wildycraft$lastShownAttack = gameTime;
     }
 
+    @Unique
+    private void wildycraft$settleSwap() {
+        if ((Object) this instanceof ServerPlayer player && ScytheCombat.isUnsettledSwap(player, lastItemInMainHand)) {
+            ScytheCombat.settleSwap(player, lastItemInMainHand);
+            lastItemInMainHand = player.getMainHandItem().copy();
+        }
+    }
+
+    //? if >=26.1 {
+    @Inject(method = "cannotAttackWithItem", at = @At("HEAD"))
+    private void wildycraft$settleSwapBeforeStab(ItemStack stack, int tolerance, CallbackInfoReturnable<Boolean> cir) {
+        wildycraft$settleSwap();
+    }
+    //?}
+
+    /** Runs before anything else reads the charge or the attributes. */
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
-    private void wildycraft$ignoreAttackDuringSwing(Entity target, CallbackInfo ci) {
+    private void wildycraft$beginAttack(Entity target, CallbackInfo ci) {
+        wildycraft$settleSwap();
         if ((Object) this instanceof ServerPlayer player && ScytheCombat.ignores(player)) {
             ci.cancel();
+            return;
         }
+        //? if <26.1 {
+        /*// Vanilla only crits a fully charged swing; read the charge before attack resets it.
+        wildycraft$critRollPending = ((Player) (Object) this).getAttackStrengthScale(0.5F) > 0.9F;
+        *///?}
     }
 
     //? if >=26.1 {
@@ -220,13 +253,6 @@ abstract class PlayerMixin implements ScytheSwinger {
     }
     *///?}
 
-    //? if <26.1 {
-    /*/^* Vanilla only crits a fully charged swing; read the charge before attack resets it. ^/
-    @Inject(method = "attack", at = @At("HEAD"))
-    private void wildycraft$beforeAttack(Entity target, CallbackInfo ci) {
-        wildycraft$critRollPending = ((Player) (Object) this).getAttackStrengthScale(0.5F) > 0.9F;
-    }
-    *///?}
     //? if <1.21 {
 
     /*@Unique

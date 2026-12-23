@@ -83,6 +83,30 @@ public final class ScytheCombat {
         });
     }
 
+    // ---- Swaps ----
+
+    /**
+     * Whether an attack now would still go by the item held before: the attributes and the cooldown only follow a swap in
+     * the player's next tick, and packets can bring a swap and an attack before that. Vanilla puts up with it, but a scythe
+     * put away would lend its damage to a fist without the wait for the blade, and one just taken out would hit with the
+     * charge and speed of the fist. So this asks for the swap to be settled first if a scythe is on either side of it.
+     *
+     * @param before what the player held in their last tick
+     */
+    public static boolean isUnsettledSwap(ServerPlayer player, ItemStack before) {
+        ItemStack now = player.getMainHandItem();
+        return (ScytheOfViturItem.isScythe(before) || ScytheOfViturItem.isScythe(now)) && !ItemStack.matches(before, now)
+                && isTicked(player);
+    }
+
+    /** Does for a swap what the player's next tick would: the new item's attributes, and a new cooldown for another item. */
+    public static void settleSwap(ServerPlayer player, ItemStack before) {
+        ((LivingEntityAccessor) player).wildycraft$detectEquipmentUpdates();
+        if (!ItemStack.isSameItem(before, player.getMainHandItem())) {
+            player.resetAttackStrengthTicker();
+        }
+    }
+
     // ---- From the click to the impact ----
 
     /**
@@ -168,7 +192,7 @@ public final class ScytheCombat {
         return swing != null && swing.isResolving() ? swing : null;
     }
 
-    /** Other mods' fake players attack without ever ticking, so their hits cannot wait. */
+    /** Other mods' fake players attack without ever ticking, so their hits cannot wait, nor their items be compared. */
     private static boolean isTicked(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         if (player.connection == null || server == null) {

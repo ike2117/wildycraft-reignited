@@ -366,7 +366,7 @@ final class ScytheImpactTests {
         });
     }
 
-    private static void select(ServerPlayer player, int slot) {
+    static void select(ServerPlayer player, int slot) {
         //? if >=26.1 {
         player.getInventory().setSelectedSlot(slot);
         //?} else {
