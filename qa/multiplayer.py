@@ -485,7 +485,10 @@ def main():
                 session.join(name)
             for rule, value in (("doMobSpawning", False), ("naturalRegeneration", False), ("doDaylightCycle", False), ("keepInventory", True)):
                 run.rule(rule, value)
-            run.server.cmd("time set 6000", "kill @e[type=!player]")  # Slimes from before the rules.
+            run.server.cmd("time set 6000")
+            for _ in range(3):  # Slimes from before the rules split when killed, into two smaller sizes.
+                run.server.cmd("kill @e[type=!player]")
+                time.sleep(1.5)
             run.bob.ask("camera", type="FIRST_PERSON", hideGui=True)
             for name in chosen:
                 run.part, start = name, time.monotonic()

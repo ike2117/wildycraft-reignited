@@ -103,6 +103,8 @@ class Puppet:
         issues = logscan.scan_file(self.log)
         if not client_side:
             issues = [i for i in issues if not i.startswith("no blocks atlas")]
+        # Offline test accounts have no chat signing keys; Fabric logs that as an error.
+        issues = [i for i in issues if "Failed to retrieve profile key pair" not in i]
         issues += ["crash report " + p.name for p in (self.dir / "crash-reports").glob("*")]
         issues += [str(e["data"]) for e in self.events if e["type"] == "problem"]
         return issues

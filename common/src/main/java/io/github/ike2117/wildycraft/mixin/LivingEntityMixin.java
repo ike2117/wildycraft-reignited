@@ -2,10 +2,12 @@ package io.github.ike2117.wildycraft.mixin;
 
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
 import java.util.function.Predicate;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Group;
@@ -34,6 +36,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    @Shadow
+    private void detectEquipmentUpdates() {
+        throw new AssertionError();
+    }
+
     @Unique
     private boolean wildycraft$usesDisabledHand() {
         LivingEntity self = (LivingEntity) (Object) this;
@@ -42,8 +49,15 @@ abstract class LivingEntityMixin {
 
     @Inject(method = "startUsingItem", at = @At("HEAD"), cancellable = true)
     private void wildycraft$noOffHandUse(InteractionHand hand, CallbackInfo ci) {
-        if (TwoHanded.blocks((LivingEntity) (Object) this, hand)) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (TwoHanded.blocks(self, hand)) {
             ci.cancel();
+            return;
+        }
+        // Other players are told an off-hand use has begun after this tick's equipment check, and look the item up only
+        // once. Show them an item the scythe was hiding first, or they draw the arm at rest until it is used again.
+        if (hand == InteractionHand.OFF_HAND && self instanceof ServerPlayer) {
+            detectEquipmentUpdates();
         }
     }
 
