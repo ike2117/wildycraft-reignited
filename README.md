@@ -12,6 +12,10 @@ A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecr
 > [!NOTE]
 > **You are on `main`.** Redesigns, modern Minecraft/loader APIs (including Architectury API), and new features belong here.
 
+## Wiki
+
+The [player wiki](docs/wiki/Home.md) covers installing the mod, Prayer and the Scythe of Vitur.
+
 ## Releases
 
 Both lines publish to the same releases page. Titles, tags and jar names say which is which:
