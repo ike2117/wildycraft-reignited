@@ -19,6 +19,23 @@ from .manifest import TARGETS, ManifestError, load_manifest, normalize_target, s
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_INTERRUPTED = 0, 1, 2, 130
 MIN_FREE_BYTES = 2 * 1024 ** 3
+# What one client uses at its peak, and what is left for everything else.
+CLIENT_BYTES, RESERVED_BYTES = 5 * 1024 ** 3 // 2, 1024 ** 3 // 2
+
+
+# Every Minecraft version and every loader once.
+QUICK_TARGETS = ("forge:1.20.1", "neoforge:1.21.1", "fabric:26.1.2")
+
+
+def default_jobs(meminfo="/proc/meminfo"):
+    """As many clients as fit: two CPUs and CLIENT_BYTES of available memory each, leaving some for Gradle."""
+    try:
+        with open(meminfo, encoding="ascii") as f:
+            available = next(int(line.split()[1]) * 1024 for line in f if line.startswith("MemAvailable:"))
+    except (OSError, ValueError, IndexError, StopIteration):
+        return 2
+    fitting = min((available - RESERVED_BYTES) // CLIENT_BYTES, (os.cpu_count() or 2) // 2)
+    return max(1, min(len(TARGETS), fitting))
 
 
 def parse_args(argv):
@@ -30,23 +47,30 @@ def parse_args(argv):
                "2 usage or setup error, 130 interrupted.")
     p.add_argument("--target", action="append", default=[], metavar="LOADER:VERSION",
                    help="run only this client (repeatable): %s" % ", ".join(TARGETS))
+    p.add_argument("--quick", action="store_true",
+                   help="while developing: one client per Minecraft version and loader (%s), without the "
+                        "static checks and the packaged probe" % ", ".join(QUICK_TARGETS))
     p.add_argument("--suite", action="append", default=[], metavar="NAME",
                    help="run only this suite, e.g. smoke (repeatable)")
     p.add_argument("--test", action="append", default=[], metavar="ID",
                    help="run only this test, e.g. smoke.world (repeatable)")
-    p.add_argument("--jobs", type=int, default=2, metavar="N",
-                   help="clients running at once (default 2)")
+    p.add_argument("--jobs", type=int, default=default_jobs(), metavar="N",
+                   help="clients running at once (default %(default)s here, from the free memory and the CPUs)")
     p.add_argument("--list-tests", action="store_true", help="print the selected tests and exit")
     pk = p.add_mutually_exclusive_group()
     pk.add_argument("--packaged", action="store_true", help="include the packaged probe in a focused run")
     pk.add_argument("--skip-packaged", action="store_true", help="leave out the packaged probe")
     p.add_argument("--inject-failure", action="store_true",
                    help="ask each client to fail one real test on purpose (checks failure reporting)")
+    p.add_argument("--realtime", action="store_true",
+                   help="play at 20 ticks per second of wall time instead of as fast as the machine allows")
     p.add_argument("--test-timeout", type=float, default=120, metavar="SECONDS",
                    help="stop a client when a test makes no progress for this long (default 120)")
     p.add_argument("--target-timeout", type=float, default=600, metavar="SECONDS",
                    help="stop a client after this long in total (default 600)")
     args = p.parse_args(argv)
+    if args.quick and args.target:
+        p.error("--quick chooses the targets itself, so it cannot be combined with --target")
     if args.jobs < 1:
         p.error("--jobs must be at least 1")
     if not all(math.isfinite(t) and t > 0 for t in (args.test_timeout, args.target_timeout)):
@@ -73,7 +97,8 @@ def main(argv=None, root=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     say = Console()
     try:
-        targets = [normalize_target(t) for t in args.target] or list(TARGETS)
+        wanted = QUICK_TARGETS if args.quick else args.target
+        targets = [normalize_target(t) for t in wanted] or list(TARGETS)
         targets = [t for t in TARGETS if t in targets]
         manifest = load_manifest(root / "qa" / "tests.json")
         tests = select_tests(manifest, args.suite, args.test)
@@ -86,7 +111,7 @@ def main(argv=None, root=None):
         say("%d test(s) in suite(s) %s" % (len(tests), ", ".join(sorted({suite_of(t["id"]) for t in tests}))))
         return EXIT_OK
 
-    full = not (args.target or args.suite or args.test)
+    full = not (args.quick or args.target or args.suite or args.test)
     packaged = (full and not args.skip_packaged) or args.packaged
     problem = _preflight(root)
     if problem:
@@ -111,7 +136,7 @@ def main(argv=None, root=None):
         "command": ["qa/run"] + list(sys.argv[1:] if argv is None else argv),
         "selection": {"full": full, "targets": targets, "tests": [t["id"] for t in tests],
                       "packaged": packaged, "static_checks": full, "jobs": args.jobs,
-                      "inject_failure": args.inject_failure, "test_timeout_s": args.test_timeout,
+                      "inject_failure": args.inject_failure, "realtime": args.realtime, "test_timeout_s": args.test_timeout,
                       "target_timeout_s": args.target_timeout},
         "gradle": None, "packaged": None, "targets": [], "issues": []}
     say("Wildycraft QA %s: %d target(s) x %d test(s), %d job(s)%s%s" % (
@@ -158,7 +183,7 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
         summary["issues"] += ["packaged: %s" % i for i in issues]
         say("[packaged] %s" % ("ok: %d checks passed" % count if ok else "FAILED: " + "; ".join(issues)))
 
-    cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, xvfb,
+    cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, args.realtime, xvfb,
                           stop_event, say)
 
     def one(target):

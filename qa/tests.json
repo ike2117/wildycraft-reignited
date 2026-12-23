@@ -7,6 +7,10 @@
       ]
     },
     {
+      "id": "smoke.lockstep",
+      "screenshots": []
+    },
+    {
       "id": "prayer.progression",
       "screenshots": [
         "prayer-altar.png"
@@ -113,6 +117,10 @@
         "scythe-rise-3d-40.png",
         "scythe-rise-3d-43.png"
       ]
+    },
+    {
+      "id": "equipment.scythe_swap",
+      "screenshots": []
     },
     {
       "id": "equipment.scythe_visuals",

@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.qa;
 
+import dev.architectury.platform.Platform;
 import java.io.File;
+import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -45,7 +47,50 @@ final class QaCompat {
             "doInsomnia", "spawn_phantoms",
             "showDeathMessages", "show_death_messages");
 
+    /** The agent's switch, in the bootstrap class loader, which this code is not compiled against. */
+    private static final Field SKIP_FRAME = skipFrameField();
+
     private QaCompat() {
+    }
+
+    private static Field skipFrameField() {
+        try {
+            return Class.forName("io.github.ike2117.wildycraft.qa.bootstrap.QaBridge", true, null).getField("skipFrame");
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /**
+     * Runs {@code reaction} for every equipment change of an entity on the server, from the loader's own event, which this
+     * code is not compiled against. Returns what ends that, or null on Fabric, which has no such event bus.
+     */
+    static Runnable onEquipmentChange(Runnable reaction) throws ReflectiveOperationException {
+        String loader;
+        String bus;
+        if (Platform.isModLoaded("neoforge")) {
+            loader = "net.neoforged.neoforge.common.NeoForge";
+            bus = "net.neoforged.bus.api.";
+        } else if (Platform.isModLoaded("forge")) {
+            loader = "net.minecraftforge.common.MinecraftForge";
+            bus = "net.minecraftforge.eventbus.api.";
+        } else {
+            return null;
+        }
+        Object events = Class.forName(loader).getField("EVENT_BUS").get(null);
+        Class<?> api = Class.forName(bus + "IEventBus");
+        Class<?> priority = Class.forName(bus + "EventPriority");
+        Class<?> event = Class.forName(loader.substring(0, loader.indexOf("common.")) + "event.entity.living.LivingEquipmentChangeEvent");
+        Consumer<Object> listener = posted -> reaction.run();
+        api.getMethod("addListener", priority, boolean.class, Class.class, Consumer.class)
+                .invoke(events, priority.getField("NORMAL").get(null), false, event, listener);
+        return () -> {
+            try {
+                api.getMethod("unregister", Object.class).invoke(events, listener);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        };
     }
 
     /** Starts creating a new flat, peaceful, creative world with cheats. */
@@ -120,6 +165,21 @@ final class QaCompat {
         Screenshot.grab(dir, file, mc.getMainRenderTarget(), 1, done);
         //?} else {
         /*Screenshot.grab(dir, file, mc.getMainRenderTarget(), done);
+        *///?}
+    }
+
+    /**
+     * Whether the frame that is about to begin runs its ticks but is not drawn. The agent leaves out 26.1's whole
+     * renderFrame; older versions have a switch for the drawing, and the agent leaves out the copy to the window.
+     */
+    static void skipFrame(Minecraft mc, boolean skip) {
+        try {
+            SKIP_FRAME.setBoolean(null, skip);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        //? if <26.1 {
+        /*mc.noRender = skip;
         *///?}
     }
 

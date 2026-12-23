@@ -57,6 +57,11 @@ public final class ScytheSwitch {
         if (!rising && !mc.isPaused() && released < RELEASE_TICKS) {
             released++;
         }
+        follow(current);
+    }
+
+    /** Notices a new item in the player's hand. An attack in the tick of the swap asks for this ahead of the tick's end. */
+    void follow(LocalPlayer current) {
         ItemStack now = current.getMainHandItem();
         boolean joined = current != player;
         if (!joined && ItemStack.isSameItem(held, now)) {

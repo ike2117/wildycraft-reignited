@@ -47,6 +47,7 @@ public final class PrayerData {
     private int rapidHealTicks;
     private int buryCooldownTicks;
     private int overhead;
+    private boolean synced;
     private int critScopes;
     private int critBlocks;
     private DamageSource retributionSource;
@@ -218,6 +219,15 @@ public final class PrayerData {
 
     public void setOverhead(int value) {
         overhead = value;
+    }
+
+    /** On the client: whether this holds what the server sent. Until then it is only a default, not the player's data. */
+    public boolean synced() {
+        return synced;
+    }
+
+    public void markSynced() {
+        synced = true;
     }
 
     /**

@@ -7,6 +7,7 @@ import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import io.github.ike2117.wildycraft.equipment.net.ScytheSwingPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.world.entity.HumanoidArm;
@@ -97,6 +98,10 @@ public final class ScytheAnimations {
         SwingSlot running = running(player);
         if (running != null && (running.isAttacking() || !attack && running.time(0) <= SAME_SWING_TIME)) {
             return false;
+        }
+        if (player instanceof LocalPlayer local) {
+            // Swinging in the tick the scythe came out: at its own speed, not at that of the item before it.
+            ScytheSwitch.INSTANCE.follow(local);
         }
         if (attack) {
             unconfirmed++;

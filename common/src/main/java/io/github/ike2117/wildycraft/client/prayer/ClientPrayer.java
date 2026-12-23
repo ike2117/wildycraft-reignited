@@ -16,10 +16,37 @@ public final class ClientPrayer {
     private ClientPrayer() {
     }
 
-    /** The local player's Prayer data, or null outside a world. */
+    /**
+     * The local player's Prayer data, or null while the client does not know it: outside a world, and after joining
+     * until the first sync. The login packet creates the player and the server can only send the sync after it, so the
+     * client may tick and draw in between.
+     */
     public static PrayerData data(Minecraft mc) {
         LocalPlayer player = mc.player;
-        return player == null ? null : PrayerPlatform.getPrayerData(player);
+        if (player == null) {
+            return null;
+        }
+        PrayerData data = PrayerPlatform.getPrayerData(player);
+        return data.synced() ? data : null;
+    }
+
+    /**
+     * The client replaces its player on every respawn and dimension change. What it knew still holds, so the new
+     * player starts with that instead of nothing until the server's resync arrives, which may be a tick or more later.
+     * Fabric API already copies attachments here; Forge and NeoForge do not.
+     */
+    static void onPlayerReplaced(LocalPlayer old, LocalPlayer player) {
+        if (old == null || player == null || old == player) {
+            return;
+        }
+        PrayerData known = PrayerPlatform.getPrayerData(old);
+        if (!known.synced()) {
+            return;
+        }
+        PrayerData data = PrayerPlatform.getPrayerData(player);
+        data.copyFrom(known);
+        data.setOverhead(known.overhead());
+        data.markSynced();
     }
 
     /** Whether the prayer book is in the Tome slot (as last synced by the server). */

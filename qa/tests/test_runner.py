@@ -17,6 +17,7 @@ import textwrap
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 QA = Path(__file__).resolve().parents[1]
 FAKES = Path(__file__).resolve().parent / "fakes"
@@ -26,7 +27,7 @@ sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
 from pngmaker import png_bytes  # noqa: E402
-from runner import client, display, logscan, manifest, png, procs, puppets, results  # noqa: E402
+from runner import cli, client, display, logscan, manifest, png, procs, puppets, results  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -48,6 +49,20 @@ def alive(pid):
             return f.read().split(")")[-1].split()[0] != "Z"
     except OSError:
         return True
+
+
+class Jobs(unittest.TestCase):
+    def jobs(self, gib, cpus):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "meminfo"
+            p.write_text("MemTotal: 99999999 kB\nMemAvailable: %d kB\n" % (gib * 1024 ** 2))
+            with mock.patch("os.cpu_count", return_value=cpus):
+                return cli.default_jobs(str(p))
+
+    def test_fits_the_machine(self):
+        self.assertEqual([self.jobs(1, 16), self.jobs(6, 16), self.jobs(8, 6), self.jobs(64, 6), self.jobs(64, 64)],
+                         [1, 2, 3, 3, 6])
+        self.assertEqual(cli.default_jobs("/nonexistent/meminfo"), 2)
 
 
 class Manifest(unittest.TestCase):
@@ -463,6 +478,8 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(spec["tests"], IDS)
             self.assertEqual(spec["game_dir"], str(d / "game"))
             self.assertFalse(spec["inject_failure"])
+            self.assertFalse(spec["realtime"])
+            self.assertIn("maxFps:260", (d / "game" / "options.txt").read_text())
             self.assertTrue((d / "game" / "options.txt").read_text().count("mipmapLevels:4"))
             self.assertFalse((d / "game" / "saves").exists(), "world should be cleaned after a pass")
             self.assertTrue((d / "client.log").stat().st_size > 0)
@@ -492,6 +509,21 @@ class EndToEnd(unittest.TestCase):
             self.assertRegex(env["DISPLAY"], r"^:[5-8]\d\d$")
             self.assertIsNone(env["XAUTHORITY"])
             self.assertIsNone(env["WAYLAND_DISPLAY"])
+
+    def test_quick_run(self):
+        self.configure()
+        code, out, s = self.qa("--quick", "--realtime")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("check", json.loads((self.state / "gradle-argv.json").read_text()))
+        self.assertFalse(s["selection"]["full"])
+        self.assertEqual(s["selection"]["tests"], IDS)
+        self.assertEqual({t["target"] for t in s["targets"]}, set(cli.QUICK_TARGETS))
+        for part in (0, 1):  # every loader and every Minecraft version
+            self.assertEqual({t.split(":")[part] for t in cli.QUICK_TARGETS}, {t.split(":")[part] for t in manifest.TARGETS})
+        for t in s["targets"]:
+            d = Path(s["run_dir"]) / t["dir"]
+            self.assertTrue(json.loads((d / "run-spec.json").read_text())["realtime"])
+            self.assertIn("maxFps:30", (d / "game" / "options.txt").read_text())
 
     def test_list_and_usage_errors(self):
         self.configure()
@@ -659,7 +691,7 @@ class EndToEnd(unittest.TestCase):
 
     def test_interrupt_tears_down(self):
         self.configure(modes={"fabric:26.1.2": "ignore_term", "neoforge:26.1.2": "hang"})
-        p = self.start("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2")
+        p = self.start("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2", "--jobs", "2")
         runs = self.root / "build" / "qa" / "runs"
         deadline = time.monotonic() + 60
         pids = []

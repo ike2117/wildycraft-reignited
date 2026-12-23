@@ -218,7 +218,7 @@ class Session:
         for name in self.names:
             home = self.folder / name
             home.mkdir()
-            client.write_options(home)
+            client.write_options(home, True)
             screen = display.Xvfb(display.find_xvfb(), self.folder / ("xvfb-%s.log" % name))
             screen.__enter__()
             self._displays.append(screen)

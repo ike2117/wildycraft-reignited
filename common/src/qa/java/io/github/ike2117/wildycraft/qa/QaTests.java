@@ -16,6 +16,7 @@ final class QaTests {
     static Map<String, Test> all() {
         Map<String, Test> tests = new LinkedHashMap<>();
         tests.put("smoke.world", SmokeTests::world);
+        tests.put("smoke.lockstep", SmokeTests::lockstep);
         tests.put("prayer.progression", PrayerTests::progression);
         tests.put("prayer.altar_animations", PrayerTests::altarAnimations);
         tests.put("prayer.drops_and_loot", PrayerTests::dropsAndLoot);
@@ -32,6 +33,7 @@ final class QaTests {
         tests.put("equipment.scythe_impact", ScytheImpactTests::impact);
         tests.put("equipment.scythe_click", ScytheImpactTests::click);
         tests.put("equipment.scythe_switch", ScytheSwitchTests::switching);
+        tests.put("equipment.scythe_swap", ScytheSwapTests::swapping);
         tests.put("equipment.scythe_visuals", EquipmentTests::scytheVisuals);
         return tests;
     }

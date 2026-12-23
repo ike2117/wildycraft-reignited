@@ -20,7 +20,7 @@ import java.util.Map;
  * (qa/tests.json) packaged with the runtime.
  */
 record QaSpec(String target, String runToken, List<String> tests, File gameDir, File outputDir, boolean injectFailure,
-              Map<String, List<String>> manifest) {
+              boolean realtime, Map<String, List<String>> manifest) {
 
     static QaSpec read() throws IOException {
         String path = System.getProperty("wildycraft.qa.spec");
@@ -39,7 +39,8 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
             throw new IOException("game_dir and output_dir must be absolute");
         }
         return new QaSpec(json.get("target").getAsString(), json.get("run_token").getAsString(), List.copyOf(tests),
-                gameDir, outputDir, json.has("inject_failure") && json.get("inject_failure").getAsBoolean(), readManifest());
+                gameDir, outputDir, json.has("inject_failure") && json.get("inject_failure").getAsBoolean(),
+                json.has("realtime") && json.get("realtime").getAsBoolean(), readManifest());
     }
 
     /** Test id to expected screenshot names, in manifest order. */
