@@ -1,6 +1,6 @@
-# WildyCraft Reignited Wiki
+# WildyCraft Legacy Wiki
 
-WildyCraft Reignited brings the 1.7.10 **Wildycraft** mod to modern Minecraft.
+WildyCraft Legacy brings the 1.7.10 **Wildycraft** mod to modern Minecraft.
 Inspired by RuneScape, it adds a new dimension called **Gielinor**, along with
 metals, equipment, rune magic, jewelry, familiars, bosses and treasure hunts.
 
@@ -55,5 +55,5 @@ Wildycraft was created by **Miyukihime** (CurseForge: Miyukiku) and ported to
 [project README](../../README.md#licensing-and-attribution) for full
 attribution.
 
-WildyCraft Reignited is an unofficial fan project. It is not affiliated with
+WildyCraft Legacy is an unofficial fan project. It is not affiliated with
 or endorsed by Jagex Ltd. (RuneScape), Mojang Studios or Microsoft.
