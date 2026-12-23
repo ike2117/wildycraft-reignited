@@ -1,4 +1,13 @@
-# Scythe of Vitur
+# Weapons and equipment
+
+The weapons and gear added by WildyCraft Reignited. More will be listed here as
+they arrive.
+
+## Mega rares
+
+The most powerful and hardest to come by items.
+
+### Scythe of Vitur
 
 The **Scythe of Vitur** is a slow, heavy two-handed weapon. It can hit up to
 three times per swing.
@@ -15,7 +24,7 @@ Find it in the Combat tab in Creative or run `/give @s wildycraft:scythe_of_vitu
 | Durability | 2,031 (repair with Netherite Ingots) |
 | Enchantments | Sword enchantments, except Sweeping Edge |
 
-## How the hits work
+#### How the hits work
 
 A fully charged swing deals **100%** damage on the first hit, **50%** on the
 second and **25%** on the third. Larger targets take more hits.
@@ -32,7 +41,7 @@ Any remaining hits can strike nearby mobs in front of you.
 
 ![Three hits on a large target](images/scythe-hits.gif)
 
-## Good to know
+#### Good to know
 
 - The blade hits 0.4 seconds after you click. Extra attack speed, such as from
   Haste, shortens the delay.

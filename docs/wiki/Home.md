@@ -8,7 +8,7 @@ and adds new features inspired by RuneScape. This wiki covers the **`main`** bra
 | Page | What it covers |
 | --- | --- |
 | [Prayer](Prayer.md) | Training Prayer, altars, the Prayer Book and every prayer |
-| [Scythe of Vitur](Scythe-of-Vitur.md) | How to get it and how its hits work |
+| [Weapons and equipment](Weapons-and-Equipment.md) | New weapons and gear, including the Scythe of Vitur |
 
 ## Installing
 

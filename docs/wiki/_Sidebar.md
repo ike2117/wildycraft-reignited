@@ -1,4 +1,4 @@
 **[Reignited home](Home.md)**
 
 - [Prayer](Prayer.md)
-- [Scythe of Vitur](Scythe-of-Vitur.md)
+- [Weapons and equipment](Weapons-and-Equipment.md)
