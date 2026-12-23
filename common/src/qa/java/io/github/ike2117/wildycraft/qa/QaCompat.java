@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,18 @@ final class QaCompat {
             "doInsomnia", "spawn_phantoms",
             "showDeathMessages", "show_death_messages");
 
+    /** The agent's switch, in the bootstrap class loader, which this code is not compiled against. */
+    private static final Field SKIP_FRAME = skipFrameField();
+
     private QaCompat() {
+    }
+
+    private static Field skipFrameField() {
+        try {
+            return Class.forName("io.github.ike2117.wildycraft.qa.bootstrap.QaBridge", true, null).getField("skipFrame");
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
     }
 
     /** Starts creating a new flat, peaceful, creative world with cheats. */
@@ -120,6 +132,21 @@ final class QaCompat {
         Screenshot.grab(dir, file, mc.getMainRenderTarget(), 1, done);
         //?} else {
         /*Screenshot.grab(dir, file, mc.getMainRenderTarget(), done);
+        *///?}
+    }
+
+    /**
+     * Whether the frame that is about to begin runs its ticks but is not drawn. The agent leaves out 26.1's whole
+     * renderFrame; older versions have a switch for the drawing, and the agent leaves out the copy to the window.
+     */
+    static void skipFrame(Minecraft mc, boolean skip) {
+        try {
+            SKIP_FRAME.setBoolean(null, skip);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        //? if <26.1 {
+        /*mc.noRender = skip;
         *///?}
     }
 

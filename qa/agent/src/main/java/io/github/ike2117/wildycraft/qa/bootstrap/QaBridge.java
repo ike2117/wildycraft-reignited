@@ -12,6 +12,10 @@ import java.net.URLClassLoader;
  * {@code -Dwildycraft.qa.runtime} names, {@code QaClientRuntime} by default.
  */
 public final class QaBridge {
+    /**
+     * Whether the current frame is not to be drawn, set by the runtime before each. Only the client thread uses it.
+     */
+    public static boolean skipFrame;
     private static Method tick;
     private static Method frame;
     private static boolean failed;

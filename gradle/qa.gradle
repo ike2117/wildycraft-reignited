@@ -112,7 +112,8 @@ tasks.register(taskName) {
             throw new GradleException("Unresolved Loom environment ${env}")
         }
 
-        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, heap]
+        // Several clients share the machine, and G1's threads and heap regions only pay off on a machine to itself.
+        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, heap, '-XX:+UseSerialGC']
         command += run.internalJvmArgs.get()
         command += run.jvmArgs
         command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }

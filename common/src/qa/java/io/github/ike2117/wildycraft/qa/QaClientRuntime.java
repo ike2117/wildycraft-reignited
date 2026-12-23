@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.qa;
 
+import dev.architectury.event.events.common.TickEvent;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -23,11 +24,16 @@ public final class QaClientRuntime {
     final Minecraft mc;
     final QaSpec spec;
     final QaReporter reporter;
+    final QaClock clock;
     private final ConcurrentLinkedQueue<FutureTask<?>> tickTasks = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<FrameTask> frameTasks = new ConcurrentLinkedQueue<>();
-    private final Object clock = new Object();
+    private final Object tickLock = new Object();
     private volatile long ticks;
     private volatile long frames;
+    /** Whether the client thread is running a task of the test thread; only that thread uses this. */
+    private boolean inTask;
+    /** The tick the test thread waits for. */
+    private volatile long wantedTick = Long.MAX_VALUE;
     /** Nano time after which waits of the running test fail; Long.MAX_VALUE outside tests. */
     volatile long deadline = Long.MAX_VALUE;
 
@@ -35,6 +41,7 @@ public final class QaClientRuntime {
         this.mc = mc;
         this.spec = spec;
         this.reporter = reporter;
+        this.clock = new QaClock(mc::isPaused);
     }
 
     public static void tick(Object minecraft) {
@@ -60,6 +67,10 @@ public final class QaClientRuntime {
                 throw new IllegalStateException(e);
             }
             instance = new QaClientRuntime((Minecraft) minecraft, spec, reporter);
+            if (!spec.realtime()) {
+                TickEvent.SERVER_POST.register(server -> instance.clock.serverTicked());
+                instance.clock.start();
+            }
             Thread thread = new Thread(instance::runSuite, "Wildycraft QA");
             thread.setDaemon(true);
             thread.start();
@@ -68,10 +79,14 @@ public final class QaClientRuntime {
     }
 
     private void onTick() {
+        if (ticks + 1 >= wantedTick) {
+            wantedTick = Long.MAX_VALUE;
+            clock.testBusy();
+        }
         ticks++;
-        runAll(tickTasks);
-        synchronized (clock) {
-            clock.notifyAll();
+        runTickTasks();
+        synchronized (tickLock) {
+            tickLock.notifyAll();
         }
     }
 
@@ -81,20 +96,25 @@ public final class QaClientRuntime {
             FrameTask task = it.next();
             if (frames >= task.frame) {
                 it.remove();
+                clock.testBusy();
                 task.task.run();
             }
         }
+        QaCompat.skipFrame(mc, clock.frame(inTask));
     }
 
-    private static void runAll(ConcurrentLinkedQueue<FutureTask<?>> queue) {
+    private void runTickTasks() {
         // Snapshot the tasks queued before this tick began so work submitted by a waking test thread runs next tick.
         List<FutureTask<?>> batch = new ArrayList<>();
         FutureTask<?> task;
-        while ((task = queue.poll()) != null) {
+        while ((task = tickTasks.poll()) != null) {
             batch.add(task);
         }
         for (FutureTask<?> pending : batch) {
+            clock.testBusy();
+            inTask = true;
             pending.run();
+            inTask = false;
         }
     }
 
@@ -130,14 +150,14 @@ public final class QaClientRuntime {
     /** Runs {@code action} on the client thread at the end of the next client tick and returns its result. */
     <T> T onClient(Callable<T> action) {
         FutureTask<T> task = new FutureTask<>(action);
-        tickTasks.add(task);
+        clock.testWaits(() -> tickTasks.add(task));
         return await(task, "client task");
     }
 
     /** Runs {@code action} on the client thread before a frame at least {@code frames} frames from now. */
     <T> T afterFrames(int frameCount, Callable<T> action) {
         FutureTask<T> task = new FutureTask<>(action);
-        frameTasks.add(new FrameTask(frames + frameCount, task));
+        clock.testWaits(() -> frameTasks.add(new FrameTask(frames + frameCount, task)));
         return await(task, "frame task");
     }
 
@@ -166,12 +186,16 @@ public final class QaClientRuntime {
 
     /** Blocks the test thread until {@code count} more client ticks have passed. */
     void waitTicks(int count) {
+        if (count <= 0) {
+            return;
+        }
         long target = ticks + count;
-        synchronized (clock) {
+        clock.testWaits(count, () -> wantedTick = target);
+        synchronized (tickLock) {
             while (ticks < target) {
                 checkDeadline(count + " ticks");
                 try {
-                    clock.wait(250);
+                    tickLock.wait(250);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException(e);

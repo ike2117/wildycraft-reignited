@@ -26,10 +26,14 @@ OPTIONS = {
 }
 
 
+# In lockstep the runtime paces the frames itself (QaClock), and nothing may slow them down by the wall clock.
+LOCKSTEP_OPTIONS = {"maxFps": "260", "inactivityFpsLimit": "\"minimized\""}
+
+
 class Settings:
-    def __init__(self, test_timeout, target_timeout, inject_failure, xvfb, stop_event, say):
+    def __init__(self, test_timeout, target_timeout, inject_failure, realtime, xvfb, stop_event, say):
         self.test_timeout, self.target_timeout = test_timeout, target_timeout
-        self.inject_failure, self.xvfb = inject_failure, xvfb
+        self.inject_failure, self.realtime, self.xvfb = inject_failure, realtime, xvfb
         self.stop_event, self.say = stop_event, say
 
 
@@ -57,8 +61,9 @@ def load_spec(path, target):
     return argv, env
 
 
-def write_options(game_dir):
-    text = "".join("%s:%s\n" % kv for kv in OPTIONS.items())
+def write_options(game_dir, realtime):
+    options = OPTIONS if realtime else {**OPTIONS, **LOCKSTEP_OPTIONS}
+    text = "".join("%s:%s\n" % kv for kv in options.items())
     (game_dir / "options.txt").write_text(text, encoding="utf-8")
 
 
@@ -75,10 +80,10 @@ def run_target(target, tests, run_dir, spec_path, cfg):
            "issues": [], "tests": []}
     token = secrets.token_hex(16)
     spec = {"target": target, "run_token": token, "tests": expected,
-            "game_dir": str(game), "output_dir": str(out), "inject_failure": cfg.inject_failure}
+            "realtime": cfg.realtime, "game_dir": str(game), "output_dir": str(out), "inject_failure": cfg.inject_failure}
     run_spec = out / "run-spec.json"
     run_spec.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
-    write_options(game)
+    write_options(game, cfg.realtime)
 
     try:
         argv, spec_env = load_spec(spec_path, target)

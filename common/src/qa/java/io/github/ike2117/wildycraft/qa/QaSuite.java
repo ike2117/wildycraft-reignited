@@ -61,9 +61,12 @@ final class QaSuite {
 
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.input.closeScreen();
+        runtime.clock.stop();
         q.client(() -> QaCompat.leaveWorld(q.mc));
         q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
+        System.out.println("[wildycraft-qa] times the clock went on without the server or the test thread: "
+                + runtime.clock.stalls());
         runtime.reporter.suiteComplete(allPassed);
         return allPassed;
     }
@@ -71,6 +74,7 @@ final class QaSuite {
     private boolean runTest(String id, QaTests.Test test, boolean injectFailure) {
         runtime.reporter.testStart(id);
         long start = System.nanoTime();
+        long firstTick = runtime.ticks();
         runtime.deadline = start + TEST_LIMIT_NANOS;
         QaContext q = new QaContext(runtime);
         boolean passed;
@@ -97,6 +101,7 @@ final class QaSuite {
         } finally {
             runtime.deadline = Long.MAX_VALUE;
         }
+        System.out.println("[wildycraft-qa] " + id + " took " + (runtime.ticks() - firstTick) + " ticks");
         runtime.reporter.testResult(id, passed, detail, (System.nanoTime() - start) / 1_000_000L);
         return passed;
     }

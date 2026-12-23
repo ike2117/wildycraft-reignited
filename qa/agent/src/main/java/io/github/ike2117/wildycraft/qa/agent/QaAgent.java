@@ -9,6 +9,7 @@ import java.util.jar.JarFile;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
@@ -20,10 +21,13 @@ import org.objectweb.asm.Opcodes;
  * <p>The agent appends the one-class bridge jar to the bootstrap class path, so every loader's game class loader can
  * see it. {@code Minecraft.tick()} calls {@code QaBridge.onTick(this)} before each return and
  * {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first. In a dedicated server
+ * A frame that the runtime does not want drawn ({@code QaBridge.skipFrame}) leaves out {@code Minecraft.renderFrame(boolean)}
+ * or, before 26.1, the copy to the window in {@code RenderTarget.blitToScreen(int, int)}. In a dedicated server
  * ({@code -Dwildycraft.qa.side=server}) only {@code MinecraftServer.tickServer} is hooked, in the same way as the tick.
  */
 public final class QaAgent {
     static final String BRIDGE = "io/github/ike2117/wildycraft/qa/bootstrap/QaBridge";
+    private static final String RENDER_TARGET = "com/mojang/blaze3d/pipeline/RenderTarget";
     private static final boolean SERVER = "server".equals(System.getProperty("wildycraft.qa.side"));
     private static final String MINECRAFT = SERVER ? "net/minecraft/server/MinecraftServer" : "net/minecraft/client/Minecraft";
     private static final String TICK = SERVER ? "tickServer(Ljava/util/function/BooleanSupplier;)V" : "tick()V";
@@ -41,11 +45,54 @@ public final class QaAgent {
         }
         inst.appendToBootstrapClassLoaderSearch(new JarFile(bridge));
         inst.addTransformer(new TickHook(inst));
+        if (!SERVER) {
+            inst.addTransformer(new BlitHook());
+        }
     }
 
     private static void callBridge(MethodVisitor mv, String method) {
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, method, "(Ljava/lang/Object;)V", false);
+    }
+
+    /** At the start of a method without a result: return if this frame is not drawn. */
+    private static MethodVisitor skippable(MethodVisitor target) {
+        return new MethodVisitor(Opcodes.ASM9, target) {
+            @Override
+            public void visitCode() {
+                super.visitCode();
+                Label draw = new Label();
+                mv.visitFieldInsn(Opcodes.GETSTATIC, BRIDGE, "skipFrame", "Z");
+                mv.visitJumpInsn(Opcodes.IFEQ, draw);
+                mv.visitInsn(Opcodes.RETURN);
+                mv.visitLabel(draw);
+                mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+                // Keeps this frame apart from one that the method itself may start with.
+                mv.visitInsn(Opcodes.NOP);
+            }
+        };
+    }
+
+    /** Adds {@link #skippable} to the copy of the finished picture to the window, which 26.1 does in renderFrame. */
+    private static final class BlitHook implements ClassFileTransformer {
+        @Override
+        public byte[] transform(Module module, ClassLoader loader, String name, Class<?> redefined,
+                                ProtectionDomain domain, byte[] bytes) {
+            if (redefined != null || !RENDER_TARGET.equals(name)) {
+                return null;
+            }
+            ClassReader reader = new ClassReader(bytes);
+            ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+            reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                @Override
+                public MethodVisitor visitMethod(int access, String method, String desc, String signature,
+                                                 String[] exceptions) {
+                    MethodVisitor mv = super.visitMethod(access, method, desc, signature, exceptions);
+                    return "blitToScreen(II)V".equals(method + desc) ? skippable(mv) : mv;
+                }
+            }, 0);
+            return writer.toByteArray();
+        }
     }
 
     private static final class TickHook implements ClassFileTransformer {
@@ -102,7 +149,7 @@ public final class QaAgent {
                                 }
                             };
                         }
-                        return mv;
+                        return "renderFrame(Z)V".equals(method + desc) ? skippable(mv) : mv;
                     }
                 }, 0);
                 if (!patched[0] || !patched[1]) {

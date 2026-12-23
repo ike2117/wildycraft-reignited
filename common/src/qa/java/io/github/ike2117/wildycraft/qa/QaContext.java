@@ -375,7 +375,13 @@ final class QaContext {
             QaCompat.screenshot(mc, spec.outputDir(), name, message -> written.complete(message.getString()));
             return null;
         });
-        String message = runtime.await(written, "screenshot " + name);
+        String message;
+        runtime.clock.hold();
+        try {
+            message = runtime.await(written, "screenshot " + name);
+        } finally {
+            runtime.clock.release();
+        }
         File file = new File(spec.screenshotDir(), name);
         try (InputStream in = Files.newInputStream(file.toPath())) {
             byte[] header = in.readNBytes(8);
