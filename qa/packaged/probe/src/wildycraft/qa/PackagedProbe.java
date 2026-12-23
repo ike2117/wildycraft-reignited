@@ -57,6 +57,13 @@ public final class PackagedProbe implements DedicatedServerModInitializer {
         checks.check("wildycraft version matches the built project", version.equals(expectedVersion),
                 "version=" + version + " expected=" + expectedVersion);
 
+        for (String file : List.of("pack.mcmeta", "pack.png", "assets/wildycraft/items/scythe_of_vitur.json",
+                "assets/wildycraft/models/item/scythe_of_vitur.json", "assets/wildycraft/models/item/scythe_of_vitur_in_hand.json",
+                "assets/wildycraft/textures/item/scythe_of_vitur_icon.png", "assets/wildycraft/textures/item/scythe_of_vitur_model.png")) {
+            String path = "resourcepacks/scythe_3d/" + file;
+            checks.check("release jar holds " + path, wildycraft.findPath(path).isPresent(), "3D scythe resource pack");
+        }
+
         for (String mod : List.of("architectury", "fabric-api", "trinkets")) {
             checks.check("required mod " + mod + " is loaded", loader.isModLoaded(mod), "loaded=" + loader.isModLoaded(mod));
         }

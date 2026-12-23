@@ -4,7 +4,15 @@
   "package": "io.github.ike2117.wildycraft.mixin",
   "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [
-    "PlayerMixin"
+    "ArmorStandMixin",
+    "EnchantmentHelperMixin",
+    "EnchantmentMixin",
+    "LivingEntityAccessor",
+    "LivingEntityMixin",
+    "MinecraftServerMixin",
+    "PlayerMixin",
+    "TemptGoalMixin",
+    "TemptingSensorMixin"
   ],
   "client": ${client_mixins},
   "injectors": {

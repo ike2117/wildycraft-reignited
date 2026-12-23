@@ -21,9 +21,18 @@ final class QaTests {
         tests.put("prayer.drops_and_loot", PrayerTests::dropsAndLoot);
         tests.put("prayer.book_and_ui", PrayerTests::bookAndUi);
         tests.put("prayer.drain_and_lifecycle", PrayerTests::drainAndLifecycle);
+        tests.put("prayer.respawning", PrayerRespawnTests::respawning);
         tests.put("prayer.combat", PrayerTests::combat);
         tests.put("prayer.bonus", PrayerItemTests::bonus);
         tests.put("prayer.potions", PrayerItemTests::potions);
+        tests.put("equipment.scythe_mechanics", EquipmentTests::scytheMechanics);
+        tests.put("equipment.scythe_sizes", ScytheSizeTests::sizes);
+        tests.put("equipment.scythe_two_handed", EquipmentTests::scytheTwoHanded);
+        tests.put("equipment.scythe_rules", ScytheRuleTests::rules);
+        tests.put("equipment.scythe_impact", ScytheImpactTests::impact);
+        tests.put("equipment.scythe_click", ScytheImpactTests::click);
+        tests.put("equipment.scythe_switch", ScytheSwitchTests::switching);
+        tests.put("equipment.scythe_visuals", EquipmentTests::scytheVisuals);
         return tests;
     }
 }

@@ -8,7 +8,8 @@ import java.net.URLClassLoader;
 /**
  * Called by the code the test-only agent adds to {@code Minecraft}. Lives on the bootstrap class path, so it may only
  * use {@code java.*}. On the first call it loads the version-specific QA runtime jar in a child of the game's class
- * loader, then forwards every client tick and frame to {@code QaClientRuntime.tick(Object)} and {@code frame(Object)}.
+ * loader, then forwards every tick and frame to {@code tick(Object)} and {@code frame(Object)} of the runtime class that
+ * {@code -Dwildycraft.qa.runtime} names, {@code QaClientRuntime} by default.
  */
 public final class QaBridge {
     private static Method tick;
@@ -18,7 +19,7 @@ public final class QaBridge {
     private QaBridge() {
     }
 
-    public static void onClientTick(Object minecraft) {
+    public static void onTick(Object minecraft) {
         call(minecraft, true);
     }
 
@@ -38,7 +39,8 @@ public final class QaBridge {
                 }
                 URL[] urls = {new File(jar).toURI().toURL()};
                 ClassLoader loader = new URLClassLoader("wildycraft-qa", urls, minecraft.getClass().getClassLoader());
-                Class<?> runtime = Class.forName("io.github.ike2117.wildycraft.qa.QaClientRuntime", true, loader);
+                Class<?> runtime = Class.forName("io.github.ike2117.wildycraft.qa."
+                        + System.getProperty("wildycraft.qa.runtime", "QaClientRuntime"), true, loader);
                 frame = runtime.getMethod("frame", Object.class);
                 tick = runtime.getMethod("tick", Object.class);
             }

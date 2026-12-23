@@ -359,11 +359,11 @@ final class PrayerTests {
     }
 
     //? if >=26.1 {
-    private static ResourceKey<Recipe<?>> recipeKey(String name) {
+    static ResourceKey<Recipe<?>> recipeKey(String name) {
         return ResourceKey.create(Registries.RECIPE, WildycraftMod.id(name));
     }
     //?} else {
-    /*private static ResourceLocation recipeKey(String name) {
+    /*static ResourceLocation recipeKey(String name) {
         return WildycraftMod.id(name);
     }
     *///?}
@@ -796,7 +796,7 @@ final class PrayerTests {
         QaContext.near(crit.getValue(), 0.25, 0.001, "crit chance on the tick after an unfinished spell");
     }
 
-    private static AttributeInstance apothicCritInstance(QaContext q) {
+    static AttributeInstance apothicCritInstance(QaContext q) {
         //? if >=26.1 {
         Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
                 Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);

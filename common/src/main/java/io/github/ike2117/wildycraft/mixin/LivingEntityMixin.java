@@ -1,0 +1,138 @@
+package io.github.ike2117.wildycraft.mixin;
+
+import io.github.ike2117.wildycraft.equipment.TwoHanded;
+import java.util.function.Predicate;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Group;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Turns the off hand off while the main hand holds a scythe (see {@link TwoHanded}). The interaction events only stop
+ * new clicks; no event common to all loaders covers an item already in use, totems or equipment changes.
+ *
+ * <p>Invariant (all versions): every item use starts in {@code startUsingItem}, is continued each tick on both sides by
+ * {@code updatingUsingItem}, which reads {@code getUsedItemHand} only while an item is in use, and is let go in
+ * {@code releaseUsingItem}. Changing the hotbar slot ends a main-hand use but not an off-hand one. Blocking is decided by
+ * {@code isBlocking}, and from 26.1 by {@code getItemBlockingWith}, which {@code isBlocking} calls.
+ *
+ * <p>Invariant (all versions): {@code checkTotemDeathProtection} has two {@code ItemStack} locals, a copy of the totem
+ * found (null until then) and the hand being checked. The hand is the second, except on Fabric before 26.1, where
+ * Mixin does not see the first while it is null. Handling both is safe: only the off hand's very stack is replaced.
+ *
+ * <p>Invariant (all versions): the second {@code ItemStack} local of {@code collectEquipmentChanges} is the slot's
+ * current item. It is compared with a copy from the last tick to remove and add attribute modifiers and enchantment
+ * effects and to tell other players, so hiding the off-hand item there acts like unequipping it, and showing it again
+ * like equipping it. The slot is not changed.
+ */
+@Mixin(LivingEntity.class)
+abstract class LivingEntityMixin {
+    @Shadow
+    private void detectEquipmentUpdates() {
+        throw new AssertionError();
+    }
+
+    /** Whether the last equipment check hid an off-hand item, so that other players believe the off hand is empty. */
+    @Unique
+    private boolean wildycraft$offHandHidden;
+
+    @Unique
+    private boolean wildycraft$usesDisabledHand() {
+        LivingEntity self = (LivingEntity) (Object) this;
+        return self.isUsingItem() && TwoHanded.blocks(self, self.getUsedItemHand());
+    }
+
+    @Inject(method = "startUsingItem", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$noOffHandUse(InteractionHand hand, CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (TwoHanded.blocks(self, hand)) {
+            ci.cancel();
+            return;
+        }
+        // Other players are told an off-hand use has begun after this tick's equipment check, and look the item up only
+        // once. Show them an item the scythe was hiding first, or they draw the arm at rest until it is used again.
+        // The flag goes first: the check tells other mods of the item, and one may start a use of its own.
+        if (wildycraft$offHandHidden && hand == InteractionHand.OFF_HAND && self instanceof ServerPlayer) {
+            wildycraft$offHandHidden = false;
+            detectEquipmentUpdates();
+        }
+    }
+
+    /** Drops an off-hand use that was running when the scythe came out. */
+    @Inject(method = "updatingUsingItem", cancellable = true, at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/world/entity/LivingEntity;getUsedItemHand()Lnet/minecraft/world/InteractionHand;"))
+    private void wildycraft$endOffHandUse(CallbackInfo ci) {
+        if (wildycraft$usesDisabledHand()) {
+            ((LivingEntity) (Object) this).stopUsingItem();
+            ci.cancel();
+        }
+    }
+
+    /** Letting go in the tick of the switch must not fire an off-hand bow. */
+    @Inject(method = "releaseUsingItem", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$noOffHandRelease(CallbackInfo ci) {
+        if (wildycraft$usesDisabledHand()) {
+            ((LivingEntity) (Object) this).stopUsingItem();
+            ci.cancel();
+        }
+    }
+
+    /** An attack can land between the switch and the next tick, when the shield is still raised. */
+    //? if >=26.1 {
+    @Inject(method = "getItemBlockingWith", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$noOffHandBlock(CallbackInfoReturnable<ItemStack> cir) {
+        if (wildycraft$usesDisabledHand()) {
+            cir.setReturnValue(null);
+        }
+    }
+    //?} else {
+    /*@Inject(method = "isBlocking", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$noOffHandBlock(CallbackInfoReturnable<Boolean> cir) {
+        if (wildycraft$usesDisabledHand()) {
+            cir.setReturnValue(false);
+        }
+    }
+    *///?}
+
+    /** Held-item perks such as steering a pig with a carrot on a stick. {@code isHolding(Item)} calls this one. */
+    @Inject(method = "isHolding(Ljava/util/function/Predicate;)Z", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$holdsOnlyScythe(Predicate<ItemStack> predicate, CallbackInfoReturnable<Boolean> cir) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (TwoHanded.offHandDisabled(self)) {
+            cir.setReturnValue(predicate.test(self.getMainHandItem()));
+        }
+    }
+
+    @Group(name = "wildycraft$totem", min = 1)
+    @ModifyVariable(method = "checkTotemDeathProtection", at = @At("STORE"), ordinal = 0)
+    private ItemStack wildycraft$noOffHandTotemFirst(ItemStack held) {
+        return TwoHanded.visible((LivingEntity) (Object) this, held);
+    }
+
+    @Group(name = "wildycraft$totem", min = 1)
+    @ModifyVariable(method = "checkTotemDeathProtection", at = @At("STORE"), ordinal = 1)
+    private ItemStack wildycraft$noOffHandTotemSecond(ItemStack held) {
+        return TwoHanded.visible((LivingEntity) (Object) this, held);
+    }
+
+    @ModifyVariable(method = "collectEquipmentChanges", at = @At("STORE"), ordinal = 1)
+    private ItemStack wildycraft$noOffHandEquipment(ItemStack current) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        ItemStack visible = TwoHanded.visible(self, current);
+        if (visible != current) {
+            wildycraft$offHandHidden = true;
+        } else if (wildycraft$offHandHidden && current == self.getOffhandItem()) {
+            wildycraft$offHandHidden = false;
+        }
+        return visible;
+    }
+}

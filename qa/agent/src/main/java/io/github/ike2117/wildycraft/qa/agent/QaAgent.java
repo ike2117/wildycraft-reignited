@@ -18,12 +18,15 @@ import org.objectweb.asm.Opcodes;
  * {@code -Dwildycraft.qa.spec} names a run spec.
  *
  * <p>The agent appends the one-class bridge jar to the bootstrap class path, so every loader's game class loader can
- * see it. {@code Minecraft.tick()} calls {@code QaBridge.onClientTick(this)} before each return and
- * {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first.
+ * see it. {@code Minecraft.tick()} calls {@code QaBridge.onTick(this)} before each return and
+ * {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first. In a dedicated server
+ * ({@code -Dwildycraft.qa.side=server}) only {@code MinecraftServer.tickServer} is hooked, in the same way as the tick.
  */
 public final class QaAgent {
     static final String BRIDGE = "io/github/ike2117/wildycraft/qa/bootstrap/QaBridge";
-    private static final String MINECRAFT = "net/minecraft/client/Minecraft";
+    private static final boolean SERVER = "server".equals(System.getProperty("wildycraft.qa.side"));
+    private static final String MINECRAFT = SERVER ? "net/minecraft/server/MinecraftServer" : "net/minecraft/client/Minecraft";
+    private static final String TICK = SERVER ? "tickServer(Ljava/util/function/BooleanSupplier;)V" : "tick()V";
 
     private QaAgent() {
     }
@@ -69,26 +72,26 @@ public final class QaAgent {
                 }
                 ClassReader reader = new ClassReader(bytes);
                 ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-                boolean[] patched = {false, false};
+                boolean[] patched = {false, SERVER};
                 reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
                     @Override
                     public MethodVisitor visitMethod(int access, String method, String desc, String signature,
                                                      String[] exceptions) {
                         MethodVisitor mv = super.visitMethod(access, method, desc, signature, exceptions);
-                        if ("tick".equals(method) && "()V".equals(desc)) {
+                        if (TICK.equals(method + desc)) {
                             patched[0] = true;
-                            // After each client tick: game-state steps of the running test.
+                            // After each tick: game-state steps of the running test.
                             return new MethodVisitor(Opcodes.ASM9, mv) {
                                 @Override
                                 public void visitInsn(int opcode) {
                                     if (opcode == Opcodes.RETURN) {
-                                        callBridge(mv, "onClientTick");
+                                        callBridge(mv, "onTick");
                                     }
                                     super.visitInsn(opcode);
                                 }
                             };
                         }
-                        if ("runTick".equals(method) && "(Z)V".equals(desc)) {
+                        if (!SERVER && "runTick".equals(method) && "(Z)V".equals(desc)) {
                             patched[1] = true;
                             // Before each frame, after the previous one was rendered: screenshots.
                             return new MethodVisitor(Opcodes.ASM9, mv) {
@@ -103,12 +106,12 @@ public final class QaAgent {
                     }
                 }, 0);
                 if (!patched[0] || !patched[1]) {
-                    throw new IllegalStateException("Minecraft.tick()V or runTick(Z)V not found");
+                    throw new IllegalStateException(TICK + " or runTick(Z)V not found");
                 }
                 done = true;
                 return writer.toByteArray();
             } catch (Throwable t) {
-                System.err.println("[wildycraft-qa] FATAL: cannot hook Minecraft.tick: " + t);
+                System.err.println("[wildycraft-qa] FATAL: cannot hook " + MINECRAFT + ": " + t);
                 t.printStackTrace();
                 Runtime.getRuntime().halt(70);
                 return null;

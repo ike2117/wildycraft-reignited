@@ -2,8 +2,20 @@ package io.github.ike2117.wildycraft.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSwitch;
+import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
+//? if >=26.1 {
+import net.minecraft.world.entity.player.PlayerModelPart;
+//?} else {
+/*import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+*///?}
 import net.minecraft.client.renderer.ItemInHandRenderer;
 //? if >=26.1 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -29,7 +41,22 @@ abstract class ItemInHandRendererMixin {
     @Unique
     private final AltarPose wildycraft$hand = new AltarPose();
     @Unique
+    private final ScytheSwingPose wildycraft$scythe = new ScytheSwingPose();
+    @Unique
     private final Quaternionf wildycraft$rotation = new Quaternionf();
+
+    // Each hand has a separate call. Cancel before its pose push so maps, shields and ordinary items all stay hidden.
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$twoHanded(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand,
+            //? if >=26.1 {
+            float swing, ItemStack item, float equip, PoseStack stack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+            //?} else {
+            /*float swing, ItemStack item, float equip, PoseStack stack, MultiBufferSource buffers, int light, CallbackInfo ci) {
+            *///?}
+        if (hand == InteractionHand.OFF_HAND && ScytheOfViturItem.isScythe(player.getMainHandItem())) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
@@ -42,5 +69,90 @@ abstract class ItemInHandRendererMixin {
         AltarAnimations.INSTANCE.sample(player, partial, wildycraft$hand);
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
         wildycraft$hand.applyHand(stack, wildycraft$rotation, right ? 1 : -1);
+    }
+
+    // Vanilla passes partial, pitch, swing and equip in that order. Its cooldown-driven equip drop would
+    // hide the weapon through almost the entire two-second recharge, including the moment of impact. So only the
+    // cooldown after switching to the scythe keeps it (ScytheSwitch); the arms are drawn inside the same transform.
+    // A scythe the player just switched away from does drop: vanilla shows it until it is out of view.
+    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 2)
+    private float wildycraft$swing(float value, AbstractClientPlayer player, float partial, float pitch,
+            InteractionHand hand, float swing, ItemStack item) {
+        return hand == InteractionHand.MAIN_HAND && ScytheOfViturItem.isScythe(item) ? 0 : value;
+    }
+
+    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
+    private float wildycraft$equip(float value, AbstractClientPlayer player, float partial, float pitch,
+            InteractionHand hand, float swing, ItemStack item) {
+        if (hand != InteractionHand.MAIN_HAND || !ScytheOfViturItem.isScythe(item)) {
+            return value;
+        }
+        if (!ScytheAnimations.isHeld(player, item)) {
+            return value * ScytheSwitch.TRAVEL;
+        }
+        return player instanceof LocalPlayer local ? ScytheSwitch.INSTANCE.drop(local, value, partial) * ScytheSwitch.TRAVEL : 0;
+    }
+
+    // The second renderItem call handles ordinary items after the vanilla hand translation (first is crossbows).
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", ordinal = 1,
+            target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;"
+                    + "Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;"
+                    //? if >=26.1 {
+                    + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"))
+                    //?} else {
+                    /*+ "ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+                    *///?}
+    private void wildycraft$cleave(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand,
+            //? if >=26.1 {
+            float swing, ItemStack item, float equip, PoseStack stack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+            //?} else {
+            /*float swing, ItemStack item, float equip, PoseStack stack, MultiBufferSource buffers, int light, CallbackInfo ci) {
+            *///?}
+        if (hand == InteractionHand.MAIN_HAND && wildycraft$hand.weight() <= 0 && ScytheOfViturItem.isScythe(item)) {
+            ScytheAnimations.INSTANCE.sampleHand(player, item, partial, wildycraft$scythe);
+            if (!player.isInvisible()) {
+                //? if >=26.1 {
+                wildycraft$arms(player, stack, collector, light);
+                //?} else {
+                /*wildycraft$arms(player, stack, buffers, light);
+                *///?}
+            }
+            wildycraft$scythe.applyFirstPerson(stack);
+        }
+    }
+
+    @Unique
+    private void wildycraft$arms(AbstractClientPlayer player, PoseStack stack,
+            //? if >=26.1 {
+            SubmitNodeCollector buffers, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        var renderer = mc.getEntityRenderDispatcher().getPlayerRenderer(player);
+        var skin = player.getSkin().body();
+        //?} else {
+        /*MultiBufferSource buffers, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
+            return;
+        }
+        *///?}
+        int count = wildycraft$scythe.reaching() ? 2 : 1;
+        for (int i = 0; i < count; i++) {
+            stack.pushPose();
+            wildycraft$scythe.arm(stack, i == 1);
+            if ((player.getMainArm() == HumanoidArm.RIGHT) == (i == 0)) {
+                //? if >=26.1 {
+                renderer.renderRightHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+                //?} else {
+                /*renderer.renderRightHand(stack, buffers, light, player);
+                *///?}
+            } else {
+                //? if >=26.1 {
+                renderer.renderLeftHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+                //?} else {
+                /*renderer.renderLeftHand(stack, buffers, light, player);
+                *///?}
+            }
+            stack.popPose();
+        }
     }
 }

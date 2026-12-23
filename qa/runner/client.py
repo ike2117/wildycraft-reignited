@@ -88,6 +88,8 @@ def run_target(target, tests, run_dir, spec_path, cfg):
                                          for t in expected}, {})
     argv = [a.replace(PLACEHOLDER, str(game)) for a in argv]
     argv.insert(1, "-Dwildycraft.qa.spec=%s" % run_spec)
+    # Fabric Loader shuffles the mods of a dev client, and with them the order of event listeners and mixins.
+    argv.insert(2, "-Dfabric.debug.disableModShuffle=true")
     extra_env = {k: v.replace(PLACEHOLDER, str(game)) for k, v in spec_env.items()}
 
     started = time.monotonic()

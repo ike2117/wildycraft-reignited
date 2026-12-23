@@ -277,8 +277,8 @@ public final class PrayerCombat {
     // ---- Critical hits ----
 
     /** The vanilla crit rules, minus the airborne requirement (vanilla's own crit stays airborne-only). */
-    private static boolean canGroundedCrit(ServerPlayer player, Entity target) {
-        return target instanceof LivingEntity && player.onGround() && !player.onClimbable() && !player.isInWater()
+    public static boolean isInCritStance(ServerPlayer player) {
+        return player.onGround() && !player.onClimbable() && !player.isInWater()
                 && !ServerCompat.isMobilityRestricted(player) && !player.isPassenger() && !player.isSprinting();
     }
 
@@ -287,13 +287,18 @@ public final class PrayerCombat {
      * prayers may turn a grounded melee weapon swing into a normal vanilla crit, so a jump crit is never doubled.
      */
     public static boolean rollGroundedCrit(ServerPlayer player, Entity target) {
+        return target instanceof LivingEntity && isInCritStance(player) && rollPrayerCrit(player);
+    }
+
+    /** The roll alone, for a charged hit whose target and stance the caller has already judged. */
+    public static boolean rollPrayerCrit(ServerPlayer player) {
         if (Platform.isModLoaded(APOTHIC_ID)) {
             return false;
         }
         PrayerData data = PrayerService.data(player);
         float chance = PrayerRules.critChance(data.effectiveMask(), data.level());
         // The item check comes last: it is only worth its cost with a Strength-type prayer on.
-        return chance > 0.0F && canGroundedCrit(player, target) && isMeleeWeapon(player.getMainHandItem())
+        return chance > 0.0F && isMeleeWeapon(player.getMainHandItem())
                 && player.getRandom().nextFloat() < chance;
     }
 

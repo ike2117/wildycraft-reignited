@@ -3,6 +3,9 @@ package io.github.ike2117.wildycraft.client;
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientScreenInputEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
+import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
+import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSwitch;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.DevotionTooltip;
 import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
@@ -17,6 +20,7 @@ public final class WildycraftClient {
 
     public static void init() {
         PrayerClientNetwork.register();
+        ScytheClient.init();
         DevotionTooltip.register();
         PrayerHud hud = new PrayerHud();
         PrayerKeybinds keys = new PrayerKeybinds(hud);
@@ -24,6 +28,8 @@ public final class WildycraftClient {
         InventoryPrayerOrb orb = new InventoryPrayerOrb(hud);
         ClientTickEvent.CLIENT_POST.register(mc -> {
             AltarAnimations.INSTANCE.tick(mc);
+            ScytheAnimations.INSTANCE.tick(mc);
+            ScytheSwitch.INSTANCE.tick(mc);
             hud.clientTick(mc);
             keys.clientTick(mc);
         });

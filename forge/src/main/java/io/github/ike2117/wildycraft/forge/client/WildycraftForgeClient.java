@@ -1,19 +1,72 @@
 package io.github.ike2117.wildycraft.forge.client;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.WildycraftClient;
+import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
+import io.github.ike2117.wildycraft.client.equipment.ScythePack;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.equipment.ScytheClientPlatform;
+import java.nio.file.Path;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.language.IModFileInfo;
+import net.minecraftforge.forgespi.locating.IModFile;
+import net.minecraftforge.resource.PathPackResources;
 
 /** Client-only setup, called from the mod constructor on the physical client only. */
 public final class WildycraftForgeClient {
     private WildycraftForgeClient() {
     }
 
-    public static void init() {
+    public static void init(IEventBus modEventBus) {
         WildycraftClient.init();
+        modEventBus.addListener(WildycraftForgeClient::onAddPacks);
+        modEventBus.addListener(WildycraftForgeClient::onRegisterModels);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
+        MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
+    }
+
+    /** While a scythe attack is on its way, the attack key does nothing. */
+    private static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isAttack() && ScytheClient.ignoresAttackKey()) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void onAddPacks(AddPackFindersEvent event) {
+        if (event.getPackType() != PackType.CLIENT_RESOURCES) {
+            return;
+        }
+        ModList mods = ModList.get();
+        IModFileInfo info = Objects.requireNonNull(mods.getModFileById(WildycraftMod.MOD_ID), "the mod's own file");
+        IModFile jar = info.getFile();
+        Path folder = jar.findResource("resourcepacks", ScythePack.NAME);
+        Pack pack = Pack.readMetaAndCreate("mod/" + WildycraftMod.id(ScythePack.FOLDER), ScythePack.title(), false,
+                id -> new PathPackResources(id, true, folder), PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
+        if (pack == null) {
+            WildycraftMod.LOGGER.error("The mod has no usable {} folder", ScythePack.FOLDER);
+            return;
+        }
+        event.addRepositorySource(packs -> packs.accept(pack));
+    }
+
+    /** Sent again for every resource reload, once the new resources are in place. */
+    private static void onRegisterModels(ModelEvent.RegisterAdditional event) {
+        if (ScytheClientPlatform.hasHandModel(Minecraft.getInstance().getResourceManager())) {
+            event.register(ScytheClientPlatform.HAND);
+        }
     }
 
     /** Overhead prayer icons are drawn after entities (from 26.1 the player renderer draws them instead). */
@@ -22,6 +75,8 @@ public final class WildycraftForgeClient {
             return;
         }
         OverheadRenderer.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+                event.getCamera(), event.getPartialTick());
+        ScytheSlashRenderer.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), event.getPartialTick());
     }
 }

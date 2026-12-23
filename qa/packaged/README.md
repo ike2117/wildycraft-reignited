@@ -15,7 +15,8 @@ mod initialization and exits before the EULA check or world creation.
 [PackagedProbe](probe/src/wildycraft/qa/PackagedProbe.java) checks that
 the game is not in a development environment, that WildyCraft and its
 classes load from the release jar with the right version, that the
-required mods load, and that no project output is on the class path. Add
+required mods load, that the jar holds the 3D scythe resource pack, and
+that no project output is on the class path. Add
 content checks (registry counts, recipes, loot tables) as content lands.
 
 Reports go to `build/qa/packaged/`. Pass

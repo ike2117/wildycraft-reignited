@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -14,9 +15,12 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 //? if >=26.1 {
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 //?} else {
-/*import net.minecraft.core.registries.Registries;
+/*import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.GameRules;
 *///?}
@@ -139,6 +143,17 @@ final class QaCompat {
         return "minecraft:" + path;
         //?} else {
         /*return "minecraft:generic." + path;
+        *///?}
+    }
+
+    /** Everything the game would write to the player's file now, as text. */
+    static String save(ServerPlayer player) {
+        //? if >=26.1 {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, player.registryAccess());
+        player.saveWithoutId(output);
+        return output.buildResult().toString();
+        //?} else {
+        /*return player.saveWithoutId(new CompoundTag()).toString();
         *///?}
     }
 }

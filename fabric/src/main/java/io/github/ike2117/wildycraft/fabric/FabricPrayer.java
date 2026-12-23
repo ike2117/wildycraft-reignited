@@ -30,6 +30,8 @@ import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -62,6 +64,7 @@ public final class FabricPrayer {
 
     public static void init() {
         registerPlayerAttributes();
+        registerRespawn();
         //? if >=26.1 {
         TrinketCallback.setCallback(PrayerContent.PRAYER_BOOK.get(), new BookCallback());
         //?} else {
@@ -72,6 +75,17 @@ public final class FabricPrayer {
         /*ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) ->
                 PrayerCombat.onDamagePost(entity, source, damageTaken));
         *///?}
+    }
+
+    /**
+     * Resends the data once the new player has it. From 1.21 Fabric API copies attachments in a listener of this same
+     * event, in the default phase. Architectury's respawn event can come before that, and then tells the client that the
+     * player is new.
+     */
+    private static void registerRespawn() {
+        var afterCopy = WildycraftMod.id("after_copy");
+        ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, afterCopy);
+        ServerPlayerEvents.AFTER_RESPAWN.register(afterCopy, (old, player, alive) -> PrayerService.resync(player));
     }
 
     /**
