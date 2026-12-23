@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
+import dev.architectury.event.events.client.ClientPlayerEvent;
+import io.github.ike2117.wildycraft.client.prayer.ClientPrayer;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import io.github.ike2117.wildycraft.prayer.PrayerService;
 import io.github.ike2117.wildycraft.prayer.PrayerSlot;
@@ -37,6 +39,11 @@ final class PrayerRespawnTests {
 
     private final QaContext q;
     private final List<String> problems = new ArrayList<>();
+    /**
+     * What the client showed for each new player it got, while still handling the packet that made it. The server's
+     * resync comes in a later packet, so a tick between the two sees this. Client thread only.
+     */
+    private final List<String> newPlayers = new ArrayList<>();
 
     private PrayerRespawnTests(QaContext q) {
         this.q = q;
@@ -44,11 +51,14 @@ final class PrayerRespawnTests {
 
     static void respawning(QaContext q) {
         PrayerRespawnTests test = new PrayerRespawnTests(q);
+        ClientPlayerEvent.ClientPlayerRespawn listener = (old, player) -> test.newPlayers.add(test.shown());
+        q.client(() -> ClientPlayerEvent.CLIENT_PLAYER_RESPAWN.register(listener));
         try {
             test.death(true);
             test.death(false);
             test.dimensions();
         } finally {
+            q.client(() -> ClientPlayerEvent.CLIENT_PLAYER_RESPAWN.unregister(listener));
             q.gameRule("keepInventory", false);
             q.ticks(SPAWN_PROTECTION);
         }
@@ -112,6 +122,10 @@ final class PrayerRespawnTests {
         q.waitServer("the second return from the End", 200, () -> q.player().isAlive()
                 && Level.OVERWORLD.toString().equals(q.player().level().dimension().toString()));
         q.ticks(30);
+        String first = q.client(() -> String.join("; ", newPlayers));
+        if (!first.contains(", active, ") || !first.endsWith(", overhead 3")) {
+            problems.add("returning from the End with prayers on: the client's new player started with " + first);
+        }
         boolean server = q.server(() -> PrayerService.data(q.player()).active());
         boolean client = q.client(() -> PrayerPlatform.getPrayerData(q.mc.player).active());
         boolean bonus = q.server(() -> {
@@ -136,6 +150,7 @@ final class PrayerRespawnTests {
             data.setDrainAccumulator(DRAIN);
             PrayerNetwork.sync(player);
         });
+        q.waitClient("the prepared data", 40, () -> describe(ClientPrayer.data(q.mc)).equals(WANTED + true));
     }
 
     private void arrive(String dimension, String what) {
@@ -143,6 +158,7 @@ final class PrayerRespawnTests {
         q.waitClient(what, 200, () -> q.mc.player != null
                 && dimension.equals(q.mc.player.level().dimension().toString()) && !q.mc.player.isRemoved());
         q.ticks(20);
+        checkNewPlayer(what, true);
         watch(what, true, LOOKS_BACK);
     }
 
@@ -153,6 +169,7 @@ final class PrayerRespawnTests {
         q.waitClient("the respawned player", 200, () -> q.mc.player != null && q.mc.player.isAlive()
                 && !q.mc.player.isRemoved() && q.mc.screen == null);
         q.ticks(20);
+        checkNewPlayer(what + ", respawning", book);
         watch(what + ", after respawning", book, LOOKS_BACK);
         boolean equipped = q.server(() -> PrayerPlatform.isPrayerBookEquipped(q.player()));
         if (equipped != book) {
@@ -161,6 +178,24 @@ final class PrayerRespawnTests {
         q.gameMode(GameType.CREATIVE);
         q.cmd("execute in minecraft:overworld run tp @s 0.5 -60 0.5");
         q.clearDrops();
+    }
+
+    /** The client must have got one new player since the last call, and that one must have started with the data. */
+    private void checkNewPlayer(String when, boolean book) {
+        String seen = q.client(() -> {
+            String all = String.join("; ", newPlayers);
+            newPlayers.clear();
+            return all;
+        });
+        String wanted = WANTED + book + ", overhead 0";
+        if (!seen.equals(wanted)) {
+            problems.add(when + ": the client's new player started with " + (seen.isEmpty() ? "nothing seen" : seen));
+        }
+    }
+
+    private String shown() {
+        PrayerData data = ClientPrayer.data(q.mc);
+        return describe(data) + (data == null ? "" : ", overhead " + data.overhead());
     }
 
     /** Compares both sides with what the player should have, over some ticks. */
@@ -173,7 +208,7 @@ final class PrayerRespawnTests {
         for (int i = 0; i < looks; i++) {
             q.ticks(1);
             String server = q.server(() -> describe(PrayerService.data(q.player())));
-            String client = q.client(() -> describe(PrayerPlatform.getPrayerData(q.mc.player)));
+            String client = q.client(() -> describe(ClientPrayer.data(q.mc)));
             if (!server.equals(wanted)) {
                 wrongServer++;
                 lastServer = server;
@@ -209,6 +244,9 @@ final class PrayerRespawnTests {
     }
 
     private static String describe(PrayerData data) {
+        if (data == null) {
+            return "unknown";
+        }
         return "level " + data.level() + ", " + data.xp() + " XP, " + data.points() + " points, "
                 + data.drainAccumulator() + " drained, " + (data.active() ? "active" : "inactive") + ", preset "
                 + data.selectedPreset() + " of " + data.presets() + ", book " + data.bookEquipped();

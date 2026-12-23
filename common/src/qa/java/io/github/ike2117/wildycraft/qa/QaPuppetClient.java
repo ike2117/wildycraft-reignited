@@ -5,11 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.tree.CommandNode;
+import dev.architectury.event.events.client.ClientPlayerEvent;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheDrops;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
+import io.github.ike2117.wildycraft.client.prayer.ClientPrayer;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
-import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
+import io.github.ike2117.wildycraft.prayer.PrayerData;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Array;
@@ -63,6 +65,24 @@ public final class QaPuppetClient extends QaPuppet {
         //?} else {
         /*mc.getSoundManager().addListener((sound, events) -> heard(sound));
         *///?}
+        ClientPlayerEvent.CLIENT_PLAYER_JOIN.register(player -> logNewPlayer("join"));
+        ClientPlayerEvent.CLIENT_PLAYER_RESPAWN.register((old, player) -> logNewPlayer("respawn"));
+    }
+
+    /**
+     * What the client shows while it handles the packet that made its new player. The server's resync comes in a later
+     * packet, so this is what a tick between the two sees, whether or not one happens to fall there.
+     */
+    private void logNewPlayer(String after) {
+        JsonObject data = new JsonObject();
+        data.addProperty("after", after);
+        data.addProperty("prayer", prayer());
+        log("newPlayer", data);
+    }
+
+    private String prayer() {
+        PrayerData data = ClientPrayer.data(mc);
+        return data == null ? "unknown" : QaPuppetServer.describe(data);
     }
 
     private void heard(SoundInstance sound) {
@@ -117,7 +137,7 @@ public final class QaPuppetClient extends QaPuppet {
                 return commands(request.get("path").getAsString());
             }
             case "prayer" -> {
-                return new JsonPrimitive(QaPuppetServer.describe(PrayerPlatform.getPrayerData(mc.player)));
+                return new JsonPrimitive(prayer());
             }
             case "state" -> {
                 return snapshot();
@@ -212,7 +232,7 @@ public final class QaPuppetClient extends QaPuppet {
         state.addProperty("charge", Math.round(mc.player.getAttackStrengthScale(0.0F) * 1000) / 1000.0);
         state.addProperty("sweeps", sweeps);
         state.addProperty("slot", ServerCompat.selectedSlot(mc.player));
-        state.addProperty("prayer", QaPuppetServer.describe(PrayerPlatform.getPrayerData(mc.player)));
+        state.addProperty("prayer", prayer());
         JsonObject players = new JsonObject();
         for (Player player : mc.level.players()) {
             players.add(player.getScoreboardName(), describe(player));

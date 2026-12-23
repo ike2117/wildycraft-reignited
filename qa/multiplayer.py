@@ -375,6 +375,26 @@ PRAYERS = {"Alice": dict(level=43, points=37, preset=3, name="Boss", mask=1),
            "Bob": dict(level=20, points=11, preset=1, name="Slayer", mask=2)}
 
 
+def shown_prayer(client):
+    """What a client showed as its own Prayer data since the last look, and after what it got a new player.
+
+    After joining, a client must say that it does not know the data until the server has sent it. That is left out here;
+    not knowing it at any other time, or still at the end, counts as a state."""
+    shown, replaced, waiting = [], [], False
+    for event in client.new_events():
+        if event["type"] == "newPlayer":
+            replaced.append(event["data"]["after"])
+            waiting = waiting or replaced[-1] == "join"
+        elif event["type"] != "state":
+            continue
+        prayer = event["data"].get("prayer")
+        if prayer is None or waiting and prayer == "unknown":
+            continue
+        waiting = False
+        shown.append(prayer)
+    return shown + ["still unknown"] * waiting, replaced
+
+
 def prayer(run):
     for keep in (True, False):
         run.rule("keepInventory", keep)
@@ -399,12 +419,14 @@ def prayer(run):
         for puppet in (run.server, run.alice, run.bob):
             puppet.new_events()
 
-        def never_blank(when):
-            """Every tick since the last look, not only the moments compared above."""
+        def never_blank(when, replaced=()):
+            """Every tick since the last look, not only the moments compared above, and every new player of Alice's client."""
             on_server = [s["players"] for _, s in states(run.server)]
+            shown = {"Alice": shown_prayer(run.alice), "Bob": shown_prayer(run.bob)}
+            run.equal("%s%s: times Alice's client replaced its player" % (what, when), shown["Alice"][1], list(replaced))
             for puppet, name in ((run.server, "Alice"), (run.server, "Bob"), (run.alice, "Alice"), (run.bob, "Bob")):
                 seen = ([players[name]["prayer"] for players in on_server if name in players] if puppet is run.server
-                        else [s["prayer"] for _, s in states(puppet) if "prayer" in s])
+                        else shown[name][0])
                 wrong = [p for p in seen if not p.startswith("level %d, %d points" % (PRAYERS[name]["level"], PRAYERS[name]["points"]))]
                 run.check("%s%s: %s's data in every tick, %s log" % (what, when, name, puppet.name), not wrong,
                           "%d states, %d wrong %s" % (len(seen), len(wrong), wrong[:1]))
@@ -422,10 +444,10 @@ def prayer(run):
         screen = run.alice.wait("the death screen", lambda s: s["screen"].startswith("DeathScreen"))["screen"]
         run.check(what + "rejoining shows the death screen again", True, screen)
         compare("after rejoining dead", True)
-        never_blank("quitting dead and rejoining")
+        never_blank("quitting dead and rejoining", ["join"])
         respawn(run, "Alice")
         compare("after respawning", True)
-        never_blank("respawning")
+        never_blank("respawning", ["respawn"])
         run.equal(what + "respawned with full health", run.server.ask("state")["players"]["Alice"]["health"],
                   run.alice.ask("state")["players"]["Alice"]["health"])
         run.alice.ask("shot", name="respawned-%s.png" % keep)
@@ -434,6 +456,7 @@ def prayer(run):
         run.server.wait("Alice to leave", lambda s: "Alice" not in s["players"])
         run.session.join("Alice", run.port)
         compare("after a normal rejoin", True)
+        never_blank("rejoining alive", ["join"])
     run.rule("keepInventory", True)
 
 

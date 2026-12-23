@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.client.prayer;
 
+import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.networking.NetworkManager;
 import io.github.ike2117.wildycraft.prayer.net.PrayerAltarAnimationPayload;
 import io.github.ike2117.wildycraft.prayer.net.PrayerOverheadPayload;
@@ -11,12 +12,13 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-/** Client receivers for the Prayer packets on the client thread. */
+/** Client receivers for the Prayer packets on the client thread, and what keeps the synced data between them. */
 public final class PrayerClientNetwork {
     private PrayerClientNetwork() {
     }
 
     public static void register() {
+        ClientPlayerEvent.CLIENT_PLAYER_RESPAWN.register(ClientPrayer::onPlayerReplaced);
         //? if >=1.21 {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, PrayerAltarAnimationPayload.TYPE, PrayerAltarAnimationPayload.CODEC,
                 (payload, context) -> context.queue(() -> AltarAnimations.INSTANCE.start(payload)));

@@ -115,6 +115,10 @@ Allow 7 GiB of free RAM.
 Results go to `build/qa/multiplayer/<time>/results.json`. Every process
 has a folder there with its `console.log`, its `screenshots` and
 `events.jsonl`, the state it had in every tick in which that changed.
+Each time a client gets a new player (joining, respawning, changing
+dimension), it also logs a `newPlayer` event with the Prayer data it shows
+before anything else from the server can arrive, so a gap there is caught
+even if no tick falls into it.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 

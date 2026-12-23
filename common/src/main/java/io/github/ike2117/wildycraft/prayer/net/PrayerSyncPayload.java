@@ -50,6 +50,7 @@ public record PrayerSyncPayload(double xp, int points, double drain, boolean act
         for (int i = 0; i < PrayerData.PRESETS; i++) {
             data.setPreset(i, names[i], masks[i]);
         }
+        data.markSynced();
     }
 
     public static void write(FriendlyByteBuf buf, PrayerSyncPayload payload) {
