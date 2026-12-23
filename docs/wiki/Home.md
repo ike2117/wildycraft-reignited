@@ -13,6 +13,9 @@ as content is added.
 
 ## Installing
 
+There is no Reignited release yet. Until then, [build it from source](../../README.md#building).
+
+
 | Minecraft | Loaders | Java | Also install |
 | --- | --- | --- | --- |
 | 1.20.1 | Fabric, Forge | 17 | Architectury API, plus Fabric API and Trinkets (Fabric) or Curios API (Forge) |
