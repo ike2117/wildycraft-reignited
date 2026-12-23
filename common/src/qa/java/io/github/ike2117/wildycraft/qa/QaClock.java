@@ -101,7 +101,10 @@ final class QaClock {
             if (!active) {
                 return false;
             }
-            frameTicks = 0;
+            // A frame drawn inside a task must not restart the count of the frame around it.
+            if (!inTask) {
+                frameTicks = 0;
+            }
             catchUp();
             waiting = true;
             if (!inTask) {
@@ -119,7 +122,9 @@ final class QaClock {
             waiting = false;
             lockstep = serverTicks != silentSince;
             freeFrom = System.nanoTime() + patience();
-            if (!serverRuns) {
+            if (serverRuns) {
+                dropSurplus();
+            } else {
                 resync();
             }
             boolean coarse = gameNanos + TICK_NANOS <= coarseUntil;
@@ -150,6 +155,16 @@ final class QaClock {
     /** How long the client may take before the clock runs by itself. */
     private long patience() {
         return lockstep ? PATIENCE_NANOS : GRACE_NANOS;
+    }
+
+    /**
+     * The server counts more passes than game ticks, such as those while it prepares a world, and each one kept would
+     * let the client run a tick further without it. One stays, as the server's ticks fall at other moments than the
+     * client's: without it, the client could wait for a tick that is not due yet.
+     */
+    private void dropSurplus() {
+        long due = (gameNanos - syncNanos) / TICK_NANOS;
+        syncTicks = Math.max(syncTicks, serverTicks - due - 1);
     }
 
     private void resync() {
@@ -188,6 +203,9 @@ final class QaClock {
             catchUp();
             waiting = true;
             waitUntil(() -> !testBusy, "the test thread");
+            if (!active) {
+                return;
+            }
             waiting = false;
             freeFrom = System.nanoTime() + patience();
         }

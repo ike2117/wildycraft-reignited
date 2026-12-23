@@ -208,14 +208,24 @@ public final class QaClientRuntime {
             // In one step with the count: a tick in between would make the client run past the target.
             long target = ticks + count;
             clock.testWaits(count, () -> wantedTick = target);
-            while (ticks < target) {
-                checkDeadline(count + " ticks");
-                try {
-                    tickLock.wait(250);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException(e);
-                }
+            try {
+                awaitTick(target, count);
+            } finally {
+                // A wait that gave up must not leave its target for the next test to run into.
+                wantedTick = Long.MAX_VALUE;
+            }
+        }
+    }
+
+    /** Call with {@code tickLock} held. */
+    private void awaitTick(long target, int count) {
+        while (ticks < target) {
+            checkDeadline(count + " ticks");
+            try {
+                tickLock.wait(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
             }
         }
     }
