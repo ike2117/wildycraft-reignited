@@ -114,7 +114,7 @@ final class PrayerItemTests {
     }
 
     //? if >=1.21 {
-    private static Holder<Enchantment> enchantment(QaContext q, net.minecraft.resources.ResourceKey<Enchantment> key) {
+    static Holder<Enchantment> enchantment(QaContext q, net.minecraft.resources.ResourceKey<Enchantment> key) {
         return q.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
     }
     //?}
@@ -175,7 +175,7 @@ final class PrayerItemTests {
         *///?}
     }
 
-    private static List<String> tooltipLines(QaContext q, ItemStack stack) {
+    static List<String> tooltipLines(QaContext q, ItemStack stack) {
         return q.client(() -> {
             //? if >=1.21 {
             List<Component> components = stack.getTooltipLines(Item.TooltipContext.of(q.mc.level), q.mc.player,

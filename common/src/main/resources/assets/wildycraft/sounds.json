@@ -1,0 +1,15 @@
+{
+  "item.scythe_of_vitur.sweep": {
+    "subtitle": "subtitles.wildycraft.item.scythe_of_vitur.sweep",
+    "sounds": [
+      {
+        "name": "wildycraft:item/scythe_of_vitur_sweep1",
+        "volume": 0.9
+      },
+      {
+        "name": "wildycraft:item/scythe_of_vitur_sweep2",
+        "volume": 0.9
+      }
+    ]
+  }
+}

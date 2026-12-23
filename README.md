@@ -62,11 +62,25 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 **Critical hits.** Strength-type prayers only help melee hits: a direct hit with your fists or with an item that adds attack damage in the main hand, including sweeps and spear charges. Other held items (a bow, a stick), arrows, thrown tridents, spells, thorns and Retribution never get the bonus. Without Apothic Attributes, the prayer can turn a grounded, fully charged swing into a normal vanilla crit, and a jump crit is never doubled. With Apothic Attributes installed, the prayer instead adds its chance to Apothic's crit chance for as long as it is active, so it shows on the attribute, and Apothic's own crit rules decide the result (charged or not, grounded or jumping). While any other damage rolls for a crit, Wildycraft takes only its own modifier out, so crit chance from gear still works on it. The one exception is Retribution, which never crits, whatever your crit chance. Wildycraft never changes other mods' modifiers.
 
+## Equipment
+
+- **Scythe of Vitur (prototype).** A slow, heavy melee weapon: 40 attack damage, one full swing every two seconds, 2031 durability, repaired with netherite ingots. It takes every sword enchantment except Sweeping Edge. A fully charged swing has three hits worth 100%, 50% and 25%. Medium mobs such as Spiders, Horses and Iron Golems take two of them, and large ones such as Ravagers, Camels and bosses take all three. Hits the target does not take cleave onto the nearest mobs in an arc three blocks wide in front of you, skipping armor stands, allies, your mount and fellow passengers, players you may not harm, and pets that are yours or theirs. If the first hit is blocked or refused, the others are lost.
+- A click starts the swing, its sound and the two-second cooldown. The hits land together 0.4 seconds (8 ticks) later, when the blade connects. The charge, a jump crit and a sprint hit go by the moment of the click. The swing hits nothing if, before it lands, you or the target die or change dimension, you put that scythe away, or the target gets more than two blocks out of your reach. Attacks during that time do nothing.
+- Extra attack speed, from Haste or other mods, shortens that delay, the swing, the slash and the sound by the same amount, down to a delay of one tick. Attack speed below the scythe's own only lengthens the cooldown.
+- After a hit, only the attacker sees crimson drops scattered across each target. Each drop marks one hit that dealt damage to that target. The drops fade after a second and hide with the HUD.
+- The scythe is two-handed. While you hold it, the item in your off hand stays there but does nothing: no blocking, using, placing, luring animals, totem, attributes or enchantments. It works again as soon as you switch weapons. The Prayer Book's Tome slot still works. A scythe in the off hand gives nothing.
+- It cannot be crafted or dropped: take it from the Combat creative tab or use `/give @s wildycraft:scythe_of_vitur`.
+- The scythe is a flat sprite by default. For a 3D model in the hand and a matching icon, open Options > Resource Packs and turn on **Wildycraft: 3D Scythe**, which comes with the mod. It only changes the look, and needs no restart.
+- A mob's size is the volume of its standing hitbox (width × width × height): medium from 1.75 cubic blocks and 0.8 blocks wide, large from 6 cubic blocks and 1.2 blocks wide. Poses do not change it; babies, slimes and scaled mobs count as big as they are. Anything mods tag as a boss (`#c:bosses`, `#forge:bosses`) is large, and a mob with several hitboxes counts them all.
+- `/wildycraft scythe inspect <entity>` and `/wildycraft scythe inspect type <mob>` tell anyone how many hits a mob takes and why. Operators change it with `/wildycraft scythe set <mob> <small|medium|large>`, `clear`, `list` and `reload`. The settings, including the limits above, are in `config/wildycraft/scythe_targets.json`, which the first `set` creates. They win over all tags.
+- Data packs can override how many hits a mob takes with the entity type tags `#wildycraft:scythe_single_hit_targets`, `#wildycraft:scythe_medium_targets` (two hits) and `#wildycraft:scythe_large_targets` (three; the Wither and the Warden by default).
+
 ## Project layout
 
 - `common/`: shared mod code using Architectury API
 - `fabric/`, `forge/` (1.20.1), `neoforge/` (1.21.1 and 26.1.2): loader entrypoints and mod metadata
 - `versions/<mc>/gradle.properties`: per-Minecraft-version dependency and toolchain versions
+- `common/packs/`, `common/versions/<mc>/packs`: built-in resource packs that players can turn on
 - `common/versions/<mc>/resources`, `fabric/versions/<mc>/resources`: data and assets whose format differs by Minecraft version
 - `qa/`, `common/src/qa/`: development-only [gameplay tests](qa/README.md), never shipped
 
@@ -83,7 +97,7 @@ Requires JDK 25 (Gradle toolchains resolve it automatically or via `~/.gradle/gr
 
 On Linux with Python 3, Xvfb and an OpenGL driver, `./qa/run` builds all six targets, checks the packaged Fabric jar and runs the gameplay tests in real clients. See the [QA guide](qa/README.md).
 
-Gameplay tests for prayer live in the `prayer` suite (`./qa/run --suite prayer`). To also load Apothic Attributes and Placebo in the Forge and NeoForge development clients, set `ORG_GRADLE_PROJECT_qaApothic=true` (development only, never a dependency of the release jar).
+Gameplay tests for prayer live in the `prayer` suite (`./qa/run --suite prayer`), and those for weapons in the `equipment` suite. To also load Apothic Attributes and Placebo in the Forge and NeoForge development clients, set `ORG_GRADLE_PROJECT_qaApothic=true` (development only, never a dependency of the release jar).
 
 ## Licensing and attribution
 

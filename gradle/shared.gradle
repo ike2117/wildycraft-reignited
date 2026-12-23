@@ -55,6 +55,11 @@ dependencies {
 }
 
 if (isPlatformLoader) {
+    // Built-in resource packs. Loaders look for them in the mod's own file, which in development is this project and not
+    // common, so they belong to each loader. pack.mcmeta differs per Minecraft version.
+    sourceSets.main.resources.srcDir rootProject.file('common/packs')
+    sourceSets.main.resources.srcDir rootProject.file("common/versions/${stonecutter.current.project}/packs")
+
     def ideFolder = loader == 'fabric' ? 'Fabric' : (loader == 'forge' ? 'Forge' : 'NeoForge')
     loom.runs {
         configureEach {

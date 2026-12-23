@@ -5,12 +5,15 @@ import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 //?} else {
 /*import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Unique;
 *///?}
 import net.minecraft.client.model.HumanoidModel;
+import io.github.ike2117.wildycraft.client.equipment.ScytheRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,17 +29,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * head's or body's z, so the forward shift applied on the last frame is undone here before posing again.
  */
 @Mixin(HumanoidModel.class)
+//? if >=26.1 {
 abstract class HumanoidModelMixin {
+//?} else {
+/*abstract class HumanoidModelMixin implements ScytheRenderState {
+    @Override
+    public ScytheSwingPose wildycraft$scythePose() {
+        return wildycraft$scythe;
+    }
+*///?}
     //? if >=26.1 {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void wildycraft$altar(HumanoidRenderState state, CallbackInfo ci) {
         if (state instanceof AltarRenderState altar) {
             altar.wildycraft$altarPose().applyModel((HumanoidModel<?>) (Object) this);
+            if (altar.wildycraft$altarPose().weight() <= 0 && state instanceof ScytheRenderState scythe) {
+                scythe.wildycraft$scythePose().applyModel((HumanoidModel<?>) (Object) this);
+            }
         }
     }
     //?} else {
     /*@Unique
     private final AltarPose wildycraft$pose = new AltarPose();
+    @Unique
+    private final ScytheSwingPose wildycraft$scythe = new ScytheSwingPose();
     @Unique
     private float wildycraft$shiftZ;
 
@@ -50,10 +66,16 @@ abstract class HumanoidModelMixin {
             model.hat.copyFrom(model.head);
             wildycraft$shiftZ = 0;
         }
+        wildycraft$scythe.clear();
         if (entity instanceof Player) {
             // ageInTicks is tickCount plus the frame's partial tick.
             AltarAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$pose);
             wildycraft$pose.applyModel(model);
+            // First-person skin rendering calls setupAnim with a zero age and expects neutral arms.
+            if (wildycraft$pose.weight() <= 0 && ageInTicks > 0) {
+                ScytheAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$scythe);
+                wildycraft$scythe.applyModel(model);
+            }
             wildycraft$shiftZ = wildycraft$pose.forwardShift();
         }
     }

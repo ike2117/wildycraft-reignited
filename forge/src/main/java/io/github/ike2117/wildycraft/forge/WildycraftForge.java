@@ -20,7 +20,7 @@ public final class WildycraftForge {
         WildycraftMod.init();
         ForgePrayer.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            WildycraftForgeClient.init();
+            WildycraftForgeClient.init(modEventBus);
         }
     }
 }

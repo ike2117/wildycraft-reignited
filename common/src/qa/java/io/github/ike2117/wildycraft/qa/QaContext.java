@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.qa;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
@@ -128,6 +130,20 @@ final class QaContext {
                 throw new QaFailure("Timed out after " + maxTicks + " ticks waiting for " + what);
             }
             ticks(1);
+        }
+    }
+
+    /**
+     * Runs an action that makes the mod log a problem on purpose. Call inside server(...). qa/runner/logscan.py allows
+     * the messages it lists under this name on the server thread between the two markers, and nothing else.
+     */
+    static void expectLog(String name, Action action) throws Exception {
+        String token = UUID.randomUUID().toString();
+        WildycraftMod.LOGGER.info("QA expect begin {} {}", name, token);
+        try {
+            action.run();
+        } finally {
+            WildycraftMod.LOGGER.info("QA expect end {} {}", name, token);
         }
     }
 
@@ -349,8 +365,13 @@ final class QaContext {
      */
     void screenshot(String name) {
         client(() -> QaCompat.clearToasts(mc));
+        captureFrame(name, 3);
+    }
+
+    /** Short animations need a capture on the next frame, without the usual UI settling delay. */
+    void captureFrame(String name, int frames) {
         CompletableFuture<String> written = new CompletableFuture<>();
-        runtime.afterFrames(3, () -> {
+        runtime.afterFrames(frames, () -> {
             QaCompat.screenshot(mc, spec.outputDir(), name, message -> written.complete(message.getString()));
             return null;
         });

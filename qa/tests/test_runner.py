@@ -227,6 +227,45 @@ class LogScan(unittest.TestCase):
         for text in cases:
             self.assertTrue(self.scan(text), text)
 
+    BEGIN = "[1:0:0] [Server thread/INFO] (wildycraft) QA expect begin scythe-settings t1\n"
+    END = "[1:0:0] [Server thread/INFO] (wildycraft) QA expect end scythe-settings t1\n"
+    FILE = "/home/a b/game/config/wildycraft/scythe_targets.json"
+    WARNING = "[1:0:0] [Server thread/WARN] (wildycraft) 3 problems in %s, first ones: pig is odd\n" % FILE
+    BROKEN = "[1:0:0] [Server thread/ERROR] (wildycraft) Could not read %s: End of input\n" % FILE
+
+    def test_expected_problems(self):
+        self.assertEqual(self.scan(self.BEGIN + self.WARNING + self.BROKEN + self.END), [])
+        forge = (self.BEGIN + self.WARNING + self.BROKEN + self.END).replace("(wildycraft)", "[wildycraft/]:")
+        self.assertEqual(self.scan(forge), [])
+        self.assertEqual(self.scan(self.BEGIN + self.WARNING + self.END + self.BEGIN + self.BROKEN + self.END), [])
+
+    def test_only_expected_problems(self):
+        begin, end, warning, broken = self.BEGIN, self.END, self.WARNING, self.BROKEN
+        cases = [
+            warning,
+            broken,
+            warning + begin + end,
+            begin + end + broken,
+            begin + warning,
+            begin,
+            end,
+            begin + begin + end,
+            begin + broken + end.replace("t1", "t2"),
+            begin.replace("scythe", "other") + end.replace("scythe", "other"),
+            begin.replace("Server", "Render") + broken + end.replace("Server", "Render"),
+            begin.replace("(wildycraft)", "(Minecraft)") + broken + end.replace("(wildycraft)", "(Minecraft)"),
+            begin + broken.replace("Server", "Render") + end,
+            begin + broken.replace("(wildycraft)", "(Minecraft)") + end,
+            begin + broken.replace("ERROR", "FATAL") + end,
+            begin + broken.replace("scythe_targets", "other") + end,
+            begin + broken + "\tat io.github.ike2117.wildycraft.X.y(X.java:1)\n" + end,
+            begin + broken.replace("End of input", "MixinApplyError") + end,
+            begin + "[1:0:0] [Server thread/ERROR] (wildycraft) Something else\n" + end,
+            begin + "[1:0:0] [Server thread/ERROR] (Minecraft) Real failure\n" + end,
+        ]
+        for text in cases:
+            self.assertTrue(self.scan(text), text)
+
     def test_mipmaps(self):
         no_atlas = self.NOISE.replace("blocks.png-atlas", "other.png-atlas")
         self.assertTrue(any("no blocks atlas" in i for i in logscan.scan(no_atlas.splitlines())))

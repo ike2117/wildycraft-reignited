@@ -1,0 +1,76 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "wildycraft:item/scythe_of_vitur"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        -21
+      ],
+      "translation": [
+        -2.12,
+        4.585,
+        0
+      ],
+      "scale": [
+        1.191,
+        1.191,
+        1.191
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        180,
+        21
+      ],
+      "translation": [
+        -2.12,
+        4.585,
+        0
+      ],
+      "scale": [
+        1.191,
+        1.191,
+        1.191
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        -21
+      ],
+      "translation": [
+        -3.72,
+        8.046,
+        0
+      ],
+      "scale": [
+        2.09,
+        2.09,
+        2.09
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        21
+      ],
+      "translation": [
+        3.72,
+        8.046,
+        0
+      ],
+      "scale": [
+        2.09,
+        2.09,
+        2.09
+      ]
+    }
+  }
+}

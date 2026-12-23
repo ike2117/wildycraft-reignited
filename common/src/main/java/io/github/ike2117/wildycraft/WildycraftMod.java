@@ -1,6 +1,12 @@
 package io.github.ike2117.wildycraft;
 
 import dev.architectury.platform.Platform;
+import io.github.ike2117.wildycraft.equipment.EquipmentContent;
+import io.github.ike2117.wildycraft.equipment.ScytheCombat;
+import io.github.ike2117.wildycraft.equipment.ScytheCommands;
+import io.github.ike2117.wildycraft.equipment.ScytheTargetOverrides;
+import io.github.ike2117.wildycraft.equipment.TwoHanded;
+import io.github.ike2117.wildycraft.equipment.net.ScytheNetwork;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
@@ -53,6 +59,13 @@ public final class WildycraftMod {
         PrayerContent.register();
         PrayerPotions.register();
         PrayerNetwork.register();
+        // Before every other right-click listener, so a scythe wielder's off hand reaches none of them.
+        TwoHanded.register();
         PrayerEvents.register();
+        EquipmentContent.register();
+        ScytheNetwork.register();
+        ScytheCombat.register();
+        ScytheTargetOverrides.register();
+        ScytheCommands.register();
     }
 }

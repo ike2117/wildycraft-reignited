@@ -4,13 +4,17 @@ Handles both console formats seen in dev clients:
   [17:12:45] [Render thread/ERROR] (Minecraft) message
   [18Dec2026 17:25:33.743] [Render thread/WARN] [net.minecraft.Foo/]: message
 Unprefixed lines (stack traces) belong to the entry above them.
+
+A test that makes the mod log a problem on purpose puts QaContext.expectLog around it, which logs
+  QA expect begin <name> <token>  ...  QA expect end <name> <token>
+In between, the server thread may log the messages listed under that name in EXPECTED.
 """
 from __future__ import annotations
 
 import re
 
 _ANSI = re.compile(r"\x1b\[[0-9;:]*m")
-_ENTRY = re.compile(r"^\s*(?:\[[^\]]*\]\s+)?\[[^\]]*/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]\s+"
+_ENTRY = re.compile(r"^\s*(?:\[[^\]]*\]\s+)?\[([^\]]*)/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]\s+"
                     r"(\([^)]*\)|\[[^\]]*\]:)?\s*(.*)$")
 _ATLAS = re.compile(r"Created: \d+x\d+x(\d+) minecraft:textures/atlas/blocks\.png-atlas")
 _MOD = re.compile(r"wildycraft:|io\.github\.ike2117\.wildycraft|\[wildycraft/|\(wildycraft\)", re.I)
@@ -34,6 +38,17 @@ MOD_BENIGN_ERRORS = (
     re.compile(r"^No data fixer registered for wildycraft:[a-z0-9_]+$"),
 )
 
+# Wildycraft messages, by level, that a test may provoke between its markers. A stack trace is never expected.
+_SCYTHE_FILE = r"\S.*[/\\]config[/\\]wildycraft[/\\]scythe_targets\.json"
+EXPECTED = {
+    "scythe-settings": (
+        ("WARN", re.compile(r"^\d+ problems in " + _SCYTHE_FILE + r", first ones: ")),
+        ("ERROR", re.compile(r"^Could not read " + _SCYTHE_FILE + r": ")),
+    ),
+}
+_MARKER = re.compile(r"^QA expect (begin|end) (\S+) (\S+)$")
+_SERVER_THREAD = "Server thread"
+
 # Problems worth failing on regardless of level or which entry they appear in.
 ALWAYS_BAD = (
     (re.compile(r"MixinApplyError|InvalidMixinException|MixinTransformerError|"
@@ -54,17 +69,29 @@ ALWAYS_BAD = (
 def scan(lines):
     """Return a list of human-readable issues (empty when the log looks healthy)."""
     issues, atlases = [], []
-    entry = None  # [level, message, extra lines, Wildycraft logger]
+    entry = None  # [level, message, extra lines, Wildycraft logger, thread]
+    expected = None  # (name, token) between a test's markers
 
     def finish(e):
+        nonlocal expected
         if e is None:
             return
-        level, message, extra, mod_logger = e
+        level, message, extra, mod_logger, thread = e
+        on_server = mod_logger and thread == _SERVER_THREAD
         text = "\n".join([message] + extra)
         for pattern, label in ALWAYS_BAD:
             if pattern.search(text):
                 issues.append("%s: %s" % (label, _short(message)))
                 return
+        marker = _MARKER.match(message) if on_server and level == "INFO" else None
+        if marker:
+            kind, window = marker.group(1), marker.group(2, 3)
+            if window[0] not in EXPECTED or (expected if kind == "begin" else expected != window):
+                issues.append("misplaced marker: %s" % _short(message))
+            expected = window if kind == "begin" else None
+        if (expected and on_server and not any(x.strip() for x in extra) and
+                any(level == l and p.search(message) for l, p in EXPECTED.get(expected[0], ()))):
+            return
         if level == "ERROR" and not extra and any(p.search(message) for p in MOD_BENIGN_ERRORS):
             return
         mod_message = mod_logger or _MOD.search(message)
@@ -81,16 +108,18 @@ def scan(lines):
         m = _ENTRY.match(line)
         if m:
             finish(entry)
-            level, logger, message = m.groups()
-            entry = [level, message, [], bool(_MOD.search(logger or ""))]
+            thread, level, logger, message = m.groups()
+            entry = [level, message, [], bool(_MOD.search(logger or "")), thread]
             atlas = _ATLAS.search(message)
             if atlas:
                 atlases.append(atlas.group(1))
         elif entry is not None:
             entry[2].append(line)
         elif line.strip():
-            entry = ["RAW", line, [], False]  # output before the logger starts (JVM errors etc.)
+            entry = ["RAW", line, [], False, ""]  # output before the logger starts (JVM errors etc.)
     finish(entry)
+    if expected:
+        issues.append("unclosed marker: QA expect begin %s %s" % expected)
 
     if not atlases:
         issues.append("no blocks atlas line found (game did not finish loading resources)")

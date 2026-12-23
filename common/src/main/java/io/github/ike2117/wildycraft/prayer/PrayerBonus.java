@@ -11,7 +11,8 @@ import net.minecraft.core.registries.Registries;
 //? if >=1.21 {
 import net.minecraft.resources.ResourceKey;
 //?} else {
-/*import java.nio.charset.StandardCharsets;
+/*import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -106,6 +107,9 @@ public final class PrayerBonus {
     @Nullable
     public static AttributeModifier devotionModifier(ItemStack stack, EquipmentSlot slot) {
         if (stack.isEmpty() || !stack.isEnchanted()) {
+            return null;
+        }
+        if (slot == EquipmentSlot.OFFHAND && ScytheOfViturItem.isScythe(stack)) {
             return null;
         }
         int level = Math.min(DEVOTION_MAX_LEVEL, EnchantmentHelper.getItemEnchantmentLevel(DEVOTION.get(), stack));
