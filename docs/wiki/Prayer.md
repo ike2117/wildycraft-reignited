@@ -120,5 +120,5 @@ melee swings. With it, the chance is added to your Apothic crit chance.
 | Potion | Effect |
 | --- | --- |
 | Prayer Potion | Restores 7 + ¼ of your level |
-| Super Restore | Restores 8 + ¼ of your level and cures Weakness, Slowness and Mining Fatigue |
+| Super Restore | Restores 8 + ¼ of your level and cures all harmful effects |
 | Prayer Regeneration Potion | 1 point every 3 seconds for a minute |

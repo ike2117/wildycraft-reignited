@@ -14,7 +14,7 @@ A hard fork of the Wildycraft mod for Minecraft 1.7.10, brought to modern Minecr
 
 ## Wiki
 
-The [player wiki](docs/wiki/Home.md) covers installing the mod, Prayer and the Scythe of Vitur.
+The [player wiki](https://github.com/ike2117/wildycraft-reignited/wiki) covers both lines. Reignited's pages are in [docs/wiki](docs/wiki/Home.md).
 
 ## Releases
 
@@ -41,16 +41,16 @@ Built with [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom
 
 Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
-- **Training.** Right-click a bone (anything in `#wildycraft:prayer_bones`) to bury it for Prayer XP. Offering one at a **Prayer Altar** gives 2.5 times the XP. Each level raises your maximum Prayer points by one.
+- **Training.** Right-click a bone (anything in `#wildycraft:prayer_bones`) to bury it for Prayer XP, or use it on a **Prayer Altar** for more: one click offers every matching item you carry. Bone blocks, blaze rods and blaze powder can only be offered at an altar. Better bones drop from certain mobs killed by a player (see the [wiki](docs/wiki/Prayer.md#levelling-up)). Each level raises your maximum Prayer points by one.
 - **Recharging.** Right-click a Prayer Altar with an empty hand (or anything that isn't a bone) to restore your points to full.
-- **Altar styles.** Oak, Gilded and Dark altars give identical XP and restoration. Each faces you when placed. Surround a bone block on the sides and below with five oak planks, polished deepslate or polished blackstone respectively. Use gold ingots in the top corners and white wool (Oak), another gold ingot (Gilded) or red wool (Dark) between them.
+- **Altar styles.** Oak gives 2 times the burying XP. Gilded gives 2.5 times, plus 0.5 for each lit candle beside it (up to 3.5). Dark gives 3.5 times, and each offering has a 50% chance not to be used up. Only the Oak altar can be crafted: surround a bone block on the sides and below with five oak planks, with gold ingots in the top corners and white wool between them. Gilded and Dark altars are Creative only for now. A Gilded altar needs Silk Touch to move, and a Dark altar never drops. Each faces you when placed.
 - **The Prayer Book.** Craft it from a book, a gold ingot, two bones and lapis lazuli, then use it to put it in the **Tome** accessory slot (Trinkets on Fabric, Curios on Forge and NeoForge). Prayers only work while it is there.
 - **Activating.** With the book equipped, a prayer orb appears next to your inventory. Left-click it to turn your selected preset on or off, scroll over it to change presets, and right-click it to open the book. *Toggle Quick-Prayer* and *Open Prayer Book* are also available as key bindings (unbound by default, under Gameplay in Controls). The orb next to the hotbar shows your points. It fades out while prayers are off, pulses red when points run low, and flashes when they run out.
 - **The book screen.** The left page holds a 4×4 grid of 16 prayers, and the right page holds five named presets. Click prayers to add them to the selected preset. Conflicting prayers are cleared for you: only one overhead, an advanced prayer replaces the basic stat prayers, and the basic melee, ranged and magic prayers exclude each other. The page shows the preset's drain rate and how long your points will last.
 - **Drain.** Active prayers drain points per minute. At 0 points they switch off. Taking the book out of the Tome slot also switches them off.
 - **Prayer bonus.** `wildycraft:prayer_bonus` is a player attribute that equipment can carry like attack damage (it shows in the item's attribute tooltip and in Apothic Attributes). Vanilla gear has none. As with Old School RuneScape's drain resistance of 60 + 2 × bonus, drain is multiplied by 30 / (30 + bonus): +30 halves it, +60 cuts it to a third. The bonus counts from -15 (double drain) to +300.
 - **Devotion.** An enchantment for anything Unbreaking can go on, up to level III, that adds +1 Prayer bonus per level on top of the item's own bonus (an item with -2 and Devotion III gives +1). It is in the enchanting table. On 1.21.1 and 26.1.2 it counts in any equipment slot; on 1.20.1 it counts in the slot the item is normally worn or held in.
-- **Restore potions.** Prayer potions restore 7 + ¼ of your Prayer level in points, Super restores 8 + ¼ and cure Weakness, Slowness and Mining Fatigue, and Prayer regeneration potions restore 1 point every 3 seconds for a minute. Each has four doses: drinking one leaves the next lower dose and the last leaves a glass bottle. Put partly drunk potions of one kind in a crafting grid to decant them into full ones, with the leftover doses and empty bottles kept in the grid. They have no brewing recipes yet.
+- **Restore potions.** Prayer potions restore 7 + ¼ of your Prayer level in points, Super restores restore 8 + ¼ and cure all harmful effects, and Prayer regeneration potions restore 1 point every 3 seconds for a minute. Each has four doses: drinking one leaves the next lower dose and the last leaves a glass bottle. Put partly drunk potions of one kind in a crafting grid to decant them into full ones, with the leftover doses and empty bottles kept in the grid. They have no brewing recipes or other survival source yet.
 
 | Prayers | Effect |
 | --- | --- |
