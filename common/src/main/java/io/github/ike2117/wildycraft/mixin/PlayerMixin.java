@@ -115,11 +115,13 @@ abstract class PlayerMixin implements ScytheSwinger {
         wildycraft$lastShownAttack = gameTime;
     }
 
-    @Unique
-    private void wildycraft$settleSwap() {
-        if ((Object) this instanceof ServerPlayer player && ScytheCombat.isUnsettledSwap(player, lastItemInMainHand)) {
-            ScytheCombat.settleSwap(player, lastItemInMainHand);
+    @Override
+    public void wildycraft$settleSwap() {
+        ItemStack before = lastItemInMainHand;
+        if ((Object) this instanceof ServerPlayer player && ScytheCombat.isUnsettledSwap(player, before)) {
+            // First, as settling posts the loader's equipment event, and a listener that attacks gets here again.
             lastItemInMainHand = player.getMainHandItem().copy();
+            ScytheCombat.settleSwap(player, before);
         }
     }
 

@@ -4,10 +4,13 @@ import dev.architectury.networking.NetworkManager;
 import io.github.ike2117.wildycraft.equipment.net.ScytheDropsPayload;
 import io.github.ike2117.wildycraft.equipment.net.ScytheMissPayload;
 import io.github.ike2117.wildycraft.equipment.net.ScytheSwingPayload;
+import io.github.ike2117.wildycraft.mixin.client.MultiPlayerGameModeAccessor;
 //? if <1.21 {
 /*import io.netty.buffer.Unpooled;
 *///?}
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 //? if <1.21 {
 /*import net.minecraft.network.FriendlyByteBuf;
 *///?}
@@ -39,6 +42,12 @@ public final class EquipmentClientNetwork {
 
     /** Asks the server to show the local player's swing at the air or a block to everyone else. */
     static void sendMiss() {
+        MultiPlayerGameMode gameMode = Minecraft.getInstance().gameMode;
+        if (gameMode == null) {
+            return;
+        }
+        // The scythe may have come out in this very tick, and the server ignores a miss with anything else in hand.
+        ((MultiPlayerGameModeAccessor) gameMode).wildycraft$ensureHasSentCarriedItem();
         //? if >=1.21 {
         if (NetworkManager.canServerReceive(ScytheMissPayload.TYPE)) {
             NetworkManager.sendToServer(ScytheMissPayload.INSTANCE);

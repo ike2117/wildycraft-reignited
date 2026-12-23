@@ -99,12 +99,21 @@ public final class ScytheCombat {
                 && isTicked(player);
     }
 
-    /** Does for a swap what the player's next tick would: the new item's attributes, and a new cooldown for another item. */
+    /**
+     * Does for a swap what the player's next tick would: a new cooldown for another item, the new item's attributes, and
+     * the end of a swing whose scythe was put away, which would go on if the scythe came back before that tick. The
+     * attributes come last, as the loader's event for them can lead to an attack.
+     */
     public static void settleSwap(ServerPlayer player, ItemStack before) {
-        ((LivingEntityAccessor) player).wildycraft$detectEquipmentUpdates();
+        ScytheSwinger swinger = (ScytheSwinger) player;
+        ScytheSwing swing = swinger.wildycraft$getSwing();
+        if (swing != null && !swing.isLanding(player) && !swing.mayGoOn(player)) {
+            swinger.wildycraft$setSwing(null);
+        }
         if (!ItemStack.isSameItem(before, player.getMainHandItem())) {
             player.resetAttackStrengthTicker();
         }
+        ((LivingEntityAccessor) player).wildycraft$detectEquipmentUpdates();
     }
 
     // ---- From the click to the impact ----
@@ -288,6 +297,8 @@ public final class ScytheCombat {
             return;
         }
         swinger.wildycraft$setLastSwing(now);
+        // A scythe just taken out: the players around must see it in hand first, and swung at its own speed.
+        swinger.wildycraft$settleSwap();
         ScytheNetwork.broadcastMiss(player);
     }
 

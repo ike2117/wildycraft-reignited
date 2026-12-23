@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.qa;
 
+import dev.architectury.platform.Platform;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.Map;
@@ -58,6 +59,38 @@ final class QaCompat {
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
+    }
+
+    /**
+     * Runs {@code reaction} for every equipment change of an entity on the server, from the loader's own event, which this
+     * code is not compiled against. Returns what ends that, or null on Fabric, which has no such event bus.
+     */
+    static Runnable onEquipmentChange(Runnable reaction) throws ReflectiveOperationException {
+        String loader;
+        String bus;
+        if (Platform.isModLoaded("neoforge")) {
+            loader = "net.neoforged.neoforge.common.NeoForge";
+            bus = "net.neoforged.bus.api.";
+        } else if (Platform.isModLoaded("forge")) {
+            loader = "net.minecraftforge.common.MinecraftForge";
+            bus = "net.minecraftforge.eventbus.api.";
+        } else {
+            return null;
+        }
+        Object events = Class.forName(loader).getField("EVENT_BUS").get(null);
+        Class<?> api = Class.forName(bus + "IEventBus");
+        Class<?> priority = Class.forName(bus + "EventPriority");
+        Class<?> event = Class.forName(loader.substring(0, loader.indexOf("common.")) + "event.entity.living.LivingEquipmentChangeEvent");
+        Consumer<Object> listener = posted -> reaction.run();
+        api.getMethod("addListener", priority, boolean.class, Class.class, Consumer.class)
+                .invoke(events, priority.getField("NORMAL").get(null), false, event, listener);
+        return () -> {
+            try {
+                api.getMethod("unregister", Object.class).invoke(events, listener);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        };
     }
 
     /** Starts creating a new flat, peaceful, creative world with cheats. */

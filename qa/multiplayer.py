@@ -201,6 +201,19 @@ def misses(run):
     run.check("a swing at the air: Bob sees one full swing", motion and motion[1] >= 12 and seen.restarts(seen.bob) == 1, motion)
     run.equal("a swing at the air: slashes and drops anywhere", [seen.effects(v, k) for v in (seen.alice, seen.bob)
                                                                  for k in ("slashes", "drops")], [[]] * 4)
+    run.alice.ask("click", key="5")
+    run.server.wait("an empty hand", lambda s: s["players"]["Alice"]["main"] != SCYTHE)
+    time.sleep(0.5)
+    for puppet in (run.server, run.alice, run.bob):
+        puppet.new_events()
+    # In one tick, so the server learns of the swing before Alice's own tick there has given her the scythe's speed.
+    run.alice.ask("seq", steps=[{"at": 0, "op": "click", "key": key} for key in ("0", "attack")])
+    time.sleep(1.5)
+    seen = Seen(run)
+    motion = seen.swing_seen(seen.bob)
+    slow = motion and sum(s["players"]["Alice"]["swing"] > 0 for _, s in seen.bob if "Alice" in s.get("players", {}))
+    run.check("a swing at the air with a scythe just taken out: Bob sees one full swing at the scythe's speed",
+              motion and slow >= 12 and seen.restarts(seen.bob) == 1, "%s, %s ticks long" % (motion, slow))
 
 
 def switching(run):

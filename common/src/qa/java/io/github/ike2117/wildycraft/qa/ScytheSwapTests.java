@@ -32,7 +32,10 @@ final class ScytheSwapTests {
     private static final int SWORD = 1;
     private static final int AXE = 2;
     private static final int SPEAR = 3;
+    private static final int QUICK_SPEAR = 4;
     private static final int EMPTY = 5;
+    /** How often a listener attacks before the test gives up on it: enough to tell a loop, without a stack overflow. */
+    private static final int MAX_REACTIONS = 50;
     /** Damage with the item in each of the first slots. */
     private static final double SWORD_DAMAGE = 6.0;
     private static final double AXE_DAMAGE = 9.0;
@@ -63,7 +66,10 @@ final class ScytheSwapTests {
             dropped(q);
             backAndForth(q);
             enchantedAndPraying(q);
+            missed(q);
+            listener(q);
             spear(q);
+            quickSpear(q);
             vanillaSwap(q);
             realKeys(q);
         } finally {
@@ -278,6 +284,44 @@ final class ScytheSwapTests {
         q.cmd("item replace entity @s hotbar.0 with " + EquipmentTests.SCYTHE);
     }
 
+    /** A swing at the air in the tick of the swap goes out to other players with the scythe in hand and at its speed. */
+    private static void missed(QaContext q) {
+        from(q, EMPTY, () -> {
+            ScytheImpactTests.select(q.player(), SCYTHE);
+            ScytheCombat.miss(q.player());
+            attributes(q, SCYTHE_DAMAGE, "the scythe just swung at the air");
+            QaContext.equal(ScytheCombat.impactTicks(q.player()), ScytheCombat.IMPACT_TICKS, "impact delay of the miss");
+            QaContext.equal(charge(q), 0, "charge after the miss");
+        });
+    }
+
+    /** Forge and NeoForge post an event while the swap is settled. A mod that attacks in reaction must not loop. */
+    private static void listener(QaContext q) {
+        from(q, EMPTY, () -> {
+            LivingEntity husk = husk(q);
+            int[] reactions = {0};
+            Runnable unregister = QaCompat.onEquipmentChange(() -> {
+                if (reactions[0]++ < MAX_REACTIONS) {
+                    q.player().attack(husk);
+                }
+            });
+            if (unregister == null) {
+                EquipmentTests.discard(husk);
+                return;
+            }
+            try {
+                ScytheImpactTests.select(q.player(), SCYTHE);
+                q.player().attack(husk);
+            } finally {
+                unregister.run();
+            }
+            QaContext.equal(reactions[0], 1, "equipment events of one swap with a listener that attacks");
+            EquipmentTests.connect(q, ScytheCombat.IMPACT_TICKS);
+            weak(husk, SCYTHE_DAMAGE, "the scythe swung by an equipment event's listener");
+            EquipmentTests.discard(husk);
+        });
+    }
+
     /** From 26.1 on, spears attack without {@code Player#attack}, and only when charged. */
     private static void spear(QaContext q) {
         //? if >=26.1 {
@@ -294,6 +338,27 @@ final class ScytheSwapTests {
             stab(q);
             float dealt = EquipmentTests.HEALTH - husk.getHealth();
             QaContext.check(dealt > 1.0F && dealt < 8.0F, "a charged spear alone should hit, dealt " + dealt);
+            EquipmentTests.discard(husk);
+        });
+        //?}
+    }
+
+    /** Another mod's spear may need no charge. Stabbing with it between two scythes ends the scythe's swing too. */
+    private static void quickSpear(QaContext q) {
+        //? if >=26.1 {
+        q.cmd("item replace entity @s hotbar.4 with minecraft:iron_spear[!minecraft:minimum_attack_charge]");
+        from(q, SCYTHE, () -> {
+            LivingEntity husk = EquipmentTests.spawn(q, EntityType.HUSK, 0.5, 3.5);
+            q.player().attack(husk);
+            QaContext.check(pending(q), "the scythe should be swinging");
+            ScytheImpactTests.select(q.player(), QUICK_SPEAR);
+            stab(q);
+            float health = husk.getHealth();
+            QaContext.check(health < EquipmentTests.HEALTH, "a spear without a minimum charge should hit");
+            ScytheImpactTests.select(q.player(), SCYTHE);
+            QaContext.check(!pending(q), "a stab should end the scythe's swing");
+            EquipmentTests.connect(q, ScytheCombat.IMPACT_TICKS);
+            QaContext.equal(husk.getHealth(), health, "health a swing after the stab");
             EquipmentTests.discard(husk);
         });
         //?}

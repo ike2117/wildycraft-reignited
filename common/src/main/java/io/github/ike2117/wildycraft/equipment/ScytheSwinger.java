@@ -20,4 +20,7 @@ public interface ScytheSwinger {
     long wildycraft$getLastShownAttack();
 
     void wildycraft$setLastShownAttack(long gameTime);
+
+    /** If this player has swapped to or from a scythe since their last tick, does now what the next tick would. */
+    void wildycraft$settleSwap();
 }
