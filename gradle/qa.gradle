@@ -9,6 +9,10 @@
 // The command starts the same development client as runClient, plus the QA agent, without Gradle. It uses the working
 // directory as the game directory, so the caller runs it inside a fresh, isolated directory. The agent does nothing
 // unless -Dwildycraft.qa.spec=<run spec> is added right after the java executable.
+//
+//   ./gradlew qaPrepareMultiplayer (same options)
+//
+// also writes <qaSpecDir>/<loader>-<version>-server.json, the development dedicated server, for qa/multiplayer.py.
 
 import groovy.json.JsonOutput
 
@@ -56,6 +60,11 @@ if (project == rootProject) {
         description = 'Builds the QA harness and writes a direct client launch spec for each selected target.'
         dependsOn selected.collect { ":${it}:exportQaLaunchSpec" }
     }
+    tasks.register('qaPrepareMultiplayer') {
+        group = 'verification'
+        description = 'Like qaPrepare, plus a dedicated server launch spec for each selected target.'
+        dependsOn 'qaPrepare', selected.collect { ":${it}:exportQaServerLaunchSpec" }
+    }
     return
 }
 
@@ -77,22 +86,25 @@ if (loader == 'common') {
     return
 }
 
-tasks.register('exportQaLaunchSpec') {
-    description = 'Writes the direct QA client launch spec for this loader and Minecraft version.'
+[exportQaLaunchSpec: ['client', 'runClient', '', '-Xmx1536m'],
+ exportQaServerLaunchSpec: ['dedicated server', 'runServer', '-server', '-Xmx1g']].each { taskName, options ->
+def (String side, String runTask, String suffix, String heap) = options
+tasks.register(taskName) {
+    description = "Writes the direct QA ${side} launch spec for this loader and Minecraft version."
     def commonNode = ":common:${stonecutter.current.project}"
-    dependsOn { def run = tasks.getByName('runClient'); run.taskDependencies.getDependencies(run) }
+    dependsOn { def run = tasks.getByName(runTask); run.taskDependencies.getDependencies(run) }
     dependsOn "${commonNode}:qaJar", ':qaAgentJar', ':qaBridgeJar'
-    notCompatibleWithConfigurationCache('Reads the configured runClient task')
+    notCompatibleWithConfigurationCache('Reads the configured run task')
     outputs.upToDateWhen { false }
     doLast {
-        def run = tasks.getByName('runClient')
+        def run = tasks.getByName(runTask)
         def file = { String path, String task -> project.project(path).tasks.getByName(task).archiveFile.get().asFile.absolutePath }
         def specDir = new File((rootProject.findProperty('qaSpecDir') ?: rootProject.layout.buildDirectory.dir('qa/specs').get().asFile.path).toString())
         if (!specDir.absolute) {
             throw new GradleException("qaSpecDir must be absolute: ${specDir}")
         }
 
-        // Same environment runClient passes, including Architectury Loom's MOD_CLASSES on NeoForge.
+        // Same environment the run task passes, including Architectury Loom's MOD_CLASSES on NeoForge.
         Map<String, Object> env = new LinkedHashMap<>(run.internalEnvironmentVars.get())
         run.configureForgeModClasses([getEnvironment: { env }, environment: { String key, Object value -> env[key] = value; null }]
                 as org.gradle.process.ProcessForkOptions)
@@ -100,7 +112,7 @@ tasks.register('exportQaLaunchSpec') {
             throw new GradleException("Unresolved Loom environment ${env}")
         }
 
-        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, '-Xmx1536m']
+        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, heap]
         command += run.internalJvmArgs.get()
         command += run.jvmArgs
         command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }
@@ -115,6 +127,7 @@ tasks.register('exportQaLaunchSpec') {
         specDir.mkdirs()
         def spec = [target: "${loader}:${mcVersion}".toString(), command: command*.toString(),
                     env: env.collectEntries { key, value -> [key, value.toString()] }]
-        new File(specDir, "${loader}-${mcVersion}.json").setText(JsonOutput.prettyPrint(JsonOutput.toJson(spec)) + '\n', 'UTF-8')
+        new File(specDir, "${loader}-${mcVersion}${suffix}.json").setText(JsonOutput.prettyPrint(JsonOutput.toJson(spec)) + '\n', 'UTF-8')
     }
+}
 }

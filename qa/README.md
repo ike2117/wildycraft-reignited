@@ -12,7 +12,7 @@ With no options, `./qa/run` makes one Gradle invocation to run
 `check collectJars`, check the [packaged Fabric jar](packaged/README.md)
 and prepare the six development clients (Fabric and Forge 1.20.1, Fabric
 and NeoForge 1.21.1 and 26.1.2). It then runs every test in each client, each in a fresh single-player world.
-Multiplayer and dedicated-server gameplay need separate tests.
+Multiplayer and dedicated-server gameplay has [its own runner](#multiplayer).
 
 Any target, suite or test filter gives a focused run, which skips the
 build checks and the packaged probe. Add `--packaged` to include the
@@ -56,6 +56,29 @@ For `prayer.drain_and_lifecycle`, check that the overhead appears in third
 person and disappears in the inventory portrait. The orb should clear the
 active effect card in the inventory, the right-side offhand shield in the
 left-handed view, and the hotbar attack indicator during cooldown.
+
+## Multiplayer
+
+```sh
+python3 -B qa/multiplayer.py --only join,swings,pvp
+python3 -B qa/multiplayer.py --target forge:1.20.1 --only join,prayer
+```
+
+This starts a development dedicated server and two real clients, Alice and
+Bob, and has them play the parts named by `--only` (all by default; see
+`--help`). The `latency` part repeats the core checks through a local
+proxy that adds 180 ms per round trip. `--skip-build` reuses the launch
+specs of an earlier run.
+
+The server accepts any player name, so it only listens on 127.0.0.1. Each
+run accepts the Minecraft EULA (`eula=true`) in its own throwaway folder.
+Allow 7 GiB of free RAM.
+
+Results go to `build/qa/multiplayer/<time>/results.json`. Every process
+has a folder there with its `console.log`, its `screenshots` and
+`events.jsonl`, the state it had in every tick in which that changed.
+`QaPuppet` in the QA source set answers the runner's requests in each
+process; add new ones there and new parts in `qa/multiplayer.py`.
 
 ## Optional mods
 
