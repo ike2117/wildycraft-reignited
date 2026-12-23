@@ -691,7 +691,7 @@ class EndToEnd(unittest.TestCase):
 
     def test_interrupt_tears_down(self):
         self.configure(modes={"fabric:26.1.2": "ignore_term", "neoforge:26.1.2": "hang"})
-        p = self.start("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2")
+        p = self.start("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2", "--jobs", "2")
         runs = self.root / "build" / "qa" / "runs"
         deadline = time.monotonic() + 60
         pids = []
