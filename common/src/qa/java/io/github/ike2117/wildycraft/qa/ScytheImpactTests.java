@@ -1,6 +1,9 @@
 package io.github.ike2117.wildycraft.qa;
 
+import dev.architectury.event.EventResult;
+import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
+import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheDrops;
 import io.github.ike2117.wildycraft.equipment.EquipmentContent;
@@ -14,9 +17,12 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -29,14 +35,9 @@ final class ScytheImpactTests {
     private ScytheImpactTests() {
     }
 
+    /** The delay between a click and its hits, and what ends a swing. */
     static void impact(QaContext q) {
-        PrayerTests.setup(q, 99, 99);
-        q.gameMode(GameType.SURVIVAL);
-        Difficulty original = q.server(() -> q.level().getDifficulty());
-        EquipmentTests.difficulty(q, Difficulty.NORMAL);
-        double originalCrit = EquipmentTests.apothicCritBase(q, 0.0);
-        try {
-            q.input.hold(EquipmentTests.SCYTHE);
+        arena(q, () -> {
             tooltip(q);
             waits(q);
             judgedAtClick(q);
@@ -46,6 +47,28 @@ final class ScytheImpactTests {
             clicks(q);
             speeds(q);
             otherDimension(q);
+        });
+    }
+
+    /** What the click settles for good: the charge, whether there is a swing at all, and who gets to see it. */
+    static void click(QaContext q) {
+        arena(q, () -> {
+            chargedAtClick(q);
+            targetAskedOnce(q);
+            oneAttackEvent(q);
+            manyInOneTick(q);
+        });
+    }
+
+    private static void arena(QaContext q, Runnable checks) {
+        PrayerTests.setup(q, 99, 99);
+        q.gameMode(GameType.SURVIVAL);
+        Difficulty original = q.server(() -> q.level().getDifficulty());
+        EquipmentTests.difficulty(q, Difficulty.NORMAL);
+        double originalCrit = EquipmentTests.apothicCritBase(q, 0.0);
+        try {
+            q.input.hold(EquipmentTests.SCYTHE);
+            checks.run();
         } finally {
             attackSpeed(q, 0.5);
             EquipmentTests.apothicCritBase(q, originalCrit);
@@ -124,6 +147,143 @@ final class ScytheImpactTests {
             ((LivingEntityAccessor) q.player()).wildycraft$setAttackCharge(EquipmentTests.CHARGE);
             EquipmentTests.connect(q, IMPACT);
             QaContext.check(EquipmentTests.HEALTH - husk.getHealth() < 8.2F, "a weak click should stay weak");
+            EquipmentTests.discard(husk);
+        });
+    }
+
+    /** Attack speed that changes while the blade is on its way neither charges the swing nor weakens it. */
+    private static void chargedAtClick(QaContext q) {
+        EquipmentTests.charged(q, () -> {
+            AttributeInstance speed = Objects.requireNonNull(q.player().getAttribute(Attributes.ATTACK_SPEED));
+            double normal = speed.getBaseValue();
+            LivingEntity ravager = EquipmentTests.spawn(q, EntityType.RAVAGER, 0.5, 2.5);
+            try {
+                q.player().attack(ravager);
+                speed.setBaseValue(normal - 0.4);
+                EquipmentTests.connect(q, IMPACT);
+                EquipmentTests.lost(ravager, 70.0, "ravager of a charged click that was slowed down");
+                ravager.setHealth(EquipmentTests.HEALTH);
+                ravager.invulnerableTime = 0;
+                q.player().resetAttackStrengthTicker();
+                q.player().attack(ravager);
+                speed.setBaseValue(normal + 50.0);
+                EquipmentTests.connect(q, IMPACT);
+                float dealt = EquipmentTests.HEALTH - ravager.getHealth();
+                QaContext.check(dealt > 0.0F && dealt < 8.2F, "a weak click that was sped up should stay weak, dealt " + dealt);
+                QaContext.check(q.player().getAttackStrengthScale(0.5F) > 0.99F, "after the swing the charge is of the moment again");
+            } finally {
+                speed.setBaseValue(normal);
+                EquipmentTests.discard(ravager);
+            }
+        });
+    }
+
+    /** Like an Interaction: it has a say in every attack, and notices each time it is asked. */
+    private static final class Touchy extends Interaction {
+        private final boolean attackable;
+        private final boolean refuses;
+        private int asked;
+
+        Touchy(QaContext q, boolean attackable, boolean refuses) {
+            super(EntityType.INTERACTION, q.level());
+            this.attackable = attackable;
+            this.refuses = refuses;
+            setPos(0.5, Y, 2.5);
+        }
+
+        @Override
+        public boolean isAttackable() {
+            return attackable;
+        }
+
+        @Override
+        public boolean skipAttackInteraction(Entity source) {
+            asked++;
+            return refuses;
+        }
+    }
+
+    /** A target that refuses attacks does so at the click and starts no swing; one that does not is asked only then. */
+    private static void targetAskedOnce(QaContext q) {
+        EquipmentTests.charged(q, () -> {
+            int charge = charge(q);
+            for (Touchy refusing : List.of(new Touchy(q, true, true), new Touchy(q, false, false))) {
+                q.player().attack(refusing);
+                QaContext.equal(refusing.asked, refusing.attackable ? 1 : 0, "times a refusing target was asked at the click");
+                QaContext.check(!pending(q), "a refused click should start no swing");
+                QaContext.equal(charge(q), charge, "attack charge after a refused click");
+            }
+            Touchy willing = new Touchy(q, true, false);
+            q.player().attack(willing);
+            QaContext.equal(willing.asked, 1, "times a willing target was asked at the click");
+            QaContext.check(pending(q), "a willing target should be swung at");
+            EquipmentTests.connect(q, IMPACT);
+            QaContext.equal(willing.asked, 1, "times a willing target was asked after the impact");
+            QaContext.check(!pending(q), "the swing at a willing target should be over");
+        });
+    }
+
+    /** Other mods hear of an attack at the click and can stop it there. Only Fabric's callback also runs at the impact. */
+    private static void oneAttackEvent(QaContext q) {
+        LivingEntity husk = q.server(() -> husk(q));
+        q.input.aim(husk);
+        int[] heard = {0};
+        int perAttack = Platform.isFabric() ? 2 : 1;
+        boolean[] refuse = {false};
+        PlayerEvent.AttackEntity listener = (player, level, target, hand, hit) -> {
+            if (player != q.player() || target != husk) {
+                return EventResult.pass();
+            }
+            heard[0]++;
+            return refuse[0] ? EventResult.interruptFalse() : EventResult.pass();
+        };
+        q.server(() -> PlayerEvent.ATTACK_ENTITY.register(listener));
+        try {
+            q.ticks(EquipmentTests.CHARGE);
+            q.input.attack();
+            q.waitServer("the swing to begin", 20, () -> pending(q));
+            q.server(() -> QaContext.equal(heard[0], 1, "attack events at the click"));
+            q.waitServer("the blade to connect", 20, () -> !pending(q));
+            q.server(() -> {
+                QaContext.equal(heard[0], perAttack, "attack events after the impact");
+                EquipmentTests.lost(husk, 40.0, "husk of an attack other mods let through");
+                refuse[0] = true;
+            });
+            q.ticks(EquipmentTests.CHARGE);
+            q.input.attack();
+            boolean[] swung = {false};
+            for (int i = 0; i < IMPACT + 4; i++) {
+                q.ticks(1);
+                swung[0] |= q.server(() -> pending(q));
+            }
+            q.server(() -> {
+                QaContext.equal(heard[0], perAttack + 1, "attack events after a refused click");
+                QaContext.check(!swung[0], "an attack another mod refused should start no swing");
+                EquipmentTests.lost(husk, 40.0, "husk of a refused attack");
+            });
+        } finally {
+            q.server(() -> PlayerEvent.ATTACK_ENTITY.unregister(listener));
+            q.server(() -> EquipmentTests.discard(husk));
+        }
+    }
+
+    /** Switching back and forth can begin any number of swings in a tick, but others are shown one every few ticks. */
+    private static void manyInOneTick(QaContext q) {
+        EquipmentTests.charged(q, () -> {
+            LivingEntity husk = husk(q);
+            ScytheSwinger swinger = (ScytheSwinger) q.player();
+            long now = q.level().getGameTime();
+            for (int ago = 0; ago <= 4; ago++) {
+                swinger.wildycraft$setLastShownAttack(now - ago);
+                q.player().attack(husk);
+                QaContext.check(pending(q), "a swing that is not shown to others should still begin");
+                QaContext.equal(swinger.wildycraft$getLastShownAttack(), ago < 4 ? now - ago : now,
+                        "attack shown to others, with the last one " + ago + " ticks ago");
+                select(q.player(), 1);
+                EquipmentTests.connect(q, 1);
+                select(q.player(), 0);
+            }
+            EquipmentTests.lost(husk, 0.0, "husk of swings that were all cut short");
             EquipmentTests.discard(husk);
         });
     }
@@ -379,11 +539,15 @@ final class ScytheImpactTests {
     }
 
     private static void heard(SoundInstance sound, Timeline time) {
-        if (EquipmentContent.SCYTHE_SWEEP_SOUND.getId().equals(soundId(sound))) {
+        if (isSweep(sound)) {
             time.soundAfterHit |= time.sounds == 0 && time.hit >= 0;
             time.sounds++;
             time.pitch = sound.getPitch();
         }
+    }
+
+    static boolean isSweep(SoundInstance sound) {
+        return EquipmentContent.SCYTHE_SWEEP_SOUND.getId().equals(soundId(sound));
     }
 
     private static Object soundId(SoundInstance sound) {

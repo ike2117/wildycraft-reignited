@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -120,7 +121,19 @@ class Puppet:
                 self.proc.wait(timeout=30)
             except (PuppetError, OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
                 pass
-        return procs.stop(self.proc)
+        try:
+            return procs.stop(self.proc)
+        finally:
+            self._disconnect()
+
+    def _disconnect(self):
+        for connection in (self._file, self._socket):
+            if connection is not None:
+                try:
+                    connection.close()
+                except OSError:  # Closing the file flushes what a dead process never read.
+                    pass
+        self._file = self._socket = None
 
 
 class DelayProxy:
@@ -227,6 +240,8 @@ class Session:
                     and s["screen"].split(" ")[0] in ("none", "DeathScreen"), 60)
 
     def __exit__(self, *exc):
+        if sys.exc_info()[0] is KeyboardInterrupt or exc and exc[0] is KeyboardInterrupt:
+            procs.stop_all()  # At once: asking each game to save and quit can take longer than the caller waits.
         for puppet in [*self.clients.values(), self.server]:
             if puppet is not None:
                 puppet.stop()

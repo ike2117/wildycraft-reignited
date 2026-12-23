@@ -1,5 +1,9 @@
 package io.github.ike2117.wildycraft.mixin;
 
+//? if >=1.21 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//?}
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
 import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import io.github.ike2117.wildycraft.equipment.ScytheSwing;
@@ -15,10 +19,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 //? if <26.1 {
 /*import org.spongepowered.asm.mixin.injection.ModifyVariable;
 *///?}
+//? if <1.21 {
+/*import org.spongepowered.asm.mixin.injection.Redirect;
+*///?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >=26.1 {
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-//?}
 //? if <1.21 {
 /*import net.minecraft.world.damagesource.DamageSource;
 *///?}
@@ -45,11 +50,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * never get there. No event reports that. RETURN covers every way out of the method, and by then the durability,
  * enchantment effects and statistics of the first hit are done.
  *
- * <p>Invariant (all versions): canceling {@code Player#attack(Entity)} at its head has no effect of its own: the attack
- * packet's checks are done, and the loader's attack event, the damage, the durability and the charge reset all come
- * after it. The server holds a scythe's attack back that way and calls it again when the blade connects. On the client
- * the first check of the target follows Forge's and NeoForge's attack event; stopping there keeps the event, but not
- * the crit particles and knockback that vanilla predicts for a hit on another player.
+ * <p>Invariant (all versions): {@code Player#attack(Entity)} first fires the loader's attack event, then asks the target ({@code isAttackable}, {@code skipAttackInteraction}),
+ * and returns if either says no. Nothing before the first read of {@code isAutoSpinAttack} (1.20.1: of an attribute)
+ * changes the player. The server holds a scythe's attack back at that point, so a refused click is all vanilla's, and
+ * calls the method again when the blade connects. The target is not asked twice, as asking has effects: an Interaction
+ * records the click. The Forge and NeoForge mixins skip the event the same way. Fabric's callback cannot be skipped: it
+ * is an injection at the head of the method itself, so it runs at the click and again at the impact, and can refuse
+ * either. {@code client.PlayerAttackMixin} stops the client's prediction at the same point.
+ *
+ * <p>Invariant (all versions): {@code getAttackStrengthScale} is where {@code Player#attack(Entity)} and the methods it
+ * calls read the charge, always with a partial tick of 0.5. It depends on the attack speed of the moment, which can
+ * change while the blade is on its way, so during a swing's own hits it answers with the charge of the click.
  *
  * <p>Invariant (1.20.1): the vanilla sweep flag is the fourth boolean local of {@code Player#attack(Entity)}, after
  * full charge, sprint knockback and crit. It is only set for sword items (Forge: items that can sweep).
@@ -60,6 +71,8 @@ abstract class PlayerMixin implements ScytheSwinger {
     private ScytheSwing wildycraft$scytheSwing;
     @Unique
     private long wildycraft$lastSwing;
+    @Unique
+    private long wildycraft$lastShownAttack;
 
     @Override
     public ScytheSwing wildycraft$getSwing() {
@@ -81,24 +94,62 @@ abstract class PlayerMixin implements ScytheSwinger {
         wildycraft$lastSwing = gameTime;
     }
 
+    @Override
+    public long wildycraft$getLastShownAttack() {
+        return wildycraft$lastShownAttack;
+    }
+
+    @Override
+    public void wildycraft$setLastShownAttack(long gameTime) {
+        wildycraft$lastShownAttack = gameTime;
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$ignoreAttackDuringSwing(Entity target, CallbackInfo ci) {
+        if ((Object) this instanceof ServerPlayer player && ScytheCombat.ignores(player)) {
+            ci.cancel();
+        }
+    }
+
+    //? if >=26.1 {
+    @WrapOperation(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;cannotAttack(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean wildycraft$askTargetOnce(Player self, Entity target, Operation<Boolean> original) {
+        return ScytheCombat.resolving(self) == null && original.call(self, target);
+    }
+    //?} elif >=1.21 {
+    /*@WrapOperation(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;skipAttackInteraction(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean wildycraft$askTargetOnce(Entity target, Entity attacker, Operation<Boolean> original) {
+        return ScytheCombat.resolving((Player) (Object) this) == null && original.call(target, attacker);
+    }
+    *///?} else {
+    /*// Not a MixinExtras @WrapOperation: Forge 1.20.1 does not ship MixinExtras.
+    @Redirect(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;skipAttackInteraction(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean wildycraft$askTargetOnce(Entity target, Entity attacker) {
+        return ScytheCombat.resolving((Player) (Object) this) == null && target.skipAttackInteraction(attacker);
+    }
+    *///?}
+
+    //? if >=1.21 {
+    @Inject(method = "attack", cancellable = true, at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/world/entity/player/Player;isAutoSpinAttack()Z"))
+    //?} else {
+    /*@Inject(method = "attack", cancellable = true, at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/world/entity/player/Player;getAttributeValue(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D"))
+    *///?}
     private void wildycraft$holdScytheAttackBack(Entity target, CallbackInfo ci) {
         if ((Object) this instanceof ServerPlayer player && ScytheCombat.holdBack(player, target)) {
             ci.cancel();
         }
     }
 
-    //? if >=26.1 {
-    @Inject(method = "attack", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/player/Player;cannotAttack(Lnet/minecraft/world/entity/Entity;)Z"), cancellable = true)
-    //?} else {
-    /*@Inject(method = "attack", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/Entity;isAttackable()Z"), cancellable = true)
-    *///?}
-    private void wildycraft$predictNoScytheHit(Entity target, CallbackInfo ci) {
-        Player self = (Player) (Object) this;
-        if (!(self instanceof ServerPlayer) && !self.isAutoSpinAttack() && ScytheOfViturItem.isScythe(self.getMainHandItem())) {
-            ci.cancel();
+    @Inject(method = "getAttackStrengthScale", at = @At("HEAD"), cancellable = true)
+    private void wildycraft$chargeOfTheClick(float partial, CallbackInfoReturnable<Float> cir) {
+        ScytheSwing swing = wildycraft$scytheSwing;
+        if (swing != null && swing.isResolving()) {
+            cir.setReturnValue(swing.scale());
         }
     }
 
@@ -110,14 +161,21 @@ abstract class PlayerMixin implements ScytheSwinger {
         }
     }
 
-    /** The swing stays in place while its extra hits land, so an attack they set off cannot start another one. */
+    /**
+     * The swing stays in place while its extra hits land, so an attack they set off cannot start another one. An attack
+     * with a scythe that gets here without a swing was refused, and the players around see the scythe swing at nothing.
+     */
     @Inject(method = "attack", at = @At("RETURN"))
     private void wildycraft$finishScytheSwing(Entity target, CallbackInfo ci) {
         ScytheSwing swing = wildycraft$scytheSwing;
-        if (swing == null || swing.exitNested() || !swing.isResolving() || !((Object) this instanceof ServerPlayer player)) {
+        if (!((Object) this instanceof ServerPlayer player)) {
             return;
         }
-        ScytheCombat.finish(player, swing);
+        if (swing == null) {
+            ScytheCombat.miss(player);
+        } else if (!swing.exitNested() && swing.isResolving()) {
+            ScytheCombat.finish(player, swing);
+        }
     }
 
     //? if <1.21 {

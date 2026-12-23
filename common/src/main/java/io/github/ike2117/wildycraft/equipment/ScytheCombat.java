@@ -40,6 +40,10 @@ import org.jetbrains.annotations.Nullable;
  * then PlayerMixin holds the vanilla attack back, and then it runs once, with the charge, the crit conditions and the
  * sprint of the click. A swing hits nothing if meanwhile either side died or left, the player put that scythe away, or
  * the target got out of reach. A player has one swing at a time, and attacks during it do nothing.
+ *
+ * <p>Whether the target may be attacked at all is settled at the click, once: the loader's attack event and vanilla's
+ * own checks come before the swing, and a click that they refuse starts none. They do not run again at the impact,
+ * except for Fabric's callback, which cannot be kept from it (see PlayerMixin).
  */
 public final class ScytheCombat {
     public static final int MAX_HITS = 3;
@@ -65,6 +69,8 @@ public final class ScytheCombat {
     private static final double CLEAVE_KNOCKBACK = 0.4;
     /** Shortest time between two misses shown to other players; mining and fast clicking swing more often than that. */
     private static final int MISS_INTERVAL = 4;
+    /** Shortest time between two attacks shown to other players, unless the swing itself is faster. */
+    private static final int ATTACK_INTERVAL = 4;
 
     private ScytheCombat() {
     }
@@ -97,30 +103,69 @@ public final class ScytheCombat {
         return (float) IMPACT_TICKS / impactTicks;
     }
 
-    /** Called before every attack of a player; true if vanilla must not carry it out. */
-    public static boolean holdBack(ServerPlayer player, Entity target) {
+    /** Called first for every attack of a player; true if it must do nothing because a swing is on its way. */
+    public static boolean ignores(ServerPlayer player) {
         ScytheSwinger swinger = (ScytheSwinger) player;
         ScytheSwing current = swinger.wildycraft$getSwing();
-        if (current != null && current.enterAttack(player)) {
+        if (current == null || current.enterAttack(player)) {
             return false;
         }
         // A riptide spin touching a mob is not a swing.
-        if (player.isAutoSpinAttack() || !ScytheOfViturItem.isScythe(player.getMainHandItem())) {
-            swinger.wildycraft$setSwing(null);
+        if (!player.isAutoSpinAttack() && current.mayGoOn(player)) {
+            return true;
+        }
+        swinger.wildycraft$setSwing(null);
+        return false;
+    }
+
+    /**
+     * Called for every attack that the loader's event and vanilla's checks of the target have let through; true if
+     * vanilla must not carry it out now.
+     */
+    public static boolean holdBack(ServerPlayer player, Entity target) {
+        ScytheSwinger swinger = (ScytheSwinger) player;
+        ScytheSwing current = swinger.wildycraft$getSwing();
+        if (current != null && current.isLanding(player)) {
             return false;
         }
-        if (current != null && current.mayGoOn(player)) {
+        if (player.isAutoSpinAttack() || !ScytheOfViturItem.isScythe(player.getMainHandItem())) {
+            return false;
+        }
+        if (current != null) {
+            // Another mod attacked in reaction to this very attack's event, and that swing came first.
             return true;
         }
         ScytheSwing swing = new ScytheSwing(player, target);
         swinger.wildycraft$setSwing(swing);
         swinger.wildycraft$setLastSwing(player.level().getGameTime());
         ((LivingEntityAccessor) player).wildycraft$setAttackCharge(0);
-        ScytheNetwork.broadcastSwing(player, 0, swing.impactTicks());
+        showAttack(player, swinger, swing);
         if (!isTicked(player)) {
             land(player, swing);
         }
         return true;
+    }
+
+    /**
+     * Shows that a swing began. Putting the scythe away ends a swing, so a modified client could begin many in one tick
+     * by switching back and forth. Other players then only see some of them, though they still see every hit. A swing
+     * that runs its course is always shown. The attacker is always told, as their client waits for the answer.
+     */
+    private static void showAttack(ServerPlayer player, ScytheSwinger swinger, ScytheSwing swing) {
+        long now = player.level().getGameTime();
+        if (now - swinger.wildycraft$getLastShownAttack() < Math.min(ATTACK_INTERVAL, swing.impactTicks())) {
+            ScytheNetwork.confirmSwing(player, swing.impactTicks());
+            return;
+        }
+        swinger.wildycraft$setLastShownAttack(now);
+        ScytheNetwork.broadcastSwing(player, 0, swing.impactTicks());
+    }
+
+    /** The swing whose own hits this player is dealing right now, or null. Its click settled the charge and the target. */
+    @Nullable
+    public static ScytheSwing resolving(Player player) {
+        ScytheSwing swing = ((ScytheSwinger) player).wildycraft$getSwing();
+        return swing != null && swing.isResolving() ? swing : null;
     }
 
     /** Other mods' fake players attack without ever ticking, so their hits cannot wait. */
@@ -207,8 +252,9 @@ public final class ScytheCombat {
     }
 
     /**
-     * A client says it swung its scythe at the air or a block. That only ever shows the swing to the players around it,
-     * and only if the server agrees that it could have happened. The client has already animated its own.
+     * A client says it swung its scythe at the air or a block, or attacked something that refused it. That only ever shows
+     * the swing to the players around it, and only if the server agrees that it could have happened. The client has
+     * already animated its own.
      */
     public static void miss(ServerPlayer player) {
         ScytheSwinger swinger = (ScytheSwinger) player;

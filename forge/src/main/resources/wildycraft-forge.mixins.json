@@ -4,7 +4,8 @@
   "package": "io.github.ike2117.wildycraft.forge.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "CapabilityProviderInvoker"
+    "CapabilityProviderInvoker",
+    "PlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

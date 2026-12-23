@@ -15,6 +15,9 @@ A modernized reimagining of the Wildycraft mod for modern Minecraft.
 [[mixins]]
 config = "wildycraft-common.mixins.json"
 
+[[mixins]]
+config = "wildycraft-neoforge.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

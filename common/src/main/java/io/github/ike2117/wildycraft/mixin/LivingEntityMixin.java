@@ -41,6 +41,10 @@ abstract class LivingEntityMixin {
         throw new AssertionError();
     }
 
+    /** Whether the last equipment check hid an off-hand item, so that other players believe the off hand is empty. */
+    @Unique
+    private boolean wildycraft$offHandHidden;
+
     @Unique
     private boolean wildycraft$usesDisabledHand() {
         LivingEntity self = (LivingEntity) (Object) this;
@@ -56,7 +60,9 @@ abstract class LivingEntityMixin {
         }
         // Other players are told an off-hand use has begun after this tick's equipment check, and look the item up only
         // once. Show them an item the scythe was hiding first, or they draw the arm at rest until it is used again.
-        if (hand == InteractionHand.OFF_HAND && self instanceof ServerPlayer) {
+        // The flag goes first: the check tells other mods of the item, and one may start a use of its own.
+        if (wildycraft$offHandHidden && hand == InteractionHand.OFF_HAND && self instanceof ServerPlayer) {
+            wildycraft$offHandHidden = false;
             detectEquipmentUpdates();
         }
     }
@@ -120,6 +126,13 @@ abstract class LivingEntityMixin {
 
     @ModifyVariable(method = "collectEquipmentChanges", at = @At("STORE"), ordinal = 1)
     private ItemStack wildycraft$noOffHandEquipment(ItemStack current) {
-        return TwoHanded.visible((LivingEntity) (Object) this, current);
+        LivingEntity self = (LivingEntity) (Object) this;
+        ItemStack visible = TwoHanded.visible(self, current);
+        if (visible != current) {
+            wildycraft$offHandHidden = true;
+        } else if (wildycraft$offHandHidden && current == self.getOffhandItem()) {
+            wildycraft$offHandHidden = false;
+        }
+        return visible;
     }
 }

@@ -27,6 +27,8 @@ public final class ScytheSwitch {
     public static final ScytheSwitch INSTANCE = new ScytheSwitch();
     /** The most vanilla moves the hand per tick. */
     private static final float HAND_SPEED = 0.4F;
+    /** By then a hand that was let go is back in its place, from however low. */
+    private static final int RELEASE_TICKS = Mth.ceil(1.0F / HAND_SPEED);
 
     /**
      * How much farther than other items the scythe moves. Vanilla's way down hides an axe, but the scythe is so tall
@@ -52,7 +54,7 @@ public final class ScytheSwitch {
             held = ItemStack.EMPTY;
             return;
         }
-        if (!rising && !mc.isPaused()) {
+        if (!rising && !mc.isPaused() && released < RELEASE_TICKS) {
             released++;
         }
         ItemStack now = current.getMainHandItem();

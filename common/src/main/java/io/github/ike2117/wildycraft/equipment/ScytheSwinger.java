@@ -4,7 +4,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Implemented by every player through {@code PlayerMixin}: the one scythe swing the server has in progress for this
- * player, and when it last showed one. Both go away with the player object, on death, respawn and logout.
+ * player, when they last swung, and when other players were last shown an attack. All of it goes away with the player
+ * object, on death, respawn and logout.
  */
 public interface ScytheSwinger {
     @Nullable
@@ -15,4 +16,8 @@ public interface ScytheSwinger {
     long wildycraft$getLastSwing();
 
     void wildycraft$setLastSwing(long gameTime);
+
+    long wildycraft$getLastShownAttack();
+
+    void wildycraft$setLastShownAttack(long gameTime);
 }

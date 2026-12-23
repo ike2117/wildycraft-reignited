@@ -54,12 +54,15 @@ public final class ScytheAnimations {
         if (current == null || !(current.getEntity(payload.entityId()) instanceof Player player)
                 || payload.hitCount() < 0 || payload.hitCount() > 3 || !Float.isFinite(payload.yaw())
                 || !Float.isFinite(payload.pitch()) || payload.impactTicks() < 1
-                || payload.impactTicks() > ScytheCombat.IMPACT_TICKS || !holdsScythe(player)) {
+                || payload.impactTicks() > ScytheCombat.IMPACT_TICKS) {
             return;
         }
         SwingSlot running = running(player);
         if (payload.hitCount() > 0) {
+            // These hits have landed, even if the player has put the scythe away since.
             connect(player, payload, running);
+        } else if (!holdsScythe(player)) {
+            return;
         } else if (player != mc.player) {
             swing(player, true, payload.impactTicks());
         } else if (unconfirmed > 0) {
@@ -75,7 +78,7 @@ public final class ScytheAnimations {
 
     private void connect(Player player, ScytheSwingPayload payload, @Nullable SwingSlot running) {
         SwingSlot shown = running;
-        if (shown == null && player != Minecraft.getInstance().player) {
+        if (shown == null && player != Minecraft.getInstance().player && holdsScythe(player)) {
             // Someone who came into view in the middle of a swing joins it at the impact.
             shown = begin(player, false, payload.impactTicks());
             shown.age = payload.impactTicks();
@@ -174,8 +177,13 @@ public final class ScytheAnimations {
             if (slot.player == null) {
                 continue;
             }
+            if (slot.interrupted(slot.player)) {
+                // Before this tick counts, or a swing cut short in its last one would pass for one that landed.
+                slot.end();
+                continue;
+            }
             slot.age++;
-            if (slot.time(0) >= ScytheSwingPose.DURATION || slot.interrupted(slot.player)) {
+            if (slot.time(0) >= ScytheSwingPose.DURATION) {
                 slot.end();
             }
         }

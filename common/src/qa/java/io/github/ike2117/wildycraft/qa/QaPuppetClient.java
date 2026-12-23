@@ -29,6 +29,13 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.resources.sounds.SoundInstance;
+//? if >=26.1 {
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+//?} else {
+/*import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+*///?}
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -42,6 +49,8 @@ public final class QaPuppetClient extends QaPuppet {
     private final Minecraft mc;
     private final List<Shot> shots = new ArrayList<>();
     private long frames;
+    /** How many scythe swings this client has made a sound for. */
+    private int sweeps;
 
     /** A picture of the last frame once a player's swing is this old; without a player, of the third frame from now. */
     private record Shot(String name, String player, float time, long frame) {
@@ -49,6 +58,15 @@ public final class QaPuppetClient extends QaPuppet {
 
     private QaPuppetClient(Minecraft mc) throws IOException {
         this.mc = mc;
+        //? if >=1.21 {
+        mc.getSoundManager().addListener((sound, events, range) -> heard(sound));
+        //?} else {
+        /*mc.getSoundManager().addListener((sound, events) -> heard(sound));
+        *///?}
+    }
+
+    private void heard(SoundInstance sound) {
+        sweeps += ScytheImpactTests.isSweep(sound) ? 1 : 0;
     }
 
     public static void tick(Object minecraft) throws IOException {
@@ -76,6 +94,7 @@ public final class QaPuppetClient extends QaPuppet {
             case "hold" -> KeyMapping.set(key(request).getDefaultKey(), request.get("down").getAsBoolean());
             case "look" -> look(request.get("yaw").getAsFloat(), request.get("pitch").getAsFloat());
             case "aim" -> aim(Objects.requireNonNull(mc.level.getEntity(request.get("id").getAsInt()), "no such entity"));
+            case "flicker" -> flicker(request);
             case "command" -> mc.player.connection.sendCommand(request.get("c").getAsString());
             case "camera" -> {
                 mc.options.setCameraType(CameraType.valueOf(request.get("type").getAsString()));
@@ -120,6 +139,22 @@ public final class QaPuppetClient extends QaPuppet {
             case "swap" -> mc.options.keySwapOffhand;
             default -> mc.options.keyHotbarSlots[Integer.parseInt(name)];
         };
+    }
+
+    /** What only a modified client does: switches between two slots and attacks from both, many times in one tick. */
+    private void flicker(JsonObject request) {
+        Entity target = Objects.requireNonNull(mc.level.getEntity(request.get("id").getAsInt()), "no such entity");
+        int back = ServerCompat.selectedSlot(mc.player);
+        for (int i = 0; i < request.get("times").getAsInt(); i++) {
+            for (int slot : new int[] {request.get("other").getAsInt(), back}) {
+                mc.player.connection.send(new ServerboundSetCarriedItemPacket(slot));
+                //? if >=26.1 {
+                mc.player.connection.send(new ServerboundAttackPacket(target.getId()));
+                //?} else {
+                /*mc.player.connection.send(ServerboundInteractPacket.createAttackPacket(target, false));
+                *///?}
+            }
+        }
     }
 
     private void look(float yaw, float pitch) {
@@ -168,6 +203,7 @@ public final class QaPuppetClient extends QaPuppet {
         state.addProperty("loading", mc.getOverlay() != null);
         state.addProperty("target", mc.hitResult instanceof EntityHitResult hit ? hit.getEntity().getId() : -1);
         state.addProperty("charge", Math.round(mc.player.getAttackStrengthScale(0.0F) * 1000) / 1000.0);
+        state.addProperty("sweeps", sweeps);
         state.addProperty("slot", ServerCompat.selectedSlot(mc.player));
         state.addProperty("prayer", QaPuppetServer.describe(PrayerPlatform.getPrayerData(mc.player)));
         JsonObject players = new JsonObject();

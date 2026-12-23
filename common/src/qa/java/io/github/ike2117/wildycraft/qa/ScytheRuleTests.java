@@ -4,9 +4,12 @@ import com.mojang.authlib.GameProfile;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.EntityEvent;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
 import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
+import io.github.ike2117.wildycraft.equipment.net.ScytheSwingPayload;
+import java.lang.reflect.Array;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -70,6 +73,7 @@ final class ScytheRuleTests {
             interrupted(q);
             dragonSharpness(q);
             motion(q);
+            cutShort(q);
             misses(q);
             armPose(q);
         } finally {
@@ -343,6 +347,56 @@ final class ScytheRuleTests {
         q.input.settle();
         q.discardMobs();
         q.cmd("item replace entity @s hotbar.1 with minecraft:air");
+    }
+
+    /** A swing cut short just before its impact is silenced; hits that have landed are shown whatever is held by then. */
+    private static void cutShort(QaContext q) {
+        q.ticks(EquipmentTests.CHARGE);
+        q.client(() -> {
+            LocalPlayer player = q.mc.player;
+            QaReflect.call(ScytheAnimations.INSTANCE, "predict", player, false);
+            Object slot = slot(player);
+            QaContext.check(slot != null, "a click should begin a motion");
+            Object sound = QaReflect.get(slot, "sound");
+            for (int i = 1; i < ScytheCombat.IMPACT_TICKS; i++) {
+                ScytheAnimations.INSTANCE.tick(q.mc);
+            }
+            QaContext.check(sound != null && QaReflect.get(slot, "sound") == sound, "the swing should still be heard");
+            select(player, 1);
+            try {
+                ScytheAnimations.INSTANCE.tick(q.mc);
+                QaContext.check(slot(player) == null, "switching away should end the motion");
+                // SwingSlot#end stops the sound of a motion that has not reached this age.
+                QaContext.equal(QaReflect.get(slot, "age"), ScytheCombat.IMPACT_TICKS - 1, "age of the motion that was cut short");
+                QaContext.equal(slashes(), 0, "slashes before the hits");
+                QaReflect.call(ScytheAnimations.INSTANCE, "onServerSwing", new ScytheSwingPayload(player.getId(), 0.0F, 0.0F,
+                        (byte) 2, (byte) ScytheCombat.IMPACT_TICKS));
+                QaContext.equal(slashes(), 1, "slashes of hits that landed before the switch");
+                QaContext.check(slot(player) == null, "late hits should not begin a motion without the scythe");
+            } finally {
+                select(player, 0);
+            }
+        });
+        q.ticks(20);
+    }
+
+    private static Object slot(LocalPlayer player) throws ReflectiveOperationException {
+        Object slots = QaReflect.get(ScytheAnimations.INSTANCE, "slots");
+        for (int i = 0; i < Array.getLength(slots); i++) {
+            if (QaReflect.get(Array.get(slots, i), "player") == player) {
+                return Array.get(slots, i);
+            }
+        }
+        return null;
+    }
+
+    private static int slashes() throws ReflectiveOperationException {
+        Object arcs = QaReflect.get(ScytheSlashRenderer.INSTANCE, "arcs");
+        int active = 0;
+        for (int i = 0; i < Array.getLength(arcs); i++) {
+            active += (int) QaReflect.get(Array.get(arcs, i), "hits") > 0 ? 1 : 0;
+        }
+        return active;
     }
 
     private static void poseless(LocalPlayer player, String state, Runnable enter, Runnable leave) {

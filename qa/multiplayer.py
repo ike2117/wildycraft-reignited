@@ -203,6 +203,37 @@ def misses(run):
                                                                  for k in ("slashes", "drops")], [[]] * 4)
 
 
+def switching(run):
+    """Swings cut short by switching: a real player's are all shown, a modified client's flood is not."""
+    def swept(what, before, low, high):
+        time.sleep(1.2)
+        heard = run.bob.ask("state")["sweeps"] - before
+        run.check("%s: swings Bob hears, %d to %d" % (what, low, high), low <= heard <= high, heard)
+
+    run.prepare()
+    run.server.cmd("item replace entity Alice hotbar.2 with " + SCYTHE)
+    husk, = run.spawn(("husk", 0.5, 2.5))
+    run.ready(husk)
+    before = run.bob.ask("state")["sweeps"]
+    seen = run.swing(husk, steps=[{"at": 4, "op": "click", "key": "2"}, {"at": 5, "op": "click", "key": "attack"}])
+    swept("two scythes, a click with each", before, 2, 2)
+    run.check("two scythes, a click with each: only the second hits, weakly", 0 < seen.lost(husk) < 12, seen.lost(husk))
+    run.alice.ask("click", key="0")
+    for other, what in ((2, "two scythes"), (5, "a scythe and an empty hand")):
+        run.ready(husk)
+        lost = run.server.ask("state")["mobs"][str(husk)]
+        before = run.bob.ask("state")["sweeps"]
+        run.alice.ask("seq", steps=[{"at": t, "op": "flicker", "id": husk, "other": other, "times": 20} for t in range(8)])
+        # One swing at once and one every four ticks: three in eight ticks, or a fourth if packets bunch up.
+        swept("320 attacks in 8 ticks with " + what, before, 1, 4)
+        lost -= run.server.ask("state")["mobs"][str(husk)]
+        if other == 2:  # A bare hand does hit at once, in vanilla still as hard as the weapon that was just put away.
+            run.check("320 attacks in 8 ticks with %s: at most one weak hit" % what, lost < 12, round(lost, 2))
+    run.server.ask("discard")
+    husk, = run.spawn(("husk", 0.5, 2.5))
+    judge(run, "a normal swing after that", run.swing(husk), {husk: 40.0}, {husk: 1}, 1)
+
+
 def off_hand(run):
     run.prepare(bob=(0.5, 3.0), off="shield")
     run.alice.ask("click", key="1")
@@ -457,7 +488,7 @@ def latency(run):
     cooldown(run)
 
 
-PARTS = {f.__name__: f for f in (join, swings, misses, off_hand, cooldown, pvp, interruptions, prayer, commands, latency)}
+PARTS = {f.__name__: f for f in (join, swings, misses, switching, off_hand, cooldown, pvp, interruptions, prayer, commands, latency)}
 
 
 def main():
@@ -472,34 +503,43 @@ def main():
     base = ROOT / "build/qa/multiplayer"
     folder = base / time.strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True)
+    previous = procs.install_signal_handlers()
+    try:
+        return play(options, chosen, base, folder)
+    except KeyboardInterrupt:
+        print("interrupted; %s" % folder, flush=True)
+        return 130
+    finally:
+        procs.stop_all()
+        procs.restore_signal_handlers(previous)
+
+
+def play(options, chosen, base, folder):
     if not options.skip_build:
         code, _, tail = gradle.run([str(ROOT / "gradlew"), "--no-daemon", "qaPrepareMultiplayer", "-PqaTargets=" + options.target,
                                     "-PqaSpecDir=%s" % (base / "specs")], ROOT, folder / "gradle.log", print)
         if code:
             print("\n".join(tail))
             return 2
-    try:
-        with Session(options.target, base / "specs", folder, ["Alice", "Bob"]) as session:
-            run = Run(session, options.target.split(":")[1])
-            for name in session.names:
-                session.join(name)
-            for rule, value in (("doMobSpawning", False), ("naturalRegeneration", False), ("doDaylightCycle", False), ("keepInventory", True)):
-                run.rule(rule, value)
-            run.server.cmd("time set 6000")
-            for _ in range(3):  # Slimes from before the rules split when killed, into two smaller sizes.
-                run.server.cmd("kill @e[type=!player]")
-                time.sleep(1.5)
-            run.bob.ask("camera", type="FIRST_PERSON", hideGui=True)
-            for name in chosen:
-                run.part, start = name, time.monotonic()
-                print("%s" % name, flush=True)
-                try:
-                    PARTS[name](run)
-                except (PuppetError, StopIteration, TypeError) as e:
-                    run.check("finished", False, e)
-                print("  (%.0f s)" % (time.monotonic() - start), flush=True)
-    finally:
-        procs.stop_all()
+    with Session(options.target, base / "specs", folder, ["Alice", "Bob"]) as session:
+        run = Run(session, options.target.split(":")[1])
+        for name in session.names:
+            session.join(name)
+        for rule, value in (("doMobSpawning", False), ("naturalRegeneration", False), ("doDaylightCycle", False), ("keepInventory", True)):
+            run.rule(rule, value)
+        run.server.cmd("time set 6000")
+        for _ in range(3):  # Slimes from before the rules split when killed, into two smaller sizes.
+            run.server.cmd("kill @e[type=!player]")
+            time.sleep(1.5)
+        run.bob.ask("camera", type="FIRST_PERSON", hideGui=True)
+        for name in chosen:
+            run.part, start = name, time.monotonic()
+            print("%s" % name, flush=True)
+            try:
+                PARTS[name](run)
+            except (PuppetError, StopIteration, TypeError) as e:
+                run.check("finished", False, e)
+            print("  (%.0f s)" % (time.monotonic() - start), flush=True)
     run.part = "logs"
     for puppet in (run.server, run.alice, run.bob):
         puppet.new_events()

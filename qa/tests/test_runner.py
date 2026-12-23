@@ -9,6 +9,7 @@ whose gradlew, java and Xvfb are the fakes in qa/tests/fakes/.
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,7 @@ sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
 from pngmaker import png_bytes  # noqa: E402
-from runner import client, display, logscan, manifest, png, procs, results  # noqa: E402
+from runner import client, display, logscan, manifest, png, procs, puppets, results  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -313,6 +314,50 @@ class Processes(unittest.TestCase):
         p.stdout.close()
         self.assertEqual(code, -signal.SIGKILL)
         self.assertLess(time.monotonic() - t, 5)
+
+    def test_puppet_stop_closes_its_connection(self):
+        near, far = socket.socketpair()
+        puppet = puppets.Puppet.__new__(puppets.Puppet)
+        puppet.name, puppet.log = "fake", "none"
+        puppet.proc = procs.start(["sleep", "60"])
+        puppet._socket, puppet._file = near, near.makefile("rw", encoding="utf-8")
+        far.close()  # the game died without an answer
+        self.assertEqual(puppet.stop(), -signal.SIGTERM)
+        self.assertEqual(near.fileno(), -1)
+        self.assertIsNone(puppet._file)
+        puppet.stop()
+
+    def test_multiplayer_stops_everything_on_sigterm_and_sighup(self):
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig), tempfile.TemporaryDirectory() as d:
+                self.interrupt_multiplayer(Path(d), sig)
+
+    def interrupt_multiplayer(self, root, sig):
+        game, specs = root / "game", root / "build" / "qa" / "multiplayer" / "specs"
+        game.write_text("#!/bin/sh\necho $$ > fake.pid\nexec sleep 120\n")
+        game.chmod(0o755)
+        specs.mkdir(parents=True)
+        for name in ("fabric-26.1.2", "fabric-26.1.2-server"):
+            (specs / (name + ".json")).write_text(json.dumps({"target": "fabric:26.1.2", "command": [str(game)]}))
+        code = ("import sys; from pathlib import Path; sys.path.insert(0, %r); import multiplayer; "
+                "multiplayer.ROOT = Path(%r); sys.exit(multiplayer.main())" % (str(QA), str(root)))
+        env = dict(os.environ, FAKE_QA_STATE=str(root), XVFB_BIN=str(FAKES / "fake_xvfb.py"))
+        p = subprocess.Popen([sys.executable, "-B", "-c", code, "--target", "fabric:26.1.2", "--skip-build"], env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        files, deadline = [], time.monotonic() + 30
+        while time.monotonic() < deadline and len(files) < 5:
+            files = [f for f in [*(root / "build").rglob("fake.pid"), *root.glob("xvfb-*.pid")] if f.read_text()]
+            time.sleep(0.05)
+        pids = [int(f.read_text()) for f in files]
+        p.send_signal(sig)
+        out, _ = p.communicate(timeout=30)
+        try:
+            self.assertEqual(len(pids), 5, out)
+            self.assertEqual(p.returncode, 130, out)
+            self.assertEqual([pid for pid in pids if alive(pid)], [], "left running")
+        finally:
+            for pid in filter(alive, pids):
+                os.kill(pid, signal.SIGKILL)
 
     def test_fake_xvfb_display_and_env(self):
         with tempfile.TemporaryDirectory() as d:

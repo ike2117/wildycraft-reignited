@@ -110,6 +110,11 @@ public final class ScytheSwing {
         return charge;
     }
 
+    /** How charged the attack was at the click, from 0 to 1. Every hit of the swing goes by this. */
+    public float scale() {
+        return scale;
+    }
+
     // ---- Impact ----
 
     /** The attack that follows on this player is this swing's hit. */
@@ -127,12 +132,17 @@ public final class ScytheSwing {
         return entered && nestedAttacks == 0;
     }
 
+    /** Whether the hits are being dealt right now. False if an exception left the swing behind in an earlier tick. */
+    boolean isLanding(ServerPlayer player) {
+        return landing && player.level().getGameTime() == landingTick;
+    }
+
     /**
      * Lets an attack through while this swing lands: first its own hit, then any that a mod starts in reaction to one,
-     * which are not swings of their own. False while it waits, or if an exception left it behind in an earlier tick.
+     * which are not swings of their own. False while it waits.
      */
     boolean enterAttack(ServerPlayer player) {
-        if (!landing || player.level().getGameTime() != landingTick) {
+        if (!isLanding(player)) {
             return false;
         }
         if (entered) {

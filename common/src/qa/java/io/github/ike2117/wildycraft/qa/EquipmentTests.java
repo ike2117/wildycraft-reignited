@@ -534,6 +534,7 @@ final class EquipmentTests {
         String scythe = SCYTHE;
         try {
             offHandShield(q, scythe);
+            q.server(() -> offHandShown(q));
             offHandClicks(q, scythe);
             offHandTotem(q, scythe);
             offHandDevotion(q, scythe);
@@ -587,6 +588,32 @@ final class EquipmentTests {
             q.client(() -> KeyMapping.set(use, false));
         }
         q.input.settle();
+    }
+
+    /**
+     * Using an off-hand item that a scythe was hiding makes the server compare the equipment at once, so that others see
+     * the item before its use. Any other use leaves that to the next tick, as vanilla does. A helmet shows which it was.
+     */
+    private static void offHandShown(QaContext q) throws ReflectiveOperationException {
+        ServerPlayer player = q.player();
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        for (boolean hidden : new boolean[] {true, false, true}) {
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(hidden ? EquipmentContent.SCYTHE_OF_VITUR.get() : Items.IRON_SWORD));
+            QaReflect.call(player, "detectEquipmentUpdates");
+            double bare = player.getAttributeValue(Attributes.ARMOR);
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+            player.startUsingItem(InteractionHand.OFF_HAND);
+            QaContext.check(player.isUsingItem(), "the shield should be in use");
+            QaContext.equal(player.getAttributeValue(Attributes.ARMOR) > bare, hidden, "equipment compared at once, item hidden before: " + hidden);
+            player.stopUsingItem();
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            QaReflect.call(player, "detectEquipmentUpdates");
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND, main);
+        player.setItemSlot(EquipmentSlot.OFFHAND, off);
     }
 
     /** Neither placing a block nor using an item nor dressing an armor stand works from the off hand. */

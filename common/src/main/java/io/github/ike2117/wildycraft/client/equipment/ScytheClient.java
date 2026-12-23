@@ -1,8 +1,10 @@
 package io.github.ike2117.wildycraft.client.equipment;
 
-import dev.architectury.event.EventResult;
+//? if <26.1 {
+/*import dev.architectury.event.EventResult;
+*///?}
 import dev.architectury.event.events.common.InteractionEvent;
-import dev.architectury.event.events.common.PlayerEvent;
+import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 //? if >=26.1 {
@@ -26,12 +28,25 @@ public final class ScytheClient {
             /*return EventResult.pass();
             *///?}
         });
-        // Fired on both sides; the server's own copy of the player is not the local one. An attack always uses the main
-        // hand, but on Forge and NeoForge this event names the hand that last used an item, such as a raised shield.
-        PlayerEvent.ATTACK_ENTITY.register((player, level, target, hand, hit) -> {
-            swing(player, true);
-            return EventResult.pass();
-        });
+    }
+
+    /** An attack of any player on this side that nothing here refuses; true if it is a scythe's, which only the server lands. */
+    public static boolean attack(Player player) {
+        if (!isLocal(player) || player.isAutoSpinAttack() || !ScytheOfViturItem.isScythe(player.getMainHandItem())) {
+            return false;
+        }
+        swing(player, true);
+        return true;
+    }
+
+    /** An attack that came to nothing on this side: the scythe swings as at the air. The server shows that to others itself. */
+    public static void refused(Player player) {
+        swing(player, false);
+    }
+
+    /** In single player the server's own copy of the player runs the same code. */
+    private static boolean isLocal(Player player) {
+        return player == Minecraft.getInstance().player;
     }
 
     /**
@@ -51,7 +66,7 @@ public final class ScytheClient {
 
     /** Returns whether this began a new swing of the local player's scythe. */
     private static boolean swing(Player player, boolean attack) {
-        return player == Minecraft.getInstance().player && !player.isSpectator()
+        return isLocal(player) && !player.isSpectator()
                 && !player.isAutoSpinAttack() && ScytheAnimations.INSTANCE.predict(player, attack);
     }
 }

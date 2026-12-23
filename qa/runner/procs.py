@@ -103,3 +103,21 @@ def stop_all(grace: float = 5.0):
         except subprocess.TimeoutExpired:
             pass
         stop(p, grace=0)
+
+
+def install_signal_handlers():
+    """SIGTERM/SIGHUP behave like Ctrl-C so teardown always runs."""
+    def handler(signum, frame):
+        raise KeyboardInterrupt()
+    previous = {}
+    if threading.current_thread() is threading.main_thread():
+        for name in ("SIGTERM", "SIGHUP"):
+            sig = getattr(signal, name, None)
+            if sig is not None:
+                previous[sig] = signal.signal(sig, handler)
+    return previous
+
+
+def restore_signal_handlers(previous):
+    for sig, old in previous.items():
+        signal.signal(sig, old)

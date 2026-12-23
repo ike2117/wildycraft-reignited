@@ -7,7 +7,6 @@ import math
 import os
 import secrets
 import shutil
-import signal
 import sys
 import threading
 import time
@@ -45,8 +44,8 @@ def parse_args(argv):
                    help="ask each client to fail one real test on purpose (checks failure reporting)")
     p.add_argument("--test-timeout", type=float, default=120, metavar="SECONDS",
                    help="stop a client when a test makes no progress for this long (default 120)")
-    p.add_argument("--target-timeout", type=float, default=480, metavar="SECONDS",
-                   help="stop a client after this long in total (default 480)")
+    p.add_argument("--target-timeout", type=float, default=600, metavar="SECONDS",
+                   help="stop a client after this long in total (default 600)")
     args = p.parse_args(argv)
     if args.jobs < 1:
         p.error("--jobs must be at least 1")
@@ -121,7 +120,7 @@ def main(argv=None, root=None):
     say("  run folder: %s" % _rel(run_dir, root))
 
     stop_event = threading.Event()
-    previous = _install_signal_handlers()
+    previous = procs.install_signal_handlers()
     try:
         _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, summary, say)
     except KeyboardInterrupt:
@@ -129,7 +128,7 @@ def main(argv=None, root=None):
         summary["status"] = "interrupted"
         procs.stop_all()
     finally:
-        _restore_signal_handlers(previous)
+        procs.restore_signal_handlers(previous)
     return _conclude(root, run_dir, summary, started, say)
 
 
@@ -250,24 +249,6 @@ def _preflight(root):
     if not os.environ.get("JAVA_HOME") and not shutil.which("java"):
         return "no Java found: set JAVA_HOME or put java on PATH (Gradle needs a JDK)"
     return None
-
-
-def _install_signal_handlers():
-    """SIGTERM/SIGHUP behave like Ctrl-C so teardown always runs."""
-    def handler(signum, frame):
-        raise KeyboardInterrupt()
-    previous = {}
-    if threading.current_thread() is threading.main_thread():
-        for name in ("SIGTERM", "SIGHUP"):
-            sig = getattr(signal, name, None)
-            if sig is not None:
-                previous[sig] = signal.signal(sig, handler)
-    return previous
-
-
-def _restore_signal_handlers(previous):
-    for sig, old in previous.items():
-        signal.signal(sig, old)
 
 
 def _rel(path, root):

@@ -82,9 +82,28 @@ public final class ScytheNetwork {
         broadcast(player, 0, ScytheCombat.impactTicks(player), false);
     }
 
-    private static void broadcast(ServerPlayer player, int hitCount, int impactTicks, boolean self) {
-        var payload = new ScytheSwingPayload(player.getId(), player.getYRot(), player.getXRot(), (byte) hitCount,
+    /** Tells only the attacker that their swing began. */
+    public static void confirmSwing(ServerPlayer player, int impactTicks) {
+        if (!isConnected(player)) {
+            return;
+        }
+        var payload = payload(player, 0, impactTicks);
+        //? if >=1.21 {
+        NetworkManager.sendToPlayer(player, payload);
+        //?} else {
+        /*FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        ScytheSwingPayload.write(buf, payload);
+        NetworkManager.sendToPlayer(player, ScytheSwingPayload.ID, buf);
+        *///?}
+    }
+
+    private static ScytheSwingPayload payload(ServerPlayer player, int hitCount, int impactTicks) {
+        return new ScytheSwingPayload(player.getId(), player.getYRot(), player.getXRot(), (byte) hitCount,
                 (byte) impactTicks);
+    }
+
+    private static void broadcast(ServerPlayer player, int hitCount, int impactTicks, boolean self) {
+        var payload = payload(player, hitCount, impactTicks);
         // Architectury wraps registered payloads in its own wire format on every loader.
         //? if >=26.1 {
         Packet<?> packet = NetworkManager.toPacket(NetworkManager.Side.S2C, payload, player.registryAccess());
