@@ -65,7 +65,7 @@ final class QaSuite {
         q.client(() -> QaCompat.leaveWorld(q.mc));
         q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
-        System.out.println("[wildycraft-qa] times the clock went on without the server or the test thread: "
+        System.out.println("[wildycraft-qa] times the clock went on without the client, the server or the test thread: "
                 + runtime.clock.stalls());
         runtime.reporter.suiteComplete(allPassed);
         return allPassed;
@@ -75,6 +75,7 @@ final class QaSuite {
         runtime.reporter.testStart(id);
         long start = System.nanoTime();
         long firstTick = runtime.ticks();
+        int stalls = runtime.clock.stalls();
         runtime.deadline = start + TEST_LIMIT_NANOS;
         QaContext q = new QaContext(runtime);
         boolean passed;
@@ -97,6 +98,9 @@ final class QaSuite {
                     + (q.detail().isEmpty() ? "" : " | before: " + q.detail());
             if (!(t instanceof QaContext.QaFailure)) {
                 t.printStackTrace();
+            }
+            if (runtime.clock.stalls() != stalls) {
+                detail += " | the clock was out of step during this test, see client.log";
             }
         } finally {
             runtime.deadline = Long.MAX_VALUE;

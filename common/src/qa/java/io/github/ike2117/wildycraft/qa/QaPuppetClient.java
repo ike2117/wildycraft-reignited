@@ -76,6 +76,13 @@ public final class QaPuppetClient extends QaPuppet {
         instance.onTick();
     }
 
+    /** Only the single-player tests need this hook of the bridge, and the next one. */
+    public static void beforeTick(Object game) {
+    }
+
+    public static void afterServerTick(Object server) {
+    }
+
     public static void frame(Object minecraft) {
         if (instance != null) {
             instance.takeShots();

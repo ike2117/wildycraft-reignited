@@ -5,6 +5,7 @@ import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.jar.JarFile;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -19,15 +20,18 @@ import org.objectweb.asm.Opcodes;
  * {@code -Dwildycraft.qa.spec} names a run spec.
  *
  * <p>The agent appends the one-class bridge jar to the bootstrap class path, so every loader's game class loader can
- * see it. {@code Minecraft.tick()} calls {@code QaBridge.onTick(this)} before each return and
- * {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first. In a dedicated server
+ * see it. {@code Minecraft.tick()} calls {@code QaBridge.beforeTick(this)} first and {@code QaBridge.onTick(this)} before each
+ * return, and {@code Minecraft.runTick(boolean)} calls {@code QaBridge.onFrame(this)} first.
  * A frame that the runtime does not want drawn ({@code QaBridge.skipFrame}) leaves out {@code Minecraft.renderFrame(boolean)}
- * or, before 26.1, the copy to the window in {@code RenderTarget.blitToScreen(int, int)}. In a dedicated server
+ * or, before 26.1, the copy to the window in {@code RenderTarget.blitToScreen(int, int)}. The integrated server calls
+ * {@code QaBridge.afterServerTick(this)} first in {@code MinecraftServer.waitUntilNextTick()}. In a dedicated server
  * ({@code -Dwildycraft.qa.side=server}) only {@code MinecraftServer.tickServer} is hooked, in the same way as the tick.
  */
 public final class QaAgent {
     static final String BRIDGE = "io/github/ike2117/wildycraft/qa/bootstrap/QaBridge";
     private static final String RENDER_TARGET = "com/mojang/blaze3d/pipeline/RenderTarget";
+    /** Also the integrated server's: it waits for the next tick after each one, paused or not. */
+    private static final String INTEGRATED = "net/minecraft/server/MinecraftServer";
     private static final boolean SERVER = "server".equals(System.getProperty("wildycraft.qa.side"));
     private static final String MINECRAFT = SERVER ? "net/minecraft/server/MinecraftServer" : "net/minecraft/client/Minecraft";
     private static final String TICK = SERVER ? "tickServer(Ljava/util/function/BooleanSupplier;)V" : "tick()V";
@@ -46,8 +50,29 @@ public final class QaAgent {
         inst.appendToBootstrapClassLoaderSearch(new JarFile(bridge));
         inst.addTransformer(new TickHook(inst));
         if (!SERVER) {
-            inst.addTransformer(new BlitHook());
+            // 26.1 has no such method, and copies the finished picture to the window in renderFrame.
+            inst.addTransformer(new StartHook(inst, RENDER_TARGET, "blitToScreen(II)V", false, QaAgent::skippable));
+            inst.addTransformer(new StartHook(inst, INTEGRATED, "waitUntilNextTick()V", true, QaAgent::serverTicked));
         }
+    }
+
+    /** Named game modules (ModLauncher) must read the bootstrap loader's unnamed module before their classes use the bridge. */
+    private static void readBridge(Instrumentation inst, Module module) throws ClassNotFoundException {
+        if (module == null || !module.isNamed()) {
+            return;
+        }
+        Module boot = Class.forName(BRIDGE.replace('/', '.'), false, null).getModule();
+        if (!module.canRead(boot)) {
+            inst.redefineModule(module, Set.of(boot), Map.of(), Map.of(), Set.of(), Map.of());
+        }
+    }
+
+    /** An exception in a transformer would only leave the class as it is. */
+    private static byte[] fail(String name, Throwable cause) {
+        System.err.println("[wildycraft-qa] FATAL: cannot hook " + name + ": " + cause);
+        cause.printStackTrace();
+        Runtime.getRuntime().halt(70);
+        return null;
     }
 
     private static void callBridge(MethodVisitor mv, String method) {
@@ -73,25 +98,62 @@ public final class QaAgent {
         };
     }
 
-    /** Adds {@link #skippable} to the copy of the finished picture to the window, which 26.1 does in renderFrame. */
-    private static final class BlitHook implements ClassFileTransformer {
+    private static MethodVisitor serverTicked(MethodVisitor target) {
+        return new MethodVisitor(Opcodes.ASM9, target) {
+            @Override
+            public void visitCode() {
+                super.visitCode();
+                callBridge(mv, "afterServerTick");
+            }
+        };
+    }
+
+    /** Adds code to the start of one method of a class. */
+    private static final class StartHook implements ClassFileTransformer {
+        private final Instrumentation inst;
+        private final String owner;
+        private final String hooked;
+        private final boolean required;
+        private final UnaryOperator<MethodVisitor> code;
+
+        StartHook(Instrumentation inst, String owner, String hooked, boolean required, UnaryOperator<MethodVisitor> code) {
+            this.inst = inst;
+            this.owner = owner;
+            this.hooked = hooked;
+            this.required = required;
+            this.code = code;
+        }
+
         @Override
         public byte[] transform(Module module, ClassLoader loader, String name, Class<?> redefined,
                                 ProtectionDomain domain, byte[] bytes) {
-            if (redefined != null || !RENDER_TARGET.equals(name)) {
+            if (redefined != null || !owner.equals(name)) {
                 return null;
             }
-            ClassReader reader = new ClassReader(bytes);
-            ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-            reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
-                @Override
-                public MethodVisitor visitMethod(int access, String method, String desc, String signature,
-                                                 String[] exceptions) {
-                    MethodVisitor mv = super.visitMethod(access, method, desc, signature, exceptions);
-                    return "blitToScreen(II)V".equals(method + desc) ? skippable(mv) : mv;
+            try {
+                readBridge(inst, module);
+                ClassReader reader = new ClassReader(bytes);
+                ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+                boolean[] patched = {false};
+                reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String method, String desc, String signature,
+                                                     String[] exceptions) {
+                        MethodVisitor mv = super.visitMethod(access, method, desc, signature, exceptions);
+                        if (!hooked.equals(method + desc)) {
+                            return mv;
+                        }
+                        patched[0] = true;
+                        return code.apply(mv);
+                    }
+                }, 0);
+                if (required && !patched[0]) {
+                    throw new IllegalStateException(hooked + " not found");
                 }
-            }, 0);
-            return writer.toByteArray();
+                return writer.toByteArray();
+            } catch (Throwable t) {
+                return fail(owner, t);
+            }
         }
     }
 
@@ -110,13 +172,7 @@ public final class QaAgent {
                 return null;
             }
             try {
-                if (module != null && module.isNamed()) {
-                    // Named game modules (ModLauncher) must read the bootstrap loader's unnamed module.
-                    Module boot = Class.forName(BRIDGE.replace('/', '.'), false, null).getModule();
-                    if (!module.canRead(boot)) {
-                        inst.redefineModule(module, Set.of(boot), Map.of(), Map.of(), Set.of(), Map.of());
-                    }
-                }
+                readBridge(inst, module);
                 ClassReader reader = new ClassReader(bytes);
                 ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
                 boolean[] patched = {false, SERVER};
@@ -129,6 +185,14 @@ public final class QaAgent {
                             patched[0] = true;
                             // After each tick: game-state steps of the running test.
                             return new MethodVisitor(Opcodes.ASM9, mv) {
+                                @Override
+                                public void visitCode() {
+                                    super.visitCode();
+                                    if (!SERVER) {
+                                        callBridge(mv, "beforeTick");
+                                    }
+                                }
+
                                 @Override
                                 public void visitInsn(int opcode) {
                                     if (opcode == Opcodes.RETURN) {
@@ -158,10 +222,7 @@ public final class QaAgent {
                 done = true;
                 return writer.toByteArray();
             } catch (Throwable t) {
-                System.err.println("[wildycraft-qa] FATAL: cannot hook " + MINECRAFT + ": " + t);
-                t.printStackTrace();
-                Runtime.getRuntime().halt(70);
-                return null;
+                return fail(MINECRAFT, t);
             }
         }
     }

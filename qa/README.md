@@ -58,6 +58,10 @@ Two things differ from a game at normal speed:
   frames are drawn, 30 per second of game time.
 - Races that depend on the wall clock are less likely to show up.
 
+A slow frame, garbage collection or server tick costs no game time: the
+other threads wait for it, for up to 10 seconds. `smoke.lockstep` checks
+that by hanging each of them in turn.
+
 `--realtime` plays at normal speed and draws every frame. Use it when a
 result may depend on that. The multiplayer runner always does, as it
 measures delays between processes.
@@ -72,9 +76,9 @@ error and 130 on interruption.
 - Check `gradle.log` for build failures. For gameplay issues, start with
   the first failing assertion in the target's `results.jsonl` and read the
   surrounding events in `client.log`.
-- `client.log` says how many ticks each test took, and how often the clock
-  had to go on without the server or the test thread. More than a few
-  times means that the machine was overloaded.
+- `client.log` says how many ticks each test took. Its last lines count how
+  often the clock had to go on without the client, the server or the test
+  thread. That should be 0, and a test that fails after it says so.
 - The runner allows 240 seconds for the first test to start. Use
   `--test-timeout` (default 120 seconds between test events) and
   `--target-timeout` (default 600 seconds per client) to change the other

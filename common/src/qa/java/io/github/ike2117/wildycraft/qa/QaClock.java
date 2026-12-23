@@ -16,9 +16,12 @@ import net.minecraft.util.Util;
  * one tick always comes before the next. While a test only lets time pass, there is one frame per tick instead of one
  * and a half, as software rendering is what takes the time.
  *
- * <p>The clock never stops for good: when the client is busy for {@link #GRACE_NANOS} (loading, joining, leaving), it runs
- * at normal speed until the next frame, as the server needs it to go on. Everything outside {@code Util}, such as the
- * tests' time limits, stays on the wall clock.
+ * <p>A hang costs no game time: however long the client's frame, the server's tick or the test's next step takes, the
+ * others wait, and no client tick runs before the test has reacted to the one before. The clock never stops for good,
+ * though. No wait of a frame is longer than {@link #PATIENCE_NANOS}, and if the next frame does not come for that long,
+ * the clock runs at normal speed until it does. While no server ticks (loading a world, joining), it does so after
+ * {@link #GRACE_NANOS}, as a server needs time to pass to start, and the client may wait for that inside a frame.
+ * Everything outside {@code Util}, such as the tests' time limits, stays on the wall clock.
  */
 final class QaClock {
     /** 30 frames per second, the frame limit of a run in real time. */
@@ -29,16 +32,19 @@ final class QaClock {
     /** While a test only lets time pass, one frame in this many is drawn. */
     private static final int DRAWN_FRAME = 4;
     private static final long GRACE_NANOS = 250_000_000L;
-    /** The longest wait of one frame for the server or the test thread. */
-    private static final long MAX_WAIT_NANOS = 2_000_000_000L;
+    /** Far longer than a garbage collection, a slow frame or a server tick that generates a dimension. */
+    private static final long PATIENCE_NANOS = 10_000_000_000L;
     private static final long POLL_MILLIS = 5;
 
     private final Object lock = new Object();
-    private final BooleanSupplier paused;
     private boolean active;
-    /** The clock at the last frame, in game nanoseconds, and the wall clock at that moment. */
+    /** The clock as the last frame set it, in game nanoseconds. */
     private long gameNanos;
-    private long frameNanos;
+    /** From this moment of the wall clock on, the clock runs by itself, unless a frame is waiting. */
+    private long freeFrom;
+    private boolean waiting;
+    /** Whether a server was ticking at the last frame, so that nothing needed the clock to run by itself after it. */
+    private boolean lockstep;
     private boolean testBusy;
     private boolean held;
     /** Until then a frame may be a whole tick long. */
@@ -52,16 +58,14 @@ final class QaClock {
     /** The number of server ticks when one last failed to come; none has by the start. */
     private long silentSince;
     private int stalls;
-
-    QaClock(BooleanSupplier paused) {
-        this.paused = paused;
-    }
+    /** Client ticks since the last frame began. */
+    private int frameTicks;
 
     /** Takes over the game's clock, continuing from where it is. */
     void start() {
         synchronized (lock) {
             gameNanos = Util.getNanos();
-            frameNanos = System.nanoTime();
+            freeFrom = System.nanoTime() + GRACE_NANOS;
             active = true;
             resync();
         }
@@ -72,7 +76,8 @@ final class QaClock {
     void stop() {
         synchronized (lock) {
             gameNanos = now();
-            frameNanos = System.nanoTime() - GRACE_NANOS;
+            freeFrom = System.nanoTime();
+            waiting = false;
             active = false;
             lock.notifyAll();
         }
@@ -80,7 +85,7 @@ final class QaClock {
 
     private long now() {
         synchronized (lock) {
-            return gameNanos + Math.max(0L, System.nanoTime() - frameNanos - GRACE_NANOS);
+            return waiting ? gameNanos : gameNanos + Math.max(0L, System.nanoTime() - freeFrom);
         }
     }
 
@@ -96,20 +101,25 @@ final class QaClock {
             if (!active) {
                 return false;
             }
-            boolean inStep = inTask || waitUntil(() -> !testBusy, "the test thread");
-            // A server that is starting, stopping or paused does not tick. After one wait for it, only a tick counts.
-            boolean serverRuns = serverTicks != silentSince && !paused.getAsBoolean();
+            frameTicks = 0;
+            catchUp();
+            waiting = true;
+            if (!inTask) {
+                waitUntil(() -> !testBusy, "the test thread");
+            }
+            // A server that is starting or stopping does not tick. After one wait for it, only a tick counts.
+            boolean serverRuns = serverTicks != silentSince;
             if (serverRuns && !waitUntil(() -> serverTicks - syncTicks >= (gameNanos - syncNanos) / TICK_NANOS, "the server")) {
                 silentSince = serverTicks;
-                inStep = false;
+                serverRuns = false;
             }
-            long before = gameNanos;
-            gameNanos = now();
-            frameNanos = System.nanoTime();
             if (!active) {
                 return false;
             }
-            if (!inStep || !serverRuns || gameNanos != before) {
+            waiting = false;
+            lockstep = serverTicks != silentSince;
+            freeFrom = System.nanoTime() + patience();
+            if (!serverRuns) {
                 resync();
             }
             boolean coarse = gameNanos + TICK_NANOS <= coarseUntil;
@@ -123,15 +133,34 @@ final class QaClock {
         }
     }
 
+    /** Takes over the time that has passed by itself since the last frame, if any. */
+    private void catchUp() {
+        long now = now();
+        if (now == gameNanos) {
+            return;
+        }
+        if (lockstep) {
+            stalls++;
+            System.out.println("[wildycraft-qa] the clock went on without the client");
+        }
+        gameNanos = now;
+        resync();
+    }
+
+    /** How long the client may take before the clock runs by itself. */
+    private long patience() {
+        return lockstep ? PATIENCE_NANOS : GRACE_NANOS;
+    }
+
     private void resync() {
         syncTicks = serverTicks;
         syncNanos = gameNanos;
     }
 
     private boolean waitUntil(BooleanSupplier condition, String what) {
-        long deadline = System.nanoTime() + MAX_WAIT_NANOS;
+        long deadline = System.nanoTime() + PATIENCE_NANOS;
         while (active && !condition.getAsBoolean()) {
-            if (System.nanoTime() > deadline) {
+            if (System.nanoTime() - deadline > 0) {
                 stalls++;
                 System.out.println("[wildycraft-qa] the clock went on without " + what);
                 return false;
@@ -146,7 +175,28 @@ final class QaClock {
         return true;
     }
 
-    /** Called on the server thread after every tick. */
+    /**
+     * Called on the client thread before each tick. A frame normally runs one at the most, and has already waited for the
+     * test thread. But a change of dimension draws a frame in the middle of another one whose tick is still due, and a
+     * frame that makes up for lost time has several. The test's reaction to one tick comes before the next then, too.
+     */
+    void beforeTick(boolean inTask) {
+        synchronized (lock) {
+            if (!active || inTask || ++frameTicks == 1) {
+                return;
+            }
+            catchUp();
+            waiting = true;
+            waitUntil(() -> !testBusy, "the test thread");
+            waiting = false;
+            freeFrom = System.nanoTime() + patience();
+        }
+    }
+
+    /**
+     * Called on the server thread after every tick, also those that a paused server skips. Changing the dimension can
+     * pause and resume the game between two frames, so the client cannot tell which ticks were skipped.
+     */
     void serverTicked() {
         synchronized (lock) {
             serverTicks++;
@@ -199,7 +249,7 @@ final class QaClock {
         }
     }
 
-    /** How often the server or the test thread was too slow for the clock to wait. */
+    /** How often the client, the server or the test thread was too slow for the clock to wait. */
     int stalls() {
         synchronized (lock) {
             return stalls;

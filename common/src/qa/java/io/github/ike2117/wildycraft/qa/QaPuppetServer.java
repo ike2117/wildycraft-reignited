@@ -55,6 +55,13 @@ public final class QaPuppetServer extends QaPuppet {
         instance.onTick();
     }
 
+    /** Only the single-player tests need this hook of the bridge, and the next one. */
+    public static void beforeTick(Object game) {
+    }
+
+    public static void afterServerTick(Object server) {
+    }
+
     /** The bridge looks this up for every runtime; a server has no frames. */
     public static void frame(Object server) {
         throw new IllegalStateException("A server has no frames");
