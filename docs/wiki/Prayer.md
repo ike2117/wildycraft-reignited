@@ -5,13 +5,9 @@ Active prayers drain those points over time.
 
 ## Quick start
 
-Craft a **Prayer Book** using this pattern.
+Craft a **Prayer Book** from a Book, a Gold Ingot, two Bones and Lapis Lazuli.
 
-| Row | Left | Middle | Right |
-| --- | --- | --- | --- |
-| Top | | Gold Ingot | |
-| Middle | Bone | Book | Bone |
-| Bottom | | Lapis Lazuli | |
+![Crafting the Prayer Book](images/craft-prayer-book.png)
 
 1. Use the book to equip it in your **Tome** slot. Leave it there for prayers to work.
 2. Open your inventory and **right-click** the prayer orb beside it.
@@ -65,13 +61,10 @@ Mobs only drop special bones when a player kills them.
 - **Gilded Prayer Altar.** Each lit Candle beside it adds 0.5 to the multiplier,
   up to ×3.5.
 
-**Oak Prayer Altar recipe**
+**Oak Prayer Altar recipe:** two Gold Ingots, White Wool, a Bone Block and five
+Oak Planks.
 
-| Row | Left | Middle | Right |
-| --- | --- | --- | --- |
-| Top | Gold Ingot | White Wool | Gold Ingot |
-| Middle | Oak Planks | Bone Block | Oak Planks |
-| Bottom | Oak Planks | Oak Planks | Oak Planks |
+![Crafting the Oak Prayer Altar](images/craft-oak-altar.png)
 
 To **recharge** your Prayer points, right-click any altar with an empty hand
 or while holding something you can't offer.
