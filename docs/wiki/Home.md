@@ -1,8 +1,7 @@
 # WildyCraft Reignited Wiki
 
-WildyCraft Reignited is the modernized line of the **Wildycraft** mod, with new
-RuneScape-inspired features. This wiki covers the **`main`** branch and will grow
-as content is added.
+WildyCraft Reignited brings the 1.7.10 **Wildycraft** mod to modern Minecraft
+and adds new features inspired by RuneScape. This wiki covers the **`main`** branch.
 
 ![The Scythe of Vitur](images/scythe.png)
 
@@ -13,17 +12,18 @@ as content is added.
 
 ## Installing
 
-There is no Reignited release yet. Until then, [build it from source](../../README.md#building).
+Reignited hasn't been released yet. You can [build it from source](../../README.md#building).
 
+Install **Architectury API** and the mods listed for your loader.
 
-| Minecraft | Loaders | Java | Also install |
+| Minecraft | Java | Fabric | Forge or NeoForge |
 | --- | --- | --- | --- |
-| 1.20.1 | Fabric, Forge | 17 | Architectury API, plus Fabric API and Trinkets (Fabric) or Curios API (Forge) |
-| 1.21.1 | Fabric, NeoForge | 21 | Architectury API, plus Fabric API and Trinkets (Fabric) or Curios API (NeoForge) |
-| 26.1.2 | Fabric, NeoForge | 25 | Architectury API, plus Fabric API and Trinkets Updated (Fabric) or Curios API (NeoForge) |
+| 1.20.1 | 17 | Fabric API and Trinkets | Curios API (Forge) |
+| 1.21.1 | 21 | Fabric API and Trinkets | Curios API (NeoForge) |
+| 26.1.2 | 25 | Fabric API and Trinkets Updated | Curios API (NeoForge) |
 
-Put the mod and its dependencies in your `mods` folder. For multiplayer, the
-server and every client need them.
+Put the mod and its dependencies in your `mods` folder. For multiplayer,
+install them on the server and on each player's computer.
 
 [Apothic Attributes](https://modrinth.com/mod/apothic-attributes) is optional on
 Forge and NeoForge.

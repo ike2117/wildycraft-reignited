@@ -1,24 +1,24 @@
 # Scythe of Vitur
 
-A slow, heavy, two-handed melee weapon that hits up to three times per swing.
-It is still a prototype.
+The **Scythe of Vitur** is a slow, heavy two-handed weapon. It can hit up to
+three times per swing.
 
 ![Holding the Scythe of Vitur](images/scythe.png)
 
-**Getting it:** it can't be crafted or dropped yet. Take it from the Combat
-creative tab, or run `/give @s wildycraft:scythe_of_vitur`.
+The scythe is still a prototype. You can't craft it or get it as a drop yet.
+Find it in the Combat tab in Creative or run `/give @s wildycraft:scythe_of_vitur`.
 
 | Stat | Value |
 | --- | --- |
 | Attack damage | 40 |
-| Swing speed | One every 2 seconds |
-| Durability | 2031 (repair with netherite ingots) |
+| Swing speed | One swing every 2 seconds |
+| Durability | 2,031 (repair with Netherite Ingots) |
 | Enchantments | Sword enchantments, except Sweeping Edge |
 
 ## How the hits work
 
-A full swing has three hits, worth **100%, 50% and 25%** damage. How many land on
-your target depends on its size:
+A fully charged swing deals **100%** damage on the first hit, **50%** on the
+second and **25%** on the third. Larger targets take more hits.
 
 | Target size | Hits taken | Examples |
 | --- | --- | --- |
@@ -26,16 +26,22 @@ your target depends on its size:
 | Medium | 2 | Spiders, Horses, Iron Golems |
 | Large | 3 | Ravagers, Camels, bosses |
 
-Unused hits **cleave** onto nearby mobs in front of you.
+Any remaining hits can strike nearby mobs in front of you.
 
-![Three hits on a large target](images/scythe-hits.png)
+![A full swing](images/scythe-swing.gif)
+
+![Three hits on a large target](images/scythe-hits.gif)
 
 ## Good to know
 
-- Damage lands a moment (0.4 seconds) after you click, when the blade connects.
-- While you hold it, your off hand does nothing (no shield or totem). The Prayer
-  Book in your Tome slot still works.
+- The blade hits 0.4 seconds after you click. Extra attack speed, such as from Haste,
+  shortens the delay.
+
+- While you hold the scythe, your off hand is disabled. A Shield or Totem of
+  Undying won't work, but a Prayer Book in your Tome slot still does.
 - For the 3D model, turn on **Wildycraft: 3D Scythe** under Options → Resource
   Packs.
-- Operators can change a mob's size with
+- Operators can change how the scythe treats a mob's size with
   `/wildycraft scythe set <mob> <small|medium|large>`.
+
+![A swing in first person](images/scythe-swing-first.gif)

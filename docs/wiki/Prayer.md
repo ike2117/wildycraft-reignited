@@ -1,37 +1,44 @@
 # Prayer
 
-Prayer is a skill from level 1 to 99. Your level is also your maximum number of
-Prayer points, which active prayers use up.
+Your Prayer level sets how many **Prayer points** you can have, from 1 to 99.
+Active prayers drain those points over time.
 
 ## Quick start
 
-1. Craft a **Prayer Book**: a book in the middle, a gold ingot above it, a bone on
-   each side and lapis lazuli below.
-2. **Use** the book to equip it in your **Tome** slot. Prayers only work while it
-   is there.
-3. Open your inventory. A **prayer orb** appears beside it.
-4. **Right-click** the orb to open the book and pick your prayers.
-5. **Left-click** the orb to turn them on or off.
+Craft a **Prayer Book** using this pattern.
+
+| Row | Left | Middle | Right |
+| --- | --- | --- | --- |
+| Top | | Gold Ingot | |
+| Middle | Bone | Book | Bone |
+| Bottom | | Lapis Lazuli | |
+
+1. Use the book to equip it in your **Tome** slot. Leave it there for prayers to work.
+2. Open your inventory and **right-click** the prayer orb beside it.
+3. Pick one of the five presets on the right. Click any of the 16 prayers on
+   the left to add it to that preset.
+4. **Left-click** the orb to turn your prayers on or off.
 
 ![The prayer orb beside the inventory](images/prayer-orb.png)
 
-Scroll over the orb to switch presets. You can also bind **Toggle Quick-Prayer**
-and **Open Prayer Book** under Controls → Gameplay (unbound by default).
-
-The book has all 16 prayers on the left and five presets on the right. Click a
-prayer to add it to the selected preset.
-
 ![The Prayer Book](images/prayer-book.png)
+
+> [!TIP]
+> Scroll over the orb to switch presets. You can assign keys to
+> **Toggle Quick-Prayer** and **Open Prayer Book** under Controls → Gameplay.
+> Both start unbound.
 
 ## Levelling up
 
-**Right-click a bone** to bury it, or use it on a **Prayer Altar** for much more
-XP. At an altar, one click offers every matching item you carry. Levels follow the
-RuneScape XP curve: 83 XP for level 2 and about 13 million for level 99.
+Right-click to bury bones or use them on a **Prayer Altar** for more XP.
+One click at an altar offers every item of that kind in your inventory.
 
-| Offering | XP when buried | How to get it |
+Prayer follows the RuneScape XP curve. You need 83 XP for level 2 and about
+13 million XP for level 99.
+
+| Offering | Base XP | How to get it |
 | --- | --- | --- |
-| Bone | 25 | Skeletons and other usual sources |
+| Bone | 25 | Skeletons and other sources |
 | Big Bones | 100 | Hoglins, Ravagers |
 | Charred Bones | 250 | Wither Skeletons, Piglin Brutes, Ghasts |
 | Ender Bones | 250 | Endermen, Endermites, Shulkers |
@@ -42,33 +49,41 @@ RuneScape XP curve: 83 XP for level 2 and about 13 million for level 99.
 | Blaze Rod *(altar only)* | 200 | |
 | Bone Block *(altar only)* | 75 | |
 
-A mob only drops its special bones if a player kills it.
+Mobs only drop special bones when a player kills them.
 
 ## Prayer Altars
 
 ![Dark, Gilded and Oak Prayer Altars](images/prayer-altars.png)
 
-*Left to right: Dark, Gilded, Oak.*
-
-| Altar | XP multiplier | How to get it |
+| Prayer Altar (left to right) | XP multiplier | How to get it |
 | --- | --- | --- |
-| Oak | ×2 | Crafted (below) |
-| Gilded | ×2.5, plus ×0.5 per lit candle beside it (up to ×3.5) | Creative only for now |
-| Dark | ×3.5, and each offering has a 50% chance not to be used up | Creative only for now |
+| Dark | ×3.5 | Creative only |
+| Gilded | ×2.5 to ×3.5 | Creative only |
+| Oak | ×2 | Craft it using the recipe below |
 
-**Oak Altar recipe:** top row gold ingot, white wool, gold ingot; middle row oak
-planks, bone block, oak planks; bottom row three oak planks.
+- **Dark Prayer Altar.** Each offering has a 50% chance to be saved.
+- **Gilded Prayer Altar.** Each lit Candle beside it adds 0.5 to the multiplier,
+  up to ×3.5.
 
-To **recharge** your Prayer points, right-click any altar with an empty hand or
-anything that isn't an offering.
+**Oak Prayer Altar recipe**
+
+| Row | Left | Middle | Right |
+| --- | --- | --- | --- |
+| Top | Gold Ingot | White Wool | Gold Ingot |
+| Middle | Oak Planks | Bone Block | Oak Planks |
+| Bottom | Oak Planks | Oak Planks | Oak Planks |
+
+To **recharge** your Prayer points, right-click any altar with an empty hand
+or while holding something you can't offer.
 
 ## The prayers
 
-Drain is in Prayer points per minute.
+Drain tells you how many Prayer points a prayer uses per minute.
 
 ### Stat prayers
 
-These five upgrade on their own as you level.
+These five prayers upgrade automatically as you level up. The number in
+brackets is the Prayer level you need.
 
 | Effect | Tier 1 (drain 4) | Tier 2 (drain 8) | Tier 3 (drain 12) |
 | --- | --- | --- | --- |
@@ -78,17 +93,15 @@ These five upgrade on their own as you level.
 | Ranged damage +5 / 10 / 15% | Sharp Eye (8) | Hawk Eye (26) | Eagle Eye (44) |
 | Magic damage +5 / 10 / 15% | Mystic Will (9) | Mystic Lore (27) | Mystic Might (45) |
 
-*The number in brackets is the level needed.*
-
 ### Utility and overhead prayers
 
 | Prayer | Level | Drain | Effect |
 | --- | --- | --- | --- |
-| Rapid Heal | 22 | 2 | Extra half heart every 4 seconds when well fed; uses some hunger |
+| Rapid Heal | 22 | 2 | Uses hunger to heal half a heart every 4 seconds while well fed |
 | Protect from Magic | 37 | 15 | 40% less magic damage |
 | Protect from Missiles | 40 | 15 | 40% less ranged damage |
 | Protect from Melee | 43 | 15 | 40% less melee damage |
-| Retribution | 46 | 5 | When you die, damages enemies within 3.5 blocks |
+| Retribution | 46 | 5 | Damages enemies within 3.5 blocks when you die |
 | Redemption | 49 | 10 | If a hit leaves you below 10% health, heals up to 5 hearts and uses all your points |
 | Smite | 52 | 20 | Your hits drain other players' Prayer points |
 
@@ -96,29 +109,34 @@ These five upgrade on their own as you level.
 
 | Prayer | Level | Drain | Effect |
 | --- | --- | --- | --- |
-| Chivalry | 60 | 20 | Melee damage +10%, melee crit +15%, damage taken −10% |
-| Piety | 70 | 25 | Melee damage +15%, melee crit +25%, damage taken −15% |
-| Rigour | 74 | 25 | Ranged damage +20%, damage taken −15% |
-| Augury | 77 | 25 | Magic damage +20%, damage taken −15% |
+| Chivalry | 60 | 20 | Melee damage +10%, melee crit +15%, combat damage taken −10% |
+| Piety | 70 | 25 | Melee damage +15%, melee crit +25%, combat damage taken −15% |
+| Rigour | 74 | 25 | Ranged damage +20%, combat damage taken −15% |
+| Augury | 77 | 25 | Magic damage +20%, combat damage taken −15% |
 
 ### What can be combined
 
-- Only **one overhead** (the Protect prayers, Retribution, Redemption, Smite).
+- Choose **one overhead prayer** at a time. The Protect prayers, Retribution,
+  Redemption and Smite all count.
 - An **advanced** prayer replaces the stat prayers.
 - Melee, ranged and magic stat prayers don't mix.
 - **Rapid Heal** combines with anything.
 
-Without Apothic Attributes, prayer crits only happen on grounded, fully charged
-melee swings. With it, the chance is added to your Apothic crit chance.
+Without Apothic Attributes, prayers can only give you a critical hit on a
+fully charged melee swing while you're on the ground. With Apothic Attributes,
+the bonus adds to your crit chance.
 
 ## Prayer bonus and potions
 
-- **Prayer bonus** on gear slows drain: +30 halves it. Vanilla gear has none.
-- **Devotion** (I–III, from the enchanting table) adds +1 bonus per level.
-- **Potions** have four doses and are Creative only for now:
+**Prayer Bonus** on gear slows the drain on your points. At +30, prayers
+use half as many points. Vanilla gear has no bonus.
+You can get **Devotion** (I–III) at the Enchanting Table for +1 Prayer Bonus
+per enchantment level.
 
-| Potion | Effect |
+Each potion has four doses. For now, they're only available in Creative.
+
+| Potion | Effect per dose |
 | --- | --- |
-| Prayer Potion | Restores 7 + ¼ of your level |
-| Super Restore | Restores 8 + ¼ of your level and cures all harmful effects |
-| Prayer Regeneration Potion | 1 point every 3 seconds for a minute |
+| Prayer Potion | Restores 7 Prayer points plus 1 per 4 Prayer levels |
+| Super Restore | Restores 8 Prayer points plus 1 per 4 Prayer levels and cures all harmful effects |
+| Prayer Regeneration Potion | Restores 1 Prayer point every 3 seconds for a minute |
