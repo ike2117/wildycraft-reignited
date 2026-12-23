@@ -213,6 +213,10 @@ public final class PrayerService {
 
     /** Per-tick work for one player: the Tome slot guard, drain and Rapid Heal. Allocation-free except the guard. */
     public static void serverTick(ServerPlayer player) {
+        if (player.isRemoved()) {
+            // Dead or in the End credits. The connection still ticks the player, but the Tome slot may read empty.
+            return;
+        }
         PrayerData data = data(player);
         if (data.buryCooldownTicks() > 0) {
             data.setBuryCooldownTicks(data.buryCooldownTicks() - 1);

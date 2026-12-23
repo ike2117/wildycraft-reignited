@@ -38,6 +38,7 @@ def commonNode = ":common:${stonecutter.current.project}"
 loom {
     forge {
         mixinConfig 'wildycraft-common.mixins.json'
+        mixinConfig 'wildycraft-forge.mixins.json'
     }
 }
 

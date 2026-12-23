@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.forge;
 
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.forge.mixin.CapabilityProviderInvoker;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityDispatcher;
 import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.CapabilityToken;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
@@ -82,9 +84,17 @@ public final class ForgePrayer {
         }
     }
 
-    /** The player's prayer data; a detached default only if the capability is missing, which should never happen. */
+    /**
+     * The player's prayer data, also while the player is dead or watching the End credits: the game keeps ticking and
+     * drawing a player it has removed from the world, whose capabilities Forge no longer hands out. A detached default
+     * only if the capability was never attached, which should not happen.
+     */
     public static PrayerData get(Player player) {
         LazyOptional<PrayerData> capability = player.getCapability(PRAYER_DATA);
+        if (!capability.isPresent()) {
+            CapabilityDispatcher attached = ((CapabilityProviderInvoker) player).wildycraft$getCapabilities();
+            capability = attached == null ? LazyOptional.empty() : attached.getCapability(PRAYER_DATA, null);
+        }
         if (capability.isPresent()) {
             return capability.orElseThrow(IllegalStateException::new);
         }
@@ -100,13 +110,7 @@ public final class ForgePrayer {
 
     /** Prayer data survives death and the End return, like copyOnDeath attachments on the other loaders. */
     private static void onClone(PlayerEvent.Clone event) {
-        Player original = event.getOriginal();
-        original.reviveCaps();
-        try {
-            original.getCapability(PRAYER_DATA).ifPresent(old -> get(event.getEntity()).copyFrom(old));
-        } finally {
-            original.invalidateCaps();
-        }
+        get(event.getEntity()).copyFrom(get(event.getOriginal()));
     }
 
     private static void beforeCritRoll(LivingHurtEvent event) {

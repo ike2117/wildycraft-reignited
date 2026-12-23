@@ -43,6 +43,10 @@
       ]
     },
     {
+      "id": "prayer.respawning",
+      "screenshots": []
+    },
+    {
       "id": "prayer.combat",
       "screenshots": [
         "prayer-combat.png"

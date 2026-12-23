@@ -21,6 +21,7 @@ final class QaTests {
         tests.put("prayer.drops_and_loot", PrayerTests::dropsAndLoot);
         tests.put("prayer.book_and_ui", PrayerTests::bookAndUi);
         tests.put("prayer.drain_and_lifecycle", PrayerTests::drainAndLifecycle);
+        tests.put("prayer.respawning", PrayerRespawnTests::respawning);
         tests.put("prayer.combat", PrayerTests::combat);
         tests.put("prayer.bonus", PrayerItemTests::bonus);
         tests.put("prayer.potions", PrayerItemTests::potions);
