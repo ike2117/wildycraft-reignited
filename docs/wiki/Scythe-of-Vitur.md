@@ -34,9 +34,8 @@ Any remaining hits can strike nearby mobs in front of you.
 
 ## Good to know
 
-- The blade hits 0.4 seconds after you click. Extra attack speed, such as from Haste,
-  shortens the delay.
-
+- The blade hits 0.4 seconds after you click. Extra attack speed, such as from
+  Haste, shortens the delay.
 - While you hold the scythe, your off hand is disabled. A Shield or Totem of
   Undying won't work, but a Prayer Book in your Tome slot still does.
 - For the 3D model, turn on **Wildycraft: 3D Scythe** under Options → Resource
