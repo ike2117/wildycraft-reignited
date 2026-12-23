@@ -29,6 +29,7 @@ final class QaTests {
         tests.put("equipment.scythe_two_handed", EquipmentTests::scytheTwoHanded);
         tests.put("equipment.scythe_rules", ScytheRuleTests::rules);
         tests.put("equipment.scythe_impact", ScytheImpactTests::impact);
+        tests.put("equipment.scythe_switch", ScytheSwitchTests::switching);
         tests.put("equipment.scythe_visuals", EquipmentTests::scytheVisuals);
         return tests;
     }

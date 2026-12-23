@@ -79,6 +79,34 @@
       "screenshots": []
     },
     {
+      "id": "equipment.scythe_switch",
+      "screenshots": [
+        "scythe-rise-axe-2.png",
+        "scythe-rise-axe-14.png",
+        "scythe-rise-axe-24.png",
+        "scythe-rise-axe-40.png",
+        "scythe-rise-2d-2.png",
+        "scythe-rise-2d-14.png",
+        "scythe-rise-2d-24.png",
+        "scythe-rise-2d-40.png",
+        "scythe-rise-3d-1.png",
+        "scythe-rise-3d-4.png",
+        "scythe-rise-3d-7.png",
+        "scythe-rise-3d-10.png",
+        "scythe-rise-3d-13.png",
+        "scythe-rise-3d-16.png",
+        "scythe-rise-3d-19.png",
+        "scythe-rise-3d-22.png",
+        "scythe-rise-3d-25.png",
+        "scythe-rise-3d-28.png",
+        "scythe-rise-3d-31.png",
+        "scythe-rise-3d-34.png",
+        "scythe-rise-3d-37.png",
+        "scythe-rise-3d-40.png",
+        "scythe-rise-3d-43.png"
+      ]
+    },
+    {
       "id": "equipment.scythe_visuals",
       "screenshots": [
         "scythe-drops-distance.png",

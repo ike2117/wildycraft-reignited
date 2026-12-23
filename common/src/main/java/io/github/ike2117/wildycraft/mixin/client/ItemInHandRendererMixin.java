@@ -4,10 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
+import io.github.ike2117.wildycraft.client.equipment.ScytheSwitch;
 import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.Minecraft;
 //? if >=26.1 {
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -70,7 +72,8 @@ abstract class ItemInHandRendererMixin {
     }
 
     // Vanilla passes partial, pitch, swing and equip in that order. Its cooldown-driven equip drop would
-    // hide the weapon through almost the entire two-second recharge, including the moment of impact.
+    // hide the weapon through almost the entire two-second recharge, including the moment of impact. So only the
+    // cooldown after switching to the scythe keeps it (ScytheSwitch); the arms are drawn inside the same transform.
     // A scythe the player just switched away from does drop: vanilla shows it until it is out of view.
     @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 2)
     private float wildycraft$swing(float value, AbstractClientPlayer player, float partial, float pitch,
@@ -81,8 +84,13 @@ abstract class ItemInHandRendererMixin {
     @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
     private float wildycraft$equip(float value, AbstractClientPlayer player, float partial, float pitch,
             InteractionHand hand, float swing, ItemStack item) {
-        return hand == InteractionHand.MAIN_HAND && ScytheOfViturItem.isScythe(item)
-                && ScytheAnimations.isHeld(player, item) ? 0 : value;
+        if (hand != InteractionHand.MAIN_HAND || !ScytheOfViturItem.isScythe(item)) {
+            return value;
+        }
+        if (!ScytheAnimations.isHeld(player, item)) {
+            return value * ScytheSwitch.TRAVEL;
+        }
+        return player instanceof LocalPlayer local ? ScytheSwitch.INSTANCE.drop(local, value, partial) * ScytheSwitch.TRAVEL : 0;
     }
 
     // The second renderItem call handles ordinary items after the vanilla hand translation (first is crossbows).

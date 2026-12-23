@@ -148,6 +148,9 @@ public final class ScytheAnimations {
             }
         }
         next.end();
+        if (player == Minecraft.getInstance().player) {
+            ScytheSwitch.INSTANCE.release();
+        }
         next.player = player;
         next.weapon = player.getMainHandItem().getItem();
         next.hotbarSlot = ServerCompat.selectedSlot(player);
