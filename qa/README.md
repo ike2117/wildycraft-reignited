@@ -98,13 +98,18 @@ person and disappears in the inventory portrait. The orb should clear the
 active effect card in the inventory, the right-side offhand shield in the
 left-handed view, and the hotbar attack indicator during cooldown.
 
-For `equipment.weapon_models`, compare the flat sprites with both hands in
-the first- and third-person screenshots. Check the hotbar stays flat, the
-blades clear the crosshair and the baby husk wears all four pieces of Dragon
-armor. Compare the front, side and back Torva portraits. The default has
-raised plates. Enabling the pack adds taller horns, layered shoulders, a purple
-chest emblem, reinforced leg plates and longer boot spikes. Check both hands hang
-low at rest and both abyssal weapons lift, extend and settle in each view. The test also loads the old 3D Scythe selection before toggling the pack.
+For `equipment.weapon_models`, compare the flat sprites with both hands in the
+first- and third-person screenshots. Check the hotbar stays flat, the blades
+clear the crosshair and the baby husk wears all four pieces of Dragon armor.
+For each scimitar, compare the left and right profiles with the pack off and
+on. The convex cutting edge should face down and the point should sweep up.
+Check that Mithril stays blue in first person and the grip meets each hand.
+Compare the front, three-quarter, side and back Torva portraits. The default
+has raised plates. Enabling the pack adds swept horns, flared shoulder spikes,
+overlapping back plates, a purple chest emblem, reinforced leg plates and
+longer boot spikes. Check both hands hang near the bottom of the first-person
+view at rest and both abyssal weapons lift, extend and settle in each view.
+The test also loads the old 3D Scythe selection before toggling the pack.
 
 ## Multiplayer
 

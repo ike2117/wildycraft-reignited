@@ -67,6 +67,14 @@ public final class RelicModels {
     private static final ModelPart SPURS = bake(box(44, 0, -.55F, 6.3F, -4.4F, 1.1F, 3.8F, 1)
             .texOffs(44, 0).addBox(-.3F, 5.4F, -4.2F, .6F, 1, .6F)
             .texOffs(44, 0).addBox(-.45F, 8, 2.75F, .9F, 2, 1.5F));
+    // Swept ridges follow the head, shoulder and spine independently.
+    private static final ModelPart QUILL = bake(box(0, 12, -1.2F, -4, -1.8F, 2.4F, 5, 3.6F)
+            .texOffs(0, 24).addBox(-1.35F, -3, -2, 2.7F, 1, 4)
+            .texOffs(16, 0).addBox(-.8F, -6.5F, -1.15F, 1.6F, 3, 2.3F)
+            .texOffs(16, 0).addBox(-.45F, -8, -.65F, .9F, 2, 1.3F));
+    private static final ModelPart KEEL = bake(box(0, 12, -2.6F, -2.5F, -1, 5.2F, 5, 2)
+            .texOffs(0, 24).addBox(-2.7F, -2.6F, -1.2F, 5.4F, 1, 2.4F)
+            .texOffs(16, 0).addBox(-.65F, -2.4F, -1.5F, 1.3F, 4.8F, 3));
     private final Quaternionf rotation = new Quaternionf();
 
     private static CubeListBuilder box(int u, int v, float x, float y, float z, float w, float h, float d) {
@@ -105,7 +113,16 @@ public final class RelicModels {
         if (ornate && shoulders) {
             stack.pushPose();
             model.body.translateAndRotate(stack);
-            stack.translate(0, .29F, 0);
+            for (int i = 0; i < 3; i++) {
+                stack.pushPose();
+                stack.translate(0, .1F + i * .212F, .235F - .017F * i);
+                stack.mulPose(rotation.rotationX(-.43F));
+                stack.scale(1 - i * .17F, 1, 1);
+                draw(KEEL, stack, out, light);
+                stack.popPose();
+            }
+            stack.translate(0, .29F, -.065F);
+            stack.scale(1.23F, 1.23F, 1);
             stack.mulPose(rotation.rotationZ(Mth.PI / 4));
             draw(EMBLEM, stack, out, light);
             stack.popPose();
@@ -118,12 +135,48 @@ public final class RelicModels {
                 stack.pushPose();
                 stack.translate(s * .317F, -.27F, 0);
                 stack.mulPose(rotation.rotationZ(s * .26F));
+                if (ornate) {
+                    stack.mulPose(rotation.rotationX(-.47F));
+                    stack.scale(1.1F, 1.5F, 1.1F);
+                }
                 draw(ornate ? HORN : FIN, stack, out, light);
                 stack.popPose();
             }
             stack.popPose();
         }
         limbs(model, shoulders, knees, boots, ornate, stack, out, light);
+    }
+
+    private void shoulder(ModelPart arm, int s, boolean ornate,
+            //? if >=26.1 {
+            PoseStack stack, SubmitNodeCollector out, int light) {
+            //?} else {
+            /*PoseStack stack, MultiBufferSource out, int light) {
+            *///?}
+        stack.pushPose();
+        arm.translateAndRotate(stack);
+        stack.translate(s * .09F, 0, 0);
+        stack.mulPose(rotation.rotationZ(s * -.17F));
+        draw(PAULDRON, stack, out, light);
+        if (ornate) {
+            draw(MANTLE, stack, out, light);
+            for (int i = 0; i < 2; i++) {
+                stack.pushPose();
+                stack.translate(s * .144F, -.11F, .18F - .32F * i);
+                stack.mulPose(rotation.rotationXYZ(-.96F + 1.65F * i, 0, s * .79F));
+                float size = 1.24F - .39F * i;
+                stack.scale(size, size, size);
+                draw(QUILL, stack, out, light);
+                stack.popPose();
+            }
+        }
+        stack.translate(s * .12F, -.15F, 0);
+        if (ornate) {
+            stack.mulPose(rotation.rotationZ(s * 1.08F));
+        }
+        stack.scale(.8F, ornate ? 1.49F : .6F, .9F);
+        draw(FIN, stack, out, light);
+        stack.popPose();
     }
 
     private void limbs(HumanoidModel<?> model, boolean shoulders, boolean knees, boolean boots, boolean ornate,
@@ -134,18 +187,7 @@ public final class RelicModels {
             *///?}
         for (int s = -1; s <= 1; s += 2) {
             if (shoulders) {
-                stack.pushPose();
-                (s < 0 ? model.rightArm : model.leftArm).translateAndRotate(stack);
-                stack.translate(s * .09F, 0, 0);
-                stack.mulPose(rotation.rotationZ(s * -.17F));
-                draw(PAULDRON, stack, out, light);
-                if (ornate) {
-                    draw(MANTLE, stack, out, light);
-                }
-                stack.translate(s * .12F, -.15F, 0);
-                stack.scale(.8F, ornate ? 1.15F : .6F, .9F);
-                draw(FIN, stack, out, light);
-                stack.popPose();
+                shoulder(s < 0 ? model.rightArm : model.leftArm, s, ornate, stack, out, light);
             }
             if (!boots && !knees) {
                 continue;

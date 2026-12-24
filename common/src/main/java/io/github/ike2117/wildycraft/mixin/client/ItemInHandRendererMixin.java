@@ -64,7 +64,7 @@ abstract class ItemInHandRendererMixin {
             int side = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1 : -1;
             float rise = net.minecraft.util.Mth.sin(swing * net.minecraft.util.Mth.PI);
             stack.pushPose();
-            stack.translate(side * (.48F - rise * .19F), -.07F + rise * .2F - .19F * (1 - Math.min(1, rise * 4)), -.91F);
+            stack.translate(side * (.48F - rise * .19F), -.07F + rise * .2F - .425F * (1 - Math.min(1, rise * 4)), -.91F);
             if (!player.isInvisible()) {
                 //? if >=26.1 {
                 wildycraft$arms(player, stack, collector, light, side);

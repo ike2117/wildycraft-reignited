@@ -121,6 +121,12 @@ final class WeaponModelPackTests {
                 q.input.hold("wildycraft:" + weapon);
                 q.ticks(12);
                 q.screenshot(weapon + "-flat.png");
+                if (weapon.endsWith("_scimitar")) {
+                    q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
+                    q.ticks(10);
+                    profiles(q, weapon + "-flat");
+                    q.cmd("item replace entity @s weapon.offhand with air");
+                }
             }
             q.cmd("item replace entity @s weapon.mainhand with air");
             q.cmd("item replace entity @s armor.head with wildycraft:torva_full_helm",
@@ -137,6 +143,9 @@ final class WeaponModelPackTests {
                 q.ticks(15);
                 q.screenshot(weapon + "-first.png");
                 ProgressionArmorTests.portrait(q, weapon + "-third.png");
+                if (weapon.endsWith("_scimitar")) {
+                    profiles(q, weapon + "-pack");
+                }
             }
             q.cmd("item replace entity @s weapon.offhand with air");
             q.input.hold("wildycraft:dragon_scimitar");
@@ -166,6 +175,15 @@ final class WeaponModelPackTests {
         }
     }
 
+    private static void profiles(QaContext q, String name) {
+        q.view(CameraType.THIRD_PERSON_FRONT, true);
+        q.client(() -> q.mc.player.setYRot(0));
+        q.ticks(6);
+        portrait(q, name + "-right", 65);
+        portrait(q, name + "-left", -65);
+        q.resetView();
+    }
+
     private static void torva(QaContext q, String style) {
         q.view(CameraType.THIRD_PERSON_FRONT, true);
         q.client(() -> {
@@ -173,11 +191,12 @@ final class WeaponModelPackTests {
             q.mc.player.setYRot(0);
         });
         q.ticks(25);
-        portrait(q, style + "-front", 0);
-        portrait(q, style + "-side", 90);
+        portrait(q, "torva-" + style + "-front", 0);
+        portrait(q, "torva-" + style + "-angle", 45);
+        portrait(q, "torva-" + style + "-side", 90);
         q.view(CameraType.THIRD_PERSON_BACK, true);
         q.ticks(5);
-        portrait(q, style + "-back", 0);
+        portrait(q, "torva-" + style + "-back", 0);
     }
 
     private static void portrait(QaContext q, String name, float yaw) {
@@ -187,7 +206,7 @@ final class WeaponModelPackTests {
             q.mc.player.yHeadRotO = yaw;
             q.mc.player.setYHeadRot(yaw);
         });
-        q.captureFrame("torva-" + name + ".png", 1);
+        q.captureFrame(name + ".png", 1);
     }
 
     private static void lash(QaContext q, String weapon, String view) {
