@@ -754,18 +754,23 @@ final class PrayerTests {
     }
 
     static AttributeInstance apothicCritInstance(QaContext q) {
+        return apothicInstance(q, "crit_chance");
+    }
+
+    /** One of Apothic's attributes on the player. */
+    static AttributeInstance apothicInstance(QaContext q, String path) {
         //? if >=26.1 {
-        Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
-                Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        Holder.Reference<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(
+                Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, path)).orElse(null);
         //?} elif >=1.21 {
-        /*Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.getHolder(
-                ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        /*Holder.Reference<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(
+                ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, path)).orElse(null);
         *///?} else {
-        /*Attribute crit = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, "crit_chance"));
+        /*Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, path));
         *///?}
-        QaContext.check(crit != null, PrayerCombat.APOTHIC_ID + ":crit_chance is not registered");
-        AttributeInstance instance = q.player().getAttribute(crit);
-        QaContext.check(instance != null, "player has no Apothic crit chance attribute");
+        QaContext.check(attribute != null, PrayerCombat.APOTHIC_ID + ":" + path + " is not registered");
+        AttributeInstance instance = q.player().getAttribute(attribute);
+        QaContext.check(instance != null, "player has no Apothic " + path + " attribute");
         return instance;
     }
 }

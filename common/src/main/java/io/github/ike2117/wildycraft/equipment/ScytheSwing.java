@@ -41,6 +41,9 @@ public final class ScytheSwing {
     private float targetHealth;
     private float absorption;
     private float baseDamage;
+    private boolean critSettled;
+    private boolean crit;
+    private float critMultiplier = 1.0F;
     private int primaryDrops;
 
     ScytheSwing(ServerPlayer player, Entity target) {
@@ -169,11 +172,30 @@ public final class ScytheSwing {
     }
 
     /**
-     * Whether every hit of this swing on {@code victim} is vanilla's jump crit, by the charge and stance of the click.
-     * Crit chance is Apothic's to roll, for each hit as it deals its damage.
+     * Whether vanilla should take this swing's own hit on {@code victim} for a jump crit, by the charge and stance of
+     * the click. The loader's crit event has the last word, see {@link #settleCrit}.
      */
     public boolean isJumpCrit(Entity victim) {
         return jumpCrit && victim instanceof LivingEntity;
+    }
+
+    /**
+     * Keeps what the loader's crit event made of the swing's own hit: whether it crits, and by how much. Apothic
+     * Attributes raises a jump crit to the player's crit damage there, and other mods may change, refuse or force one.
+     * The extra hits take the same multiplier. Apothic's crit chance is apart from this: it rolls for each hit as that
+     * deals its damage. Only the first answer counts, as mods can post such events of their own later on.
+     */
+    void settleCrit(Entity victim, boolean isCrit, float multiplier) {
+        if (isResolving() && !critSettled && victim == target) {
+            critSettled = true;
+            crit = isCrit;
+            critMultiplier = isCrit ? multiplier : 1.0F;
+        }
+    }
+
+    /** Whether the swing's own hit was a crit in the end, and with it every extra hit. */
+    boolean isCrit() {
+        return crit;
     }
 
     /** Whether the target has lost health or absorption to this swing. */
@@ -212,8 +234,8 @@ public final class ScytheSwing {
     }
 
     /** Vanilla's damage for a hit of this swing: enchantment damage scales with the charge but never crits. */
-    float damage(float enchantBonus, boolean crit) {
+    float damage(float enchantBonus) {
         float weapon = baseDamage * (0.2F + scale * scale * 0.8F);
-        return (crit ? weapon * ScytheCombat.CRIT_MULTIPLIER : weapon) + enchantBonus * scale;
+        return weapon * critMultiplier + enchantBonus * scale;
     }
 }

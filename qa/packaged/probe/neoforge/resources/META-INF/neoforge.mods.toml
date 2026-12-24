@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0-only"
+
+[[mods]]
+modId = "wildycraft_qa_probe"
+version = "1"
+displayName = "Wildycraft packaged-jar probe (test only)"

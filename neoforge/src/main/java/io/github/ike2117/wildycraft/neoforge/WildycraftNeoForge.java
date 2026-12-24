@@ -9,5 +9,6 @@ public final class WildycraftNeoForge {
     public WildycraftNeoForge(IEventBus modEventBus) {
         WildycraftMod.init();
         NeoForgePrayer.init(modEventBus);
+        NeoForgeEquipment.init();
     }
 }

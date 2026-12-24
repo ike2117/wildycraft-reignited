@@ -2,7 +2,8 @@
 """Stands in for ./gradlew: records its argv and exports launch specs that point at fake_java.py.
 
 Behaviour comes from $FAKE_QA_STATE/config.json:
-  {"modes": {"forge:1.20.1": "ok", ...}, "exit": 0, "no_spec": [...], "bad_spec": [...]}
+  {"modes": {"forge:1.20.1": "ok", ...}, "exit": 0, "no_spec": [...], "bad_spec": [...],
+   "packaged": {"forge:1.20.1": "ok" | "fail" | "none" | "foreign" | "lying", ...}}
 """
 import json
 import os
@@ -31,6 +32,21 @@ for target in props["qaTargets"].split(","):
         spec["env"].update(DISPLAY=":0", XAUTHORITY="/host/cookie", WAYLAND_DISPLAY="wayland-0")
     with open(os.path.join(props["qaSpecDir"], target.replace(":", "-") + ".json"), "w") as f:
         json.dump(spec, f)
+for task in sys.argv[1:] if "qaPackagedOutput" in props else []:
+    if not task.endswith(":qaPackaged"):
+        continue
+    target = task[1:-len(":qaPackaged")]
+    mode = cfg.get("packaged", {}).get(target, "ok")
+    if mode == "none":
+        continue
+    out = os.path.join(props["qaPackagedOutput"], target.replace(":", "-"))
+    os.makedirs(out)
+    good = mode in ("ok", "foreign")
+    checks = [{"name": "production server", "passed": True, "detail": "exit=0"},
+              {"name": "mixins", "passed": good, "detail": "" if good else "PlayerMixin missing"}]
+    with open(os.path.join(out, "result.json"), "w") as f:
+        json.dump({"target": "forge:9.9" if mode == "foreign" else target, "passed": good or mode == "lying",
+                   "checks": checks}, f)
 for task in cfg.get("failed_tasks", []):
     print("> Task %s FAILED" % task)
 sys.exit(cfg.get("exit", 0))

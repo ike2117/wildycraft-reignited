@@ -27,7 +27,7 @@ sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
 from pngmaker import png_bytes  # noqa: E402
-from runner import cli, client, display, logscan, manifest, png, procs, puppets, results  # noqa: E402
+from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, results  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -192,6 +192,29 @@ class Results(unittest.TestCase):
         r[1] = dict(r[1], passed=False)
         _, _, issues = self.run_lines(r)
         self.assertTrue(any("claims success" in i for i in issues))
+
+
+class PackagedResults(unittest.TestCase):
+    TARGET = "forge:1.20.1"
+
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "packaged" / "forge-1.20.1" / "result.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(text)
+            return gradle.read_packaged(Path(d), self.TARGET)
+
+    def test_only_a_complete_pass_passes(self):
+        check = {"name": "a", "passed": True, "detail": ""}
+        good = {"target": self.TARGET, "passed": True, "checks": [check]}
+        self.assertEqual((self.read(json.dumps(good))["passed"], self.read(json.dumps(good))["issues"]), (True, []))
+        for bad in ("", "[]", json.dumps(good)[:-5], json.dumps(dict(good, checks=[])), json.dumps(dict(good, passed=False)),
+                    json.dumps(dict(good, passed="yes")), json.dumps(dict(good, checks=[{"name": "a"}])),
+                    json.dumps(dict(good, checks=[check, dict(check, passed=1)])), json.dumps(dict(good, target=None))):
+            with self.subTest(bad):
+                result = self.read(bad)
+                self.assertFalse(result["passed"])
+                self.assertTrue(result["issues"])
 
 
 class LogScan(unittest.TestCase):
@@ -417,9 +440,10 @@ class EndToEnd(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name) / "checkout"
         self.state = Path(self.tmp.name) / "state"
-        (self.root / "qa").mkdir(parents=True)
+        (self.root / "qa" / "packaged").mkdir(parents=True)
         self.state.mkdir()
         (self.root / "qa" / "tests.json").write_text(json.dumps(TESTS))
+        (self.root / "qa" / "packaged" / "probe.gradle").write_text("// fake\n")
         gw = self.root / "gradlew"
         gw.write_text('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, FAKES / "fake_gradlew.py"))
         gw.chmod(0o755)
@@ -463,12 +487,18 @@ class EndToEnd(unittest.TestCase):
         code, out, s = self.qa()
         self.assertEqual(code, 0, out)
         argv = json.loads((self.state / "gradle-argv.json").read_text())
-        for task in ("check", "collectJars", "qaPrepare", "--max-workers=3"):
+        for task in ("check", "collectJars", "qaPrepare", "-I", "--max-workers=3"):
             self.assertIn(task, argv)
+        self.assertEqual([a for a in argv if a.endswith(":qaPackaged")],
+                         [":forge:1.20.1:qaPackaged", ":neoforge:1.21.1:qaPackaged", ":neoforge:26.1.2:qaPackaged"])
+        self.assertTrue((self.root / "qa" / "packaged" / "probe.gradle").samefile(argv[argv.index("-I") + 1]))
         self.assertIn("-PqaTargets=" + ",".join(manifest.TARGETS), argv)
         run = Path(s["run_dir"])
         self.assertIn("-PqaSpecDir=%s" % (run / "specs"), argv)
         self.assertTrue(s["passed"])
+        self.assertIn("-PqaPackagedOutput=%s" % (run / "packaged"), argv)
+        self.assertEqual([(p["target"], p["passed"], p["checks"]) for p in s["packaged"]],
+                         [(t, True, 2) for t in manifest.TARGETS])
         self.assertEqual(len(s["targets"]), 3)
         for t in s["targets"]:
             d = run / t["dir"]
@@ -488,6 +518,7 @@ class EndToEnd(unittest.TestCase):
         md = (run / "summary.md").read_text()
         self.assertIn("PASSED", md)
         self.assertIn("(forge-1.20.1/screenshots/metals.png)", md)
+        self.assertIn("| Packaged jar, forge:1.20.1 | PASS | - | [result.json](packaged/forge-1.20.1/result.json), 2 checks |", md)
         for pidfile in self.state.glob("xvfb-*.pid"):
             self.assertFalse(alive(int(pidfile.read_text())), "Xvfb left running")
 
@@ -497,6 +528,9 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(code, 0, out)
         argv = json.loads((self.state / "gradle-argv.json").read_text())
         self.assertNotIn("check", argv)
+        self.assertNotIn("-I", argv)
+        self.assertFalse([a for a in argv if "ackaged" in a])
+        self.assertEqual(s["packaged"], [])
         self.assertIn("-PqaTargets=forge:1.20.1", argv)
         self.assertEqual(s["selection"]["tests"], ["m3.hoes", "m3.plants"])
         self.assertEqual([t["target"] for t in s["targets"]], ["forge:1.20.1"])
@@ -601,6 +635,39 @@ class EndToEnd(unittest.TestCase):
                     self.assertIn(expect[mode], t["tests"][0]["detail"])
                 else:
                     self.assertIn(expect[mode], " ".join(t["issues"]))
+
+    def test_packaged_choice(self):
+        self.configure()
+        code, out, s = self.qa("--target", "forge:1.20.1", "--suite", "m3", "--packaged")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertEqual([a for a in argv if a.endswith(":qaPackaged")], [":forge:1.20.1:qaPackaged"])
+        self.assertNotIn("check", argv)
+        self.assertEqual([p["target"] for p in s["packaged"]], ["forge:1.20.1"])
+        code, out, s = self.qa("--skip-packaged")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertIn("check", argv)
+        self.assertFalse([a for a in argv if "ackaged" in a])
+        self.assertFalse(s["selection"]["packaged"])
+        self.assertEqual(self.qa("--packaged", "--skip-packaged")[0], 2)
+
+    def test_packaged_failures_fail_closed(self):
+        self.configure(packaged={"forge:1.20.1": "fail", "neoforge:1.21.1": "none", "neoforge:26.1.2": "foreign"})
+        code, out, s = self.qa()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(all(t["passed"] for t in s["targets"]), "only the packaged jars should fail")
+        forge, neo21, neo26 = s["packaged"]
+        self.assertEqual(forge["failed_checks"], ["mixins"])
+        self.assertIn("packaged check failed: mixins - PlayerMixin missing", forge["issues"])
+        self.assertEqual(neo21["issues"], ["packaged probe wrote no result.json"])
+        self.assertEqual(neo26["issues"], ["packaged result.json is for 'forge:9.9'"])
+        self.assertFalse(any(p["passed"] for p in s["packaged"]))
+        self.assertIn("neoforge:1.21.1: packaged probe wrote no result.json", s["issues"])
+        self.configure(packaged={"forge:1.20.1": "lying"})
+        code, out, s = self.qa("--target", "forge:1.20.1", "--packaged")
+        self.assertEqual(code, 1, out)
+        self.assertIn("claims success but 1 check(s) failed", " ".join(s["packaged"][0]["issues"]))
 
     def test_test_timeout_kills_client(self):
         self.configure(modes={"forge:1.20.1": "hang"})

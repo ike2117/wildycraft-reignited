@@ -10,7 +10,8 @@ Run commands from the repository root.
 ```
 
 With no options, `./qa/run` makes one Gradle invocation to run
-`check collectJars` and prepare the three development clients (Forge 1.20.1,
+`check collectJars`, try the three [packaged jars](packaged/README.md) on
+production servers and prepare the three development clients (Forge 1.20.1,
 NeoForge 1.21.1 and NeoForge 26.1.2). Each client then creates one fresh
 single-player world and runs every test in it, one after the other. The
 arena and the player are reset before each test.
@@ -20,9 +21,11 @@ Every client and server here loads the mods that Wildycraft requires, among
 them Apothic Attributes and its library Placebo.
 
 `--quick` or any target, suite or test filter gives a focused run, which
-skips the build checks. `--quick` alone still runs every test on every
-client. Combine it with `--suite` or `--test` to check one change in about
-a minute.
+skips the build checks and the packaged jars. `--quick` alone still runs
+every test on every client. Combine it with `--suite` or `--test` to check
+one change in about a minute. Add `--packaged` to include the packaged jars
+of the selected targets, or `--skip-packaged` to leave them out of a full
+run.
 
 ## Environment
 
@@ -71,6 +74,8 @@ the evidence. `summary.json` holds the same data for automated use. The
 command exits with 0 on success, 1 on failure, 2 for a usage or setup
 error and 130 on interruption.
 
+- For a packaged jar, open `packaged/<target>/result.json` and the
+  `qa-packaged.log` beside it.
 - Check `gradle.log` for build failures. For gameplay issues, start with
   the first failing assertion in the target's `results.jsonl` and read the
   surrounding events in `client.log`.

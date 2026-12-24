@@ -51,7 +51,6 @@ public final class ScytheCombat {
     public static final int IMPACT_TICKS = 8;
     /** Vanilla's threshold for a fully charged swing, which crits and sweeps need too. */
     static final float FULL_CHARGE = 0.9F;
-    static final float CRIT_MULTIPLIER = 1.5F;
 
     /** A player's attacks per second with the scythe and nothing that speeds them up or slows them down. */
     private static final double BASE_ATTACK_SPEED = 4.0 + ScytheOfViturItem.ATTACK_SPEED_BONUS;
@@ -199,6 +198,17 @@ public final class ScytheCombat {
     public static ScytheSwing resolving(Player player) {
         ScytheSwing swing = ((ScytheSwinger) player).wildycraft$getSwing();
         return swing != null && swing.isResolving() ? swing : null;
+    }
+
+    /**
+     * Called by each loader once its listeners have settled whether a player's attack crits, and by how much. The first
+     * hit of a swing is such an attack, and its extra hits go by the same answer.
+     */
+    public static void onCritSettled(Player player, Entity target, boolean crit, float multiplier) {
+        ScytheSwing swing = resolving(player);
+        if (swing != null) {
+            swing.settleCrit(target, crit, multiplier);
+        }
     }
 
     /** Other mods' fake players attack without ever ticking, so their hits cannot wait, nor their items be compared. */
@@ -370,16 +380,18 @@ public final class ScytheCombat {
         return landed;
     }
 
-    /** One extra hit, a normal melee hit of the player: prayers, armor, blocking and crit mods all apply to it alone. */
+    /**
+     * One extra hit, a normal melee hit of the player: prayers, armor, blocking and Apothic's crit chance all apply to
+     * it alone. A jump crit is the exception. It belongs to the whole swing, so the first hit's multiplier carries over.
+     */
     private static boolean strike(ServerPlayer player, ScytheSwing swing, Entity target, float fraction) {
         ServerLevel level = ServerCompat.level(player);
         DamageSource source = player.damageSources().playerAttack(player);
-        boolean crit = swing.isJumpCrit(target);
         float bonus = ServerCompat.enchantedDamageBonus(level, player.getMainHandItem(), target, source, swing.baseDamage());
         LivingEntity victim = body(target);
         float health = victim == null ? 0 : victim.getHealth();
         float absorption = victim == null ? 0 : victim.getAbsorptionAmount();
-        boolean landed = ServerCompat.hurt(target, level, source, swing.damage(bonus, crit) * fraction);
+        boolean landed = ServerCompat.hurt(target, level, source, swing.damage(bonus) * fraction);
         // Modded damage hooks and dragon parts can return true without taking damage.
         if (landed && victim != null && (victim.getHealth() < health || victim.getAbsorptionAmount() < absorption)) {
             if (target == swing.target()) {
@@ -388,7 +400,7 @@ public final class ScytheCombat {
                 ScytheNetwork.sendDrops(player, victim, 1);
             }
         }
-        if (landed && crit) {
+        if (landed && swing.isCrit()) {
             player.crit(target);
         }
         return landed;

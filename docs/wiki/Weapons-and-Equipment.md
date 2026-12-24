@@ -37,6 +37,9 @@ second and **25%** on the third. Larger targets take more hits.
 
 Any remaining hits can strike nearby mobs in front of you.
 
+A jump crit counts for all three hits and uses your Crit Damage attribute, which
+starts at 150%. Each hit also rolls your Crit Chance on its own.
+
 ![A full swing](images/scythe-swing.gif)
 
 ![Three hits on a large target](images/scythe-hits.gif)
