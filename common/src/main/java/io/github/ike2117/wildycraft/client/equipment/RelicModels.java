@@ -45,6 +45,28 @@ public final class RelicModels {
             .texOffs(44, 0).addBox(1.05F, 7.55F, -3.55F, .85F, 1.7F, .9F));
     private static final ModelPart TASSET = bake(box(32, 19, -.5F, 0, -2.65F, 1, 4, 5.3F));
     private static final ModelPart KNEE = bake(box(44, 12, -1.55F, 4, -3.2F, 3.1F, 2.8F, 1));
+    private static final ModelPart BARBED = bake(box(50, 0, -.7F, 0, -.7F, 1.4F, 1.65F, 1.4F)
+            .texOffs(44, 0).addBox(-.31F, .3F, -1.35F, .62F, .65F, .8F));
+    private static final ModelPart FANG = bake(box(50, 0, -.8F, 0, -.8F, 1.6F, 1.4F, 1.6F)
+            .texOffs(44, 0).addBox(-.45F, 1, -.5F, .9F, 1.5F, 1));
+    private static final ModelPart CROWN = bake(box(16, 0, -1, -11, -5.9F, 2, 5, 9)
+            .texOffs(16, 0).addBox(-.55F, -13, -4.5F, 1.1F, 3, 6)
+            .texOffs(0, 24).addBox(-.5F, -7, -6, 1, 7, 1));
+    private static final ModelPart HORN = bake(box(0, 21, -1, -5, -2, 2, 6, 4)
+            .texOffs(16, 0).addBox(-.7F, -7, -1.5F, 1.4F, 3, 3)
+            .texOffs(17, 0).addBox(-.36F, -9, -1, .72F, 2, 2));
+    private static final ModelPart MANTLE = bake(box(0, 12, -3.7F, .5F, -3.8F, 7.4F, 2, 7.6F)
+            .texOffs(0, 23).addBox(-3.8F, 2.5F, -3.9F, 7.6F, .7F, 7.8F)
+            .texOffs(16, 0).addBox(-2.3F, -4.5F, -2.5F, 4.6F, 1, 5));
+    private static final ModelPart EMBLEM = bake(box(0, 24, -2, -2, -3.8F, 4, 4, 1)
+            .texOffs(16, 0).addBox(-1.6F, -1.6F, -4.1F, 3.2F, 3.2F, .6F)
+            .texOffs(54, 12).addBox(-1, -1, -4.4F, 2, 2, .6F));
+    private static final ModelPart GREAVE = bake(box(0, 24, -2, 3.7F, -3.45F, 4, 3.6F, 1)
+            .texOffs(16, 0).addBox(-1.4F, 4.1F, -3.8F, 2.8F, 2.6F, .7F)
+            .texOffs(0, 12).addBox(-1.9F, .3F, -3.2F, 3.8F, 3, 1));
+    private static final ModelPart SPURS = bake(box(44, 0, -.55F, 6.3F, -4.4F, 1.1F, 3.8F, 1)
+            .texOffs(44, 0).addBox(-.3F, 5.4F, -4.2F, .6F, 1, .6F)
+            .texOffs(44, 0).addBox(-.45F, 8, 2.75F, .9F, 2, 1.5F));
     private final Quaternionf rotation = new Quaternionf();
 
     private static CubeListBuilder box(int u, int v, float x, float y, float z, float w, float h, float d) {
@@ -58,7 +80,7 @@ public final class RelicModels {
     }
 
     public static boolean whip(ItemStack item) {
-        return WildyWhipItem.isWhip(item) && !WildyWhipItem.isPoisonous(item) && WeaponModelPack.enabled();
+        return WildyWhipItem.isWhip(item) && WeaponModelPack.enabled();
     }
 
     private static boolean matches(ItemStack stack, String path) {
@@ -75,19 +97,41 @@ public final class RelicModels {
         boolean shoulders = matches(chest, "torva_platebody");
         boolean knees = matches(legs, "torva_platelegs");
         boolean boots = matches(feet, "avernic_boots");
-        if (matches(head, "torva_full_helm")) {
+        boolean helmet = matches(head, "torva_full_helm");
+        if (!helmet && !shoulders && !knees && !boots) {
+            return;
+        }
+        boolean ornate = WeaponModelPack.enabled();
+        if (ornate && shoulders) {
+            stack.pushPose();
+            model.body.translateAndRotate(stack);
+            stack.translate(0, .29F, 0);
+            stack.mulPose(rotation.rotationZ(Mth.PI / 4));
+            draw(EMBLEM, stack, out, light);
+            stack.popPose();
+        }
+        if (helmet) {
             stack.pushPose();
             model.head.translateAndRotate(stack);
-            draw(CREST, stack, out, light);
+            draw(ornate ? CROWN : CREST, stack, out, light);
             for (int s = -1; s <= 1; s += 2) {
                 stack.pushPose();
                 stack.translate(s * .317F, -.27F, 0);
                 stack.mulPose(rotation.rotationZ(s * .26F));
-                draw(FIN, stack, out, light);
+                draw(ornate ? HORN : FIN, stack, out, light);
                 stack.popPose();
             }
             stack.popPose();
         }
+        limbs(model, shoulders, knees, boots, ornate, stack, out, light);
+    }
+
+    private void limbs(HumanoidModel<?> model, boolean shoulders, boolean knees, boolean boots, boolean ornate,
+            //? if >=26.1 {
+            PoseStack stack, SubmitNodeCollector out, int light) {
+            //?} else {
+            /*PoseStack stack, MultiBufferSource out, int light) {
+            *///?}
         for (int s = -1; s <= 1; s += 2) {
             if (shoulders) {
                 stack.pushPose();
@@ -95,8 +139,11 @@ public final class RelicModels {
                 stack.translate(s * .09F, 0, 0);
                 stack.mulPose(rotation.rotationZ(s * -.17F));
                 draw(PAULDRON, stack, out, light);
+                if (ornate) {
+                    draw(MANTLE, stack, out, light);
+                }
                 stack.translate(s * .12F, -.15F, 0);
-                stack.scale(.8F, .6F, .9F);
+                stack.scale(.8F, ornate ? 1.15F : .6F, .9F);
                 draw(FIN, stack, out, light);
                 stack.popPose();
             }
@@ -106,23 +153,35 @@ public final class RelicModels {
             stack.pushPose();
             (s < 0 ? model.rightLeg : model.leftLeg).translateAndRotate(stack);
             if (knees) {
-                draw(KNEE, stack, out, light);
+                draw(ornate ? GREAVE : KNEE, stack, out, light);
                 stack.pushPose();
                 stack.translate(s * .151F, 0, 0);
                 stack.mulPose(rotation.rotationZ(-s * .21F));
+                if (ornate) {
+                    stack.scale(1.35F, 1.35F, 1.15F);
+                }
                 draw(TASSET, stack, out, light);
                 stack.popPose();
             }
             if (boots) {
                 draw(TOE, stack, out, light);
+                if (ornate) {
+                    draw(SPURS, stack, out, light);
+                }
             }
             stack.popPose();
         }
     }
 
-    public static void raise(HumanoidModel<?> model, HumanoidArm arm, float swing) {
-        if (swing > 0) {
-            ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+    public static void pose(HumanoidModel<?> model, HumanoidArm arm, ItemStack item, HumanoidArm attack, float swing) {
+        if (!whip(item)) {
+            return;
+        }
+        ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+        if (attack != arm || swing <= 0) {
+            // Undo most of vanilla's ITEM pose lift while retaining walking and idle bob.
+            part.xRot += .25F;
+        } else {
             float lift = Mth.sin(Mth.PI * (float) Math.sqrt(swing));
             part.xRot = -.32F - 2.48F * lift * (1 - .45F * swing);
             part.yRot *= .25F;
@@ -130,7 +189,7 @@ public final class RelicModels {
         }
     }
 
-    public void hand(HumanoidModel<?> model, HumanoidArm arm, float swing, float age,
+    public void hand(HumanoidModel<?> model, ItemStack item, HumanoidArm arm, float swing, float age,
             //? if >=26.1 {
             PoseStack stack, SubmitNodeCollector out, int light) {
             //?} else {
@@ -141,7 +200,7 @@ public final class RelicModels {
         part.translateAndRotate(stack);
         stack.translate(arm == HumanoidArm.RIGHT ? -.0625F : .0625F, .54F, -.07F);
         stack.mulPose(rotation.rotationXYZ(-part.xRot, -part.yRot, -part.zRot));
-        lash(stack, out, light, swing, age);
+        lash(item, stack, out, light, swing, age);
         stack.popPose();
     }
 
@@ -155,18 +214,21 @@ public final class RelicModels {
         return Mth.lerp(drop, Mth.lerp(snap, Mth.lerp(lift, idle, 4.65F), 1.43F), idle);
     }
 
-    public void lash(PoseStack stack,
+    public void lash(ItemStack item, PoseStack stack,
             //? if >=26.1 {
             SubmitNodeCollector out,
             //?} else {
             /*MultiBufferSource out,
             *///?}
             int light, float swing, float age) {
+        boolean tentacle = WildyWhipItem.isPoisonous(item);
+        ModelPart link = tentacle ? BARBED : LINK;
+        ModelPart tip = tentacle ? FANG : TIP;
         // A rigid short end projects beyond the knuckles, opposite the hanging links.
         stack.pushPose();
         stack.mulPose(rotation.rotationX(2.1F));
         stack.scale(1.1F, 1.8F, 1.1F);
-        draw(LINK, stack, out, light);
+        draw(link, stack, out, light);
         stack.popPose();
         float length = .078F + .086F * Mth.sin(swing * Mth.PI);
         for (int i = 0; i < 10; i++) {
@@ -175,7 +237,7 @@ public final class RelicModels {
             stack.mulPose(rotation.rotationX(-a));
             float width = 1 - .047F * i;
             stack.scale(width, length * 7, width);
-            draw(i == 9 ? TIP : LINK, stack, out, light);
+            draw(i == 9 ? tip : link, stack, out, light);
             stack.popPose();
             stack.translate(0, length * Mth.cos(a), -length * Mth.sin(a));
         }

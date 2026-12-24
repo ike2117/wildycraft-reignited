@@ -2,7 +2,6 @@ package io.github.ike2117.wildycraft.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.equipment.RelicModels;
-import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -36,7 +35,7 @@ abstract class EquipmentLayerMixin {
             + "ILnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;FF)V", at = @At("HEAD"))
     private void wildycraft$plates(PoseStack stack, SubmitNodeCollector out, int light, ArmedEntityRenderState state,
             float yaw, float pitch, CallbackInfo ci) {
-        if (WeaponModelPack.enabled() && state instanceof HumanoidRenderState h
+        if (state instanceof HumanoidRenderState h
                 && ((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof HumanoidModel<?> model) {
             wildycraft$models.armor(model, h.headEquipment, h.chestEquipment, h.legsEquipment, h.feetEquipment, stack, out, light);
         }
@@ -52,7 +51,7 @@ abstract class EquipmentLayerMixin {
             + "ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V", at = @At("HEAD"))
     private void wildycraft$plates(PoseStack stack, MultiBufferSource out, int light, LivingEntity entity,
             float move, float amount, float partial, float age, float yaw, float pitch, CallbackInfo ci) {
-        if (WeaponModelPack.enabled() && ((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof HumanoidModel<?> model) {
+        if (((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof HumanoidModel<?> model) {
             wildycraft$models.armor(model, entity.getItemBySlot(EquipmentSlot.HEAD), entity.getItemBySlot(EquipmentSlot.CHEST),
                     entity.getItemBySlot(EquipmentSlot.LEGS), entity.getItemBySlot(EquipmentSlot.FEET), stack, out, light);
         }
@@ -66,7 +65,7 @@ abstract class EquipmentLayerMixin {
         float age = entity.tickCount;
     *///?}
         if (RelicModels.whip(held) && ((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof HumanoidModel<?> model) {
-            wildycraft$models.hand(model, arm, swing, age, stack, out, light);
+            wildycraft$models.hand(model, held, arm, swing, age, stack, out, light);
             ci.cancel();
         }
     }

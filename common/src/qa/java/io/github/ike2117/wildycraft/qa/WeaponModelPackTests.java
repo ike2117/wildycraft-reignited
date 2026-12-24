@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import java.util.List;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Difficulty;
 //? if >=26.1 {
@@ -126,9 +127,9 @@ final class WeaponModelPackTests {
                     "item replace entity @s armor.chest with wildycraft:torva_platebody",
                     "item replace entity @s armor.legs with wildycraft:torva_platelegs",
                     "item replace entity @s armor.feet with wildycraft:avernic_boots");
-            ProgressionArmorTests.portrait(q, "torva-flat.png");
+            torva(q, "default");
             toggle(q, true);
-            ProgressionArmorTests.portrait(q, "torva-model.png");
+            torva(q, "ornate");
             for (String weapon : WEAPONS) {
                 q.resetView();
                 q.input.hold("wildycraft:" + weapon);
@@ -142,11 +143,14 @@ final class WeaponModelPackTests {
             q.client(() -> q.mc.player.setYRot(45));
             q.ticks(10);
             q.screenshot("dragon-scimitar-solo.png");
-            q.input.hold("wildycraft:abyssal_whip");
-            q.client(() -> q.mc.player.setYRot(-65));
-            lash(q, "third");
-            q.resetView();
-            lash(q, "first");
+            for (String weapon : List.of("abyssal_whip", "abyssal_tentacle")) {
+                q.view(CameraType.THIRD_PERSON_FRONT, true);
+                q.input.hold("wildycraft:" + weapon);
+                q.client(() -> q.mc.player.setYRot(-65));
+                lash(q, weapon, "third");
+                q.resetView();
+                lash(q, weapon, "first");
+            }
             q.cmd("item replace entity @s weapon.offhand with air", "item replace entity @s weapon.mainhand with air",
                     "tp @s ~ ~ ~ 0 15", "summon husk ~ ~ ~2.5 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
             String equip = "item replace entity @e[type=husk,limit=1,sort=nearest] armor.";
@@ -162,7 +166,31 @@ final class WeaponModelPackTests {
         }
     }
 
-    private static void lash(QaContext q, String view) {
+    private static void torva(QaContext q, String style) {
+        q.view(CameraType.THIRD_PERSON_FRONT, true);
+        q.client(() -> {
+            q.mc.player.setXRot(4);
+            q.mc.player.setYRot(0);
+        });
+        q.ticks(25);
+        portrait(q, style + "-front", 0);
+        portrait(q, style + "-side", 90);
+        q.view(CameraType.THIRD_PERSON_BACK, true);
+        q.ticks(5);
+        portrait(q, style + "-back", 0);
+    }
+
+    private static void portrait(QaContext q, String name, float yaw) {
+        q.client(() -> {
+            q.mc.player.yBodyRotO = yaw;
+            q.mc.player.setYBodyRot(yaw);
+            q.mc.player.yHeadRotO = yaw;
+            q.mc.player.setYHeadRot(yaw);
+        });
+        q.captureFrame("torva-" + name + ".png", 1);
+    }
+
+    private static void lash(QaContext q, String weapon, String view) {
         q.ticks(15);
         q.client(() -> {
             q.mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -173,7 +201,7 @@ final class WeaponModelPackTests {
         });
         for (int i = 0; i < 8; i++) {
             q.ticks(1);
-            q.captureFrame("lash-" + view + "-" + i + ".png", 1);
+            q.captureFrame(weapon + "-lash-" + view + "-" + i + ".png", 1);
         }
     }
 

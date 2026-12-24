@@ -101,9 +101,10 @@ left-handed view, and the hotbar attack indicator during cooldown.
 For `equipment.weapon_models`, compare the flat sprites with both hands in
 the first- and third-person screenshots. Check the hotbar stays flat, the
 blades clear the crosshair and the baby husk wears all four pieces of Dragon
-armor. Compare the Torva portraits with the pack off and on. Check the crest and
-shoulders follow the player and that the whip lifts, extends and settles in
-both lash sequences. The test also loads the old 3D Scythe selection before toggling the pack.
+armor. Compare the front, side and back Torva portraits. The default has
+raised plates. Enabling the pack adds taller horns, layered shoulders, a purple
+chest emblem, reinforced leg plates and longer boot spikes. Check both hands hang
+low at rest and both abyssal weapons lift, extend and settle in each view. The test also loads the old 3D Scythe selection before toggling the pack.
 
 ## Multiplayer
 
