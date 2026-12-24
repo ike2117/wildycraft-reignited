@@ -39,9 +39,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ItemInHandRenderer.class)
 abstract class ItemInHandRendererMixin {
-    /** How far a whip's swing is turned towards the middle of the screen in first person, in radians. */
-    @Unique
-    private static final float WILDYCRAFT$LASH_TURN = 1.2F;
     @Unique
     private final RelicModels wildycraft$links = new RelicModels();
     @Unique
@@ -67,7 +64,7 @@ abstract class ItemInHandRendererMixin {
             int side = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1 : -1;
             float rise = net.minecraft.util.Mth.sin(swing * net.minecraft.util.Mth.PI);
             stack.pushPose();
-            stack.translate(side * (.5F - rise * .06F), -.42F + rise * .13F, -.91F);
+            stack.translate(side * (.48F - rise * .19F), -.07F + rise * .2F - .425F * (1 - Math.min(1, rise * 4)), -.91F);
             if (!player.isInvisible()) {
                 //? if >=26.1 {
                 wildycraft$arms(player, stack, collector, light, side);
@@ -77,12 +74,10 @@ abstract class ItemInHandRendererMixin {
             }
             stack.translate(-side * .1F, 0, -.035F);
             stack.scale(-1, -1, 1);
-            // The lash moves in the plane ahead of the hand. Turned inwards, it crosses the view instead of pointing away.
-            stack.mulPose(wildycraft$rotation.rotationY(-side * WILDYCRAFT$LASH_TURN));
             //? if >=26.1 {
-            wildycraft$links.lash(item, stack, collector, light, swing, player.tickCount + partial, true);
+            wildycraft$links.lash(item, stack, collector, light, swing, player.tickCount + partial);
             //?} else {
-            /*wildycraft$links.lash(item, stack, buffers, light, swing, player.tickCount + partial, true);
+            /*wildycraft$links.lash(item, stack, buffers, light, swing, player.tickCount + partial);
             *///?}
             stack.popPose();
             ci.cancel();
