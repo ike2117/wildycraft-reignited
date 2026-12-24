@@ -29,13 +29,13 @@ Legacy releases up to 0.1.1 are tagged `vX.Y.Z` and their jars are named `wildyc
 
 Built with [Stonecutter](https://stonecutter.kikugie.dev/) and Architectury Loom (ready to add additional Minecraft versions as needed):
 
-| Minecraft | Loaders | Java | Runtime Dependencies |
+| Minecraft | Loader | Java | Runtime Dependencies |
 | --- | --- | --- | --- |
-| 1.20.1 | Fabric, Forge | 17 | Architectury API, plus Fabric API and [Trinkets](https://modrinth.com/mod/trinkets) on Fabric, or [Curios API](https://modrinth.com/mod/curios) on Forge |
-| 1.21.1 | Fabric, NeoForge | 21 | Architectury API, plus Fabric API and [Trinkets](https://modrinth.com/mod/trinkets) on Fabric, or [Curios API](https://modrinth.com/mod/curios) on NeoForge |
-| 26.1.2 | Fabric, NeoForge | 25 | Architectury API, plus Fabric API and [Trinkets Updated](https://modrinth.com/mod/trinkets-updated) on Fabric, or [Curios API](https://modrinth.com/mod/curios) on NeoForge |
+| 1.20.1 | Forge | 17 | Architectury API, [Curios API](https://modrinth.com/mod/curios), [Apothic Attributes](https://modrinth.com/mod/apothic-attributes) and [Placebo](https://modrinth.com/mod/placebo) |
+| 1.21.1 | NeoForge | 21 | Architectury API, [Curios API](https://modrinth.com/mod/curios), [Apothic Attributes](https://modrinth.com/mod/apothic-attributes) and [Placebo](https://modrinth.com/mod/placebo) |
+| 26.1.2 | NeoForge | 25 | Architectury API, [Curios API](https://modrinth.com/mod/curios), [Apothic Attributes](https://modrinth.com/mod/apothic-attributes) and [Placebo](https://modrinth.com/mod/placebo) |
 
-[Apothic Attributes](https://modrinth.com/mod/apothic-attributes) is optional on Forge 1.20.1 and on NeoForge 1.21.1 and 26.1.2 (see [Prayer](#prayer)).
+Apothic Attributes is required: Strength-type prayers add to its crit chance (see [Prayer](#prayer)). Placebo is its library. The full Apotheosis mod is not needed.
 
 ## Prayer
 
@@ -44,7 +44,7 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 - **Training.** Right-click a bone (anything in `#wildycraft:prayer_bones`) to bury it for Prayer XP, or use it on a **Prayer Altar** for more: one click offers every matching item you carry. Bone blocks, blaze rods and blaze powder can only be offered at an altar. Better bones drop from certain mobs killed by a player (see the [wiki](docs/wiki/Prayer.md#levelling-up)). Each level raises your maximum Prayer points by one.
 - **Recharging.** Right-click a Prayer Altar with an empty hand (or anything that isn't a bone) to restore your points to full.
 - **Altar styles.** Oak gives 2 times the burying XP. Gilded gives 2.5 times, plus 0.5 for each lit candle beside it (up to 3.5). Dark gives 3.5 times, and each offering has a 50% chance not to be used up. Only the Oak altar can be crafted: surround a bone block on the sides and below with five oak planks, with gold ingots in the top corners and white wool between them. Gilded and Dark altars are Creative only for now. A Gilded altar needs Silk Touch to move, and a Dark altar never drops. Each faces you when placed.
-- **The Prayer Book.** Craft it from a book, a gold ingot, two bones and lapis lazuli, then use it to put it in the **Tome** accessory slot (Trinkets on Fabric, Curios on Forge and NeoForge). Prayers only work while it is there.
+- **The Prayer Book.** Craft it from a book, a gold ingot, two bones and lapis lazuli, then use it to put it in the **Tome** accessory slot (added through Curios). Prayers only work while it is there.
 - **Activating.** With the book equipped, a prayer orb appears next to your inventory. Left-click it to turn your selected preset on or off, scroll over it to change presets, and right-click it to open the book. *Toggle Quick-Prayer* and *Open Prayer Book* are also available as key bindings (unbound by default, under Gameplay in Controls). The orb next to the hotbar shows your points. It fades out while prayers are off, pulses red when points run low, and flashes when they run out.
 - **The book screen.** The left page holds a 4×4 grid of 16 prayers, and the right page holds five named presets. Click prayers to add them to the selected preset. Conflicting prayers are cleared for you: only one overhead, an advanced prayer replaces the basic stat prayers, and the basic melee, ranged and magic prayers exclude each other. The page shows the preset's drain rate and how long your points will last.
 - **Drain.** Active prayers drain points per minute. At 0 points they switch off. Taking the book out of the Tome slot also switches them off.
@@ -64,11 +64,12 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 **Damage types.** The damage type tags `#wildycraft:prayer_melee`, `#wildycraft:prayer_ranged` and `#wildycraft:prayer_magic` decide which protection prayer and damage bonus applies. Magic mods can add their damage types to `#wildycraft:prayer_magic` (`#c:is_magic` is included when present).
 
-**Critical hits.** Strength-type prayers only help melee hits: a direct hit with your fists or with an item that adds attack damage in the main hand, including sweeps and spear charges. Other held items (a bow, a stick), arrows, thrown tridents, spells, thorns and Retribution never get the bonus. Without Apothic Attributes, the prayer can turn a grounded, fully charged swing into a normal vanilla crit, and a jump crit is never doubled. With Apothic Attributes installed, the prayer instead adds its chance to Apothic's crit chance for as long as it is active, so it shows on the attribute, and Apothic's own crit rules decide the result (charged or not, grounded or jumping). While any other damage rolls for a crit, Wildycraft takes only its own modifier out, so crit chance from gear still works on it. The one exception is Retribution, which never crits, whatever your crit chance. Wildycraft never changes other mods' modifiers.
+**Critical hits.** Strength-type prayers only help melee hits: a direct hit with your fists or with an item that adds attack damage in the main hand, including sweeps and spear charges. Other held items (a bow, a stick), arrows, thrown tridents, spells, thorns and Retribution never get the bonus. The prayer adds its chance to Apothic Attributes' crit chance for as long as it is active, so it shows on the attribute, and Apothic rolls each hit by its own rules, charged or not, grounded or jumping. While any other damage rolls for a crit, Wildycraft takes only its own modifier out, so crit chance from gear still works on it. The one exception is Retribution, which never crits, whatever your crit chance. Wildycraft never changes other mods' modifiers.
 
 ## Equipment
 
 - **Scythe of Vitur (prototype).** A slow, heavy melee weapon: 40 attack damage, one full swing every two seconds, 2031 durability, repaired with netherite ingots. It takes every sword enchantment except Sweeping Edge. A fully charged swing has three hits worth 100%, 50% and 25%. Medium mobs such as Spiders, Horses and Iron Golems take two of them, and large ones such as Ravagers, Camels and bosses take all three. Hits the target does not take cleave onto the nearest mobs in an arc three blocks wide in front of you, skipping armor stands, allies, your mount and fellow passengers, players you may not harm, and pets that are yours or theirs. If the first hit is blocked or refused, the others are lost.
+- A jump crit multiplies all three hits by your crit damage, an Apothic Attributes stat that starts at 150%: at 200% crit damage, a large target takes 80 + 40 + 20. If another mod changes, forces or prevents the crit of the first hit, the other hits follow it. A part of a multipart mob, such as the Ender Dragon's head, takes no jump crits, as in vanilla, but other mobs that the swing goes on to do. Crit chance is separate: Apothic rolls it for each hit on its own, on top of a jump crit.
 - A click starts the swing, its sound and the two-second cooldown. The hits land together 0.4 seconds (8 ticks) later, when the blade connects. The charge, a jump crit and a sprint hit go by the moment of the click. The swing hits nothing if, before it lands, you or the target die or change dimension, you put that scythe away, or the target gets more than two blocks out of your reach. Attacks during that time do nothing. A click that the target or another mod refuses, such as in a protected area, starts no swing and no wait on the server.
 - Like any weapon, the scythe goes through one cooldown when you switch to it, and rises into view while it does. A swing during that time brings it up at once.
 - Extra attack speed, from Haste or other mods, shortens that delay, the swing, the slash and the sound by the same amount, down to a delay of one tick. Minecraft plays no sound at more than twice its speed, so past that (a delay under 4 ticks) the sound peaks up to three ticks after the hit. Attack speed below the scythe's own only lengthens the cooldown.
@@ -83,10 +84,10 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 ## Project layout
 
 - `common/`: shared mod code using Architectury API
-- `fabric/`, `forge/` (1.20.1), `neoforge/` (1.21.1 and 26.1.2): loader entrypoints and mod metadata
+- `forge/` (1.20.1), `neoforge/` (1.21.1 and 26.1.2): loader entrypoints and mod metadata
 - `versions/<mc>/gradle.properties`: per-Minecraft-version dependency and toolchain versions
 - `common/packs/`, `common/versions/<mc>/packs`: built-in resource packs that players can turn on
-- `common/versions/<mc>/resources`, `fabric/versions/<mc>/resources`: data and assets whose format differs by Minecraft version
+- `common/versions/<mc>/resources`: data and assets whose format differs by Minecraft version
 - `qa/`, `common/src/qa/`: development-only [gameplay tests](qa/README.md), never shipped
 
 ## Building
@@ -100,9 +101,9 @@ Requires JDK 25 (Gradle toolchains resolve it automatically or via `~/.gradle/gr
 
 ## Testing
 
-On Linux with Python 3, Xvfb and an OpenGL driver, `./qa/run` builds all six targets, checks the packaged Fabric jar and runs the gameplay tests in real clients. See the [QA guide](qa/README.md).
+On Linux with Python 3, Xvfb and an OpenGL driver, `./qa/run` builds all three targets and runs the gameplay tests in real clients. See the [QA guide](qa/README.md).
 
-Gameplay tests for prayer live in the `prayer` suite (`./qa/run --suite prayer`), and those for weapons in the `equipment` suite. To also load Apothic Attributes and Placebo in the Forge and NeoForge development clients, set `ORG_GRADLE_PROJECT_qaApothic=true` (development only, never a dependency of the release jar).
+Gameplay tests for prayer live in the `prayer` suite (`./qa/run --suite prayer`), and those for weapons in the `equipment` suite. The development clients and servers load Apothic Attributes and Placebo, as players do.
 
 ## Licensing and attribution
 

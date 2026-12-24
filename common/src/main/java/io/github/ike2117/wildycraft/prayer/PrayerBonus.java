@@ -37,13 +37,12 @@ import net.minecraft.world.entity.ai.attributes.RangedAttribute;
  * <p>Devotion goes on anything Unbreaking goes on, up to level III, and adds {@link #DEVOTION_PER_LEVEL} per level on
  * top of the item's own bonus, negative ones included (-2 with Devotion III totals +1). From 1.21 it is a data-driven
  * enchantment ({@code data/wildycraft/enchantment/devotion.json}) whose {@code minecraft:attributes} effect applies in
- * any equipment slot. On 1.20.1 enchantments are code-based, so the loaders add its modifier where an item's modifiers
- * are collected (Forge's ItemAttributeModifierEvent, a Fabric ItemStack mixin), in the armor slot or either hand
- * for handheld gear. On every version the tooltip shows Devotion folded into the item's own net Prayer Bonus line
- * ({@code DevotionTooltip}).
+ * any equipment slot. On 1.20.1 enchantments are code-based, so ForgePrayer adds its modifier where an item's modifiers
+ * are collected (Forge's ItemAttributeModifierEvent), in the armor slot or either hand for handheld gear. On every
+ * version the tooltip shows Devotion folded into the item's own net Prayer Bonus line (on 1.20.1 Apothic Attributes
+ * does that, later {@code DevotionTooltip}).
  *
- * <p>Players get the attribute through NeoForge's and Forge's EntityAttributeModificationEvent and Fabric API's
- * default attribute registry.</p>
+ * <p>Players get the attribute through NeoForge's and Forge's EntityAttributeModificationEvent.
  */
 public final class PrayerBonus {
     public static final String ATTRIBUTE_KEY = "attribute.name.wildycraft.prayer_bonus";
@@ -102,7 +101,7 @@ public final class PrayerBonus {
     //? if <1.21 {
     /*/^*
      * Devotion's modifier for an item in a slot, or null: handheld gear works in either hand. Armor only
-     * applies when worn. The loaders' item modifier hooks call this.
+     * applies when worn. ForgePrayer's item modifier hook calls this.
      ^/
     @Nullable
     public static AttributeModifier devotionModifier(ItemStack stack, EquipmentSlot slot) {

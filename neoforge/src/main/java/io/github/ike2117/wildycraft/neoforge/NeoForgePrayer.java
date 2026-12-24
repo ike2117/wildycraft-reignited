@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.neoforge;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
@@ -53,11 +52,9 @@ public final class NeoForgePrayer {
     public static void init(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onIncomingDamage);
-        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            // Around Apothic's crit roll, which listens at HIGH; its dodge can cancel the event in between.
-            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, NeoForgePrayer::beforeCritRoll);
-            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, NeoForgePrayer::afterCritRoll);
-        }
+        // Around Apothic's crit roll, which listens at HIGH; its dodge can cancel the event in between.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, NeoForgePrayer::beforeCritRoll);
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, NeoForgePrayer::afterCritRoll);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onCurioChange);
         modEventBus.addListener(NeoForgePrayer::onAttributeModification);
         //? if <26.1 {

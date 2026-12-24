@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.forge;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.forge.mixin.CapabilityProviderInvoker;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
@@ -55,11 +54,9 @@ public final class ForgePrayer {
         MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, ForgePrayer::onAttachCapabilities);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onClone);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onHurt);
-        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            // Around Apothic's crit roll, which listens at HIGH; another mod can cancel the event in between.
-            MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ForgePrayer::beforeCritRoll);
-            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, ForgePrayer::afterCritRoll);
-        }
+        // Around Apothic's crit roll, which listens at HIGH; another mod can cancel the event in between.
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ForgePrayer::beforeCritRoll);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, ForgePrayer::afterCritRoll);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onCurioChange);
         modEventBus.addListener(ForgePrayer::onAttributeModification);

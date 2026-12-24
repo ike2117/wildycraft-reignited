@@ -9,9 +9,9 @@ architectury {
 sourceSets.main.resources.srcDir project.file('resources')
 
 dependencies {
-    // Fabric Loader is only on the compile classpath for @Environment annotations,
-    // which Architectury remaps per platform. Do NOT use other Fabric Loader classes here.
-    add(project.modImplementation, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version")
+    // Compile only: Architectury API's common classes carry Fabric Loader's @Environment, and javac warns (an error here)
+    // about annotations it cannot find. Do NOT use any Fabric Loader class.
+    add(project.modCompileOnly, "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version") { transitive = false }
 
     add(project.modImplementation, "dev.architectury:architectury:$project.architectury_api_version")
 }
@@ -22,7 +22,7 @@ def clientMixinsFor = { String version ->
     def mixins = ['client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.PlayerModelMixin', 'client.ItemInHandRendererMixin',
                   'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor']
     if (stonecutter.eval(version, '<26.1')) {
-        mixins += ['client.ItemRendererMixin', 'client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
+        mixins += ['client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
     }
     if (stonecutter.eval(version, '>=26.1')) {
         mixins += ['client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']

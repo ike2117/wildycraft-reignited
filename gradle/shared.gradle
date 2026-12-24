@@ -1,8 +1,8 @@
-// Shared setup for every Minecraft version node of common, fabric, forge and neoforge.
+// Shared setup for every Minecraft version node of common, forge and neoforge.
 // Each branch's build.gradle applies this first. The node's Minecraft version is stonecutter.current.version.
 
 def loader = project.parent.name
-def isPlatformLoader = loader in ['fabric', 'forge', 'neoforge']
+def isPlatformLoader = loader in ['forge', 'neoforge']
 
 // Per-version dependency versions live in versions/<version>/gradle.properties.
 def versionProperties = new Properties()
@@ -19,7 +19,7 @@ ext.modCompileOnly = unobfuscated ? 'compileOnly' : 'modCompileOnly'
 ext.modRuntimeOnly = unobfuscated ? 'runtimeOnly' : 'modRuntimeOnly'
 ext.commonNamed = { String path -> unobfuscated ? project.project(path) : project.dependencies.project(path: path, configuration: 'namedElements') }
 
-// Give each loader branch a distinct group so :fabric:26.1.2 never resolves :common:26.1.2 to itself.
+// Give each loader branch a distinct group so :neoforge:26.1.2 never resolves :common:26.1.2 to itself.
 group = "${rootProject.maven_group}.${loader}"
 version = "${rootProject.mod_version}+${project.minecraft_version}"
 
@@ -60,7 +60,7 @@ if (isPlatformLoader) {
     sourceSets.main.resources.srcDir rootProject.file('common/packs')
     sourceSets.main.resources.srcDir rootProject.file("common/versions/${stonecutter.current.project}/packs")
 
-    def ideFolder = loader == 'fabric' ? 'Fabric' : (loader == 'forge' ? 'Forge' : 'NeoForge')
+    def ideFolder = loader == 'forge' ? 'Forge' : 'NeoForge'
     loom.runs {
         configureEach {
             generateRunConfig.set(true)
@@ -190,12 +190,10 @@ publishing {
                         dependency.appendNode('scope', 'runtime')
                     }
                     add('dev.architectury', "architectury-$loader", project.architectury_api_version)
-                    if (loader == 'fabric') {
-                        add('net.fabricmc.fabric-api', 'fabric-api', project.fabric_api_version)
-                        add(project.trinkets_group, 'trinkets', project.trinkets_version)
-                    } else {
-                        add('top.theillusivec4.curios', "curios-$loader", project.curios_version)
-                    }
+                    add('top.theillusivec4.curios', "curios-$loader", project.curios_version)
+                    // Published on Modrinth only, whose Maven does not say that Apothic Attributes needs Placebo.
+                    add('maven.modrinth', 'apothic-attributes', project.apothic_version)
+                    add('maven.modrinth', 'placebo', project.placebo_version)
                 }
             }
         }

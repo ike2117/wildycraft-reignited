@@ -14,11 +14,11 @@
 
 Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing and attribution section of `README.md` accurate.
 
-- **`main`** (this branch): modernization. Modern techniques and APIs (Architectury API and Fabric API allowed); redesigns and new features as the owner decides.
-- **`legacy`**: faithful 1.7.10 port with zero extra runtime dependencies. Targets 1.20.1, 1.21.1, and 26.1.2.
+- **`main`** (this branch): modernization. Modern techniques and APIs (Architectury API allowed; Apothic Attributes, with its library Placebo, is a required dependency); redesigns and new features as the owner decides.
+- **`legacy`**: faithful 1.7.10 port with zero extra runtime dependencies. Targets 1.20.1 (Fabric, Forge), 1.21.1 and 26.1.2 (Fabric, NeoForge).
 - **Protected branches:** both `main` and `legacy` are permanent primary branches. Never delete or force-push either branch (locally or on `origin`).
-- **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 1.20.1 (Fabric, Forge), 1.21.1 and 26.1.2 (Fabric, NeoForge). Always reset the Stonecutter active version (in `stonecutter.gradle`) to `26.1.2` before committing.
-- **Verification:** run `./gradlew check collectJars` (what CI runs) to verify that all targets build cleanly and pass the Power of 10 checks, and `./qa/run` for gameplay changes (about 5 minutes; it includes the command before). While developing, use `./qa/run --quick`, with `--suite` or `--test` for a single feature. See `qa/README.md`, and add tests there with new content.
+- **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 1.20.1 (Forge), 1.21.1 and 26.1.2 (NeoForge). Always reset the Stonecutter active version (in `stonecutter.gradle`) to `26.1.2` before committing.
+- **Verification:** run `./gradlew check collectJars` (what CI runs) to verify that all targets build cleanly and pass the Power of 10 checks, and `./qa/run` for gameplay changes (about 4 minutes; it includes the command before and starts the release jars on production servers). While developing, use `./qa/run --quick`, with `--suite` or `--test` for a single feature. See `qa/README.md`, and add tests there with new content.
 - **Releases:** `main` and `legacy` share one GitHub release list, so every release names its line:
   - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
   - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.

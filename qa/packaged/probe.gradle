@@ -1,44 +1,69 @@
-// Packaged-jar regression probe for the Fabric 26.1.2 release jar with only its required mods. See qa/packaged/README.md.
+// Packaged-jar probe: starts a real production dedicated server of each loader with only the release jar and the
+// published jars of its required mods. See qa/packaged/README.md.
 //
-//   ./gradlew -I qa/packaged/probe.gradle :fabric:26.1.2:qaPackaged [-PqaPackagedOutput=<new absolute dir>]
+//   ./gradlew -I qa/packaged/probe.gradle :forge:1.20.1:qaPackaged :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
+//       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>]
 //
 // Only applied through -I: normal builds, check and collectJars never see these tasks or the probe sources.
 
 import groovy.json.JsonOutput
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
-final String NODE = ':fabric:26.1.2'
-final long DEFAULT_TIMEOUT_SECONDS = 300
+final List<String> LOADERS = ['forge', 'neoforge']
+final long DEFAULT_TIMEOUT_SECONDS = 180
+final long INSTALL_TIMEOUT_SECONDS = 900
+// Bound to this machine only, and as small a world as there is. Port 0 is any free one.
+final Map<String, String> SERVER_PROPERTIES = [
+        'server-ip': '127.0.0.1', 'server-port': '0', 'online-mode': 'false', 'enable-status': 'false',
+        'level-type': 'minecraft\\:flat', 'generator-settings': '{"biome":"minecraft:plains","layers":[{"block":"minecraft:stone","height":1}]}',
+        'level-seed': '42', 'generate-structures': 'false', 'view-distance': '2',
+        'simulation-distance': '2', 'spawn-monsters': 'false', 'spawn-animals': 'false', 'spawn-npcs': 'false',
+        'max-tick-time': '-1', 'sync-chunk-writes': 'false', 'motd': 'Wildycraft packaged probe']
+// Typed into the server's console once it is up, as 26.1 loses what comes earlier. The Warden's size comes from a tag that only the
+// release jar's own data pack has.
+final String CONSOLE = 'wildycraft scythe inspect type minecraft:warden\nstop\n'
+final String CONSOLE_ANSWER = 'takes 3 hits of a scythe swing (large tag)'
 
 gradle.afterProject { Project p ->
-    if (p.path != NODE) {
+    if (!(p.parent?.name in LOADERS)) {
         return
     }
-    File qaDir = new File(p.rootDir, 'qa/packaged')
+    String loader = p.parent.name
+    String minecraft = p.minecraft_version
+    boolean forge = loader == 'forge'
+    String loaderVersion = forge ? "${minecraft}-${p.forge_version}" : p.neoforge_version
+    String loaderModule = forge ? 'net.minecraftforge:forge' : 'net.neoforged:neoforge'
+    // Next to the loader's version, so that nobody changes one without the other.
+    String installerSha256 = forge ? p.forge_installer_sha256 : p.neoforge_installer_sha256
+    String slug = "${loader}-${minecraft}"
+    File qaDir = new File(p.rootDir, 'qa/packaged/probe')
     def java = p.extensions.getByType(JavaPluginExtension)
     def toolchains = p.extensions.getByType(JavaToolchainService)
     def releaseJar = p.releaseJarTask.flatMap { it.archiveFile }
-    // Libraries only: project outputs are left out, as are the mods that players install in mods/.
-    def libraries = p.configurations.runtimeClasspath.incoming.artifactView {
-        componentFilter { id ->
-            !(id instanceof ProjectComponentIdentifier)
-                    && !(id instanceof ModuleComponentIdentifier && (id.group in ['net.fabricmc.fabric-api', 'dev.architectury', 'eu.pb4']
-                    || id.group.startsWith('dev.yumi')))
-        }
-    }.files
-    // The published jars of the required mods, exactly as a player would download them.
-    def requiredMods = p.configurations.detachedConfiguration(
-            p.dependencies.create("net.fabricmc.fabric-api:fabric-api:${p.fabric_api_version}"),
-            p.dependencies.create("dev.architectury:architectury-fabric:${p.architectury_api_version}"),
-            p.dependencies.create("eu.pb4:trinkets:${p.trinkets_version}"))
-    requiredMods.transitive = false
+    def published = { String... notations ->
+        def files = p.configurations.detachedConfiguration(notations.collect { p.dependencies.create(it) } as Dependency[])
+        files.transitive = false
+        files
+    }
+    // Exactly the files a player would download, not what Loom remaps for development.
+    def requiredMods = published("dev.architectury:architectury-${loader}:${p.architectury_api_version}",
+            "top.theillusivec4.curios:curios-${loader}:${p.curios_version}",
+            "maven.modrinth:apothic-attributes:${p.apothic_version}", "maven.modrinth:placebo:${p.placebo_version}")
+    def requiredIds = ['architectury', 'curios', forge ? 'attributeslib' : 'apothic_attributes', 'placebo']
+    def installer = published("${loaderModule}:${loaderVersion}:installer")
     def work = p.layout.buildDirectory.dir('qaPackaged')
+    // Installing takes a while and downloads Minecraft, so checkouts share it like Loom shares its game jars.
+    File server = new File(p.gradle.gradleUserHomeDir, "caches/wildycraft-qa/servers/${loader}-${loaderVersion}")
+    def launcher = { -> toolchains.launcherFor(java.toolchain).get().executablePath.asFile.absolutePath }
 
     def compile = p.tasks.register('qaPackagedCompile', JavaCompile) {
-        description = 'Compiles the test-only packaged probe mod against the release jar.'
-        source = p.fileTree(new File(qaDir, 'probe/src'))
-        classpath = p.files(releaseJar) + libraries + requiredMods
+        description = 'Compiles the test-only packaged probe mod. It only uses the loader, ASM, Gson and Mixin.'
+        source = p.files(new File(qaDir, 'common'), new File(qaDir, "${loader}/src")).asFileTree
+        classpath = p.sourceSets.main.compileClasspath
         destinationDirectory = work.map { it.dir('classes') }
         javaCompiler = toolchains.compilerFor(java.toolchain)
         options.encoding = 'UTF-8'
@@ -46,15 +71,28 @@ gradle.afterProject { Project p ->
     def probeJar = p.tasks.register('qaPackagedProbeJar', Zip) {
         description = 'Packages the test-only packaged probe mod.'
         from(compile)
-        from(new File(qaDir, 'probe/fabric.mod.json'))
+        from(new File(qaDir, "${loader}/resources"))
         destinationDirectory = work
         archiveFileName = 'wildycraft-qa-probe.jar'
+    }
+    def install = p.tasks.register('qaPackagedServer') {
+        description = "Installs the production ${loader} server with its official installer, once per machine."
+        notCompatibleWithConfigurationCache('Runs the installer')
+        onlyIf('the server is not installed yet') { !server.directory }
+        doLast {
+            // The installer jar itself may be in Gradle's cache, but what it installs is not, and it would download that.
+            if (p.gradle.startParameter.offline) {
+                throw new GradleException("The ${server.name} server is not installed in ${server}, and installing it needs "
+                        + "downloads. Run this task once without --offline.")
+            }
+            installServer(launcher(), installer.singleFile, installerSha256, server, INSTALL_TIMEOUT_SECONDS)
+        }
     }
 
     p.tasks.register('qaPackaged') {
         group = 'verification'
-        description = 'Runs the packaged-jar probe on a dedicated-server bootstrap with only the verified release jar.'
-        dependsOn 'releaseJar', probeJar
+        description = 'Runs the packaged-jar probe on a production dedicated server with only the release jar and its required mods.'
+        dependsOn 'releaseJar', probeJar, install
         notCompatibleWithConfigurationCache('Starts a game process and writes a fresh report every run')
         outputs.upToDateWhen { false }
 
@@ -63,91 +101,110 @@ gradle.afterProject { Project p ->
             if (timeout <= 0) {
                 throw new GradleException('qaPackagedTimeout must be a positive number of seconds')
             }
-            File out = outputDir(p)
+            File out = outputDir(p, slug)
             File log = new File(out, 'qa-packaged.log')
             File resultJson = new File(out, 'result.json')
             // Reserve the report before staging anything, even if two callers chose the same empty folder.
             if (!resultJson.createNewFile()) {
                 throw new GradleException("Another probe already claimed ${out}")
             }
+            File jar = releaseJar.get().asFile
             List<Map> checks = []
             def check = { String name, boolean passed, Object detail ->
                 checks << [name: name, passed: passed, detail: String.valueOf(detail)]
                 log << "QA ${passed ? 'PASS' : 'FAIL'} ${name} :: ${detail}\n"
                 passed
             }
-            def report = { ->
-                boolean passed = !checks.isEmpty() && checks.every { it.passed }
-                resultJson.text = JsonOutput.prettyPrint(JsonOutput.toJson([passed: passed, checks: checks, node: NODE,
-                        releaseJar: releaseJar.get().asFile.absolutePath, log: log.name]))
-                passed
+            def report = { boolean passed, List<Map> all ->
+                resultJson.text = JsonOutput.prettyPrint(JsonOutput.toJson([passed: passed, checks: all,
+                        target: "${loader}:${minecraft}".toString(), releaseJar: jar.absolutePath, log: log.name]))
             }
             // Fail closed: until the probe finishes, the report says it did not pass.
-            resultJson.text = JsonOutput.toJson([passed: false, checks: [[name: 'probe finished', passed: false, detail: 'incomplete']]])
+            report(false, [[name: 'probe finished', passed: false, detail: 'incomplete']])
 
-            File jar = releaseJar.get().asFile
             File run = new File(out, 'run')
             File mods = new File(run, 'mods')
             mods.mkdirs()
             new File(out, 'tmp').mkdirs()
+            Files.createSymbolicLink(new File(run, 'libraries').toPath(), new File(server, 'libraries').toPath())
             File stagedJar = new File(mods, jar.name)
             stagedJar.bytes = jar.bytes
             requiredMods.files.each { new File(mods, it.name).bytes = it.bytes }
             new File(mods, 'wildycraft-qa-probe.jar').bytes = probeJar.get().archiveFile.get().asFile.bytes
+            // This run folder's own acceptance, as in qa/multiplayer.py: no loader loads mods without it.
+            new File(run, 'eula.txt').text = 'eula=true\n'
+            new File(run, 'server.properties').text = SERVER_PROPERTIES.collect { key, value -> "${key}=${value}\n" }.join()
             File results = new File(run, 'probe-results.tsv')
             String nonce = UUID.randomUUID().toString()
 
-            List<File> cp = libraries.files as List
-            String root = p.rootDir.canonicalPath + File.separator
-            // Loom keeps the Minecraft jar under .gradle/, which is a cache rather than project output.
-            def inProject = cp.findAll { it.canonicalPath.startsWith(root) && !it.canonicalPath.startsWith(root + '.gradle' + File.separator) }
-            String launcher = toolchains.launcherFor(java.toolchain).get().executablePath.asFile.absolutePath
-            List<String> command = [launcher, '-Xmx2G',
-                    '-Dfabric.development=false',
-                    "-Djava.io.tmpdir=${new File(out, 'tmp').absolutePath}",
-                    "-Dwildycraft.qa.results=${results.absolutePath}",
-                    "-Dwildycraft.qa.nonce=${nonce}",
-                    "-Dwildycraft.qa.releaseJar=${stagedJar.absolutePath}",
-                    "-Dwildycraft.qa.version=${p.version}",
-                    "-Dwildycraft.qa.projectDir=${p.rootDir.absolutePath}",
-                    '-cp', cp*.absolutePath.join(File.pathSeparator),
-                    'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui']*.toString()
-            log.text = """Wildycraft packaged-jar probe (${NODE})
+            // The start command of the installer's own run.sh. Its argument file has paths relative to the run folder.
+            String arguments = "libraries/${loaderModule.replace('.', '/').replace(':', '/')}/${loaderVersion}/unix_args.txt"
+            Map<String, Object> properties = [
+                    'java.io.tmpdir': new File(out, 'tmp').absolutePath, 'terminal.jline': false, 'terminal.ansi': false,
+                    'wildycraft.qa.results': results.absolutePath, 'wildycraft.qa.nonce': nonce,
+                    'wildycraft.qa.releaseJar': stagedJar.absolutePath, 'wildycraft.qa.version': p.version,
+                    'wildycraft.qa.minecraft': minecraft, 'wildycraft.qa.requiredMods': requiredIds.join(','),
+                    'wildycraft.qa.entryClasses': ['io.github.ike2117.wildycraft.WildycraftMod', forge
+                            ? 'io.github.ike2117.wildycraft.forge.WildycraftForge'
+                            : 'io.github.ike2117.wildycraft.neoforge.WildycraftNeoForge'].join(','),
+                    'wildycraft.qa.libraries': new File(server, 'libraries').absolutePath,
+                    'wildycraft.qa.projectDir': p.rootDir.absolutePath]
+            List<String> command = [launcher(), '-Xmx1g', '-XX:+UseSerialGC'] + properties.collect { key, value -> "-D${key}=${value}" }
+            command += ["@${arguments}", 'nogui']
+            command = command*.toString()
+            log.text = """Wildycraft packaged-jar probe (${loader} ${minecraft})
 release jar: ${jar.absolutePath}
 sha256:      ${sha256(jar)}
-java:        ${launcher}
+server:      ${loaderModule}:${loaderVersion} in ${server}
+mods:        ${mods.list().sort().join(', ')}
 run folder:  ${run.absolutePath}
 command:     ${command.join(' ')}
 
------ server output -----
+----- staging -----
 """
             check('release jar staged unchanged', sha256(jar) == sha256(stagedJar), "${stagedJar.name} sha256=${sha256(stagedJar)}")
-            check('class path has no project output', inProject.isEmpty(), inProject ? inProject.join(', ') : "${cp.size()} library jars")
+            check('only the release jar, its required mods and the probe are installed', mods.list().length == requiredIds.size() + 2,
+                    mods.list().sort().join(', '))
+            check('production server is installed', new File(run, arguments).file, arguments)
+            resourcePackMatches(p, jar, check)
 
-            if (checks.every { it.passed }) {
-                def process = new ProcessBuilder(command).directory(run).redirectErrorStream(true)
-                        .redirectOutput(ProcessBuilder.Redirect.appendTo(log)).start()
+            // Even a jar that is already known to be wrong is started if it can be, for the evidence.
+            if (new File(run, arguments).file) {
+                log << '\n----- server output -----\n'
+                long outputStart = log.length()
+                def builder = new ProcessBuilder(command).directory(run).redirectErrorStream(true)
+                        .redirectOutput(ProcessBuilder.Redirect.appendTo(log))
+                // Neither variable may add options or classes to what the installer starts.
+                ['CLASSPATH', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'MOD_CLASSES'].each { builder.environment().remove(it) }
+                def process = builder.start()
                 boolean finished
                 try {
-                    finished = process.waitFor(timeout, TimeUnit.SECONDS)
+                    finished = driveServer(process, log, outputStart, CONSOLE, timeout)
                 } finally {
-                    if (process.isAlive()) {
-                        process.descendants().forEach { it.destroyForcibly() }
-                        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
-                    }
+                    killTree(process)
                 }
+                List<String> output = linesFrom(log, outputStart)
                 log << '\n----- checks -----\n'
                 check('server exited within timeout', finished, "timeout=${timeout}s")
                 if (finished) {
                     check('server exit code 0', process.exitValue() == 0, "exit=${process.exitValue()}")
                 }
+                check('server ran its world and saved it', output.any { it.contains('Stopping server') }
+                        && output.any { it.contains('All dimensions are saved') }, 'from the server log')
+                check('console command answers from the release jar and its data pack',
+                        output.any { it.contains(CONSOLE_ANSWER) }, "expected \"${CONSOLE_ANSWER}\"")
+                def problems = output.findAll { it ==~ /(?i).*\/(ERROR|FATAL)\].*wildycraft.*/ || it ==~ /(?i).*\/WARN\].*mixin.*wildycraft.*/
+                        || it ==~ /\s+at .*io\.github\.ike2117\.wildycraft\..*/ }
+                check('server log has no errors about Wildycraft', problems.isEmpty(), problems.take(5).join(' | ') ?: 'none')
+                check('release jar unchanged after the run', sha256(jar) == sha256(stagedJar), stagedJar.name)
                 readResults(results, nonce, check)
             }
 
-            boolean passed = report()
             def failed = checks.findAll { !it.passed }
+            boolean passed = failed.isEmpty()
+            report(passed, checks)
             log << "\nQA ${passed ? 'PASSED' : 'FAILED'}: ${checks.size() - failed.size()}/${checks.size()} checks passed\n"
-            println "Packaged probe: ${checks.size() - failed.size()}/${checks.size()} checks passed. Report: ${resultJson}"
+            println "Packaged probe ${loader} ${minecraft}: ${checks.size() - failed.size()}/${checks.size()} checks passed. Report: ${resultJson}"
             if (!passed) {
                 throw new GradleException("Packaged probe failed ${failed.size()} check(s), see ${log}:\n"
                         + failed.collect { "  - ${it.name}: ${it.detail.readLines().take(3).join(' ')}" }.join('\n'))
@@ -156,19 +213,106 @@ command:     ${command.join(' ')}
     }
 }
 
-/** -PqaPackagedOutput, else a new folder under build/qa/packaged. Never reuses a folder that has files in it. */
-File outputDir(Project p) {
+/** Runs the official installer in a new folder and only then moves it into place, so a half-installed server is never used. */
+void installServer(String java, File installer, String expectedSha256, File server, long timeout) {
+    // Checked before it can run anything. Gradle takes whatever the Maven repository serves.
+    String actualSha256 = sha256(installer)
+    if (actualSha256 != expectedSha256) {
+        throw new GradleException("${installer.name} is not the installer that versions/<version>/gradle.properties pins, so it was "
+                + "not run.\n  expected sha256 ${expectedSha256}\n  actual sha256   ${actualSha256}\n  file ${installer}")
+    }
+    File parent = server.parentFile
+    parent.mkdirs()
+    File partial = Files.createTempDirectory(parent.toPath(), "${server.name}-partial-").toFile()
+    File log = new File(partial, 'installer-output.log')
+    println "Installing ${server.name}, log in ${log}"
+    def process = new ProcessBuilder(java, '-jar', installer.absolutePath, '--installServer', partial.absolutePath)
+            .directory(partial).redirectErrorStream(true).redirectOutput(log).start()
+    boolean finished
+    try {
+        finished = process.waitFor(timeout, TimeUnit.SECONDS)
+    } finally {
+        killTree(process)
+    }
+    if (!finished || process.exitValue() != 0) {
+        throw new GradleException("The ${installer.name} did not finish, see ${log}")
+    }
+    try {
+        Files.move(partial.toPath(), server.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    } catch (IOException e) {
+        if (!server.directory) {
+            throw e
+        }
+        partial.deleteDir() // Another checkout installed the same server meanwhile.
+    }
+}
+
+/** Ends a process that is still running, along with everything it has started. */
+void killTree(Process process) {
+    if (process.isAlive()) {
+        process.descendants().forEach { it.destroyForcibly() }
+        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+    }
+}
+
+/** Types into the console when the server says it is up, and waits for it to exit; false if that takes too long. */
+boolean driveServer(Process process, File log, long outputStart, String console, long timeout) {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeout)
+    boolean typed = false
+    while (!process.waitFor(250, TimeUnit.MILLISECONDS)) {
+        if (System.nanoTime() > deadline) {
+            return false
+        }
+        if (!typed && linesFrom(log, outputStart).any { it.contains(']: Done (') }) {
+            typed = true
+            try {
+                process.outputStream.withCloseable { it.write(console.getBytes('UTF-8')) }
+            } catch (IOException e) {
+                log << "\nQA could not type into the console: ${e}\n" // It has just exited; the checks say how.
+            }
+        }
+    }
+    true
+}
+
+List<String> linesFrom(File log, long start) {
+    log.withInputStream { it.skipNBytes(start); it.readLines('UTF-8') }
+}
+
+/** <-PqaPackagedOutput, else a new folder under build/qa/packaged>/<target>. Never reuses a folder that has files in it. */
+File outputDir(Project p, String slug) {
     String requested = p.findProperty('qaPackagedOutput')
-    File out = requested ? new File(requested)
+    File parent = requested ? new File(requested)
             : new File(p.rootDir, "build/qa/packaged/${new Date().format('yyyyMMdd-HHmmss')}-${UUID.randomUUID().toString().take(8)}")
-    if (!out.absolute) {
+    if (!parent.absolute) {
         throw new GradleException("qaPackagedOutput must be an absolute path: ${requested}")
     }
+    File out = new File(parent, slug)
     if (out.exists() && (!out.directory || out.list().length > 0)) {
-        throw new GradleException("qaPackagedOutput must be a new or empty folder: ${out}")
+        throw new GradleException("qaPackagedOutput must not have results of ${slug} yet: ${out}")
     }
     out.mkdirs()
     out
+}
+
+/** The jar's 3D scythe pack has to be the shared files and those of its own Minecraft version, byte for byte. */
+void resourcePackMatches(Project p, File jar, Closure check) {
+    List<String> wrong = []
+    int files = 0
+    new ZipFile(jar).withCloseable { zip ->
+        ['common/packs', "common/versions/${p.name}/packs"].each { path ->
+            File dir = new File(p.rootDir, path)
+            dir.eachFileRecurse(groovy.io.FileType.FILES) { File file ->
+                String name = dir.toPath().relativize(file.toPath()).toString().replace(File.separator, '/')
+                def entry = zip.getEntry(name)
+                files++
+                if (entry == null || !Arrays.equals(zip.getInputStream(entry).bytes, file.bytes)) {
+                    wrong << name
+                }
+            }
+        }
+    }
+    check('3D scythe pack is the one for this Minecraft version', files > 0 && wrong.isEmpty(), "${files} files, missing or different: ${wrong}")
 }
 
 /** Adds the probe's own checks; a missing, stale, truncated or empty result file fails. */

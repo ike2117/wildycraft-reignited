@@ -34,7 +34,6 @@ stonecutter {
         vcsVersion = '26.1.2'
 
         branch 'common'
-        branch 'fabric'
         branch('forge') { versions '1.20.1' }
         branch('neoforge') { versions '1.21.1', '26.1.2' }
     }

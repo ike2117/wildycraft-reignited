@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.equipment;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.equipment.platform.EquipmentPlatform;
 import io.github.ike2117.wildycraft.mixin.LivingEntityAccessor;
-import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,8 +27,7 @@ public final class ScytheSwing {
     private final int slot;
     private final int charge;
     private final float scale;
-    private final boolean airborneCrit;
-    private final boolean groundedCrit;
+    private final boolean jumpCrit;
     private final boolean sprinting;
     private final double distance;
     private final int impactTicks;
@@ -37,12 +35,13 @@ public final class ScytheSwing {
 
     private boolean landing;
     private long landingTick;
-    private boolean entered;
-    private int nestedAttacks;
+    /** How many attacks of this player are in progress while the swing lands: its own hit is the first. */
+    private int attackDepth;
     private boolean landed;
     private float targetHealth;
     private float absorption;
     private float baseDamage;
+    private ScytheCrit crit = ScytheCrit.NONE;
     private int primaryDrops;
 
     ScytheSwing(ServerPlayer player, Entity target) {
@@ -53,10 +52,9 @@ public final class ScytheSwing {
         this.charge = ((LivingEntityAccessor) player).wildycraft$getAttackCharge();
         this.scale = player.getAttackStrengthScale(0.5F);
         this.sprinting = player.isSprinting();
-        this.airborneCrit = player.fallDistance > 0.0F && !player.onGround() && !player.onClimbable()
+        this.jumpCrit = scale > ScytheCombat.FULL_CHARGE && player.fallDistance > 0.0F && !player.onGround() && !player.onClimbable()
                 && !player.isInWater() && !ServerCompat.isMobilityRestricted(player) && !player.isPassenger()
                 && !this.sprinting;
-        this.groundedCrit = PrayerCombat.isInCritStance(player);
         this.distance = distance(player, target);
         this.impactTicks = ScytheCombat.impactTicks(player);
     }
@@ -129,7 +127,7 @@ public final class ScytheSwing {
 
     /** Whether vanilla is dealing this swing's own hit, rather than one that another mod set off meanwhile. */
     public boolean isResolving() {
-        return entered && nestedAttacks == 0;
+        return attackDepth == 1;
     }
 
     /** Whether the hits are being dealt right now. False if an exception left the swing behind in an earlier tick. */
@@ -138,32 +136,27 @@ public final class ScytheSwing {
     }
 
     /**
-     * Lets an attack through while this swing lands: first its own hit, then any that a mod starts in reaction to one,
-     * which are not swings of their own. False while it waits.
+     * An attack of the player begins. While this swing lands, the first is its own hit, and any other is one that a mod
+     * starts in reaction to it, which is no swing of its own. Before that, attacks do not concern it.
+     *
+     * @return what {@link #leaveAttack} needs once this attack has ended, however it does
      */
-    boolean enterAttack(ServerPlayer player) {
-        if (!isLanding(player)) {
-            return false;
+    public int enterAttack(ServerPlayer player) {
+        int before = attackDepth;
+        if (isLanding(player)) {
+            attackDepth++;
         }
-        if (entered) {
-            nestedAttacks++;
-        }
-        entered = true;
-        return true;
+        return before;
     }
 
-    /** Ends the innermost nested attack; false if the attack that ended is this swing's own. */
-    public boolean exitNested() {
-        if (nestedAttacks == 0) {
-            return false;
-        }
-        nestedAttacks--;
-        return true;
+    /** That attack is over, and with it all that began within it. */
+    public void leaveAttack(int before) {
+        attackDepth = before;
     }
 
     /** Vanilla accepted the first hit: it was not blocked, dodged or swallowed by invulnerability. */
     public void markLanded() {
-        if (nestedAttacks == 0) {
+        if (isResolving()) {
             landed = true;
             if (hasHurt(ScytheCombat.body(target))) {
                 primaryDrops = 1;
@@ -172,11 +165,32 @@ public final class ScytheSwing {
     }
 
     /**
-     * Whether a fully charged hit of this swing on {@code victim} is a crit: a jump crit if the player was falling at
-     * the click, otherwise a prayer's roll, separately for each hit.
+     * Whether vanilla should take this swing's own hit on {@code victim} for a jump crit, by the charge and stance of
+     * the click. The loader's crit event has the last word, see {@link #settleCrit}.
      */
-    public boolean rollCrit(ServerPlayer player, Entity victim) {
-        return victim instanceof LivingEntity && (airborneCrit || groundedCrit && PrayerCombat.rollPrayerCrit(player));
+    public boolean isJumpCrit(Entity victim) {
+        return jumpCrit && victim instanceof LivingEntity;
+    }
+
+    /**
+     * Each loader's PlayerMixin keeps here what vanilla's attack goes by for the swing's own hit. A crit belongs to the
+     * whole swing, so the extra hits take it over. Apothic's crit chance is apart from this: it rolls for each hit as
+     * that deals its damage.
+     */
+    public void settleCrit(ScytheCrit result) {
+        crit = result;
+    }
+
+    /**
+     * The crit of an extra hit on {@code victim}: that of the swing's own hit. Only a hitbox of a multipart mob is
+     * different. Vanilla never proposes a jump crit for it, as it is not alive itself, so the event has not judged this
+     * swing's yet and is asked now for each living target that the swing goes on to.
+     */
+    ScytheCrit critOn(ServerPlayer player, Entity victim) {
+        if (crit.crits() || isJumpCrit(target) || !isJumpCrit(victim)) {
+            return crit;
+        }
+        return EquipmentPlatform.jumpCrit(player, victim);
     }
 
     /** Whether the target has lost health or absorption to this swing. */
@@ -215,8 +229,8 @@ public final class ScytheSwing {
     }
 
     /** Vanilla's damage for a hit of this swing: enchantment damage scales with the charge but never crits. */
-    float damage(float enchantBonus, boolean crit) {
+    float damage(float enchantBonus, ScytheCrit hit) {
         float weapon = baseDamage * (0.2F + scale * scale * 0.8F);
-        return (crit ? weapon * ScytheCombat.CRIT_MULTIPLIER : weapon) + enchantBonus * scale;
+        return weapon * hit.multiplier() + enchantBonus * scale;
     }
 }

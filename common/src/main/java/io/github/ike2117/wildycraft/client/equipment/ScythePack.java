@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
  */
 public final class ScythePack {
     public static final String NAME = "scythe_3d";
-    /** The pack's folder in the jar. Fabric only looks for built-in packs in this parent folder. */
+    /** The pack's folder in the jar. */
     public static final String FOLDER = "resourcepacks/" + NAME;
 
     private ScythePack() {

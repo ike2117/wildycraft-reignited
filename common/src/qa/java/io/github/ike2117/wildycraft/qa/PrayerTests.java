@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.qa;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
@@ -60,7 +59,17 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Prayer progression, the book and orb UI, drain and its lifecycle, and the combat prayers. */
 final class PrayerTests {
+    /** Before 26.1, a player who has just joined takes no damage for 60 ticks, which count here if this test is the first. */
+    private static final int SPAWN_PROTECTION = 65;
+
     private static final int ALTAR_Z = 2;
+
+    /** The loader's event for damage about to be dealt, after armor and the like. */
+    //? if >=1.21 {
+    private static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
+    //?} else {
+    /*private static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
+    *///?}
 
     private PrayerTests() {
     }
@@ -549,6 +558,7 @@ final class PrayerTests {
         equipBook(q);
         setPreset(q, 0, PrayerSlot.PIETY.bit() | PrayerSlot.PROTECT_FROM_MAGIC.bit());
         toggle(q, true);
+        q.ticks(SPAWN_PROTECTION);
         float health = q.server(() -> {
             ServerPlayer player = q.player();
             player.setHealth(20.0F);
@@ -612,7 +622,46 @@ final class PrayerTests {
         meleeWeapons(q);
         apothicCrit(q);
         apothicCritScope(q, zombieId);
-        vanillaCrit(q, zombieId);
+        // Last, as its knockback moves the player out of reach of the zombie.
+        smite(q);
+    }
+
+    /**
+     * Smite drains a quarter of the health that its hit took, also if another mod answers the hit's damage event with
+     * damage of its own.
+     */
+    private static void smite(QaContext q) {
+        q.server(() -> {
+            ServerPlayer player = q.player();
+            ServerPlayer attacker = new ScytheRuleTests.Stranger(q);
+            PrayerData smiting = PrayerService.data(attacker);
+            smiting.setXp(PrayerXp.xpForLevel(99));
+            smiting.setPreset(0, "", PrayerSlot.SMITE.bit());
+            smiting.setSelectedPreset(0);
+            smiting.setActive(true);
+            smiteHit(q, player, attacker, 12.0F);
+            boolean[] answered = new boolean[1];
+            ScytheCritTests.listening(DAMAGE_EVENT, "LOWEST", event -> {
+                if (!answered[0]) {
+                    answered[0] = true;
+                    player.invulnerableTime = 0;
+                    ServerCompat.hurt(player, q.level(), q.level().damageSources().magic(), 4.0F);
+                }
+            }, () -> smiteHit(q, player, attacker, 8.0F));
+            QaContext.check(answered[0], "the damage event was not heard");
+        });
+        q.note("an 8-damage hit with Smite drains 2 points, with or without other damage in between");
+    }
+
+    private static void smiteHit(QaContext q, ServerPlayer player, ServerPlayer attacker, float healthAfter) {
+        PrayerData data = PrayerService.data(player);
+        data.setPoints(99);
+        data.setDrainAccumulator(0.0);
+        player.setHealth(20.0F);
+        player.invulnerableTime = 0;
+        ServerCompat.hurt(player, q.level(), q.level().damageSources().playerAttack(attacker), 8.0F);
+        QaContext.near(player.getHealth(), healthAfter, 0.01, "health after a hit with Smite");
+        QaContext.near(99.0 - data.points() + data.drainAccumulator(), 2.0, 0.01, "points that Smite drained");
     }
 
     /** Simulates a mod spell with a player owner, using a vanilla damage type in the magic tag. */
@@ -632,12 +681,8 @@ final class PrayerTests {
         toggle(q, false);
     }
 
-    /** With Apothic Attributes, each Strength-type prayer's crit chance stays on the attribute while active. */
+    /** Each Strength-type prayer's crit chance stays on the attribute while active. */
     private static void apothicCrit(QaContext q) {
-        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            q.note("Apothic Attributes not loaded: vanilla grounded-crit path");
-            return;
-        }
         q.server(() -> PrayerService.data(q.player()).setPoints(99));
         double off = q.server(() -> apothicCritInstance(q).getValue());
         for (PrayerSlot slot : List.of(PrayerSlot.STRENGTH, PrayerSlot.CHIVALRY, PrayerSlot.PIETY)) {
@@ -654,7 +699,7 @@ final class PrayerTests {
         q.note("Apothic: Strength, Chivalry and Piety add crit chance while active");
     }
 
-    /** What counts as a melee weapon for the prayer crit bonus, with or without Apothic Attributes. */
+    /** What counts as a melee weapon for the prayer crit bonus. */
     private static void meleeWeapons(QaContext q) {
         q.server(() -> {
             for (Item item : List.of(Items.AIR, Items.IRON_SWORD, Items.STONE_AXE, Items.IRON_PICKAXE, Items.TRIDENT)) {
@@ -666,48 +711,11 @@ final class PrayerTests {
         });
     }
 
-    /** Without Apothic Attributes, Piety turns some grounded, charged weapon swings into vanilla crits, fists included. */
-    private static void vanillaCrit(QaContext q, int zombieId) {
-        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            return;
-        }
-        q.server(() -> PrayerService.data(q.player()).setPoints(99));
-        setPreset(q, 0, PrayerSlot.PIETY.bit());
-        toggle(q, true);
-        q.input.hold("minecraft:diamond_sword");
-        q.ticks(30);
-        int crits = q.server(() -> vanillaCrits(q, zombieId));
-        q.input.hold("minecraft:bow");
-        q.ticks(30);
-        int punches = q.server(() -> vanillaCrits(q, zombieId));
-        q.server(() -> q.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
-        q.ticks(30);
-        int fists = q.server(() -> vanillaCrits(q, zombieId));
-        toggle(q, false);
-        QaContext.check(fists > 0 && fists < 80, "a fist should crit on some of 80 rolls, got " + fists);
-        QaContext.check(crits > 0 && crits < 80, "a sword should crit on some of 80 rolls, got " + crits);
-        QaContext.equal(punches, 0, "crits from punching with a bow");
-        q.note("vanilla grounded crits with Piety: sword " + crits + "/80, fist " + fists + "/80, bow punch 0/80");
-    }
-
-    private static int vanillaCrits(QaContext q, int zombieId) {
-        Entity target = q.level().getEntity(zombieId);
-        QaContext.check(target != null, "crit target disappeared");
-        int crits = 0;
-        for (int i = 0; i < 80; i++) {
-            crits += PrayerCombat.rollGroundedCrit(q.player(), target) ? 1 : 0;
-        }
-        return crits;
-    }
-
     /**
      * Real damage through Apothic's crit roll with Piety on. With no other crit chance only melee weapon hits may crit;
      * even with 100% from elsewhere, Retribution never crits.
      */
     private static void apothicCritScope(QaContext q, int zombieId) {
-        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            return;
-        }
         setPreset(q, 0, PrayerSlot.PIETY.bit());
         toggle(q, true);
         String result = q.server(() -> {
@@ -797,18 +805,23 @@ final class PrayerTests {
     }
 
     static AttributeInstance apothicCritInstance(QaContext q) {
+        return apothicInstance(q, "crit_chance");
+    }
+
+    /** One of Apothic's attributes on the player. */
+    static AttributeInstance apothicInstance(QaContext q, String path) {
         //? if >=26.1 {
-        Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.get(
-                Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        Holder.Reference<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(
+                Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, path)).orElse(null);
         //?} elif >=1.21 {
-        /*Holder.Reference<Attribute> crit = BuiltInRegistries.ATTRIBUTE.getHolder(
-                ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, "crit_chance")).orElse(null);
+        /*Holder.Reference<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(
+                ResourceLocation.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, path)).orElse(null);
         *///?} else {
-        /*Attribute crit = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, "crit_chance"));
+        /*Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, path));
         *///?}
-        QaContext.check(crit != null, PrayerCombat.APOTHIC_ID + ":crit_chance is not registered");
-        AttributeInstance instance = q.player().getAttribute(crit);
-        QaContext.check(instance != null, "player has no Apothic crit chance attribute");
+        QaContext.check(attribute != null, PrayerCombat.APOTHIC_ID + ":" + path + " is not registered");
+        AttributeInstance instance = q.player().getAttribute(attribute);
+        QaContext.check(instance != null, "player has no Apothic " + path + " attribute");
         return instance;
     }
 }

@@ -13,7 +13,7 @@ Parallelize only if ALL hold:
 
 - **Independent**: parts share no files and none needs another's output to start.
 - **Worth a child**: each part is roughly 15+ minutes of work (typically spanning multiple files, new logic, and tests within a package—not a single function, typo, or config tweak). A child starts cold, so anything smaller is faster inline.
-- **Cheap to merge**: parts live in separate packages/directories (e.g. separate item/block/entity packages, `fabric/` vs. `neoforge/`, separate resource sets). Overlap in a shared file such as `WildycraftMod.java`, `settings.gradle`, or a shared registry class counts as NOT independent, unless the parent will make that edit itself afterward.
+- **Cheap to merge**: parts live in separate packages/directories (e.g. separate item/block/entity packages, `forge/` vs. `neoforge/`, separate resource sets). Overlap in a shared file such as `WildycraftMod.java`, `settings.gradle`, or a shared registry class counts as NOT independent, unless the parent will make that edit itself afterward.
 - **At least 2 parts** after splitting.
 
 If any fails, work inline. Do not split just to look thorough.

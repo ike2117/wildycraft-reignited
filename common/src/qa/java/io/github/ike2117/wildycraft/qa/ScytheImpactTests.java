@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.qa;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheDrops;
 import io.github.ike2117.wildycraft.equipment.EquipmentContent;
@@ -223,12 +222,11 @@ final class ScytheImpactTests {
         });
     }
 
-    /** Other mods hear of an attack at the click and can stop it there. Only Fabric's callback also runs at the impact. */
+    /** Other mods hear of an attack at the click and can stop it there. They hear nothing more at the impact. */
     private static void oneAttackEvent(QaContext q) {
         LivingEntity husk = q.server(() -> husk(q));
         q.input.aim(husk);
         int[] heard = {0};
-        int perAttack = Platform.isFabric() ? 2 : 1;
         boolean[] refuse = {false};
         PlayerEvent.AttackEntity listener = (player, level, target, hand, hit) -> {
             if (player != q.player() || target != husk) {
@@ -245,7 +243,7 @@ final class ScytheImpactTests {
             q.server(() -> QaContext.equal(heard[0], 1, "attack events at the click"));
             q.waitServer("the blade to connect", 20, () -> !pending(q));
             q.server(() -> {
-                QaContext.equal(heard[0], perAttack, "attack events after the impact");
+                QaContext.equal(heard[0], 1, "attack events after the impact");
                 EquipmentTests.lost(husk, 40.0, "husk of an attack other mods let through");
                 refuse[0] = true;
             });
@@ -257,7 +255,7 @@ final class ScytheImpactTests {
                 swung[0] |= q.server(() -> pending(q));
             }
             q.server(() -> {
-                QaContext.equal(heard[0], perAttack + 1, "attack events after a refused click");
+                QaContext.equal(heard[0], 2, "attack events after a refused click");
                 QaContext.check(!swung[0], "an attack another mod refused should start no swing");
                 EquipmentTests.lost(husk, 40.0, "husk of a refused attack");
             });

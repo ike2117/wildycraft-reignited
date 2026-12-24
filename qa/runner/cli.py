@@ -23,10 +23,6 @@ MIN_FREE_BYTES = 2 * 1024 ** 3
 CLIENT_BYTES, RESERVED_BYTES = 5 * 1024 ** 3 // 2, 1024 ** 3 // 2
 
 
-# Every Minecraft version and every loader once.
-QUICK_TARGETS = ("forge:1.20.1", "neoforge:1.21.1", "fabric:26.1.2")
-
-
 def default_jobs(meminfo="/proc/meminfo"):
     """As many clients as fit: two CPUs and CLIENT_BYTES of available memory each, leaving some for Gradle."""
     try:
@@ -42,14 +38,14 @@ def parse_args(argv):
     p = argparse.ArgumentParser(
         prog="qa/run",
         description="Wildycraft gameplay QA. With no options: static build checks, the packaged "
-                    "Fabric probe and every test on every dev client.",
+                    "jars on production servers and every test on every dev client.",
         epilog="Results go to build/qa/runs/<id>/summary.md. Exit status: 0 pass, 1 fail, "
                "2 usage or setup error, 130 interrupted.")
     p.add_argument("--target", action="append", default=[], metavar="LOADER:VERSION",
                    help="run only this client (repeatable): %s" % ", ".join(TARGETS))
     p.add_argument("--quick", action="store_true",
-                   help="while developing: one client per Minecraft version and loader (%s), without the "
-                        "static checks and the packaged probe" % ", ".join(QUICK_TARGETS))
+                   help="while developing: every client, without the static checks and the packaged jars (as with "
+                        "--target, --suite or --test)")
     p.add_argument("--suite", action="append", default=[], metavar="NAME",
                    help="run only this suite, e.g. smoke (repeatable)")
     p.add_argument("--test", action="append", default=[], metavar="ID",
@@ -58,8 +54,9 @@ def parse_args(argv):
                    help="clients running at once (default %(default)s here, from the free memory and the CPUs)")
     p.add_argument("--list-tests", action="store_true", help="print the selected tests and exit")
     pk = p.add_mutually_exclusive_group()
-    pk.add_argument("--packaged", action="store_true", help="include the packaged probe in a focused run")
-    pk.add_argument("--skip-packaged", action="store_true", help="leave out the packaged probe")
+    pk.add_argument("--packaged", action="store_true",
+                    help="include the packaged-jar probe of the selected targets in a focused run")
+    pk.add_argument("--skip-packaged", action="store_true", help="leave the packaged-jar probe out of a full run")
     p.add_argument("--inject-failure", action="store_true",
                    help="ask each client to fail one real test on purpose (checks failure reporting)")
     p.add_argument("--realtime", action="store_true",
@@ -69,8 +66,6 @@ def parse_args(argv):
     p.add_argument("--target-timeout", type=float, default=600, metavar="SECONDS",
                    help="stop a client after this long in total (default 600)")
     args = p.parse_args(argv)
-    if args.quick and args.target:
-        p.error("--quick chooses the targets itself, so it cannot be combined with --target")
     if args.jobs < 1:
         p.error("--jobs must be at least 1")
     if not all(math.isfinite(t) and t > 0 for t in (args.test_timeout, args.target_timeout)):
@@ -97,8 +92,7 @@ def main(argv=None, root=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     say = Console()
     try:
-        wanted = QUICK_TARGETS if args.quick else args.target
-        targets = [normalize_target(t) for t in wanted] or list(TARGETS)
+        targets = [normalize_target(t) for t in args.target] or list(TARGETS)
         targets = [t for t in TARGETS if t in targets]
         manifest = load_manifest(root / "qa" / "tests.json")
         tests = select_tests(manifest, args.suite, args.test)
@@ -138,9 +132,9 @@ def main(argv=None, root=None):
                       "packaged": packaged, "static_checks": full, "jobs": args.jobs,
                       "inject_failure": args.inject_failure, "realtime": args.realtime, "test_timeout_s": args.test_timeout,
                       "target_timeout_s": args.target_timeout},
-        "gradle": None, "packaged": None, "targets": [], "issues": []}
+        "gradle": None, "packaged": [], "targets": [], "issues": []}
     say("Wildycraft QA %s: %d target(s) x %d test(s), %d job(s)%s%s" % (
-        run_id, len(targets), len(tests), args.jobs, ", packaged probe" if packaged else "",
+        run_id, len(targets), len(tests), args.jobs, ", packaged jars" if packaged else "",
         ", static checks" if full else ""))
     say("  run folder: %s" % _rel(run_dir, root))
 
@@ -176,12 +170,12 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
         summary["issues"].append("Gradle failed (exit %d)%s; see gradle.log" % (
             code, ": " + ", ".join(failed) if failed else ""))
 
-    if packaged:
-        ok, count, failed_checks, issues = gradle.read_packaged(run_dir / "packaged" / "result.json")
-        summary["packaged"] = {"passed": ok, "checks": count, "failed_checks": failed_checks,
-                               "issues": issues, "result": "packaged/result.json"}
-        summary["issues"] += ["packaged: %s" % i for i in issues]
-        say("[packaged] %s" % ("ok: %d checks passed" % count if ok else "FAILED: " + "; ".join(issues)))
+    for target in targets if packaged else []:
+        result = gradle.read_packaged(run_dir, target)
+        summary["packaged"].append(result)
+        summary["issues"] += ["%s: %s" % (target, i) for i in result["issues"]]
+        say("[packaged %s] %s" % (target_slug(target), "ok: %d checks passed" % result["checks"] if result["passed"]
+                                  else "FAILED: " + "; ".join(result["issues"][:3])))
 
     cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, args.realtime, xvfb,
                           stop_event, say)
@@ -242,8 +236,8 @@ def _conclude(root, run_dir, summary, started, say):
     if summary["status"] != "interrupted":
         # Diagnostics explain the outcome. Require explicit passes even if a failed step had no diagnostic.
         ok = (not summary["issues"] and summary["gradle"] is not None and summary["gradle"]["passed"]
-              and (not summary["selection"]["packaged"] or
-                   (summary["packaged"] is not None and summary["packaged"]["passed"]))
+              and (not summary["selection"]["packaged"]
+                   or [p["target"] for p in summary["packaged"] if p["passed"]] == summary["selection"]["targets"])
               and all(t["passed"] for t in summary["targets"]))
         summary["status"], summary["passed"] = ("passed", True) if ok else ("failed", False)
     summary["finished_at"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")

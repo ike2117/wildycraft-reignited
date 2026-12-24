@@ -115,9 +115,11 @@ brackets is the Prayer level you need.
 - Melee, ranged and magic stat prayers don't mix.
 - **Rapid Heal** combines with anything.
 
-Without Apothic Attributes, prayers can only give you a critical hit on a
-fully charged melee swing while you're on the ground. With Apothic Attributes,
-the bonus adds to your crit chance.
+### Critical hits
+
+Melee crit chance from a prayer adds to your Crit Chance attribute, which starts at
+5% and also counts your gear. Every hit with your fists or a melee weapon can crit, charged
+or not. The prayer doesn't help arrows, thrown Tridents or spells.
 
 ## Prayer bonus and potions
 

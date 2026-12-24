@@ -43,6 +43,8 @@ final class ScytheSwapTests {
     /** The part of the damage that an attack with no charge deals, and the most that half a tick of charge adds. */
     private static final double WEAK = 0.2;
     private static final double WEAK_MARGIN = 0.02;
+    /** The crit chance that Piety adds. */
+    private static final double PIETY_CRIT = 0.25;
 
     private ScytheSwapTests() {
     }
@@ -253,7 +255,10 @@ final class ScytheSwapTests {
         });
     }
 
-    /** Piety's crits need a charge, and the scythe's Sharpness and Fire Aspect stay with the scythe. */
+    /**
+     * The scythe's Sharpness and Fire Aspect stay with the scythe. Apothic rolls Piety's crits whatever the charge, so a
+     * weak hit is checked with a crit chance of 0% and of 100%.
+     */
     private static void enchantedAndPraying(QaContext q) {
         q.server(() -> {
             ItemStack scythe = q.player().getInventory().getItem(SCYTHE);
@@ -268,18 +273,22 @@ final class ScytheSwapTests {
         PrayerTests.equipBook(q);
         PrayerTests.setPreset(q, 0, PrayerSlot.PIETY.bit());
         PrayerTests.toggle(q, true);
-        for (int i = 0; i < 4; i++) {
+        for (double critChance : new double[] {0.0, 1.0, 0.0, 1.0}) {
+            EquipmentTests.apothicCritBase(q, critChance - PIETY_CRIT);
             from(q, SCYTHE, () -> {
+                QaContext.near(PrayerTests.apothicCritInstance(q).getValue(), critChance, 0.001, "crit chance with Piety");
                 LivingEntity husk = husk(q);
                 ScytheImpactTests.select(q.player(), SWORD);
                 q.player().attack(husk);
                 double damage = q.player().getAttributeValue(Attributes.ATTACK_DAMAGE);
                 QaContext.check(damage > SWORD_DAMAGE && damage < 2 * SWORD_DAMAGE, "Piety with a sword gives " + damage);
-                weak(husk, damage, "a sword under Piety after an enchanted scythe");
+                weak(husk, damage * (critChance > 0.0 ? 1.5 : 1.0), "a sword under Piety after an enchanted scythe, crit chance "
+                        + critChance);
                 QaContext.check(!husk.isOnFire(), "the scythe's Fire Aspect should stay with it");
                 EquipmentTests.discard(husk);
             });
         }
+        EquipmentTests.apothicCritBase(q, 0.0);
         PrayerTests.toggle(q, false);
         q.cmd("item replace entity @s hotbar.0 with " + EquipmentTests.SCYTHE);
     }
@@ -305,10 +314,6 @@ final class ScytheSwapTests {
                     q.player().attack(husk);
                 }
             });
-            if (unregister == null) {
-                EquipmentTests.discard(husk);
-                return;
-            }
             try {
                 ScytheImpactTests.select(q.player(), SCYTHE);
                 q.player().attack(husk);

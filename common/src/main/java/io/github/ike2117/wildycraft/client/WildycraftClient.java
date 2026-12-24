@@ -7,7 +7,9 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwitch;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+//? if >=1.21 {
 import io.github.ike2117.wildycraft.client.prayer.DevotionTooltip;
+//?}
 import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
 import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
@@ -21,7 +23,9 @@ public final class WildycraftClient {
     public static void init() {
         PrayerClientNetwork.register();
         ScytheClient.init();
+        //? if >=1.21 {
         DevotionTooltip.register();
+        //?}
         PrayerHud hud = new PrayerHud();
         PrayerKeybinds keys = new PrayerKeybinds(hud);
         keys.register();

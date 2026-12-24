@@ -63,7 +63,7 @@ final class QaCompat {
 
     /**
      * Runs {@code reaction} for every equipment change of an entity on the server, from the loader's own event, which this
-     * code is not compiled against. Returns what ends that, or null on Fabric, which has no such event bus.
+     * code is not compiled against. Returns what ends that.
      */
     static Runnable onEquipmentChange(Runnable reaction) throws ReflectiveOperationException {
         String loader;
@@ -75,7 +75,7 @@ final class QaCompat {
             loader = "net.minecraftforge.common.MinecraftForge";
             bus = "net.minecraftforge.eventbus.api.";
         } else {
-            return null;
+            throw new IllegalStateException("neither Forge nor NeoForge is loaded");
         }
         Object events = Class.forName(loader).getField("EVENT_BUS").get(null);
         Class<?> api = Class.forName(bus + "IEventBus");

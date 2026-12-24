@@ -7,8 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Loader-specific pieces of the Prayer system: the per-player data attachment (Fabric Data Attachment API or NeoForge
- * attachment types) and the dedicated Tome accessory slot (Trinkets Updated on Fabric, Curios on NeoForge).
+ * Loader-specific pieces of the Prayer system: the per-player data attachment (a Forge capability or a
+ * NeoForge attachment type) and the Tome accessory slot, for which each loader has its own Curios API.
  */
 public final class PrayerPlatform {
     private PrayerPlatform() {

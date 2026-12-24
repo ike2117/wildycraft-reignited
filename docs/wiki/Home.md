@@ -14,19 +14,21 @@ and adds new features inspired by RuneScape. This wiki covers the **`main`** bra
 
 Reignited hasn't been released yet. You can [build it from source](../../README.md#building).
 
-Install **Architectury API** and the mods listed for your loader.
+| Minecraft | Java | Loader |
+| --- | --- | --- |
+| 1.20.1 | 17 | Forge |
+| 1.21.1 | 21 | NeoForge |
+| 26.1.2 | 25 | NeoForge |
 
-| Minecraft | Java | Fabric | Forge or NeoForge |
-| --- | --- | --- | --- |
-| 1.20.1 | 17 | Fabric API and Trinkets | Curios API (Forge) |
-| 1.21.1 | 21 | Fabric API and Trinkets | Curios API (NeoForge) |
-| 26.1.2 | 25 | Fabric API and Trinkets Updated | Curios API (NeoForge) |
+You also need these mods, in the version for your Minecraft and loader:
+
+- [Architectury API](https://modrinth.com/mod/architectury-api)
+- [Curios API](https://modrinth.com/mod/curios)
+- [Apothic Attributes](https://modrinth.com/mod/apothic-attributes)
+- [Placebo](https://modrinth.com/mod/placebo), the library Apothic Attributes needs
 
 Put the mod and its dependencies in your `mods` folder. For multiplayer,
 install them on the server and on each player's computer.
-
-[Apothic Attributes](https://modrinth.com/mod/apothic-attributes) is optional on
-Forge and NeoForge.
 
 ## Credits
 

@@ -30,10 +30,9 @@ def markdown(s):
     if g:
         out.append("| Gradle (%s) | %s | %s | [gradle.log](gradle.log) |" % (
             ", ".join(g["tasks"]), _mark(g["passed"]), fmt_secs(g["duration_s"])))
-    p = s.get("packaged")
-    if p:
-        out.append("| Packaged probe | %s | - | %s |" % (
-            _mark(p["passed"]), "[result.json](packaged/result.json), %d checks" % p["checks"]
+    for p in s.get("packaged", []):
+        out.append("| Packaged jar, %s | %s | - | %s |" % (
+            p["target"], _mark(p["passed"]), "[result.json](%s), %d checks" % (p["result"], p["checks"])
             if p["checks"] else "no result"))
     for t in s["targets"]:
         passed = sum(1 for x in t["tests"] if x["passed"])

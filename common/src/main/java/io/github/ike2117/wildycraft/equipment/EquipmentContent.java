@@ -38,7 +38,7 @@ public final class EquipmentContent {
     public static final TagKey<EntityType<?>> SCYTHE_MEDIUM_TARGETS = entityTag("scythe_medium_targets");
     /** Mobs a scythe swing hits three times whatever their size: bosses with a narrow hitbox. */
     public static final TagKey<EntityType<?>> SCYTHE_LARGE_TARGETS = entityTag("scythe_large_targets");
-    /** Bosses as the loaders and other mods tag them: Fabric and NeoForge under c, Forge and older mods under forge. */
+    /** Bosses as the loaders and other mods tag them: NeoForge under c, Forge and older mods under forge. */
     public static final TagKey<EntityType<?>> COMMON_BOSSES = sharedEntityTag("c", "bosses");
     public static final TagKey<EntityType<?>> FORGE_BOSSES = sharedEntityTag("forge", "bosses");
 

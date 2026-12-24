@@ -24,6 +24,7 @@ class Run:
         self.session, self.server = session, session.server
         self.alice, self.bob = session.clients["Alice"], session.clients["Bob"]
         self.new_names = version.startswith("26")
+        self.crit_chance = "%s:crit_chance" % ("attributeslib" if version == "1.20.1" else "apothic_attributes")
         self.checks, self.part, self.port = [], "", None
 
     # ---- Results ----
@@ -47,6 +48,10 @@ class Run:
             facing = "0 0" if name == "Alice" else "facing 0.5 -60 1.5"
             self.server.cmd("clear " + name, "tp %s %s %s %s %s" % (name, x, Y, z, facing))
             self.server.ask("health", player=name, health=HEALTH)
+            # Apothic gives every player some, which would change the damage at random. A respawn can bring it back.
+            answer = self.server.cmd("attribute %s %s base set 0" % (name, self.crit_chance))
+            if "set to 0" not in str(answer):
+                raise PuppetError("could not take away %s's crit chance: %s" % (name, answer))
         for name in ("Alice", "Bob"):
             self.session.clients[name].ask("click", key="0")
         self.server.cmd("item replace entity Alice hotbar.0 with " + main,

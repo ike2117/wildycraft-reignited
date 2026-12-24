@@ -33,7 +33,7 @@ public final class ClientPrayer {
     /**
      * The client replaces its player on every respawn and dimension change. What it knew still holds, so the new
      * player starts with that instead of nothing until the server's resync arrives, which may be a tick or more later.
-     * Fabric API already copies attachments here; Forge and NeoForge do not.
+     * Neither Forge nor NeoForge copies attached data here.
      */
     static void onPlayerReplaced(LocalPlayer old, LocalPlayer player) {
         if (old == null || player == null || old == player) {

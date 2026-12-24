@@ -42,8 +42,8 @@ import org.jetbrains.annotations.Nullable;
  * the target got out of reach. A player has one swing at a time, and attacks during it do nothing.
  *
  * <p>Whether the target may be attacked at all is settled at the click, once: the loader's attack event and vanilla's
- * own checks come before the swing, and a click that they refuse starts none. They do not run again at the impact,
- * except for Fabric's callback, which cannot be kept from it (see PlayerMixin).
+ * own checks come before the swing, and a click that they refuse starts none. They do not run again at the impact
+ * (see PlayerMixin).
  */
 public final class ScytheCombat {
     public static final int MAX_HITS = 3;
@@ -51,7 +51,6 @@ public final class ScytheCombat {
     public static final int IMPACT_TICKS = 8;
     /** Vanilla's threshold for a fully charged swing, which crits and sweeps need too. */
     static final float FULL_CHARGE = 0.9F;
-    static final float CRIT_MULTIPLIER = 1.5F;
 
     /** A player's attacks per second with the scythe and nothing that speeds them up or slows them down. */
     private static final double BASE_ATTACK_SPEED = 4.0 + ScytheOfViturItem.ATTACK_SPEED_BONUS;
@@ -136,11 +135,14 @@ public final class ScytheCombat {
         return (float) IMPACT_TICKS / impactTicks;
     }
 
-    /** Called first for every attack of a player; true if it must do nothing because a swing is on its way. */
+    /**
+     * Called first for every attack of a player; true if it must do nothing because a swing is on its way. A swing that
+     * lands lets every attack through, see {@link ScytheSwing#enterAttack}.
+     */
     public static boolean ignores(ServerPlayer player) {
         ScytheSwinger swinger = (ScytheSwinger) player;
         ScytheSwing current = swinger.wildycraft$getSwing();
-        if (current == null || current.enterAttack(player)) {
+        if (current == null || current.isLanding(player)) {
             return false;
         }
         // A riptide spin touching a mob is not a swing.
@@ -370,11 +372,14 @@ public final class ScytheCombat {
         return landed;
     }
 
-    /** One extra hit, a normal melee hit of the player: prayers, armor, blocking and crit mods all apply to it alone. */
+    /**
+     * One extra hit, a normal melee hit of the player: prayers, armor, blocking and Apothic's crit chance all apply to
+     * it alone. A jump crit is the exception. It belongs to the whole swing, see {@link ScytheSwing#critOn}.
+     */
     private static boolean strike(ServerPlayer player, ScytheSwing swing, Entity target, float fraction) {
         ServerLevel level = ServerCompat.level(player);
+        ScytheCrit crit = swing.critOn(player, target);
         DamageSource source = player.damageSources().playerAttack(player);
-        boolean crit = swing.rollCrit(player, target);
         float bonus = ServerCompat.enchantedDamageBonus(level, player.getMainHandItem(), target, source, swing.baseDamage());
         LivingEntity victim = body(target);
         float health = victim == null ? 0 : victim.getHealth();
@@ -388,7 +393,7 @@ public final class ScytheCombat {
                 ScytheNetwork.sendDrops(player, victim, 1);
             }
         }
-        if (landed && crit) {
+        if (landed && crit.crits()) {
             player.crit(target);
         }
         return landed;

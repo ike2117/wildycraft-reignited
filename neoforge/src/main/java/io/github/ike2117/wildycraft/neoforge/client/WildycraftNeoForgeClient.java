@@ -6,10 +6,7 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.ScythePack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 //? if <26.1 {
-/*import io.github.ike2117.wildycraft.client.equipment.ScytheClientPlatform;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+/*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 *///?} else {
@@ -33,13 +30,7 @@ public final class WildycraftNeoForgeClient {
         modEventBus.addListener((AddPackFindersEvent event) -> event.addPackFinders(WildycraftMod.id(ScythePack.FOLDER),
                 PackType.CLIENT_RESOURCES, ScythePack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
         //? if <26.1 {
-        /*modEventBus.addListener((ModelEvent.RegisterAdditional event) -> {
-            // Sent again for every resource reload, once the new resources are in place.
-            if (ScytheClientPlatform.hasHandModel(Minecraft.getInstance().getResourceManager())) {
-                event.register(ModelResourceLocation.standalone(ScytheClientPlatform.HAND));
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
+        /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));

@@ -27,7 +27,7 @@ sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
 from pngmaker import png_bytes  # noqa: E402
-from runner import cli, client, display, logscan, manifest, png, procs, puppets, results  # noqa: E402
+from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, results  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -61,7 +61,7 @@ class Jobs(unittest.TestCase):
 
     def test_fits_the_machine(self):
         self.assertEqual([self.jobs(1, 16), self.jobs(6, 16), self.jobs(8, 6), self.jobs(64, 6), self.jobs(64, 64)],
-                         [1, 2, 3, 3, 6])
+                         [1, 2, 3, 3, 3])
         self.assertEqual(cli.default_jobs("/nonexistent/meminfo"), 2)
 
 
@@ -194,11 +194,34 @@ class Results(unittest.TestCase):
         self.assertTrue(any("claims success" in i for i in issues))
 
 
+class PackagedResults(unittest.TestCase):
+    TARGET = "forge:1.20.1"
+
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "packaged" / "forge-1.20.1" / "result.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(text)
+            return gradle.read_packaged(Path(d), self.TARGET)
+
+    def test_only_a_complete_pass_passes(self):
+        check = {"name": "a", "passed": True, "detail": ""}
+        good = {"target": self.TARGET, "passed": True, "checks": [check]}
+        self.assertEqual((self.read(json.dumps(good))["passed"], self.read(json.dumps(good))["issues"]), (True, []))
+        for bad in ("", "[]", json.dumps(good)[:-5], json.dumps(dict(good, checks=[])), json.dumps(dict(good, passed=False)),
+                    json.dumps(dict(good, passed="yes")), json.dumps(dict(good, checks=[{"name": "a"}])),
+                    json.dumps(dict(good, checks=[check, dict(check, passed=1)])), json.dumps(dict(good, target=None))):
+            with self.subTest(bad):
+                result = self.read(bad)
+                self.assertFalse(result["passed"])
+                self.assertTrue(result["issues"])
+
+
 class LogScan(unittest.TestCase):
     NOISE = textwrap.dedent("""\
         [17:12:45] [Render thread/ERROR] (Minecraft) Error while loading the narrator
         com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
-        \tSuppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/u/wildycraft/fabric/build)
+        \tSuppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/u/wildycraft/neoforge/build)
         [17:12:45] [Render thread/ERROR] (Minecraft) Failed to verify authentication
         [17:12:47] [Download-1/ERROR] (Minecraft) Failed to fetch Realms feature flags
         [17:12:47] [Render thread/WARN] (Minecraft) Missing sound for event: minecraft:item.goat_horn.play
@@ -352,12 +375,12 @@ class Processes(unittest.TestCase):
         game.write_text("#!/bin/sh\necho $$ > fake.pid\nexec sleep 120\n")
         game.chmod(0o755)
         specs.mkdir(parents=True)
-        for name in ("fabric-26.1.2", "fabric-26.1.2-server"):
-            (specs / (name + ".json")).write_text(json.dumps({"target": "fabric:26.1.2", "command": [str(game)]}))
+        for name in ("forge-1.20.1", "forge-1.20.1-server"):
+            (specs / (name + ".json")).write_text(json.dumps({"target": "forge:1.20.1", "command": [str(game)]}))
         code = ("import sys; from pathlib import Path; sys.path.insert(0, %r); import multiplayer; "
                 "multiplayer.ROOT = Path(%r); sys.exit(multiplayer.main())" % (str(QA), str(root)))
         env = dict(os.environ, FAKE_QA_STATE=str(root), XVFB_BIN=str(FAKES / "fake_xvfb.py"))
-        p = subprocess.Popen([sys.executable, "-B", "-c", code, "--target", "fabric:26.1.2", "--skip-build"], env=env,
+        p = subprocess.Popen([sys.executable, "-B", "-c", code, "--target", "forge:1.20.1", "--skip-build"], env=env,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         files, deadline = [], time.monotonic() + 30
         while time.monotonic() < deadline and len(files) < 5:
@@ -464,14 +487,19 @@ class EndToEnd(unittest.TestCase):
         code, out, s = self.qa()
         self.assertEqual(code, 0, out)
         argv = json.loads((self.state / "gradle-argv.json").read_text())
-        for task in ("check", "collectJars", "qaPrepare", ":fabric:26.1.2:qaPackaged", "-I", "--max-workers=3"):
+        for task in ("check", "collectJars", "qaPrepare", "-I", "--max-workers=3"):
             self.assertIn(task, argv)
+        self.assertEqual([a for a in argv if a.endswith(":qaPackaged")],
+                         [":forge:1.20.1:qaPackaged", ":neoforge:1.21.1:qaPackaged", ":neoforge:26.1.2:qaPackaged"])
+        self.assertTrue((self.root / "qa" / "packaged" / "probe.gradle").samefile(argv[argv.index("-I") + 1]))
         self.assertIn("-PqaTargets=" + ",".join(manifest.TARGETS), argv)
         run = Path(s["run_dir"])
         self.assertIn("-PqaSpecDir=%s" % (run / "specs"), argv)
         self.assertTrue(s["passed"])
-        self.assertTrue(s["packaged"]["passed"])
-        self.assertEqual(len(s["targets"]), 6)
+        self.assertIn("-PqaPackagedOutput=%s" % (run / "packaged"), argv)
+        self.assertEqual([(p["target"], p["passed"], p["checks"]) for p in s["packaged"]],
+                         [(t, True, 2) for t in manifest.TARGETS])
+        self.assertEqual(len(s["targets"]), 3)
         for t in s["targets"]:
             d = run / t["dir"]
             spec = json.loads((d / "run-spec.json").read_text())
@@ -489,23 +517,25 @@ class EndToEnd(unittest.TestCase):
             self.assertTrue(all(sh["problem"] is None for x in t["tests"] for sh in x["screenshots"]))
         md = (run / "summary.md").read_text()
         self.assertIn("PASSED", md)
-        self.assertIn("(fabric-26.1.2/screenshots/metals.png)", md)
+        self.assertIn("(forge-1.20.1/screenshots/metals.png)", md)
+        self.assertIn("| Packaged jar, forge:1.20.1 | PASS | - | [result.json](packaged/forge-1.20.1/result.json), 2 checks |", md)
         for pidfile in self.state.glob("xvfb-*.pid"):
             self.assertFalse(alive(int(pidfile.read_text())), "Xvfb left running")
 
     def test_focused_run(self):
         self.configure(host_display=True)
-        code, out, s = self.qa("--target", "fabric:26.1.2", "--suite", "m3", "--jobs", "1")
+        code, out, s = self.qa("--target", "forge:1.20.1", "--suite", "m3", "--jobs", "1")
         self.assertEqual(code, 0, out)
         argv = json.loads((self.state / "gradle-argv.json").read_text())
         self.assertNotIn("check", argv)
         self.assertNotIn("-I", argv)
-        self.assertIn("-PqaTargets=fabric:26.1.2", argv)
+        self.assertFalse([a for a in argv if "ackaged" in a])
+        self.assertEqual(s["packaged"], [])
+        self.assertIn("-PqaTargets=forge:1.20.1", argv)
         self.assertEqual(s["selection"]["tests"], ["m3.hoes", "m3.plants"])
-        self.assertEqual([t["target"] for t in s["targets"]], ["fabric:26.1.2"])
-        self.assertIsNone(s["packaged"])
+        self.assertEqual([t["target"] for t in s["targets"]], ["forge:1.20.1"])
         if display.needs_xvfb():
-            env = json.loads((Path(s["run_dir"]) / "fabric-26.1.2" / "fake-env.json").read_text())
+            env = json.loads((Path(s["run_dir"]) / "forge-1.20.1" / "fake-env.json").read_text())
             self.assertRegex(env["DISPLAY"], r"^:[5-8]\d\d$")
             self.assertIsNone(env["XAUTHORITY"])
             self.assertIsNone(env["WAYLAND_DISPLAY"])
@@ -517,9 +547,7 @@ class EndToEnd(unittest.TestCase):
         self.assertNotIn("check", json.loads((self.state / "gradle-argv.json").read_text()))
         self.assertFalse(s["selection"]["full"])
         self.assertEqual(s["selection"]["tests"], IDS)
-        self.assertEqual({t["target"] for t in s["targets"]}, set(cli.QUICK_TARGETS))
-        for part in (0, 1):  # every loader and every Minecraft version
-            self.assertEqual({t.split(":")[part] for t in cli.QUICK_TARGETS}, {t.split(":")[part] for t in manifest.TARGETS})
+        self.assertEqual([t["target"] for t in s["targets"]], list(manifest.TARGETS))
         for t in s["targets"]:
             d = Path(s["run_dir"]) / t["dir"]
             self.assertTrue(json.loads((d / "run-spec.json").read_text())["realtime"])
@@ -538,7 +566,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(self.qa("--target-timeout", "NaN")[0], 2)
         self.assertEqual(self.qa("--test-timeout", "inf")[0], 2)
         (self.root / "qa" / "tests.json").unlink()
-        code, out, _ = self.qa("--target", "fabric:26.1.2")
+        code, out, _ = self.qa("--target", "forge:1.20.1")
         self.assertEqual(code, 2)
         self.assertIn("tests.json not found", out)
 
@@ -548,7 +576,7 @@ class EndToEnd(unittest.TestCase):
         self.configure()
         p = subprocess.run([sys.executable, "-B", "-c",
                             "import sys; sys.path.insert(0, %r); from runner.cli import main; "
-                            "sys.exit(main(['--target', 'fabric:26.1.2'], root=%r))" % (str(QA), str(self.root))],
+                            "sys.exit(main(['--target', 'forge:1.20.1'], root=%r))" % (str(QA), str(self.root))],
                            env=dict(self.env(), XVFB_BIN="", PATH="/nonexistent"),
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(p.returncode, 2, p.stdout)
@@ -556,8 +584,8 @@ class EndToEnd(unittest.TestCase):
         self.assertFalse((self.state / "gradle-argv.json").exists(), "no Gradle without a display")
 
     def test_failure_before_first_test_cannot_pass(self):
-        self.configure(modes={"fabric:26.1.2": "aborted_suite"})
-        code, out, s = self.qa("--target", "fabric:26.1.2")
+        self.configure(modes={"forge:1.20.1": "aborted_suite"})
+        code, out, s = self.qa("--target", "forge:1.20.1")
         self.assertEqual(code, 1, out)
         self.assertFalse(s["passed"])
         self.assertIn("missing tests: m1.metals", out)
@@ -608,59 +636,84 @@ class EndToEnd(unittest.TestCase):
                 else:
                     self.assertIn(expect[mode], " ".join(t["issues"]))
 
-    def test_packaged_failure(self):
-        self.configure(packaged="fail")
+    def test_packaged_choice(self):
+        self.configure()
+        code, out, s = self.qa("--target", "forge:1.20.1", "--suite", "m3", "--packaged")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertEqual([a for a in argv if a.endswith(":qaPackaged")], [":forge:1.20.1:qaPackaged"])
+        self.assertNotIn("check", argv)
+        self.assertEqual([p["target"] for p in s["packaged"]], ["forge:1.20.1"])
+        code, out, s = self.qa("--skip-packaged")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertIn("check", argv)
+        self.assertFalse([a for a in argv if "ackaged" in a])
+        self.assertFalse(s["selection"]["packaged"])
+        self.assertEqual(self.qa("--packaged", "--skip-packaged")[0], 2)
+
+    def test_packaged_failures_fail_closed(self):
+        self.configure(packaged={"forge:1.20.1": "fail", "neoforge:1.21.1": "none", "neoforge:26.1.2": "foreign"})
         code, out, s = self.qa()
         self.assertEqual(code, 1, out)
-        self.assertFalse(s["packaged"]["passed"])
-        self.assertEqual(s["packaged"]["failed_checks"], ["knife reload"])
+        self.assertTrue(all(t["passed"] for t in s["targets"]), "only the packaged jars should fail")
+        forge, neo21, neo26 = s["packaged"]
+        self.assertEqual(forge["failed_checks"], ["mixins"])
+        self.assertIn("packaged check failed: mixins - PlayerMixin missing", forge["issues"])
+        self.assertEqual(neo21["issues"], ["packaged probe wrote no result.json"])
+        self.assertEqual(neo26["issues"], ["packaged result.json is for 'forge:9.9'"])
+        self.assertFalse(any(p["passed"] for p in s["packaged"]))
+        self.assertIn("neoforge:1.21.1: packaged probe wrote no result.json", s["issues"])
+        self.configure(packaged={"forge:1.20.1": "lying"})
+        code, out, s = self.qa("--target", "forge:1.20.1", "--packaged")
+        self.assertEqual(code, 1, out)
+        self.assertIn("claims success but 1 check(s) failed", " ".join(s["packaged"][0]["issues"]))
 
     def test_test_timeout_kills_client(self):
-        self.configure(modes={"fabric:26.1.2": "hang"})
+        self.configure(modes={"forge:1.20.1": "hang"})
         t0 = time.monotonic()
-        code, out, s = self.qa("--target", "fabric:26.1.2", "--test-timeout", "2")
+        code, out, s = self.qa("--target", "forge:1.20.1", "--test-timeout", "2")
         self.assertEqual(code, 1, out)
         self.assertLess(time.monotonic() - t0, 60)
         t = s["targets"][0]
         self.assertEqual([x["status"] for x in t["tests"]], ["passed", "timeout", "not run", "not run"])
         self.assertIn("test timeout: m2.armor", " ".join(t["issues"]))
-        pid = int((Path(s["run_dir"]) / "fabric-26.1.2" / "fake.pid").read_text())
+        pid = int((Path(s["run_dir"]) / "forge-1.20.1" / "fake.pid").read_text())
         self.assertFalse(alive(pid))
 
     def test_target_timeout_and_linger(self):
-        self.configure(modes={"fabric:26.1.2": "hang_startup", "neoforge:26.1.2": "linger"})
-        code, out, s = self.qa("--target", "fabric:26.1.2,neoforge:26.1.2", "--target-timeout", "3")
+        self.configure(modes={"forge:1.20.1": "hang_startup", "neoforge:26.1.2": "linger"})
+        code, out, s = self.qa("--target", "forge:1.20.1,neoforge:26.1.2", "--target-timeout", "3")
         self.assertEqual(code, 1, out)
-        self.assertIn("target timeout after 3s", " ".join(self.target(s, "fabric:26.1.2")["issues"]))
+        self.assertIn("target timeout after 3s", " ".join(self.target(s, "forge:1.20.1")["issues"]))
         linger = self.target(s, "neoforge:26.1.2")
         self.assertTrue(all(t["passed"] for t in linger["tests"]))
         self.assertFalse(linger["passed"])
         self.assertIn("did not exit", " ".join(linger["issues"]))
 
     def test_wrong_order(self):
-        self.configure(modes={"fabric:26.1.2": "wrong_order"})
-        code, out, s = self.qa("--target", "fabric:26.1.2")
+        self.configure(modes={"forge:1.20.1": "wrong_order"})
+        code, out, s = self.qa("--target", "forge:1.20.1")
         self.assertEqual(code, 1, out)
         self.assertIn("out of order", " ".join(s["targets"][0]["issues"]))
 
     def test_inject_failure(self):
         self.configure(modes={"neoforge:26.1.2": "ignore_inject"})
-        code, out, s = self.qa("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2", "--inject-failure")
+        code, out, s = self.qa("--target", "forge:1.20.1", "--target", "neoforge:26.1.2", "--inject-failure")
         self.assertEqual(code, 1, out)
-        a, b = self.target(s, "fabric:26.1.2"), self.target(s, "neoforge:26.1.2")
-        self.assertTrue(json.loads((Path(s["run_dir"]) / "fabric-26.1.2" / "run-spec.json").read_text())["inject_failure"])
+        a, b = self.target(s, "forge:1.20.1"), self.target(s, "neoforge:26.1.2")
+        self.assertTrue(json.loads((Path(s["run_dir"]) / "forge-1.20.1" / "run-spec.json").read_text())["inject_failure"])
         self.assertEqual(a["tests"][0]["status"], "failed")
         self.assertEqual(a["issues"], [], "a nonzero exit after a reported failure is expected")
         self.assertIn("no test reported a failure", " ".join(b["issues"]))
 
     def test_gradle_failure_still_runs_exported_targets(self):
-        self.configure(exit=1, failed_tasks=[":neoforge:26.1.2:releaseJar"], bad_spec=["neoforge:26.1.2"], packaged="none")
+        self.configure(exit=1, failed_tasks=[":neoforge:26.1.2:releaseJar"], bad_spec=["neoforge:26.1.2"])
         code, out, s = self.qa()
         self.assertEqual(code, 1, out)
         self.assertEqual(s["gradle"]["failed_tasks"], [":neoforge:26.1.2:releaseJar"])
-        self.assertIn("no result.json", " ".join(s["packaged"]["issues"]))
         self.assertIn("expected neoforge:26.1.2", " ".join(self.target(s, "neoforge:26.1.2")["issues"]))
-        self.assertTrue(self.target(s, "fabric:26.1.2")["passed"])
+        self.assertTrue(self.target(s, "forge:1.20.1")["passed"])
         self.assertIn("Gradle failed (exit 1)", " ".join(s["issues"]))
 
     def test_missing_launch_spec(self):
@@ -670,14 +723,14 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("no launch spec", " ".join(s["targets"][0]["issues"]))
 
     def test_exit_code_must_match_results(self):
-        self.configure(modes={"fabric:26.1.2": "exit_zero_fail"})
-        code, out, s = self.qa("--target", "fabric:26.1.2")
+        self.configure(modes={"forge:1.20.1": "exit_zero_fail"})
+        code, out, s = self.qa("--target", "forge:1.20.1")
         self.assertEqual(code, 1, out)
         self.assertIn("exited with code 0 although tests failed", " ".join(s["targets"][0]["issues"]))
 
     def test_interrupt_during_gradle(self):
         self.configure(sleep=600)
-        p = self.start("--target", "fabric:26.1.2")
+        p = self.start("--target", "forge:1.20.1")
         pidfile = self.state / "gradle.pid"
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline and not (pidfile.exists() and pidfile.read_text()):
@@ -690,8 +743,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(self.summary()["status"], "interrupted")
 
     def test_interrupt_tears_down(self):
-        self.configure(modes={"fabric:26.1.2": "ignore_term", "neoforge:26.1.2": "hang"})
-        p = self.start("--target", "fabric:26.1.2", "--target", "neoforge:26.1.2", "--jobs", "2")
+        self.configure(modes={"forge:1.20.1": "ignore_term", "neoforge:26.1.2": "hang"})
+        p = self.start("--target", "forge:1.20.1", "--target", "neoforge:26.1.2", "--jobs", "2")
         runs = self.root / "build" / "qa" / "runs"
         deadline = time.monotonic() + 60
         pids = []

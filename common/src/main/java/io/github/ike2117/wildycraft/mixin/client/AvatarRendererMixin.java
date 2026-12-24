@@ -23,8 +23,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Altar gestures and overhead prayer icons for players. Neither Architectury nor Fabric has a player render-state hook, so this adds
- * two TAIL injections. Invariant (26.1.2): {@code AvatarRenderer#extractRenderState(Avatar, AvatarRenderState, float)}
+ * Altar gestures and overhead prayer icons for players. Architectury has no player render-state hook, so this adds two
+ * TAIL injections. Invariant (26.1.2): {@code AvatarRenderer#extractRenderState(Avatar, AvatarRenderState, float)}
  * fills the state once per frame, and {@code submitNameDisplay(AvatarRenderState, ...)} is called from
  * {@code EntityRenderer#submit} with the pose stack at the entity's feet, after the body has been submitted.
  */

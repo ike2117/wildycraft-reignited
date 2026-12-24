@@ -24,6 +24,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 //? if <1.21 {
 /*import org.spongepowered.asm.mixin.injection.Redirect;
 *///?}
+//? if <26.1 {
+/*import org.spongepowered.asm.mixin.injection.Slice;
+*///?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //? if <1.21 {
@@ -31,21 +34,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
 /**
- * Strength-type prayers' grounded critical hits and the scythe's extra hits. No loader has an event that can turn a
- * non-crit into a crit before vanilla applies the multiplier, so this hooks the vanilla check directly.
+ * The scythe's delayed attack, its crits and its extra hits. No loader has an event that can hold an attack back.
  *
  * <p>Invariant (26.1.2): {@code Player#canCriticalAttack(Entity)} is private and only called from
  * {@code Player#attack(Entity)}, as {@code fullStrengthAttack && canCriticalAttack(entity)}, right before the crit
- * multiplier (and, on NeoForge, {@code CriticalHitEvent} with {@code isVanillaCritical}). Returning true therefore runs
- * the normal vanilla crit path once: 1.5x damage, particles, sound.
+ * multiplier (and {@code CriticalHitEvent} with {@code isVanillaCritical}). A scythe's hit lands after the click, and
+ * its crit was judged then, so the answer replaces what vanilla makes of the stance now, but not the loader event.
  *
- * <p>Invariant (1.20.1, 1.21.1): the crit flag is the third boolean local of {@code Player#attack(Entity)}, assigned
- * from the airborne check (twice on 1.20.1, then once more from Forge's or NeoForge's crit event) before the multiplier.
- * Only the first false store this swing may roll, so extra stores never add a second chance. A scythe's hit lands after
- * the click, and its crit was judged then: it replaces what vanilla makes of the stance now, but not the loader event.
+ * <p>Invariant (1.20.1, 1.21.1): the crit flag is the third boolean local of {@code Player#attack(Entity)}. Before the
+ * method's only call of the loader's crit hook ({@code ForgeHooks.getCriticalHit}, {@code CommonHooks.fireCriticalHit})
+ * it is stored from the airborne check, and on 1.20.1 a second time to take back the crit of a sprinting player. Each of
+ * these stores takes the answer of the click, which already rules out a sprint. The one after the hook holds the event's
+ * decision and is left alone. The mixin fails to apply if the hook is not called exactly once or the number of stores
+ * before it is another. It keeps no state, as a listener of that event may attack before the store that follows it.
  *
- * <p>Invariant (1.20.1): {@code Player#actuallyHurt} overrides the living entity version without calling it and is
- * where a player's health drops, so its RETURN is the post-damage hook that 1.21.1 gets from loader events.
+ * <p>Invariant (1.20.1): {@code Player#actuallyHurt} overrides the living entity version without calling it, and its only
+ * call of {@code setHealth} is where a player's health drops. What was lost is measured around that call alone, as the
+ * damage events before it may hurt the player too. This is the post-damage hook that 1.21.1 gets from loader events.
+ *
+ * <p>Invariant (all versions): any event on the way may lead to another attack of the same player, which may also throw
+ * or be canceled by another mod without getting to a RETURN. So each loader's mixins count the attacks in progress from
+ * outside the method, see {@link ScytheSwing#enterAttack}, and everything here goes by that count.
  *
  * <p>Invariant (all versions): {@code Player#attack(Entity)} calls {@code setLastHurtMob} on itself exactly when the
  * target's hurt method accepted the hit, after its damage and knockback; blocked, refused and event-canceled attacks
@@ -56,9 +65,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * and returns if either says no. Nothing before the first read of {@code isAutoSpinAttack} (1.20.1: of an attribute)
  * changes the player. The server holds a scythe's attack back at that point, so a refused click is all vanilla's, and
  * calls the method again when the blade connects. The target is not asked twice, as asking has effects: an Interaction
- * records the click. The Forge and NeoForge mixins skip the event the same way. Fabric's callback cannot be skipped: it
- * is an injection at the head of the method itself, so it runs at the click and again at the impact, and can refuse
- * either. {@code client.PlayerAttackMixin} stops the client's prediction at the same point.
+ * records the click. The Forge and NeoForge mixins skip the event the same way. {@code client.PlayerAttackMixin} stops
+ * the client's prediction at the same point.
  *
  * <p>Invariant (all versions): {@code getAttackStrengthScale} is where {@code Player#attack(Entity)} and the methods it
  * calls read the charge, always with a partial tick of 0.5. It depends on the attack speed of the moment, which can
@@ -138,12 +146,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         wildycraft$settleSwap();
         if ((Object) this instanceof ServerPlayer player && ScytheCombat.ignores(player)) {
             ci.cancel();
-            return;
         }
-        //? if <26.1 {
-        /*// Vanilla only crits a fully charged swing; read the charge before attack resets it.
-        wildycraft$critRollPending = ((Player) (Object) this).getAttackStrengthScale(0.5F) > 0.9F;
-        *///?}
     }
 
     //? if >=26.1 {
@@ -208,7 +211,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         }
         if (swing == null) {
             ScytheCombat.miss(player);
-        } else if (!swing.exitNested() && swing.isResolving()) {
+        } else if (swing.isResolving()) {
             ScytheCombat.finish(player, swing);
         }
     }
@@ -222,36 +225,23 @@ abstract class PlayerMixin implements ScytheSwinger {
     *///?}
     //? if >=26.1 {
     @Inject(method = "canCriticalAttack", at = @At("RETURN"), cancellable = true)
-    private void wildycraft$prayerCrit(Entity target, CallbackInfoReturnable<Boolean> cir) {
-        if (!((Object) this instanceof ServerPlayer player)) {
-            return;
-        }
+    private void wildycraft$critOfTheClick(Entity target, CallbackInfoReturnable<Boolean> cir) {
         ScytheSwing swing = wildycraft$scytheSwing;
         if (swing != null && swing.isResolving()) {
-            cir.setReturnValue(swing.rollCrit(player, target));
-        } else if (!cir.getReturnValueZ() && PrayerCombat.rollGroundedCrit(player, target)) {
-            cir.setReturnValue(true);
+            cir.setReturnValue(swing.isJumpCrit(target));
         }
     }
-    //?} else {
-    /*@Unique
-    private boolean wildycraft$critRollPending;
-
-    @ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2)
-    private boolean wildycraft$prayerCrit(boolean crit, Entity target) {
-        if (!wildycraft$critRollPending || !((Object) this instanceof ServerPlayer player)) {
-            return crit;
-        }
+    //?} elif >=1.21 {
+    /*@ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2, require = 1, allow = 1, slice = @Slice(
+            to = @At(value = "INVOKE:ONE", remap = false, target = "Lnet/neoforged/neoforge/common/CommonHooks;fireCriticalHit")))
+    *///?} else {
+    /*@ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2, require = 2, allow = 2, slice = @Slice(
+            to = @At(value = "INVOKE:ONE", remap = false, target = "Lnet/minecraftforge/common/ForgeHooks;getCriticalHit")))
+    *///?}
+    //? if <26.1 {
+    /*private boolean wildycraft$critOfTheClick(boolean crit, Entity target) {
         ScytheSwing swing = wildycraft$scytheSwing;
-        if (swing != null && swing.isResolving()) {
-            wildycraft$critRollPending = false;
-            return swing.rollCrit(player, target);
-        }
-        if (crit) {
-            return true;
-        }
-        wildycraft$critRollPending = false;
-        return PrayerCombat.rollGroundedCrit(player, target);
+        return swing != null && swing.isResolving() ? swing.isJumpCrit(target) : crit;
     }
     *///?}
 
@@ -260,13 +250,15 @@ abstract class PlayerMixin implements ScytheSwinger {
     /*@Unique
     private float wildycraft$healthBeforeHurt;
 
-    @Inject(method = "actuallyHurt", at = @At("HEAD"))
-    private void wildycraft$beforeHurt(DamageSource source, float amount, CallbackInfo ci) {
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void wildycraft$beforeHealthDrops(DamageSource source, float amount, CallbackInfo ci) {
         wildycraft$healthBeforeHurt = ((Player) (Object) this).getHealth();
     }
 
-    @Inject(method = "actuallyHurt", at = @At("RETURN"))
-    private void wildycraft$afterHurt(DamageSource source, float amount, CallbackInfo ci) {
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void wildycraft$afterHealthDropped(DamageSource source, float amount, CallbackInfo ci) {
         Player self = (Player) (Object) this;
         float dealt = wildycraft$healthBeforeHurt - self.getHealth();
         if (dealt > 0.0F) {
