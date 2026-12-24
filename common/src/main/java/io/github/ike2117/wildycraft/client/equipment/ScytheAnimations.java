@@ -26,6 +26,7 @@ public final class ScytheAnimations {
     /** The server refuses some attacks without a word, so the wait for its reports has to end. */
     private static final int CONFIRMATION_TICKS = 100;
     private final SwingSlot[] slots = new SwingSlot[128];
+    private final ScytheSwingPose cutShort = new ScytheSwingPose();
     private @Nullable ClientLevel level;
     /** The local player's attacks that are on screen already but that the server has not reported yet. */
     private int unconfirmed;
@@ -155,6 +156,9 @@ public final class ScytheAnimations {
                 next = slot;
             }
         }
+        // Cut short again before it left the pose of the swing before it, a motion passes that one on.
+        float from = next.player != player || next.interrupted(player) ? 0
+                : next.time(0) < SAME_SWING_TIME / 2 ? next.from : next.time(0);
         next.end();
         if (player == Minecraft.getInstance().player) {
             ScytheSwitch.INSTANCE.release();
@@ -163,6 +167,7 @@ public final class ScytheAnimations {
         next.weapon = player.getMainHandItem().getItem();
         next.hotbarSlot = ServerCompat.selectedSlot(player);
         next.attack = attack;
+        next.from = from;
         next.age = 0;
         next.impactTicks = impactTicks;
         return next;
@@ -202,7 +207,7 @@ public final class ScytheAnimations {
             pose.clear();
             return;
         }
-        pose.set(swingTime(player, partial), player.getMainArm() == HumanoidArm.RIGHT, player.walkAnimation.speed(partial));
+        pose(player, running(player), partial, pose);
     }
 
     /**
@@ -210,8 +215,7 @@ public final class ScytheAnimations {
      * player no longer holds: it stays at rest while vanilla lowers it out of view.
      */
     public void sampleHand(Player player, ItemStack shown, float partial, ScytheSwingPose pose) {
-        float time = isHeld(player, shown) ? swingTime(player, partial) : 0;
-        pose.set(time, player.getMainArm() == HumanoidArm.RIGHT, player.walkAnimation.speed(partial));
+        pose(player, isHeld(player, shown) ? running(player) : null, partial, pose);
     }
 
     /** Whether the scythe on screen is still the one in the main hand; its durability may lag behind. */
@@ -219,13 +223,16 @@ public final class ScytheAnimations {
         return player.getMainHandItem().is(shown.getItem());
     }
 
-    private float swingTime(Player player, float partial) {
-        for (SwingSlot slot : slots) {
-            if (slot.player == player) {
-                return slot.interrupted(player) ? 0 : slot.time(partial);
-            }
+    /** A swing that cut another one short takes over from the pose of that one, instead of jumping back to rest first. */
+    private void pose(Player player, @Nullable SwingSlot swing, float partial, ScytheSwingPose pose) {
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        float speed = player.walkAnimation.speed(partial);
+        float time = swing == null ? 0 : swing.time(partial);
+        pose.set(time, right, speed);
+        if (swing != null && swing.from > 0 && time < SAME_SWING_TIME) {
+            cutShort.set(swing.from, right, speed);
+            pose.blend(cutShort, 1 - time / SAME_SWING_TIME);
         }
-        return 0;
     }
 
     private static boolean isUpright(Player player, float partial) {
@@ -241,6 +248,8 @@ public final class ScytheAnimations {
         private int age;
         private int impactTicks = ScytheCombat.IMPACT_TICKS;
         private boolean attack;
+        /** How far the motion was that this one cut short, or 0. */
+        private float from;
         private @Nullable SoundInstance sound;
 
         private boolean isAttacking() {

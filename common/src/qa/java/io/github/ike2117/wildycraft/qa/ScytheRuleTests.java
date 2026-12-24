@@ -78,6 +78,7 @@ final class ScytheRuleTests {
             dragonSharpness(q);
             motion(q);
             cutShort(q);
+            swingAgain(q);
             misses(q);
             armPose(q);
             q.server(() -> QaContext.expectLog("scythe-damage", () -> settingsFile(q)));
@@ -406,6 +407,30 @@ final class ScytheRuleTests {
             }
         });
         q.ticks(20);
+    }
+
+    /** A new swing during the follow-through of the last one starts from where the scythe is, not from its rest. */
+    private static void swingAgain(QaContext q) {
+        q.ticks(EquipmentTests.CHARGE);
+        q.client(() -> {
+            LocalPlayer player = q.mc.player;
+            QaReflect.call(ScytheAnimations.INSTANCE, "predict", player, false);
+            for (int i = 0; i < ScytheCombat.IMPACT_TICKS + 3; i++) {
+                ScytheAnimations.INSTANCE.tick(q.mc);
+            }
+            float before = heading(player);
+            QaReflect.call(ScytheAnimations.INSTANCE, "predict", player, false);
+            QaContext.equal(QaReflect.get(slot(player), "age"), 0, "age of the second swing");
+            QaContext.check(Math.abs(heading(player) - before) < 0.01F,
+                    "the scythe jumped from " + before + " to " + heading(player) + " as the second swing began");
+        });
+        q.ticks(EquipmentTests.CHARGE);
+    }
+
+    private static float heading(LocalPlayer player) throws ReflectiveOperationException {
+        ScytheSwingPose pose = new ScytheSwingPose();
+        ScytheAnimations.INSTANCE.sample(player, 0.0F, pose);
+        return (float) QaReflect.get(pose, "yaw");
     }
 
     private static Object slot(LocalPlayer player) throws ReflectiveOperationException {

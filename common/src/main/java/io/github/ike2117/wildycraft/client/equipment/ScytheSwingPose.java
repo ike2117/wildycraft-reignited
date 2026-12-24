@@ -71,6 +71,25 @@ public final class ScytheSwingPose {
         between(IDLE, CARRY, stride);
     }
 
+    /** Moves this pose towards another one of the same player, eased. */
+    void blend(ScytheSwingPose other, float weight) {
+        float f = smooth(weight);
+        x = Mth.lerp(f, x, other.x);
+        y = Mth.lerp(f, y, other.y);
+        z = Mth.lerp(f, z, other.z);
+        yaw = Mth.lerp(f, yaw, other.yaw);
+        tilt = Mth.lerp(f, tilt, other.tilt);
+        edge = Mth.lerp(f, edge, other.edge);
+        turn = Mth.lerp(f, turn, other.turn);
+        grip = Mth.lerp(f, grip, other.grip);
+        release = Mth.lerp(f, release, other.release);
+        viewX = Mth.lerp(f, viewX, other.viewX);
+        viewY = Mth.lerp(f, viewY, other.viewY);
+        viewRoll = Mth.lerp(f, viewRoll, other.viewRoll);
+        brace = Mth.lerp(f, brace, other.brace);
+        carry = Mth.lerp(f, carry, other.carry);
+    }
+
     private void blendCarry() {
         x = Mth.lerp(carry, x, CARRY.x);
         y = Mth.lerp(carry, y, CARRY.y);
