@@ -19,7 +19,6 @@ public final class WildycraftForge {
         EventBuses.registerModEventBus(WildycraftMod.MOD_ID, modEventBus);
         WildycraftMod.init();
         ForgePrayer.init(modEventBus);
-        ForgeEquipment.init();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             WildycraftForgeClient.init(modEventBus);
         }

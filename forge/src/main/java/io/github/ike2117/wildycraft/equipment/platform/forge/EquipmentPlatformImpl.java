@@ -1,12 +1,15 @@
 package io.github.ike2117.wildycraft.equipment.platform.forge;
 
+import io.github.ike2117.wildycraft.equipment.ScytheCrit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.PartEntity;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** Forge's {@link PartEntity}, which modded mobs with several hitboxes are built on. */
+/** Forge's {@link PartEntity}, which modded mobs with several hitboxes are built on, and its reach and crits. */
 public final class EquipmentPlatformImpl {
     private EquipmentPlatformImpl() {
     }
@@ -18,6 +21,15 @@ public final class EquipmentPlatformImpl {
 
     public static double entityReach(Player player) {
         return player.getEntityReach();
+    }
+
+    public static ScytheCrit jumpCrit(Player player, Entity target) {
+        return crit(ForgeHooks.getCriticalHit(player, target, true, ScytheCrit.JUMP_MULTIPLIER));
+    }
+
+    /** Reads what {@code ForgeHooks#getCriticalHit} returns: the event if the hit is a crit, otherwise null. */
+    public static ScytheCrit crit(@Nullable CriticalHitEvent event) {
+        return event == null ? ScytheCrit.NONE : new ScytheCrit(true, event.getDamageModifier());
     }
 
     @Nullable

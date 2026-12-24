@@ -23,6 +23,15 @@ All three take about 20 seconds and 2 GiB of RAM once the servers are
 installed. The first run downloads them (500 MB together, under a minute on a
 fast connection) to `caches/wildycraft-qa/servers` in the Gradle user home,
 where every checkout shares them. Delete a folder there to install it again.
+With `--offline`, a server that is not installed yet makes the check fail.
+
+An installer only runs if its SHA-256 is the one in
+`versions/<version>/gradle.properties`, next to the loader's version. It
+then checks its own downloads against the hashes it carries. To move to
+another loader version, take the new value from the `.sha256` file beside
+the installer on `maven.minecraftforge.net` or
+`maven.neoforged.net/releases`, and compare it with `sha256sum` of a copy
+you downloaded.
 
 Mods only load after the Minecraft EULA check, so each run accepts the EULA
 (`eula=true`) in its own throwaway folder. The server listens on 127.0.0.1

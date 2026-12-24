@@ -41,9 +41,7 @@ public final class ScytheSwing {
     private float targetHealth;
     private float absorption;
     private float baseDamage;
-    private boolean critSettled;
-    private boolean crit;
-    private float critMultiplier = 1.0F;
+    private ScytheCrit crit = ScytheCrit.NONE;
     private int primaryDrops;
 
     ScytheSwing(ServerPlayer player, Entity target) {
@@ -180,22 +178,23 @@ public final class ScytheSwing {
     }
 
     /**
-     * Keeps what the loader's crit event made of the swing's own hit: whether it crits, and by how much. Apothic
-     * Attributes raises a jump crit to the player's crit damage there, and other mods may change, refuse or force one.
-     * The extra hits take the same multiplier. Apothic's crit chance is apart from this: it rolls for each hit as that
-     * deals its damage. Only the first answer counts, as mods can post such events of their own later on.
+     * Keeps what vanilla's attack goes by for the swing's own hit. A crit belongs to the whole swing, so the extra hits
+     * take it over. Apothic's crit chance is apart from this: it rolls for each hit as that deals its damage.
      */
-    void settleCrit(Entity victim, boolean isCrit, float multiplier) {
-        if (isResolving() && !critSettled && victim == target) {
-            critSettled = true;
-            crit = isCrit;
-            critMultiplier = isCrit ? multiplier : 1.0F;
-        }
+    void settleCrit(ScytheCrit result) {
+        crit = result;
     }
 
-    /** Whether the swing's own hit was a crit in the end, and with it every extra hit. */
-    boolean isCrit() {
-        return crit;
+    /**
+     * The crit of an extra hit on {@code victim}: that of the swing's own hit. Only a hitbox of a multipart mob is
+     * different. Vanilla never proposes a jump crit for it, as it is not alive itself, so the event has not judged this
+     * swing's yet and is asked now for each living target that the swing goes on to.
+     */
+    ScytheCrit critOn(ServerPlayer player, Entity victim) {
+        if (crit.crits() || isJumpCrit(target) || !isJumpCrit(victim)) {
+            return crit;
+        }
+        return EquipmentPlatform.jumpCrit(player, victim);
     }
 
     /** Whether the target has lost health or absorption to this swing. */
@@ -234,8 +233,8 @@ public final class ScytheSwing {
     }
 
     /** Vanilla's damage for a hit of this swing: enchantment damage scales with the charge but never crits. */
-    float damage(float enchantBonus) {
+    float damage(float enchantBonus, ScytheCrit hit) {
         float weapon = baseDamage * (0.2F + scale * scale * 0.8F);
-        return weapon * critMultiplier + enchantBonus * scale;
+        return weapon * hit.multiplier() + enchantBonus * scale;
     }
 }

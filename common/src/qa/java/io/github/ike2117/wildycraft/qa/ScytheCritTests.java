@@ -5,18 +5,23 @@ import io.github.ike2117.wildycraft.prayer.PrayerSlot;
 import java.lang.reflect.Method;
 import java.util.function.Consumer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 
 /**
  * Crits of the scythe's three hits, in exact damage. A jump crit takes the multiplier that Apothic Attributes and other
- * mods settle on in the loader's crit event for the first hit; Apothic's crit chance is rolled for each hit by itself.
+ * mods settle on in the loader's crit event for the first hit; Apothic's crit chance is rolled for each hit by itself. A
+ * part of a multipart mob takes no jump crit, but living targets beside it do.
  */
 final class ScytheCritTests {
     private static final double DEFAULT_CRIT_DAMAGE = 1.5;
+    private static final String DRAGON_SIZE = "wildycraft scythe set minecraft:ender_dragon ";
 
     /** What another mod does in the loader's crit event, whose class differs between Forge and NeoForge. */
     private enum CritEvent {
@@ -52,6 +57,10 @@ final class ScytheCritTests {
         }
     }
 
+    private interface Listener {
+        void hear(Object event) throws ReflectiveOperationException;
+    }
+
     private ScytheCritTests() {
     }
 
@@ -67,6 +76,8 @@ final class ScytheCritTests {
             cleaving(q);
             critChance(q);
             otherMods(q);
+            strayEvent(q);
+            multipart(q);
             piety(q);
         } finally {
             q.server(() -> critDamage(q, DEFAULT_CRIT_DAMAGE));
@@ -156,42 +167,119 @@ final class ScytheCritTests {
         q.note("with 100% crit chance: 80, 40, 20 on the ground and 160, 80, 40 in a jump");
     }
 
-    /** What another mod makes of the first hit's crit holds for the other two. */
+    /**
+     * What another mod makes of the first hit's crit holds for the other two, however late it answers: nothing in the mod
+     * may depend on being the last listener, as one of the same priority can always come after it.
+     */
     private static void otherMods(QaContext q) {
-        EquipmentTests.charged(q, () -> answering(CritEvent.FORCE, 3.0F,
-                () -> onHusks(q, true, 120.0, 60.0, 30.0, "jump crit that a mod triples")));
-        EquipmentTests.charged(q, () -> answering(CritEvent.FORCE, 1.25F,
-                () -> onHusks(q, false, 50.0, 25.0, 12.5, "crit that a mod forces")));
-        EquipmentTests.charged(q, () -> answering(CritEvent.REFUSE, 3.0F,
-                () -> onHusks(q, true, 40.0, 20.0, 10.0, "jump crit that a mod refuses")));
+        for (String priority : new String[] {"LOW", "LOWEST"}) {
+            EquipmentTests.charged(q, () -> answering(CritEvent.FORCE, 3.0F, priority, 1,
+                    () -> onHusks(q, true, 120.0, 60.0, 30.0, "jump crit that a mod triples at " + priority)));
+            EquipmentTests.charged(q, () -> answering(CritEvent.FORCE, 1.25F, priority, 1,
+                    () -> onHusks(q, false, 50.0, 25.0, 12.5, "crit that a mod forces at " + priority)));
+            EquipmentTests.charged(q, () -> answering(CritEvent.REFUSE, 3.0F, priority, 1,
+                    () -> onHusks(q, true, 40.0, 20.0, 10.0, "jump crit that a mod refuses at " + priority)));
+        }
         EquipmentTests.charged(q, () -> onHusks(q, true, 80.0, 40.0, 20.0, "jump crit once the mod is gone"));
-        q.note("another mod can change, force and refuse the crit of all three hits");
+        q.note("another mod can change, force and refuse the crit of all three hits, at the lowest priority too");
     }
 
-    /** Runs the action while a listener after Apothic's gives this answer in the loader's crit event. */
-    private static void answering(CritEvent answer, float multiplier, Runnable action) throws ReflectiveOperationException {
-        Throwable[] problem = new Throwable[1];
+    /** A mod posts a crit event of its own for the same player and target just before the attack's is settled. */
+    private static void strayEvent(QaContext q) {
+        EquipmentTests.charged(q, () -> {
+            Object[] stray = new Object[1];
+            int[] strays = new int[1];
+            listening("HIGHEST", event -> {
+                if (stray[0] == null) {
+                    Object target = QaReflect.call(event, "getTarget");
+                    stray[0] = Class.forName(CritEvent.EVENT).getConstructor(Player.class, Entity.class, float.class, boolean.class)
+                            .newInstance(q.player(), target, 1.5F, true);
+                    Object bus = Class.forName(CritEvent.BUS_HOLDER).getField("EVENT_BUS").get(null);
+                    Class.forName(CritEvent.BUS_API + "IEventBus").getMethod("post", Class.forName(CritEvent.BUS_API + "Event"))
+                            .invoke(bus, stray[0]);
+                }
+            }, () -> listening("LOWEST", event -> {
+                strays[0] += event == stray[0] ? 1 : 0;
+                CritEvent.FORCE.answer(event, event == stray[0] ? 5.0F : 3.0F);
+            }, () -> onHusks(q, true, 120.0, 60.0, 30.0, "jump crit after another mod's own event")));
+            QaContext.equal(strays[0], 1, "events of the other mod");
+        });
+        q.note("another mod's own crit event for the same target changes nothing");
+    }
+
+    /** A swing at a part of a multipart mob goes on to living targets, whose jump crit nothing has judged before. */
+    private static void multipart(QaContext q) {
+        EnderDragon dragon = q.server(() -> EquipmentTests.createDragon(q));
+        q.server(() -> dragon.head.setPos(0.5, EquipmentTests.Y, 3.0));
+        try {
+            q.cmd(DRAGON_SIZE + "small");
+            onDragon(q, dragon, true, 40.0, 40.0, 20.0, "jump crit with 200% crit damage");
+            onDragon(q, dragon, false, 40.0, 20.0, 10.0, "no crit");
+            EquipmentTests.charged(q, () -> critDamage(q, DEFAULT_CRIT_DAMAGE));
+            onDragon(q, dragon, true, 40.0, 30.0, 15.0, "jump crit with the default crit damage");
+            EquipmentTests.charged(q, () -> answering(CritEvent.REFUSE, 3.0F, "LOWEST", 3,
+                    () -> hitDragon(q, dragon, true, 40.0, 20.0, 10.0, "jump crits that a mod refuses")));
+            EquipmentTests.charged(q, () -> answering(CritEvent.FORCE, 3.0F, "LOWEST", 1,
+                    () -> hitDragon(q, dragon, false, 120.0, 60.0, 30.0, "crit that a mod forces")));
+            q.cmd(DRAGON_SIZE + "medium");
+            onDragon(q, dragon, true, 60.0, 15.0, 0.0, "jump crit past a medium mob");
+        } finally {
+            q.cmd("wildycraft scythe clear minecraft:ender_dragon");
+        }
+        q.note("past a dragon's head that takes 40, a jump crit deals 30 and 15 by default, 40 and 20 with 200% crit damage");
+    }
+
+    private static void onDragon(QaContext q, EnderDragon dragon, boolean jumping, double head, double near, double next, String what) {
+        EquipmentTests.charged(q, () -> hitDragon(q, dragon, jumping, head, near, next, what));
+    }
+
+    /** One swing at the dragon's head, with two husks beside it. */
+    private static void hitDragon(QaContext q, EnderDragon dragon, boolean jumping, double head, double second, double third, String what) {
+        dragon.setHealth(EquipmentTests.HEALTH);
+        dragon.invulnerableTime = 0;
+        LivingEntity near = EquipmentTests.spawn(q, EntityType.HUSK, 0.5, 2.5);
+        LivingEntity next = EquipmentTests.spawn(q, EntityType.HUSK, 1.5, 2.5);
+        airborne(q, jumping);
+        EquipmentTests.hit(q, dragon.head);
+        airborne(q, false);
+        EquipmentTests.lost(dragon, head, "dragon's head, " + what);
+        EquipmentTests.lost(near, second, "husk nearest to the head, " + what);
+        EquipmentTests.lost(next, third, "other husk by the head, " + what);
+        EquipmentTests.discard(near, next);
+    }
+
+    /** Runs the action while another mod gives this answer in the loader's crit event, and counts the events. */
+    private static void answering(CritEvent answer, float multiplier, String priority, int events, Runnable action)
+            throws Exception {
         int[] heard = new int[1];
-        Consumer<Object> listener = event -> {
+        listening(priority, event -> {
             heard[0]++;
+            answer.answer(event, multiplier);
+        }, action::run);
+        QaContext.equal(heard[0], events, "crit events of one swing");
+    }
+
+    /** Runs the action with another listener for the loader's crit event, registered after all others. */
+    private static void listening(String priority, Listener listener, QaContext.Action action) throws Exception {
+        Throwable[] problem = new Throwable[1];
+        Consumer<Object> consumer = event -> {
             try {
-                answer.answer(event, multiplier);
+                listener.hear(event);
             } catch (ReflectiveOperationException e) {
                 problem[0] = e;
             }
         };
         Object bus = Class.forName(CritEvent.BUS_HOLDER).getField("EVENT_BUS").get(null);
         Class<?> api = Class.forName(CritEvent.BUS_API + "IEventBus");
-        Class<?> priority = Class.forName(CritEvent.BUS_API + "EventPriority");
-        Method add = api.getMethod("addListener", priority, boolean.class, Class.class, Consumer.class);
-        add.invoke(bus, CritEvent.constant("EventPriority", "LOW"), false, Class.forName(CritEvent.EVENT), listener);
+        Class<?> priorities = Class.forName(CritEvent.BUS_API + "EventPriority");
+        Method add = api.getMethod("addListener", priorities, boolean.class, Class.class, Consumer.class);
+        add.invoke(bus, CritEvent.constant("EventPriority", priority), false, Class.forName(CritEvent.EVENT), consumer);
         try {
             action.run();
         } finally {
-            api.getMethod("unregister", Object.class).invoke(bus, listener);
+            api.getMethod("unregister", Object.class).invoke(bus, consumer);
         }
         QaContext.check(problem[0] == null, "could not answer the crit event: " + problem[0]);
-        QaContext.equal(heard[0], 1, "crit events of one swing");
     }
 
     /** The prayer's crit chance still helps every hit, with the player's crit damage. */

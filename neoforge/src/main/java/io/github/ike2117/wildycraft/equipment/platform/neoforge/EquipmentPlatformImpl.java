@@ -1,12 +1,15 @@
 package io.github.ike2117.wildycraft.equipment.platform.neoforge;
 
+import io.github.ike2117.wildycraft.equipment.ScytheCrit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** NeoForge's {@link PartEntity}, which modded mobs with several hitboxes are built on. */
+/** NeoForge's {@link PartEntity}, which modded mobs with several hitboxes are built on, and its reach and crits. */
 public final class EquipmentPlatformImpl {
     private EquipmentPlatformImpl() {
     }
@@ -18,6 +21,15 @@ public final class EquipmentPlatformImpl {
 
     public static double entityReach(Player player) {
         return player.entityInteractionRange();
+    }
+
+    public static ScytheCrit jumpCrit(Player player, Entity target) {
+        return crit(CommonHooks.fireCriticalHit(player, target, true, ScytheCrit.JUMP_MULTIPLIER));
+    }
+
+    /** Reads an event that every listener has seen. */
+    public static ScytheCrit crit(CriticalHitEvent event) {
+        return event.isCriticalHit() ? new ScytheCrit(true, event.getDamageMultiplier()) : ScytheCrit.NONE;
     }
 
     @Nullable

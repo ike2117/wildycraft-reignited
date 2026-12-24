@@ -37,6 +37,8 @@ gradle.afterProject { Project p ->
     boolean forge = loader == 'forge'
     String loaderVersion = forge ? "${minecraft}-${p.forge_version}" : p.neoforge_version
     String loaderModule = forge ? 'net.minecraftforge:forge' : 'net.neoforged:neoforge'
+    // Next to the loader's version, so that nobody changes one without the other.
+    String installerSha256 = forge ? p.forge_installer_sha256 : p.neoforge_installer_sha256
     String slug = "${loader}-${minecraft}"
     File qaDir = new File(p.rootDir, 'qa/packaged/probe')
     def java = p.extensions.getByType(JavaPluginExtension)
@@ -78,7 +80,12 @@ gradle.afterProject { Project p ->
         notCompatibleWithConfigurationCache('Runs the installer')
         onlyIf('the server is not installed yet') { !server.directory }
         doLast {
-            installServer(launcher(), installer.singleFile, server, INSTALL_TIMEOUT_SECONDS)
+            // The installer jar itself may be in Gradle's cache, but what it installs is not, and it would download that.
+            if (p.gradle.startParameter.offline) {
+                throw new GradleException("The ${server.name} server is not installed in ${server}, and installing it needs "
+                        + "downloads. Run this task once without --offline.")
+            }
+            installServer(launcher(), installer.singleFile, installerSha256, server, INSTALL_TIMEOUT_SECONDS)
         }
     }
 
@@ -174,10 +181,7 @@ command:     ${command.join(' ')}
                 try {
                     finished = driveServer(process, log, outputStart, CONSOLE, timeout)
                 } finally {
-                    if (process.isAlive()) {
-                        process.descendants().forEach { it.destroyForcibly() }
-                        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
-                    }
+                    killTree(process)
                 }
                 List<String> output = linesFrom(log, outputStart)
                 log << '\n----- checks -----\n'
@@ -210,7 +214,13 @@ command:     ${command.join(' ')}
 }
 
 /** Runs the official installer in a new folder and only then moves it into place, so a half-installed server is never used. */
-void installServer(String java, File installer, File server, long timeout) {
+void installServer(String java, File installer, String expectedSha256, File server, long timeout) {
+    // Checked before it can run anything. Gradle takes whatever the Maven repository serves.
+    String actualSha256 = sha256(installer)
+    if (actualSha256 != expectedSha256) {
+        throw new GradleException("${installer.name} is not the installer that versions/<version>/gradle.properties pins, so it was "
+                + "not run.\n  expected sha256 ${expectedSha256}\n  actual sha256   ${actualSha256}\n  file ${installer}")
+    }
     File parent = server.parentFile
     parent.mkdirs()
     File partial = Files.createTempDirectory(parent.toPath(), "${server.name}-partial-").toFile()
@@ -222,7 +232,7 @@ void installServer(String java, File installer, File server, long timeout) {
     try {
         finished = process.waitFor(timeout, TimeUnit.SECONDS)
     } finally {
-        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+        killTree(process)
     }
     if (!finished || process.exitValue() != 0) {
         throw new GradleException("The ${installer.name} did not finish, see ${log}")
@@ -234,6 +244,14 @@ void installServer(String java, File installer, File server, long timeout) {
             throw e
         }
         partial.deleteDir() // Another checkout installed the same server meanwhile.
+    }
+}
+
+/** Ends a process that is still running, along with everything it has started. */
+void killTree(Process process) {
+    if (process.isAlive()) {
+        process.descendants().forEach { it.destroyForcibly() }
+        process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
     }
 }
 

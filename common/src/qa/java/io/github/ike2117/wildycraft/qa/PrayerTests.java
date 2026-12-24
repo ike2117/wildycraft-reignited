@@ -59,6 +59,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Prayer progression, the book and orb UI, drain and its lifecycle, and the combat prayers. */
 final class PrayerTests {
+    /** Before 26.1, a player who has just joined takes no damage for 60 ticks, which count here if this test is the first. */
+    private static final int SPAWN_PROTECTION = 65;
+
     private static final int ALTAR_Z = 2;
 
     private PrayerTests() {
@@ -548,6 +551,7 @@ final class PrayerTests {
         equipBook(q);
         setPreset(q, 0, PrayerSlot.PIETY.bit() | PrayerSlot.PROTECT_FROM_MAGIC.bit());
         toggle(q, true);
+        q.ticks(SPAWN_PROTECTION);
         float health = q.server(() -> {
             ServerPlayer player = q.player();
             player.setHealth(20.0F);
