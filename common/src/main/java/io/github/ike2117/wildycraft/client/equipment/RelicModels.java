@@ -193,14 +193,25 @@ public final class RelicModels {
 
     /** The phase of the fist in first person, which sinks back to rest until the very end of the swing. */
     public static float fist(float swing) {
-        return swing < .65F ? swing : .65F + (swing - .65F) * .6F;
+        return settle(swing, 1);
+    }
+
+    // First person lets go of the strike sooner than flick does and spreads the return out until the given phase. It starts
+    // gently, because the lash is out of view for the last part. Flick holds the strike from .43 to .65, so the jump is hidden.
+    private static float settle(float phase, float end) {
+        if (phase < .45F) {
+            return phase;
+        }
+        float back = (phase - .45F) / (end - .45F);
+        return .65F + .21F * back * Mth.sqrt(back);
     }
 
     // The grip leads the tip through lift, overhead reversal, extension and recovery.
     private static float angle(float t, float u, float age, boolean firstPerson) {
         float idle = .45F * Mth.cos(8 * u) + .1F * Mth.sin(age * .14F - 4 * u);
-        // Thrown further back in first person, the lash would swing into the camera.
-        return flick(t - .14F * u, idle, firstPerson ? 3.7F : 4.65F, firstPerson ? 1.8F : 1.43F);
+        float phase = t - .14F * u;
+        // Thrown further back in first person, the lash would swing into the camera. The tip ends the swing at phase .86.
+        return firstPerson ? flick(settle(phase, .86F), idle, 3.7F, 1.8F) : flick(phase, idle, 4.65F, 1.43F);
     }
 
     public void lash(ItemStack item, PoseStack stack,
