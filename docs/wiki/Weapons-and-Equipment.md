@@ -41,7 +41,7 @@ attack. They take every sword enchantment.
 | Rune | 7 | 10.5 | 9.5 | 2,250 | Rune Bar |
 | Dragon | 7.75 | 11 | 11 | 2,600 | Netherite Ingot |
 
-Craft a Mithril, Adamant or Rune scimitar from two bars and a stick, laid out in a
+Craft a Mithril, Adamant or Rune scimitar from three bars and a stick, laid out in a
 curve:
 
 | | | |

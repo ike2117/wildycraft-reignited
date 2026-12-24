@@ -180,7 +180,10 @@ public final class ScytheOfViturItem extends Item {
     /*@Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         tooltip(lines::add);
-        lines.add(Component.translatable("item.unbreakable").withStyle(ChatFormatting.BLUE));
+        // Vanilla already writes the line for a stack tagged Unbreakable.
+        if (stack.getTag() == null || !stack.getTag().getBoolean("Unbreakable")) {
+            lines.add(Component.translatable("item.unbreakable").withStyle(ChatFormatting.BLUE));
+        }
     }
 
     /^*
