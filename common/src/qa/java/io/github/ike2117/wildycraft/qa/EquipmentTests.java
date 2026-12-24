@@ -221,6 +221,16 @@ final class EquipmentTests {
             QaContext.check(PrayerCombat.isMeleeWeapon(q.player(), stack), "the scythe should be a melee weapon");
             QaContext.check(PrayerCombat.isMeleeWeaponHit(q.player(), q.level().damageSources().playerAttack(q.player())),
                     "the scythe hits should be melee weapon hits");
+            //? if >=26.1 {
+            List<String> tags = stack.tags().map(tag -> tag.location().toString()).toList();
+            //?} else {
+            /*List<String> tags = stack.getTags().map(tag -> tag.location().toString()).toList();
+            *///?}
+            //? if >=1.21 {
+            QaContext.check(tags.containsAll(List.of("c:tools/melee_weapon", "c:tools")), "the scythe should be a tool, is in " + tags);
+            //?} else {
+            /*QaContext.check(tags.contains("forge:tools"), "the scythe should be a tool, is in " + tags);
+            *///?}
             enchantments(q, stack);
             QaContext.check(q.level().getServer().getRecipeManager().byKey(PrayerTests.recipeKey("scythe_of_vitur")).isEmpty(),
                     "the scythe must not be craftable");

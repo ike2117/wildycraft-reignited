@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.equipment.WhipPoison;
+import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
 import io.github.ike2117.wildycraft.equipment.platform.EquipmentPlatform;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
@@ -57,6 +58,9 @@ final class WhipTests {
                     enchantments(q, QaItems.stack(whip));
                     repairs(q, whip);
                 }
+                QaContext.check(!WildyWhipItem.isPoisonous(null) && !WildyWhipItem.isPoisonous(ItemStack.EMPTY)
+                        && !WildyWhipItem.isPoisonous(QaItems.stack(WHIP)) && WildyWhipItem.isPoisonous(QaItems.stack(TENTACLE)),
+                        "only the tentacle should be poisonous");
                 upgrade(q);
                 //? if <1.21 {
                 /*capabilities(q);

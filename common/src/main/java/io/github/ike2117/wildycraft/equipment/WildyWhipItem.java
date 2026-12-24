@@ -97,9 +97,9 @@ public final class WildyWhipItem extends Item {
         return stack != null && !stack.isEmpty() && stack.getItem() instanceof WildyWhipItem;
     }
 
-    /** Whether hits with a stack can poison. */
+    /** Whether hits with a stack can poison; those with null and empty stacks cannot. */
     public static boolean isPoisonous(ItemStack stack) {
-        return stack.getItem() instanceof WildyWhipItem item && item.whip.poisonous();
+        return isWhip(stack) && stack.getItem() instanceof WildyWhipItem item && item.whip.poisonous();
     }
 
     //? if >=1.21 {

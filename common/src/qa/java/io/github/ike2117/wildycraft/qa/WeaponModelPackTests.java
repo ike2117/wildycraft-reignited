@@ -142,9 +142,12 @@ final class WeaponModelPackTests {
                     "item replace entity @s armor.feet with wildycraft:avernic_boots");
             torva(q, "default");
             enchanted(q, "default");
+            small(q, "default");
             toggle(q, true);
             torva(q, "ornate");
             enchanted(q, "ornate");
+            small(q, "ornate");
+            offHandPose(q);
             for (String weapon : WEAPONS) {
                 q.resetView();
                 q.input.hold("wildycraft:" + weapon);
@@ -182,6 +185,45 @@ final class WeaponModelPackTests {
             toggle(q, false);
             EquipmentTests.difficulty(q, original);
         }
+    }
+
+    /** A baby and a small armor stand, whose proportions the plates are not made for, both in Torva and with a whip. */
+    private static void small(QaContext q, String style) {
+        q.cmd("tp @s ~ ~ ~ 0 15", "summon husk ~0.7 ~ ~2.2 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}",
+                "summon armor_stand ~-0.7 ~ ~2.2 {Small:1b,ShowArms:1b,Rotation:[180f,0f]}");
+        for (String mob : List.of("husk", "armor_stand")) {
+            String equip = "item replace entity @e[type=" + mob + ",limit=1,sort=nearest] ";
+            q.cmd(equip + "armor.head with wildycraft:torva_full_helm", equip + "armor.chest with wildycraft:torva_platebody",
+                    equip + "armor.legs with wildycraft:torva_platelegs", equip + "armor.feet with wildycraft:avernic_boots",
+                    equip + "weapon.mainhand with wildycraft:abyssal_whip");
+        }
+        q.ticks(15);
+        q.screenshot("small-" + style + ".png");
+        q.cmd("kill @e[type=armor_stand]");
+        q.discardMobs();
+    }
+
+    /** A 3D whip in the off hand of a player with a scythe is hidden, and must not move the arm off the shaft either. */
+    private static void offHandPose(QaContext q) {
+        //? if <26.1 {
+        /*q.input.hold(EquipmentTests.SCYTHE);
+        q.ticks(20);
+        q.client(() -> {
+            var player = q.mc.player;
+            var renderer = (net.minecraft.client.renderer.entity.player.PlayerRenderer) q.mc.getEntityRenderDispatcher().getRenderer(player);
+            var model = renderer.getModel();
+            ItemStack before = player.getOffhandItem();
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            model.setupAnim(player, 0, 0, player.tickCount + 0.5F, 0, 0);
+            float bare = model.leftArm.xRot;
+            player.setItemInHand(InteractionHand.OFF_HAND, QaItems.stack("abyssal_whip"));
+            model.setupAnim(player, 0, 0, player.tickCount + 0.5F, 0, 0);
+            float whip = model.leftArm.xRot;
+            player.setItemInHand(InteractionHand.OFF_HAND, before);
+            QaContext.near(whip, bare, 0.001, "left arm on the scythe with a whip in the off hand");
+        });
+        q.cmd("item replace entity @s weapon.mainhand with air");
+        *///?}
     }
 
     private static void profiles(QaContext q, String name) {

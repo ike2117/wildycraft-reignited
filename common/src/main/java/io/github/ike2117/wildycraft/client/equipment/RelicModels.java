@@ -78,39 +78,54 @@ public final class RelicModels {
             //?} else {
             /*PoseStack stack, MultiBufferSource out, int light) {
             *///?}
-        boolean shoulders = matches(chest, "torva_platebody");
-        boolean knees = matches(legs, "torva_platelegs");
-        boolean boots = matches(feet, "avernic_boots");
-        boolean helmet = matches(head, "torva_full_helm");
-        if (!helmet && !shoulders && !knees && !boots) {
+        ItemStack helm = plated(head, "torva_full_helm");
+        ItemStack body = plated(chest, "torva_platebody");
+        ItemStack greaves = plated(legs, "torva_platelegs");
+        ItemStack boots = plated(feet, "avernic_boots");
+        boolean shiny = helm.hasFoil() || body.hasFoil() || greaves.hasFoil() || boots.hasFoil();
+        boolean plain = plain(helm) || plain(body) || plain(greaves) || plain(boots);
+        if (!shiny && !plain) {
             return;
         }
-        boolean glint = helmet && head.hasFoil() || shoulders && chest.hasFoil() || knees && legs.hasFoil()
-                || boots && feet.hasFoil();
-        if (WeaponModelPack.enabled()) {
-            target.begin(out, TorvaPlates.TYPE, light, glint);
-            TorvaPlates.draw(model, helmet ? head : ItemStack.EMPTY, shoulders ? chest : ItemStack.EMPTY,
-                    knees ? legs : ItemStack.EMPTY, boots ? feet : ItemStack.EMPTY, stack, target);
-            target.end();
-            return;
-        }
-        target.begin(out, TYPE, light, glint);
-        if (helmet) {
-            stack.pushPose();
-            model.head.translateAndRotate(stack);
-            boolean foil = head.hasFoil();
-            target.draw(CREST, stack, foil);
-            for (int s = -1; s <= 1; s += 2) {
-                stack.pushPose();
-                stack.translate(s * .317F, -.27F, 0);
-                stack.mulPose(rotation.rotationZ(s * .26F));
-                target.draw(FIN, stack, foil);
-                stack.popPose();
+        boolean ornate = WeaponModelPack.enabled();
+        target.begin(out, ornate ? TorvaPlates.TYPE : TYPE, light, shiny, plain);
+        try {
+            if (ornate) {
+                TorvaPlates.draw(model, helm, body, greaves, boots, stack, target);
+            } else {
+                crest(model.head, helm, stack);
+                limbs(model, body, greaves, boots, stack);
             }
+        } finally {
+            target.end();
+        }
+    }
+
+    /** The stack if it is this piece, which has plates, otherwise empty. */
+    private static ItemStack plated(ItemStack stack, String piece) {
+        return matches(stack, piece) ? stack : ItemStack.EMPTY;
+    }
+
+    private static boolean plain(ItemStack stack) {
+        return !stack.isEmpty() && !stack.hasFoil();
+    }
+
+    private void crest(ModelPart head, ItemStack helm, PoseStack stack) {
+        if (helm.isEmpty()) {
+            return;
+        }
+        boolean foil = helm.hasFoil();
+        stack.pushPose();
+        head.translateAndRotate(stack);
+        target.draw(CREST, stack, foil);
+        for (int s = -1; s <= 1; s += 2) {
+            stack.pushPose();
+            stack.translate(s * .317F, -.27F, 0);
+            stack.mulPose(rotation.rotationZ(s * .26F));
+            target.draw(FIN, stack, foil);
             stack.popPose();
         }
-        limbs(model, shoulders ? chest : ItemStack.EMPTY, knees ? legs : ItemStack.EMPTY, boots ? feet : ItemStack.EMPTY, stack);
-        target.end();
+        stack.popPose();
     }
 
     private void shoulder(ModelPart arm, int s, boolean foil, PoseStack stack) {
@@ -167,7 +182,11 @@ public final class RelicModels {
         }
     }
 
-    public void hand(HumanoidModel<?> model, ItemStack item, HumanoidArm arm, float swing, float age,
+    /**
+     * {@code shortArms} is for the baby models from 26.1 on, whose arms are less than half as long but not scaled, so that
+     * the grip has to move up and the whip has to shrink.
+     */
+    public void hand(HumanoidModel<?> model, ItemStack item, HumanoidArm arm, float swing, float age, boolean shortArms,
             //? if >=26.1 {
             PoseStack stack, SubmitNodeCollector out, int light) {
             //?} else {
@@ -176,8 +195,15 @@ public final class RelicModels {
         ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         stack.pushPose();
         part.translateAndRotate(stack);
-        stack.translate(arm == HumanoidArm.RIGHT ? -.0625F : .0625F, .54F, -.07F);
+        if (shortArms) {
+            stack.translate(0, .24F, -.03F);
+        } else {
+            stack.translate(arm == HumanoidArm.RIGHT ? -.0625F : .0625F, .54F, -.07F);
+        }
         stack.mulPose(rotation.rotationXYZ(-part.xRot, -part.yRot, -part.zRot));
+        if (shortArms) {
+            stack.scale(.5F, .5F, .5F);
+        }
         lash(item, stack, out, light, swing, age, false);
         stack.popPose();
     }
@@ -221,10 +247,16 @@ public final class RelicModels {
             *///?}
             int light, float swing, float age, boolean firstPerson) {
         boolean tentacle = WildyWhipItem.isPoisonous(item);
-        ModelPart link = tentacle ? BARBED : LINK;
-        ModelPart tip = tentacle ? FANG : TIP;
         boolean foil = item.hasFoil();
-        target.begin(out, TYPE, light, foil);
+        target.begin(out, TYPE, light, foil, !foil);
+        try {
+            links(tentacle ? BARBED : LINK, tentacle ? FANG : TIP, foil, stack, swing, age, firstPerson);
+        } finally {
+            target.end();
+        }
+    }
+
+    private void links(ModelPart link, ModelPart tip, boolean foil, PoseStack stack, float swing, float age, boolean firstPerson) {
         // A rigid short end projects beyond the knuckles, opposite the hanging links.
         stack.pushPose();
         stack.mulPose(rotation.rotationX(firstPerson ? flick(fist(swing), 2.1F, 1.4F, 2.7F) : 2.1F));
@@ -244,6 +276,5 @@ public final class RelicModels {
             stack.popPose();
             stack.translate(0, length * Mth.cos(a), -length * Mth.sin(a));
         }
-        target.end();
     }
 }

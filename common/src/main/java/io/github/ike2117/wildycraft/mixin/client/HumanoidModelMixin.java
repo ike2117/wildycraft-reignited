@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
+import io.github.ike2117.wildycraft.equipment.TwoHanded;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Unique;
@@ -83,7 +84,7 @@ abstract class HumanoidModelMixin {
                 HumanoidArm main = entity.getMainArm();
                 HumanoidArm attack = entity.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND ? main.getOpposite() : main;
                 RelicModels.pose(model, main, entity.getMainHandItem(), attack, model.attackTime);
-                RelicModels.pose(model, main.getOpposite(), entity.getOffhandItem(), attack, model.attackTime);
+                RelicModels.pose(model, main.getOpposite(), TwoHanded.visible(entity, entity.getOffhandItem()), attack, model.attackTime);
             }
             wildycraft$shiftZ = wildycraft$pose.forwardShift();
         }
