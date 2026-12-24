@@ -85,29 +85,32 @@ final class TorvaPlates {
         stack.popPose();
     }
 
-    /** Rounded skull with one low comb, brows over a T-shaped slit, cheek plates and a lobster-tail neck. */
+    /** Rounded skull with a low comb between two short side blades, brows over a T-shaped slit, cheek plates and a lobster-tail neck. */
     private static ModelPart helm() {
         Plates plates = new Plates(false);
         plates.plate(0, 36, -4.1F, -10, -4.1F, 8.2F, 1.2F, 8.2F)
                 .plate(42, 0, -5.4F, -8.6F, -5.4F, 10.8F, 1.3F, 10.8F)
                 .plate(26, 14, -.8F, -11.3F, -5.9F, 1.6F, 4.3F, 6.3F)
-                .plate(26, 45, -.8F, -10.9F, .4F, 1.6F, 2.9F, 4.2F)
-                .plate(114, 36, -.8F, -9.6F, 4.4F, 1.6F, 6.2F, 1.9F)
-                .turned(106, 45, -1.15F, -8, -6.3F, 2.3F, 2.3F, 1.3F, 0, 0, 45)
-                .plate(56, 53, -5.1F, -6, -5.35F, 10.2F, 3.1F, .45F)
-                .plate(122, 36, -.95F, -3.6F, -5.4F, 1.9F, 4.8F, .5F)
-                .plate(6, 53, -5.5F, .1F, 4.9F, 11, 1.4F, 1.4F)
-                .plate(32, 53, -5.2F, -6.9F, 4.9F, 10.4F, 2.5F, .5F)
-                .plate(32, 53, -5.3F, -4.6F, 4.9F, 10.6F, 2.6F, .8F)
-                .plate(32, 53, -5.4F, -2.2F, 4.9F, 10.8F, 2.6F, 1.1F);
+                .plate(34, 45, -.8F, -10.9F, .4F, 1.6F, 2.9F, 4.2F)
+                .plate(26, 45, -.8F, -9.6F, 4.4F, 1.6F, 6.2F, 1.9F)
+                .turned(118, 45, -1.15F, -8, -6.3F, 2.3F, 2.3F, 1.3F, 0, 0, 45)
+                .plate(86, 53, -5.1F, -6, -5.35F, 10.2F, 3.1F, .45F)
+                .plate(112, 45, -.95F, -3.6F, -5.4F, 1.9F, 4.8F, .5F)
+                .plate(36, 53, -5.5F, .1F, 4.9F, 11, 1.4F, 1.4F)
+                .plate(62, 53, -5.2F, -6.9F, 4.9F, 10.4F, 2.5F, .5F)
+                .plate(62, 53, -5.3F, -4.6F, 4.9F, 10.6F, 2.6F, .8F)
+                .plate(62, 53, -5.4F, -2.2F, 4.9F, 10.8F, 2.6F, 1.1F);
         for (boolean left : SIDES) {
             plates.left = left;
-            plates.turned(14, 58, -5.4F, -6.8F, -5.95F, 5, 1.4F, .95F, 0, 0, 15)
-                    .turned(76, 58, -3.6F, -4.9F, -5.5F, 1.6F, .6F, .3F, 0, 0, 17)
-                    .plate(38, 45, -5.6F, -3.3F, -5.8F, 4.65F, 4.5F, 1)
+            plates.turned(56, 58, -5.4F, -6.8F, -5.95F, 5, 1.4F, .95F, 0, 0, 15)
+                    .turned(0, 62, -3.6F, -4.9F, -5.5F, 1.6F, .6F, .3F, 0, 0, 17)
+                    .plate(46, 45, -5.6F, -3.3F, -5.8F, 4.65F, 4.5F, 1)
                     .plate(118, 0, -5.8F, -6.2F, -4.9F, .9F, 6.6F, 2.3F)
                     .plate(26, 0, -5.55F, -6.6F, -2.6F, .65F, 6.9F, 7)
-                    .plate(0, 0, -5.9F, .1F, -5.6F, 1.1F, 1.4F, 11.3F);
+                    .plate(0, 0, -5.9F, .1F, -5.6F, 1.1F, 1.4F, 11.3F)
+                    .turned(104, 36, -6.36F, -7.99F, -2.35F, 1.3F, 3.4F, 3.5F, 0, 0, -7)
+                    .turned(22, 53, -6.49F, -9.42F, -1.85F, 1, 1.6F, 2.5F, 0, 0, -7)
+                    .turned(80, 58, -6.49F, -10.36F, -1.3F, .7F, 1.1F, 1.4F, 0, 0, -7);
         }
         return plates.bake();
     }
@@ -115,27 +118,27 @@ final class TorvaPlates {
     /** Breastplate with a four-gem emblem on a V collar, two waist lames with chevrons, and a ridged back. */
     private static ModelPart cuirass() {
         Plates plates = new Plates(false);
-        plates.plate(0, 53, -.55F, -.6F, -4.3F, 1.1F, 3, 1.3F)
-                .turned(62, 45, -2, 2.3F, -4.8F, 4, 4, 1.6F, 0, 0, 45)
-                .turned(112, 53, -1.6F, 2.7F, -5, 3.2F, 3.2F, 1, 0, 0, 45)
-                .turned(88, 58, -.55F, 2.3F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
-                .turned(88, 58, -.55F, 5.2F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
+        plates.plate(30, 53, -.55F, -.6F, -4.3F, 1.1F, 3, 1.3F)
+                .turned(70, 45, -2, 2.3F, -4.8F, 4, 4, 1.6F, 0, 0, 45)
+                .turned(20, 58, -1.6F, 2.7F, -5, 3.2F, 3.2F, 1, 0, 0, 45)
+                .turned(124, 58, -.55F, 2.3F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
+                .turned(124, 58, -.55F, 5.2F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
                 .plate(38, 26, -5.2F, 7.2F, -3.6F, 10.4F, 2.8F, 7.2F)
                 .plate(44, 14, -5.3F, 9.8F, -3.8F, 10.6F, 2.4F, 7.6F)
-                .turned(116, 45, -1, .2F, 2.9F, 2, 2.6F, 1.7F, -7, 0, 0)
-                .turned(116, 45, -.92F, 2.6F, 2.9F, 1.84F, 2.6F, 1.7F, -7, 0, 0)
-                .turned(116, 45, -.84F, 5, 2.9F, 1.68F, 2.6F, 1.7F, -7, 0, 0)
-                .turned(116, 45, -.76F, 7.4F, 2.9F, 1.52F, 2.6F, 1.7F, -7, 0, 0);
+                .turned(14, 53, -1, .2F, 2.9F, 2, 2.6F, 1.7F, -7, 0, 0)
+                .turned(14, 53, -.92F, 2.6F, 2.9F, 1.84F, 2.6F, 1.7F, -7, 0, 0)
+                .turned(14, 53, -.84F, 5, 2.9F, 1.68F, 2.6F, 1.7F, -7, 0, 0)
+                .turned(14, 53, -.76F, 7.4F, 2.9F, 1.52F, 2.6F, 1.7F, -7, 0, 0);
         for (boolean left : SIDES) {
             plates.left = left;
-            plates.turned(50, 45, -4.9F, .6F, -3.7F, 4.7F, 4.8F, .8F, 0, 0, 8)
-                    .turned(38, 58, -6.3F, 3.7F, -3.9F, 6.6F, 1.1F, 1.1F, 0, 0, 24)
-                    .turned(66, 58, -3.6F, -.3F, -4.2F, 3.6F, .9F, 1.2F, 0, 0, 22)
-                    .turned(88, 58, -1.95F, 3.75F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
-                    .turned(54, 58, -4.9F, 8, -4.2F, 5.1F, 1, .8F, 0, 0, -16)
-                    .turned(54, 58, -4.9F, 10.5F, -4.4F, 5.1F, 1, .8F, 0, 0, -16)
-                    .turned(50, 45, -4.9F, .4F, 2.9F, 4.3F, 5.2F, 1, 0, 0, 8)
-                    .turned(38, 58, -6.3F, 4.1F, 2.8F, 6.6F, 1, 1.16F, 0, 0, 24);
+            plates.turned(58, 45, -4.9F, .6F, -3.7F, 4.7F, 4.8F, .8F, 0, 0, 8)
+                    .turned(86, 58, -6.3F, 3.7F, -3.9F, 6.6F, 1.1F, 1.1F, 0, 0, 24)
+                    .turned(114, 58, -3.6F, -.3F, -4.2F, 3.6F, .9F, 1.2F, 0, 0, 22)
+                    .turned(124, 58, -1.95F, 3.75F, -5.3F, 1.1F, 1.1F, .7F, 0, 0, 45)
+                    .turned(102, 58, -4.9F, 8, -4.2F, 5.1F, 1, .8F, 0, 0, -16)
+                    .turned(102, 58, -4.9F, 10.5F, -4.4F, 5.1F, 1, .8F, 0, 0, -16)
+                    .turned(58, 45, -4.9F, .4F, 2.9F, 4.3F, 5.2F, 1, 0, 0, 8)
+                    .turned(86, 58, -6.3F, 4.1F, 2.8F, 6.6F, 1, 1.16F, 0, 0, 24);
         }
         return plates.bake();
     }
@@ -144,52 +147,55 @@ final class TorvaPlates {
     private static ModelPart belt() {
         Plates plates = new Plates(false);
         plates.plate(0, 26, -5.4F, 11.6F, -3.9F, 10.8F, 1.6F, 7.8F)
-                .turned(120, 53, -1.2F, 11.2F, -4.6F, 2.4F, 2.4F, 1, 0, 0, 45)
-                .turned(88, 58, -.6F, 11.8F, -4.9F, 1.2F, 1.2F, .7F, 0, 0, 45);
+                .turned(28, 58, -1.2F, 11.2F, -4.6F, 2.4F, 2.4F, 1, 0, 0, 45)
+                .turned(124, 58, -.6F, 11.8F, -4.9F, 1.2F, 1.2F, .7F, 0, 0, 45);
         return plates.bake();
     }
 
-    /** Four-lame pauldron with inlaid gems, elbow band and vambrace. */
+    /** Four-lame pauldron with one short blade and inlaid gems, elbow band and vambrace. */
     private static ModelPart arm(boolean left) {
         return new Plates(left).turned(82, 36, -4.6F, -5, -3.2F, 4.2F, 1.4F, 6.4F, 0, 0, -13)
                 .turned(82, 14, -5.2F, -3.9F, -4.1F, 6.2F, 2.3F, 8.2F, 0, 0, -13)
                 .turned(86, 0, -5.6F, -1.9F, -4.5F, 6.8F, 2.5F, 9, 0, 0, -13)
                 .turned(82, 14, -5.1F, .3F, -4, 6.1F, 2.5F, 8, 0, 0, -7)
-                .turned(120, 53, -3.6F, -2.9F, -5, 2.8F, 2.4F, 1, 0, 0, -32)
-                .turned(26, 58, -3.1F, -2.4F, -5.3F, 1.8F, 1.4F, .7F, 0, 0, -32)
-                .turned(84, 45, -5.9F, -2.4F, -1.4F, .9F, 2.8F, 2.8F, 45, 0, 0)
-                .turned(8, 58, -6.1F, -1.85F, -.85F, .6F, 1.7F, 1.7F, 45, 0, 0)
+                .turned(28, 58, -3.6F, -2.9F, -5, 2.8F, 2.4F, 1, 0, 0, -32)
+                .turned(68, 58, -3.1F, -2.4F, -5.3F, 1.8F, 1.4F, .7F, 0, 0, -32)
+                .turned(104, 45, -5.9F, -2.4F, -1.4F, .9F, 2.8F, 2.8F, 45, 0, 0)
+                .turned(122, 53, -6.1F, -1.85F, -.85F, .6F, 1.7F, 1.7F, 45, 0, 0)
                 .plate(0, 45, -4.3F, 3.8F, -3.25F, 5.6F, 1.2F, 6.5F)
                 .plate(0, 14, -4.5F, 4.8F, -3.4F, 6, 4.6F, 6.8F)
-                .plate(104, 36, -5, 5.2F, -1.8F, .8F, 3.8F, 3.6F)
-                .plate(0, 58, -3, 5.4F, -3.8F, 3.2F, 3.2F, .8F)
-                .plate(0, 58, -3, 5.4F, 3, 3.2F, 3.2F, .8F)
+                .plate(116, 36, -5, 5.2F, -1.8F, .8F, 3.8F, 3.6F)
+                .plate(36, 58, -3, 5.4F, -3.8F, 3.2F, 3.2F, .8F)
+                .plate(36, 58, -3, 5.4F, 3, 3.2F, 3.2F, .8F)
                 .plate(32, 36, -4.3F, 9.3F, -3.2F, 5.6F, 1.9F, 6.4F)
+                .turned(82, 45, -4.29F, -5.86F, -1.8F, 1.5F, 1.4F, 3.6F, 0, 0, -20)
+                .turned(44, 58, -4.47F, -6.74F, -1.25F, 1.1F, 1.1F, 2.5F, 0, 0, -20)
+                .turned(80, 58, -4.54F, -7.34F, -.7F, .7F, .8F, 1.4F, 0, 0, -20)
                 .bake();
     }
 
     /** Front, back and side tassets, a pointed knee guard and a ridged greave. */
     private static ModelPart leg(boolean left) {
-        return new Plates(left).turned(74, 45, -3, .6F, -3.9F, 4, 5, 1.2F, -8, 0, 0)
-                .turned(74, 45, -3, .6F, 2.7F, 4, 5, 1.2F, 8, 0, 0)
+        return new Plates(left).turned(94, 45, -3, .6F, -3.9F, 4, 5, 1.2F, -8, 0, 0)
+                .turned(94, 45, -3, .6F, 2.7F, 4, 5, 1.2F, 8, 0, 0)
                 .turned(110, 14, -3.8F, .4F, -3.5F, 1.5F, 3, 7, 0, 0, 6)
                 .turned(110, 14, -4.2F, 2.8F, -3.3F, 1.7F, 3, 6.6F, 0, 0, 6)
                 .plate(102, 26, -2.8F, 5.6F, -3.4F, 4.4F, 2.4F, 6.6F)
-                .turned(120, 53, -1.9F, 5, -4.2F, 2.8F, 2.8F, 1.2F, 0, 0, 45)
-                .turned(32, 58, -1.4F, 5.5F, -4.6F, 1.8F, 1.8F, .8F, 0, 0, 45)
-                .plate(92, 53, -2.5F, 8, -3.7F, 3.9F, 2.8F, .8F)
-                .plate(124, 45, -1, 7.6F, -4.1F, 1, 3, .7F)
+                .turned(28, 58, -1.9F, 5, -4.2F, 2.8F, 2.8F, 1.2F, 0, 0, 45)
+                .turned(74, 58, -1.4F, 5.5F, -4.6F, 1.8F, 1.8F, .8F, 0, 0, 45)
+                .plate(0, 58, -2.5F, 8, -3.7F, 3.9F, 2.8F, .8F)
+                .plate(52, 58, -1, 7.6F, -4.1F, 1, 3, .7F)
                 .bake();
     }
 
     /** Avernic cuff, stepped toe lames with an ember inlay, sole and heel plate. */
     private static ModelPart boot(boolean left) {
         return new Plates(left).plate(58, 36, -3.3F, 7.9F, -3.5F, 5.05F, 1.3F, 7)
-                .plate(92, 45, -3.2F, 9.6F, -4.3F, 4.95F, 2.6F, 1.5F)
-                .plate(78, 53, -2.9F, 10.5F, -5.4F, 4.5F, 1.7F, 1.3F)
-                .plate(82, 58, -1.6F, 9.9F, -4.7F, 2, .8F, .7F)
+                .plate(0, 53, -3.2F, 9.6F, -4.3F, 4.95F, 2.6F, 1.5F)
+                .plate(108, 53, -2.9F, 10.5F, -5.4F, 4.5F, 1.7F, 1.3F)
+                .plate(6, 62, -1.6F, 9.9F, -4.7F, 2, .8F, .7F)
                 .plate(74, 26, -3.25F, 11.8F, -5.6F, 5.05F, .5F, 9.1F)
-                .plate(102, 53, -2.6F, 9.4F, 2.9F, 3.8F, 2.4F, .8F)
+                .plate(10, 58, -2.6F, 9.4F, 2.9F, 3.8F, 2.4F, .8F)
                 .bake();
     }
 

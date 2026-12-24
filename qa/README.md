@@ -106,10 +106,10 @@ on. The convex cutting edge should face down and the point should sweep up.
 Check that Mithril stays blue in first person and the grip meets each hand.
 Compare the front, side, back and both three-quarter Torva portraits, taken
 with a narrow field of view. The default has raised plates. The pack replaces
-them with layered plate: a low central crest, gems on the pauldrons and chest,
-waist lames, tassets, knee guards and stepped boots. Nothing on it should read
-as a horn or a spike, no plate should flicker, and left and right should
-mirror each other. Check both hands hang near the bottom of the first-person
+them with layered plate: a low central crest, short blades beside the helm and
+on each shoulder, gems on the pauldrons and chest, waist lames, tassets, knee
+guards and stepped boots. The blades should stay below the crest and not read as
+horns, no plate should flicker, and left and right should mirror each other. Check both hands hang near the bottom of the first-person
 view at rest and both abyssal weapons lift, extend and settle in each view.
 The test also loads the old 3D Scythe selection before toggling the pack.
 
