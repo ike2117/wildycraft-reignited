@@ -218,6 +218,20 @@
       ]
     },
     {
+      "id": "equipment.winged_armor",
+      "screenshots": [
+        "wings-helm-front.png",
+        "wings-helm-angle.png",
+        "wings-helm-back.png",
+        "wings-faceguard-front.png",
+        "wings-faceguard-angle.png",
+        "wings-faceguard-back.png",
+        "wings-mixed.png",
+        "wings-enchanted.png",
+        "small-wings.png"
+      ]
+    },
+    {
       "id": "equipment.scythe_visuals",
       "screenshots": [
         "scythe-drops-distance.png",

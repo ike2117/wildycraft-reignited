@@ -40,8 +40,8 @@ public final class RelicModels {
     private static final ModelPart PAULDRON = bake(box(0, 12, -3.2F, -3.6F, -3.35F, 6.4F, 3, 6.7F)
             .texOffs(0, 24).addBox(-3.5F, -.6F, -3.55F, 7, 1, 7.1F));
     private static final ModelPart TOE = bake(box(32, 0, -2.55F, 9.1F, -4, 5.1F, 3, 2)
-            .texOffs(44, 0).addBox(-1.9F, 7.55F, -3.55F, .85F, 1.7F, .9F)
-            .texOffs(44, 0).addBox(1.05F, 7.55F, -3.55F, .85F, 1.7F, .9F));
+            // One low blade up the shin, as on the icon.
+            .texOffs(48, 20).addBox(-.5F, 3.9F, -3.6F, 1, 2.6F, .9F));
     private static final ModelPart TASSET = bake(box(32, 19, -.5F, 0, -2.65F, 1, 4, 5.3F));
     private static final ModelPart KNEE = bake(box(44, 12, -1.55F, 4, -3.2F, 3.1F, 2.8F, 1));
     private static final ModelPart BARBED = bake(box(50, 0, -.7F, 0, -.7F, 1.4F, 1.65F, 1.4F)
@@ -78,6 +78,7 @@ public final class RelicModels {
             //?} else {
             /*PoseStack stack, MultiBufferSource out, int light) {
             *///?}
+        wings(model, head, feet, stack, out, light);
         ItemStack helm = plated(head, "torva_full_helm");
         ItemStack body = plated(chest, "torva_platebody");
         ItemStack greaves = plated(legs, "torva_platelegs");
@@ -96,6 +97,27 @@ public final class RelicModels {
                 crest(model.head, helm, stack);
                 limbs(model, body, greaves, boots, stack);
             }
+        } finally {
+            target.end();
+        }
+    }
+
+    private void wings(HumanoidModel<?> model, ItemStack head, ItemStack feet,
+            //? if >=26.1 {
+            PoseStack stack, SubmitNodeCollector out, int light) {
+            //?} else {
+            /*PoseStack stack, MultiBufferSource out, int light) {
+            *///?}
+        boolean winged = matches(head, "helm_of_neitiznot")
+                || matches(head, "neitiznot_faceguard");
+        ItemStack helm = winged ? head : ItemStack.EMPTY;
+        ItemStack boots = plated(feet, "primordial_boots");
+        if (helm.isEmpty() && boots.isEmpty()) {
+            return;
+        }
+        target.begin(out, ArmorWings.TYPE, light, helm.hasFoil() || boots.hasFoil(), plain(helm) || plain(boots));
+        try {
+            ArmorWings.draw(model, helm, boots, stack, target);
         } finally {
             target.end();
         }

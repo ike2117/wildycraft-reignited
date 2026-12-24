@@ -26,7 +26,9 @@ final class WeaponModelPackTests {
     private static final int RELOAD_TICKS = 600;
 
     /** Just fits the whole player, so that plates and trims are large enough to judge. */
-    private static final int TORVA_FOV = 52;
+    static final int TORVA_FOV = 52;
+
+    private static final List<String> TORVA = List.of("torva_full_helm", "torva_platebody", "torva_platelegs", "avernic_boots");
 
     private WeaponModelPackTests() {
     }
@@ -142,11 +144,11 @@ final class WeaponModelPackTests {
                     "item replace entity @s armor.feet with wildycraft:avernic_boots");
             torva(q, "default");
             enchanted(q, "default");
-            small(q, "default");
+            small(q, "default", TORVA);
             toggle(q, true);
             torva(q, "ornate");
             enchanted(q, "ornate");
-            small(q, "ornate");
+            small(q, "ornate", TORVA);
             offHandPose(q);
             for (String weapon : WEAPONS) {
                 q.resetView();
@@ -187,15 +189,18 @@ final class WeaponModelPackTests {
         }
     }
 
-    /** A baby and a small armor stand, whose proportions the plates are not made for, both in Torva and with a whip. */
-    private static void small(QaContext q, String style) {
+    /** A baby and a small armor stand, whose proportions the plates are not made for, both with a whip and these pieces on, head to feet. */
+    static void small(QaContext q, String style, List<String> pieces) {
         q.cmd("tp @s ~ ~ ~ 0 15", "summon husk ~0.7 ~ ~2.2 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}",
                 "summon armor_stand ~-0.7 ~ ~2.2 {Small:1b,ShowArms:1b,Rotation:[180f,0f]}");
         for (String mob : List.of("husk", "armor_stand")) {
             String equip = "item replace entity @e[type=" + mob + ",limit=1,sort=nearest] ";
-            q.cmd(equip + "armor.head with wildycraft:torva_full_helm", equip + "armor.chest with wildycraft:torva_platebody",
-                    equip + "armor.legs with wildycraft:torva_platelegs", equip + "armor.feet with wildycraft:avernic_boots",
-                    equip + "weapon.mainhand with wildycraft:abyssal_whip");
+            for (int i = 0; i < pieces.size(); i++) {
+                if (!pieces.get(i).isEmpty()) {
+                    q.cmd(equip + "armor." + ProgressionArmorTests.SLOTS.get(i).getName() + " with wildycraft:" + pieces.get(i));
+                }
+            }
+            q.cmd(equip + "weapon.mainhand with wildycraft:abyssal_whip");
         }
         q.ticks(15);
         q.screenshot("small-" + style + ".png");
@@ -294,7 +299,7 @@ final class WeaponModelPackTests {
         });
     }
 
-    private static void portrait(QaContext q, String name, float yaw) {
+    static void portrait(QaContext q, String name, float yaw) {
         q.client(() -> {
             q.mc.player.yBodyRotO = yaw;
             q.mc.player.setYBodyRot(yaw);

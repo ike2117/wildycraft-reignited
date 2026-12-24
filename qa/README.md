@@ -113,6 +113,12 @@ horns, no plate should flicker, and left and right should mirror each other. Che
 view at rest and both abyssal weapons lift, extend and settle in each view.
 The test also loads the old 3D Scythe selection before toggling the pack.
 
+For `equipment.winged_armor`, check that both Neitiznot helms have a small white
+wing on each side and the Primordial boots one on each outer ankle, mirrored and
+attached to the armor. The glint should be on the helm only in `wings-mixed.png`
+and on both in `wings-enchanted.png`, wings included. The baby and the small
+armor stand should have no raised wings.
+
 ## Multiplayer
 
 ```sh
