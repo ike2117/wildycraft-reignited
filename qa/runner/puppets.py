@@ -210,6 +210,7 @@ class Session:
         home = self.folder / "server"
         home.mkdir(parents=True)
         (home / "eula.txt").write_text("eula=true\n")
+        client.write_scythe_settings(home)
         properties = {**SERVER_PROPERTIES, "server-port": self.port}
         (home / "server.properties").write_text("".join("%s=%s\n" % kv for kv in properties.items()))
         self.server = Puppet("server", self.target, self.server_spec, home, args=["nogui"], server=True)

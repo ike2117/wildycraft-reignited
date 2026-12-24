@@ -65,6 +65,14 @@ def write_options(game_dir, realtime):
     options = OPTIONS if realtime else {**OPTIONS, **LOCKSTEP_OPTIONS}
     text = "".join("%s:%s\n" % kv for kv in options.items())
     (game_dir / "options.txt").write_text(text, encoding="utf-8")
+    write_scythe_settings(game_dir)
+
+
+def write_scythe_settings(game_dir):
+    """The gameplay tests expect exact damage for a scythe of 40, not the mod's default."""
+    folder = game_dir / "config" / "wildycraft"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "scythe.json").write_text('{"attackDamage": 40}\n', encoding="utf-8")
 
 
 def run_target(target, tests, run_dir, spec_path, cfg):
