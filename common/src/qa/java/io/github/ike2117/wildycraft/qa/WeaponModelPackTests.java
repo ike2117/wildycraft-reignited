@@ -231,6 +231,13 @@ final class WeaponModelPackTests {
         q.view(CameraType.THIRD_PERSON_FRONT, true);
         q.ticks(15);
         portrait(q, "enchanted-" + style + "-third", 45);
+        // Plates with and without the glint in one suit share their buffers.
+        q.server(() -> {
+            q.player().setItemSlot(EquipmentSlot.HEAD, plain.get(0).copy());
+            q.player().setItemSlot(EquipmentSlot.LEGS, plain.get(2).copy());
+        });
+        q.ticks(5);
+        portrait(q, "enchanted-" + style + "-mixed", 45);
         q.resetView();
         q.ticks(15);
         q.client(() -> q.mc.player.swing(InteractionHand.MAIN_HAND));
