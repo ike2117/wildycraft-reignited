@@ -6,13 +6,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
+//? if <1.21 {
+/*import net.minecraft.world.item.ItemStack;
+*///?}
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What the loaders do differently in combat. Mobs made of several hitboxes: vanilla only has the Ender Dragon, which
  * common code handles; Forge and NeoForge let any mob have parts, each with its own class. Reach: before 1.21 the
- * attribute for it is Forge's own. Crits: each loader has its own event for them. Percentages: vanilla shows an attribute
- * that is a fraction as a plain number.
+ * attribute for it is Forge's own, and other mods keep data on items in its capabilities. Crits: each loader has
+ * its own event for them. Percentages: vanilla shows an attribute that is a fraction as a plain number.
  */
 public final class EquipmentPlatform {
     private EquipmentPlatform() {
@@ -35,6 +38,12 @@ public final class EquipmentPlatform {
     /*/^* The attribute behind {@link #entityReach}, which vanilla only has from 1.21 on. Not registered before the items. ^/
     @ExpectPlatform
     public static Attribute entityReachAttribute() {
+        throw new AssertionError("Replaced by the platform implementation");
+    }
+
+    /^* Gives an item what other mods have saved in the capabilities of another one, which its tag does not hold. ^/
+    @ExpectPlatform
+    public static void copyCapabilities(ItemStack from, ItemStack to) {
         throw new AssertionError("Replaced by the platform implementation");
     }
     *///?}

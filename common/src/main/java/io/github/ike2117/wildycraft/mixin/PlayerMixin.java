@@ -9,7 +9,8 @@ import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import io.github.ike2117.wildycraft.equipment.ScytheSwing;
 import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
 //? if <1.21 {
-/*import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
+/*import io.github.ike2117.wildycraft.equipment.WhipPoison;
+import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
 *///?}
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.minecraft.server.level.ServerPlayer;
@@ -267,6 +268,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         float dealt = wildycraft$healthBeforeHurt - self.getHealth();
         if (dealt > 0.0F) {
             PrayerCombat.onDamagePost(self, source, dealt);
+            WhipPoison.afterDamage(self, source, dealt);
         }
     }
     *///?}

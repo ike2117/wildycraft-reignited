@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.equipment;
 
 //? if <1.21 {
 /*import com.google.gson.JsonObject;
+import io.github.ike2117.wildycraft.equipment.platform.EquipmentPlatform;
 *///?} else {
 import com.mojang.serialization.MapCodec;
 //?}
@@ -174,6 +175,7 @@ public final class AbyssalTentacleRecipe extends NormalCraftingRecipe {
             /*ItemStack upgraded = result.copy();
             CompoundTag tag = whip.getTag();
             upgraded.setTag(tag == null ? null : tag.copy());
+            EquipmentPlatform.copyCapabilities(whip, upgraded);
             *///?}
             // Not by removing the damage component, which would leave the item without one.
             upgraded.setDamageValue(0);

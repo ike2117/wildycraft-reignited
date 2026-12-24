@@ -25,7 +25,6 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -68,6 +67,15 @@ public final class PrayerCombat {
     private static final UUID NO_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
             "wildycraft:retribution_no_crit".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final ResourceLocation APOTHIC_CRIT_CHANCE = new ResourceLocation(APOTHIC_ID, "crit_chance");
+    *///?}
+
+    /** A -100% total multiplier. */
+    //? if >=1.21 {
+    private static final AttributeModifier NO_CRIT = new AttributeModifier(NO_CRIT_MODIFIER, -1.0,
+            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    //?} else {
+    /*private static final AttributeModifier NO_CRIT = new AttributeModifier(NO_CRIT_MODIFIER, "Retribution cannot crit", -1.0,
+            AttributeModifier.Operation.MULTIPLY_TOTAL);
     *///?}
 
     public static final float SMITE_FRACTION = 0.25F;
@@ -294,32 +302,15 @@ public final class PrayerCombat {
             return false;
         }
         // Other melee types come from the weapon itself, and a charged spear may be in the offhand.
-        return !source.is(DamageTypes.PLAYER_ATTACK) || isMeleeWeapon(attacker.getMainHandItem());
+        return !source.is(DamageTypes.PLAYER_ATTACK) || isMeleeWeapon(attacker, attacker.getMainHandItem());
     }
 
     /**
      * Fists count, as does anything that adds attack damage in the main hand: swords, axes, tools, tridents, modded
      * weapons. Other held items, such as a bow or a stick, do not.
      */
-    public static boolean isMeleeWeapon(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return true;
-        }
-        double[] damage = new double[1];
-        //? if >=1.21 {
-        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.equals(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
-                damage[0] += modifier.amount();
-            }
-        });
-        //?} else {
-        /*for (AttributeModifier modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
-            if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
-                damage[0] += modifier.getAmount();
-            }
-        }
-        *///?}
-        return damage[0] > 0.0;
+    public static boolean isMeleeWeapon(ServerPlayer player, ItemStack stack) {
+        return stack.isEmpty() || PrayerService.data(player).mainHandDamage().of(stack) > 0.0;
     }
 
     /**
@@ -399,50 +390,18 @@ public final class PrayerCombat {
         boolean suspended = data.critSuspended();
         double prayerCrit = suspended ? 0.0 : PrayerRules.critChance(data.effectiveMask(), data.level());
         double armorCrit = suspended ? 0.0 : MeleeCrit.value(player);
-        setModifier(critChance, APOTHIC_CRIT_MODIFIER, prayerCrit);
-        setModifier(critChance, ARMOR_CRIT_MODIFIER, armorCrit);
+        data.prayerCrit().apply(critChance, prayerCrit);
+        data.armorCrit().apply(critChance, armorCrit);
         data.setMirroredArmorCrit(armorCrit);
     }
 
-    /** Sets one of this mod's flat modifiers on the crit chance, or removes it at 0. */
-    //? if >=26.1 {
-    private static void setModifier(AttributeInstance critChance, Identifier id, double chance) {
-    //?} elif >=1.21 {
-    /*private static void setModifier(AttributeInstance critChance, ResourceLocation id, double chance) {
-    *///?} else {
-    /*private static void setModifier(AttributeInstance critChance, UUID id, double chance) {
-    *///?}
-        if (chance <= 0.0) {
-            critChance.removeModifier(id);
-            return;
-        }
-        //? if >=1.21 {
-        critChance.addOrUpdateTransientModifier(new AttributeModifier(id, chance, AttributeModifier.Operation.ADD_VALUE));
-        //?} else {
-        /*// 1.20.1 has no addOrUpdate, and adding a modifier whose UUID is already present throws.
-        AttributeModifier current = critChance.getModifier(id);
-        if (current != null && current.getAmount() == chance) {
-            return;
-        }
-        critChance.removeModifier(id);
-        critChance.addTransientModifier(new AttributeModifier(id, "Wildycraft melee crit chance", chance,
-                AttributeModifier.Operation.ADDITION));
-        *///?}
-    }
-
-    /** A -100% total multiplier, so no crit chance from any source applies to the damage being resolved. */
+    /** Puts {@link #NO_CRIT} on while no crit chance from any source may apply to the damage being resolved. */
     private static void refreshNoCrit(AttributeInstance critChance, boolean blocked) {
-        critChance.removeModifier(NO_CRIT_MODIFIER);
         if (!blocked) {
-            return;
+            critChance.removeModifier(NO_CRIT_MODIFIER);
+        } else if (critChance.getModifier(NO_CRIT_MODIFIER) == null) {
+            critChance.addTransientModifier(NO_CRIT);
         }
-        //? if >=1.21 {
-        critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, -1.0,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        //?} else {
-        /*critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, "Retribution cannot crit", -1.0,
-                AttributeModifier.Operation.MULTIPLY_TOTAL));
-        *///?}
     }
 
     /** Apothic's crit chance on the player; null only if Apothic no longer registers it or gives it to players. */

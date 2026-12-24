@@ -20,6 +20,7 @@ import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -66,9 +67,9 @@ final class PrayerTests {
 
     /** The loader's event for damage about to be dealt, after armor and the like. */
     //? if >=1.21 {
-    private static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
+    static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
     //?} else {
-    /*private static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
+    /*static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
     *///?}
 
     private PrayerTests() {
@@ -707,10 +708,10 @@ final class PrayerTests {
     private static void meleeWeapons(QaContext q) {
         q.server(() -> {
             for (Item item : List.of(Items.AIR, Items.IRON_SWORD, Items.STONE_AXE, Items.IRON_PICKAXE, Items.TRIDENT)) {
-                QaContext.check(PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should be a melee weapon");
+                QaContext.check(PrayerCombat.isMeleeWeapon(q.player(), new ItemStack(item)), item + " should be a melee weapon");
             }
             for (Item item : List.of(Items.BOW, Items.CROSSBOW, Items.STICK, Items.SHIELD)) {
-                QaContext.check(!PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should not be a melee weapon");
+                QaContext.check(!PrayerCombat.isMeleeWeapon(q.player(), new ItemStack(item)), item + " should not be a melee weapon");
             }
         });
     }
@@ -775,9 +776,22 @@ final class PrayerTests {
     private static void critCase(QaContext q, Zombie target, StringBuilder report, String name, boolean crits, Runnable hit) {
         Set<Integer> dealt = damageDealt(target, hit);
         QaContext.check(!dealt.contains(0), name + " did no damage: " + dealt);
-        QaContext.check(dealt.size() > 1 == crits, name + (crits ? " should" : " must not") + " crit with Piety, dealt " + dealt);
+        if (crits) {
+            critsBy(q, dealt, name + " with Piety");
+        } else {
+            QaContext.equal(dealt.size(), 1, "damage values, as it must not crit, of " + name + " with Piety, dealt " + dealt);
+        }
         QaContext.near(apothicCritInstance(q).getValue(), 0.25, 0.001, "crit chance on the attribute after " + name);
         report.append(report.isEmpty() ? "" : ", ").append(name).append(' ').append(dealt);
+    }
+
+    /** Exactly two values, the higher one the lower times Apothic's crit damage. Returns the lower one, in hundredths. */
+    static int critsBy(QaContext q, Set<Integer> dealt, String name) {
+        QaContext.equal(dealt.size(), 2, "damage values, normal and crit, of " + name + ", dealt " + dealt);
+        int normal = Collections.min(dealt);
+        // Both are rounded to a hundredth.
+        QaContext.near(Collections.max(dealt), normal * apothicInstance(q, "crit_damage").getValue(), 1.5, name + " crit in hundredths");
+        return normal;
     }
 
     /** The distinct damage of 80 hits, in hundredths. At 25% the odds of no crit at all are about 1 in 10 billion. */

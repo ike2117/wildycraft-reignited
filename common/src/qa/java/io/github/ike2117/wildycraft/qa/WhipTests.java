@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 //? if >=1.21 {
 import net.minecraft.core.component.DataComponents;
-//?}
+//?} else {
+/*import net.minecraft.nbt.CompoundTag;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -56,6 +58,9 @@ final class WhipTests {
                     repairs(q, whip);
                 }
                 upgrade(q);
+                //? if <1.21 {
+                /*capabilities(q);
+                *///?}
             });
             tooltips(q);
             PrayerTests.equipBook(q);
@@ -156,6 +161,24 @@ final class WhipTests {
         QaContext.check(ItemStack.matches(plain, QaItems.stack(TENTACLE)), "an unused whip should make a plain tentacle, got " + plain);
         QaContext.equal(whip.getDamageValue(), 1234, "damage of the whip in the grid");
     }
+    //? if <1.21 {
+
+    /*/^* Forge lets other mods keep data on items outside their tag, which the upgrade has to keep as well. Call inside server(...). ^/
+    private static void capabilities(QaContext q) throws Exception {
+        QaCapability.attached(() -> {
+            ItemStack whip = QaItems.stack(WHIP);
+            QaCapability.write(whip, 42);
+            QaContext.equal(QaCapability.read(whip), 42, "data of another mod on the whip");
+            ItemStack kraken = QaItems.stack(KRAKEN);
+            ItemStack made = QaItems.craft(q, 2, 1, List.of(whip, kraken));
+            QaContext.equal(QaItems.label(made), "1 wildycraft:" + TENTACLE, "the upgraded whip");
+            QaContext.equal(QaCapability.read(made), 42, "data of another mod after the upgrade");
+            QaCapability.write(made, 7);
+            QaContext.equal(QaCapability.read(whip), 42, "data on the whip in the grid after the tentacle's changed");
+            QaContext.equal(QaCapability.read(ItemStack.of(made.save(new CompoundTag()))), 7, "data of the saved tentacle");
+        });
+    }
+    *///?}
 
     private static void tooltips(QaContext q) {
         String poison = "25% chance to poison for 4 seconds";
@@ -185,11 +208,16 @@ final class WhipTests {
         QaContext.near(prayed, damage * 1.20 * 1.15, 0.001, whip + " with Torva and Piety");
         PrayerTests.toggle(q, false);
         q.server(() -> {
-            QaContext.check(PrayerCombat.isMeleeWeapon(q.player().getMainHandItem()), whip + " should be a melee weapon");
+            QaContext.check(PrayerCombat.isMeleeWeapon(q.player(), q.player().getMainHandItem()), whip + " should be a melee weapon");
             LivingEntity target = EquipmentTests.spawn(q, EntityType.HUSK, 0.5, 2.5);
             List<String> report = new ArrayList<>();
-            ProgressionArmorTests.crits(q, target, report, whip, 0.40, () -> q.player().attack(target));
-            EquipmentTests.discard(target);
+            double speed = ProgressionArmorTests.attackSpeed(q.player(), ProgressionArmorTests.ALWAYS_CHARGED);
+            try {
+                ProgressionArmorTests.crits(q, target, report, whip, 0.40, damage * 1.20, () -> q.player().attack(target));
+            } finally {
+                ProgressionArmorTests.attackSpeed(q.player(), speed);
+                EquipmentTests.discard(target);
+            }
         });
     }
 
@@ -223,6 +251,8 @@ final class WhipTests {
                 player.attack(target);
             });
             none(target, "a hit that golden hearts absorb", () -> absorbed(target, player));
+            ScytheCritTests.listening(PrayerTests.DAMAGE_EVENT, "LOWEST", WhipTests::nullify,
+                    () -> none(target, "a hit that another mod undoes last", () -> player.attack(target)));
             target.setInvulnerable(true);
             none(target, "a hit on an invulnerable mob", () -> player.attack(target));
             target.setInvulnerable(false);
@@ -231,6 +261,15 @@ final class WhipTests {
             EquipmentTests.discard(target);
             q.note(hits + " of " + POISON_ROLLS + " tentacle hits poisoned");
         });
+    }
+
+    /** Takes all damage away, after this mod's own listeners, as it was added later. */
+    private static void nullify(Object damageEvent) throws ReflectiveOperationException {
+        //? if >=1.21 {
+        QaReflect.call(damageEvent, "setNewDamage", 0.0F);
+        //?} else {
+        /*QaReflect.call(damageEvent, "setAmount", 0.0F);
+        *///?}
     }
 
     private static void absorbed(LivingEntity target, ServerPlayer player) {

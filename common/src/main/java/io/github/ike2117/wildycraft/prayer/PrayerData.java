@@ -52,6 +52,9 @@ public final class PrayerData {
     private int critBlocks;
     private DamageSource retributionSource;
     private double mirroredArmorCrit;
+    private final MainHandDamage mainHandDamage = new MainHandDamage();
+    private final CritModifier prayerCrit = new CritModifier(PrayerCombat.APOTHIC_CRIT_MODIFIER);
+    private final CritModifier armorCrit = new CritModifier(PrayerCombat.ARMOR_CRIT_MODIFIER);
 
     public PrayerData() {
         for (int i = 0; i < PRESETS; i++) {
@@ -272,6 +275,18 @@ public final class PrayerData {
 
     public void setMirroredArmorCrit(double value) {
         mirroredArmorCrit = value;
+    }
+
+    MainHandDamage mainHandDamage() {
+        return mainHandDamage;
+    }
+
+    CritModifier prayerCrit() {
+        return prayerCrit;
+    }
+
+    CritModifier armorCrit() {
+        return armorCrit;
     }
 
     /** Drops scopes left behind by a damage event that never finished; returns whether there were any. */

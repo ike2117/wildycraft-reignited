@@ -30,10 +30,15 @@ import net.minecraft.world.level.Level;
 
 /** The melee armor: what sets add up to, what its crit chance does and does not apply to, tooltips and the setting. */
 final class ProgressionArmorTests {
-    private static final List<EquipmentSlot> SLOTS =
+    static final List<EquipmentSlot> SLOTS =
             List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     /** Vanilla protects a respawned player this long, which must not reach the next test. */
     private static final int SPAWN_PROTECTION = 60;
+    /** An attack speed that charges every swing at once, for full damage and sweeps. */
+    static final double ALWAYS_CHARGED = 1024.0;
+    private static final float MELEE_DAMAGE = 10.0F;
+    /** Without Sweeping Edge. */
+    private static final double SWEEP_DAMAGE = 1.0;
 
     /** A full set, head to feet, and what it adds up to. Damage and crit chance are fractions. */
     private record ArmorSet(String name, List<String> pieces, double armor, double toughness, double knockback, double damage,
@@ -165,34 +170,39 @@ final class ProgressionArmorTests {
             LivingEntity bystander = EquipmentTests.spawn(q, EntityType.HUSK, 1.3, 2.5);
             ServerPlayer player = q.player();
             QaContext.near(PrayerTests.apothicCritInstance(q).getValue(), chance, 0.001, "crit chance before the hits");
-            // So fast that every swing is fully charged at once, which a sweep needs.
-            AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
-            QaContext.check(speed != null, "the player has no attack speed");
-            double originalSpeed = speed.getBaseValue();
-            speed.setBaseValue(1024.0);
+            double originalSpeed = attackSpeed(player, ALWAYS_CHARGED);
             player.setYRot(0.0F);
             player.setSprinting(false);
             List<String> report = new ArrayList<>();
             try {
-                crits(q, target, report, "scimitar", chance, () -> player.attack(target));
-                crits(q, bystander, report, "sweep", chance, () -> {
+                crits(q, target, report, "scimitar", chance, player.getAttributeValue(Attributes.ATTACK_DAMAGE), () -> player.attack(target));
+                crits(q, bystander, report, "sweep", chance, SWEEP_DAMAGE, () -> {
                     target.setHealth(100.0F);
                     target.invulnerableTime = 0;
                     player.attack(target);
                 });
                 otherDamage(q, player, target, report, chance);
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                crits(q, target, report, "fist", chance, () -> melee(q, target));
+                crits(q, target, report, "fist", chance, MELEE_DAMAGE, () -> melee(q, target));
             } finally {
-                speed.setBaseValue(originalSpeed);
+                attackSpeed(player, originalSpeed);
                 EquipmentTests.discard(target, bystander);
             }
             q.note("crit chance " + chance + ": " + String.join(", ", report));
         });
     }
 
+    /** Sets the player's base attack speed and returns the one before. */
+    static double attackSpeed(ServerPlayer player, double value) {
+        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
+        QaContext.check(speed != null, "the player has no attack speed");
+        double original = speed.getBaseValue();
+        speed.setBaseValue(value);
+        return original;
+    }
+
     private static void melee(QaContext q, LivingEntity target) {
-        ServerCompat.hurt(target, q.level(), q.level().damageSources().playerAttack(q.player()), 10.0F);
+        ServerCompat.hurt(target, q.level(), q.level().damageSources().playerAttack(q.player()), MELEE_DAMAGE);
     }
 
     private static void otherDamage(QaContext q, ServerPlayer player, LivingEntity target, List<String> report, double chance) {
@@ -210,9 +220,10 @@ final class ProgressionArmorTests {
         plain(q, target, report, "bow punch", chance, () -> melee(q, target));
     }
 
-    /** A crit shows as a second damage value. */
-    static void crits(QaContext q, LivingEntity target, List<String> report, String name, double chance, Runnable hit) {
-        QaContext.check(hits(q, target, report, name, chance, hit).size() > 1, name + " should crit: " + report);
+    /** Hits for {@code damage}, and for that times Apothic's crit damage, but for nothing else. */
+    static void crits(QaContext q, LivingEntity target, List<String> report, String name, double chance, double damage, Runnable hit) {
+        int normal = PrayerTests.critsBy(q, hits(q, target, report, name, chance, hit), name);
+        QaContext.near(normal, damage * 100.0, 1.0, name + " damage without a crit, in hundredths");
     }
 
     private static void plain(QaContext q, LivingEntity target, List<String> report, String name, double chance, Runnable hit) {

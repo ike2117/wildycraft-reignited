@@ -2,10 +2,13 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 //? if >=26.1 {
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -15,6 +18,7 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /** The built-in resource pack that shows weapons in 3D. */
 final class WeaponModelPackTests {
@@ -137,8 +141,10 @@ final class WeaponModelPackTests {
                     "item replace entity @s armor.legs with wildycraft:torva_platelegs",
                     "item replace entity @s armor.feet with wildycraft:avernic_boots");
             torva(q, "default");
+            enchanted(q, "default");
             toggle(q, true);
             torva(q, "ornate");
+            enchanted(q, "ornate");
             for (String weapon : WEAPONS) {
                 q.resetView();
                 q.input.hold("wildycraft:" + weapon);
@@ -207,6 +213,36 @@ final class WeaponModelPackTests {
         portrait(q, "torva-" + style + "-back", 0);
         portrait(q, "torva-" + style + "-back-angle", 45);
         q.client(() -> q.mc.options.fov().set(fov));
+    }
+
+    /** Enchanted gear shimmers, plates and lash included. Leaves the same armor on without the enchantments. */
+    private static void enchanted(QaContext q, String style) {
+        List<ItemStack> plain = q.server(() -> {
+            List<ItemStack> worn = new ArrayList<>();
+            for (EquipmentSlot slot : ProgressionArmorTests.SLOTS) {
+                ItemStack piece = q.player().getItemBySlot(slot);
+                worn.add(piece.copy());
+                QaItems.enchant(q, piece, Enchantments.UNBREAKING, 3);
+            }
+            q.player().setItemInHand(InteractionHand.MAIN_HAND,
+                    QaItems.enchant(q, QaItems.stack("abyssal_whip"), Enchantments.SHARPNESS, 5));
+            return worn;
+        });
+        q.view(CameraType.THIRD_PERSON_FRONT, true);
+        q.ticks(15);
+        portrait(q, "enchanted-" + style + "-third", 45);
+        q.resetView();
+        q.ticks(15);
+        q.client(() -> q.mc.player.swing(InteractionHand.MAIN_HAND));
+        // The 3D lash is out of view at rest and stretched out by now.
+        q.ticks(3);
+        q.captureFrame("enchanted-" + style + "-first.png", 1);
+        q.server(() -> {
+            for (int i = 0; i < plain.size(); i++) {
+                q.player().setItemSlot(ProgressionArmorTests.SLOTS.get(i), plain.get(i));
+            }
+            q.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
     }
 
     private static void portrait(QaContext q, String name, float yaw) {

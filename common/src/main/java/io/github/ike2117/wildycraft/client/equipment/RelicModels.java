@@ -19,8 +19,10 @@ import org.joml.Quaternionf;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else {
-/*import net.minecraft.client.renderer.MultiBufferSource;
+/*import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 *///?}
 
 /** Rigid plates and independently pivoted vertebrae. Local units are skin pixels, positive Y down. */
@@ -86,26 +88,29 @@ public final class RelicModels {
             return;
         }
         if (WeaponModelPack.enabled()) {
-            TorvaPlates.draw(model, helmet, shoulders, knees, boots, stack, out, light);
+            TorvaPlates.draw(model, helmet ? head : ItemStack.EMPTY, shoulders ? chest : ItemStack.EMPTY,
+                    knees ? legs : ItemStack.EMPTY, boots ? feet : ItemStack.EMPTY, stack, out, light);
             return;
         }
         if (helmet) {
             stack.pushPose();
             model.head.translateAndRotate(stack);
-            draw(CREST, stack, out, light);
+            boolean foil = head.hasFoil();
+            draw(CREST, stack, out, light, foil);
             for (int s = -1; s <= 1; s += 2) {
                 stack.pushPose();
                 stack.translate(s * .317F, -.27F, 0);
                 stack.mulPose(rotation.rotationZ(s * .26F));
-                draw(FIN, stack, out, light);
+                draw(FIN, stack, out, light, foil);
                 stack.popPose();
             }
             stack.popPose();
         }
-        limbs(model, shoulders, knees, boots, stack, out, light);
+        limbs(model, shoulders ? chest : ItemStack.EMPTY, knees ? legs : ItemStack.EMPTY, boots ? feet : ItemStack.EMPTY,
+                stack, out, light);
     }
 
-    private void shoulder(ModelPart arm, int s,
+    private void shoulder(ModelPart arm, int s, boolean foil,
             //? if >=26.1 {
             PoseStack stack, SubmitNodeCollector out, int light) {
             //?} else {
@@ -115,38 +120,39 @@ public final class RelicModels {
         arm.translateAndRotate(stack);
         stack.translate(s * .09F, 0, 0);
         stack.mulPose(rotation.rotationZ(s * -.17F));
-        draw(PAULDRON, stack, out, light);
+        draw(PAULDRON, stack, out, light, foil);
         stack.translate(s * .12F, -.15F, 0);
         stack.scale(.8F, .6F, .9F);
-        draw(FIN, stack, out, light);
+        draw(FIN, stack, out, light, foil);
         stack.popPose();
     }
 
-    private void limbs(HumanoidModel<?> model, boolean shoulders, boolean knees, boolean boots,
+    /** Pieces without plates of their own are given as empty. */
+    private void limbs(HumanoidModel<?> model, ItemStack chest, ItemStack legs, ItemStack feet,
             //? if >=26.1 {
             PoseStack stack, SubmitNodeCollector out, int light) {
             //?} else {
             /*PoseStack stack, MultiBufferSource out, int light) {
             *///?}
         for (int s = -1; s <= 1; s += 2) {
-            if (shoulders) {
-                shoulder(s < 0 ? model.rightArm : model.leftArm, s, stack, out, light);
+            if (!chest.isEmpty()) {
+                shoulder(s < 0 ? model.rightArm : model.leftArm, s, chest.hasFoil(), stack, out, light);
             }
-            if (!boots && !knees) {
+            if (feet.isEmpty() && legs.isEmpty()) {
                 continue;
             }
             stack.pushPose();
             (s < 0 ? model.rightLeg : model.leftLeg).translateAndRotate(stack);
-            if (knees) {
-                draw(KNEE, stack, out, light);
+            if (!legs.isEmpty()) {
+                draw(KNEE, stack, out, light, legs.hasFoil());
                 stack.pushPose();
                 stack.translate(s * .151F, 0, 0);
                 stack.mulPose(rotation.rotationZ(-s * .21F));
-                draw(TASSET, stack, out, light);
+                draw(TASSET, stack, out, light, legs.hasFoil());
                 stack.popPose();
             }
-            if (boots) {
-                draw(TOE, stack, out, light);
+            if (!feet.isEmpty()) {
+                draw(TOE, stack, out, light, feet.hasFoil());
             }
             stack.popPose();
         }
@@ -224,11 +230,21 @@ public final class RelicModels {
         boolean tentacle = WildyWhipItem.isPoisonous(item);
         ModelPart link = tentacle ? BARBED : LINK;
         ModelPart tip = tentacle ? FANG : TIP;
+        //? if >=26.1 {
+        boolean foil = item.hasFoil();
+        //?} else {
+        /*// One for all links, as each one with a glint is a new object.
+        VertexConsumer links = ItemRenderer.getFoilBufferDirect(out, TYPE, false, item.hasFoil());
+        *///?}
         // A rigid short end projects beyond the knuckles, opposite the hanging links.
         stack.pushPose();
         stack.mulPose(rotation.rotationX(firstPerson ? flick(fist(swing), 2.1F, 1.4F, 2.7F) : 2.1F));
         stack.scale(1.1F, 1.8F, 1.1F);
-        draw(link, stack, out, light);
+        //? if >=26.1 {
+        draw(link, stack, out, light, foil);
+        //?} else {
+        /*link.render(stack, links, light, OverlayTexture.NO_OVERLAY);
+        *///?}
         stack.popPose();
         float length = .078F + .086F * Mth.sin(swing * Mth.PI);
         for (int i = 0; i < 10; i++) {
@@ -239,19 +255,27 @@ public final class RelicModels {
             // Each link reaches a little past both of its joints, so that no gap opens where the lash bends.
             stack.translate(0, -JOINT, 0);
             stack.scale(width, (length + 2 * JOINT) / LINK_LENGTH, width);
-            draw(i == 9 ? tip : link, stack, out, light);
+            //? if >=26.1 {
+            draw(i == 9 ? tip : link, stack, out, light, foil);
+            //?} else {
+            /*(i == 9 ? tip : link).render(stack, links, light, OverlayTexture.NO_OVERLAY);
+            *///?}
             stack.popPose();
             stack.translate(0, length * Mth.cos(a), -length * Mth.sin(a));
         }
     }
 
+    /**
+     * With the glint of an enchanted item if {@code foil} is set. Not the armor glint: that one is pulled towards the
+     * camera like the flat armor layer, and only shows where the depths match.
+     */
     private static void draw(ModelPart part, PoseStack stack,
             //? if >=26.1 {
-            SubmitNodeCollector out, int light) {
-        out.submitModelPart(part, stack, TYPE, light, OverlayTexture.NO_OVERLAY, null);
+            SubmitNodeCollector out, int light, boolean foil) {
+        out.submitModelPart(part, stack, TYPE, light, OverlayTexture.NO_OVERLAY, null, false, foil);
         //?} else {
-        /*MultiBufferSource out, int light) {
-        part.render(stack, out.getBuffer(TYPE), light, OverlayTexture.NO_OVERLAY);
+        /*MultiBufferSource out, int light, boolean foil) {
+        part.render(stack, ItemRenderer.getFoilBufferDirect(out, TYPE, false, foil), light, OverlayTexture.NO_OVERLAY);
         *///?}
     }
 }

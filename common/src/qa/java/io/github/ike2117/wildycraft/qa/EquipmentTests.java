@@ -218,7 +218,7 @@ final class EquipmentTests {
             QaContext.check(ScytheOfViturItem.isScythe(stack), "the scythe is not a scythe");
             QaContext.near(q.player().getAttributeValue(Attributes.ATTACK_DAMAGE), 40.0, 0.001, "the scythe attack damage");
             QaContext.near(q.player().getAttributeValue(Attributes.ATTACK_SPEED), 0.5, 0.001, "the scythe attack speed");
-            QaContext.check(PrayerCombat.isMeleeWeapon(stack), "the scythe should be a melee weapon");
+            QaContext.check(PrayerCombat.isMeleeWeapon(q.player(), stack), "the scythe should be a melee weapon");
             QaContext.check(PrayerCombat.isMeleeWeaponHit(q.player(), q.level().damageSources().playerAttack(q.player())),
                     "the scythe hits should be melee weapon hits");
             enchantments(q, stack);

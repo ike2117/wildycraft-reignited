@@ -11,12 +11,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 //? if >=26.1 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else {
 /*import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 *///?}
 
 /**
@@ -44,43 +46,48 @@ final class TorvaPlates {
     private TorvaPlates() {
     }
 
-    static void draw(HumanoidModel<?> model, boolean helmet, boolean chest, boolean legs, boolean boots,
+    /** Pieces that have no plates are given as empty. */
+    static void draw(HumanoidModel<?> model, ItemStack helmet, ItemStack chest, ItemStack legs, ItemStack boots,
             //? if >=26.1 {
             PoseStack stack, SubmitNodeCollector out, int light) {
             //?} else {
             /*PoseStack stack, MultiBufferSource out, int light) {
             *///?}
-        if (helmet) {
-            draw(HELM, model.head, stack, out, light);
+        if (!helmet.isEmpty()) {
+            boolean foil = helmet.hasFoil();
+            draw(HELM, model.head, stack, out, light, foil);
         }
-        if (chest) {
-            draw(CUIRASS, model.body, stack, out, light);
-            draw(RIGHT_ARM, model.rightArm, stack, out, light);
-            draw(LEFT_ARM, model.leftArm, stack, out, light);
+        if (!chest.isEmpty()) {
+            boolean foil = chest.hasFoil();
+            draw(CUIRASS, model.body, stack, out, light, foil);
+            draw(RIGHT_ARM, model.rightArm, stack, out, light, foil);
+            draw(LEFT_ARM, model.leftArm, stack, out, light, foil);
         }
-        if (legs) {
-            draw(BELT, model.body, stack, out, light);
-            draw(RIGHT_LEG, model.rightLeg, stack, out, light);
-            draw(LEFT_LEG, model.leftLeg, stack, out, light);
+        if (!legs.isEmpty()) {
+            boolean foil = legs.hasFoil();
+            draw(BELT, model.body, stack, out, light, foil);
+            draw(RIGHT_LEG, model.rightLeg, stack, out, light, foil);
+            draw(LEFT_LEG, model.leftLeg, stack, out, light, foil);
         }
-        if (boots) {
-            draw(RIGHT_BOOT, model.rightLeg, stack, out, light);
-            draw(LEFT_BOOT, model.leftLeg, stack, out, light);
+        if (!boots.isEmpty()) {
+            boolean foil = boots.hasFoil();
+            draw(RIGHT_BOOT, model.rightLeg, stack, out, light, foil);
+            draw(LEFT_BOOT, model.leftLeg, stack, out, light, foil);
         }
     }
 
     private static void draw(ModelPart plates, ModelPart limb, PoseStack stack,
             //? if >=26.1 {
-            SubmitNodeCollector out, int light) {
+            SubmitNodeCollector out, int light, boolean foil) {
             //?} else {
-            /*MultiBufferSource out, int light) {
+            /*MultiBufferSource out, int light, boolean foil) {
             *///?}
         stack.pushPose();
         limb.translateAndRotate(stack);
         //? if >=26.1 {
-        out.submitModelPart(plates, stack, TYPE, light, OverlayTexture.NO_OVERLAY, null);
+        out.submitModelPart(plates, stack, TYPE, light, OverlayTexture.NO_OVERLAY, null, false, foil);
         //?} else {
-        /*plates.render(stack, out.getBuffer(TYPE), light, OverlayTexture.NO_OVERLAY);
+        /*plates.render(stack, ItemRenderer.getFoilBufferDirect(out, TYPE, false, foil), light, OverlayTexture.NO_OVERLAY);
         *///?}
         stack.popPose();
     }

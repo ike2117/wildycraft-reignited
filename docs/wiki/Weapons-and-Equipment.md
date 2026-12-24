@@ -12,8 +12,13 @@ without a restart. If you had **Wildycraft: 3D Scythe** enabled, your choice
 carries over.
 
 Weapons use flat sprites by default. Inventory icons, dropped items and items
-in frames stay flat with the pack on. Tools, armor and the Kraken Tentacle
-keep their usual appearance. The pack has no effect on combat.
+in frames stay flat with the pack on.
+
+Worn Torva armor and Avernic boots have a few raised plates by default. The
+pack replaces them with a full suit of layered plate: a crested helm, bladed
+pauldrons, a chest emblem, waist and leg plates, knee guards and stepped boots.
+All other armor, tools and the Kraken Tentacle look the same with the pack on
+or off. The pack has no effect on combat.
 
 ## Ores and metals
 

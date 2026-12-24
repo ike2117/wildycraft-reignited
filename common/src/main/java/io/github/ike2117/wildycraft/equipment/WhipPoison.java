@@ -16,9 +16,9 @@ public final class WhipPoison {
     }
 
     /**
-     * The loaders call this once damage is final. {@code dealt} is the health it takes, so a hit that was blocked, came
-     * too soon after another or was absorbed never poisons. Only the attack itself counts, not thorns, projectiles or
-     * the poison.
+     * Called once a hit has taken health, when no mod can change it anymore. {@code dealt} is the health it took, so a
+     * hit that was blocked, came too soon after another or was absorbed never poisons. Only the attack itself counts, not
+     * thorns, projectiles or the poison.
      */
     public static void afterDamage(LivingEntity target, DamageSource source, float dealt) {
         if (dealt <= 0.0F || target.level().isClientSide() || !target.isAlive()) {
