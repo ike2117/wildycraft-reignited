@@ -217,15 +217,16 @@ final class WeaponModelPackTests {
             var player = q.mc.player;
             var renderer = (net.minecraft.client.renderer.entity.player.PlayerRenderer) q.mc.getEntityRenderDispatcher().getRenderer(player);
             var model = renderer.getModel();
+            var offArm = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
             ItemStack before = player.getOffhandItem();
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             model.setupAnim(player, 0, 0, player.tickCount + 0.5F, 0, 0);
-            float bare = model.leftArm.xRot;
+            float bare = offArm.xRot;
             player.setItemInHand(InteractionHand.OFF_HAND, QaItems.stack("abyssal_whip"));
             model.setupAnim(player, 0, 0, player.tickCount + 0.5F, 0, 0);
-            float whip = model.leftArm.xRot;
+            float whip = offArm.xRot;
             player.setItemInHand(InteractionHand.OFF_HAND, before);
-            QaContext.near(whip, bare, 0.001, "left arm on the scythe with a whip in the off hand");
+            QaContext.near(whip, bare, 0.001, "off arm on the scythe with a whip in the off hand");
         });
         q.cmd("item replace entity @s weapon.mainhand with air");
         *///?}
