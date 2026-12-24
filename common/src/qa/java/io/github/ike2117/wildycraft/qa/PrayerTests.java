@@ -64,6 +64,13 @@ final class PrayerTests {
 
     private static final int ALTAR_Z = 2;
 
+    /** The loader's event for damage about to be dealt, after armor and the like. */
+    //? if >=1.21 {
+    private static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
+    //?} else {
+    /*private static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
+    *///?}
+
     private PrayerTests() {
     }
 
@@ -615,6 +622,46 @@ final class PrayerTests {
         meleeWeapons(q);
         apothicCrit(q);
         apothicCritScope(q, zombieId);
+        // Last, as its knockback moves the player out of reach of the zombie.
+        smite(q);
+    }
+
+    /**
+     * Smite drains a quarter of the health that its hit took, also if another mod answers the hit's damage event with
+     * damage of its own.
+     */
+    private static void smite(QaContext q) {
+        q.server(() -> {
+            ServerPlayer player = q.player();
+            ServerPlayer attacker = new ScytheRuleTests.Stranger(q);
+            PrayerData smiting = PrayerService.data(attacker);
+            smiting.setXp(PrayerXp.xpForLevel(99));
+            smiting.setPreset(0, "", PrayerSlot.SMITE.bit());
+            smiting.setSelectedPreset(0);
+            smiting.setActive(true);
+            smiteHit(q, player, attacker, 12.0F);
+            boolean[] answered = new boolean[1];
+            ScytheCritTests.listening(DAMAGE_EVENT, "LOWEST", event -> {
+                if (!answered[0]) {
+                    answered[0] = true;
+                    player.invulnerableTime = 0;
+                    ServerCompat.hurt(player, q.level(), q.level().damageSources().magic(), 4.0F);
+                }
+            }, () -> smiteHit(q, player, attacker, 8.0F));
+            QaContext.check(answered[0], "the damage event was not heard");
+        });
+        q.note("an 8-damage hit with Smite drains 2 points, with or without other damage in between");
+    }
+
+    private static void smiteHit(QaContext q, ServerPlayer player, ServerPlayer attacker, float healthAfter) {
+        PrayerData data = PrayerService.data(player);
+        data.setPoints(99);
+        data.setDrainAccumulator(0.0);
+        player.setHealth(20.0F);
+        player.invulnerableTime = 0;
+        ServerCompat.hurt(player, q.level(), q.level().damageSources().playerAttack(attacker), 8.0F);
+        QaContext.near(player.getHealth(), healthAfter, 0.01, "health after a hit with Smite");
+        QaContext.near(99.0 - data.points() + data.drainAccumulator(), 2.0, 0.01, "points that Smite drained");
     }
 
     /** Simulates a mod spell with a player owner, using a vanilla damage type in the magic tag. */

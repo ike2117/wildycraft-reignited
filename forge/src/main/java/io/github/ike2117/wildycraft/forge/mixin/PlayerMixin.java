@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.forge.mixin;
 
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
+import io.github.ike2117.wildycraft.equipment.ScytheSwing;
 import io.github.ike2117.wildycraft.equipment.platform.forge.EquipmentPlatformImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -38,7 +39,10 @@ abstract class PlayerMixin {
     /** Only reads the event, the attack goes on with it unchanged. */
     @ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 0)
     private @Nullable CriticalHitEvent wildycraft$critOfTheHit(@Nullable CriticalHitEvent event) {
-        ScytheCombat.onCritSettled((Player) (Object) this, EquipmentPlatformImpl.crit(event));
+        ScytheSwing swing = ScytheCombat.resolving((Player) (Object) this);
+        if (swing != null) {
+            swing.settleCrit(EquipmentPlatformImpl.crit(event));
+        }
         return event;
     }
 }

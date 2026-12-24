@@ -135,11 +135,14 @@ public final class ScytheCombat {
         return (float) IMPACT_TICKS / impactTicks;
     }
 
-    /** Called first for every attack of a player; true if it must do nothing because a swing is on its way. */
+    /**
+     * Called first for every attack of a player; true if it must do nothing because a swing is on its way. A swing that
+     * lands lets every attack through, see {@link ScytheSwing#enterAttack}.
+     */
     public static boolean ignores(ServerPlayer player) {
         ScytheSwinger swinger = (ScytheSwinger) player;
         ScytheSwing current = swinger.wildycraft$getSwing();
-        if (current == null || current.enterAttack(player)) {
+        if (current == null || current.isLanding(player)) {
             return false;
         }
         // A riptide spin touching a mob is not a swing.
@@ -198,17 +201,6 @@ public final class ScytheCombat {
     public static ScytheSwing resolving(Player player) {
         ScytheSwing swing = ((ScytheSwinger) player).wildycraft$getSwing();
         return swing != null && swing.isResolving() ? swing : null;
-    }
-
-    /**
-     * Called by each loader's PlayerMixin from within {@code Player#attack}, with the crit that this very attack goes by.
-     * It only concerns the first hit of a swing, not an attack that another mod sets off meanwhile.
-     */
-    public static void onCritSettled(Player player, ScytheCrit crit) {
-        ScytheSwing swing = resolving(player);
-        if (swing != null) {
-            swing.settleCrit(crit);
-        }
     }
 
     /** Other mods' fake players attack without ever ticking, so their hits cannot wait, nor their items be compared. */

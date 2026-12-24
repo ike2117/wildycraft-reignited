@@ -24,6 +24,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 //? if <1.21 {
 /*import org.spongepowered.asm.mixin.injection.Redirect;
 *///?}
+//? if <26.1 {
+/*import org.spongepowered.asm.mixin.injection.Slice;
+*///?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //? if <1.21 {
@@ -38,13 +41,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * multiplier (and {@code CriticalHitEvent} with {@code isVanillaCritical}). A scythe's hit lands after the click, and
  * its crit was judged then, so the answer replaces what vanilla makes of the stance now, but not the loader event.
  *
- * <p>Invariant (1.20.1, 1.21.1): the crit flag is the third boolean local of {@code Player#attack(Entity)}, assigned
- * from the airborne check (twice on 1.20.1, then once more from Forge's or NeoForge's crit event) before the multiplier.
- * Only the first store takes the answer of the click, so the loader event keeps the last word. The second on 1.20.1
- * takes back the crit of a sprinting player, and the attack runs with the sprint of the click, which a jump crit rules out.
+ * <p>Invariant (1.20.1, 1.21.1): the crit flag is the third boolean local of {@code Player#attack(Entity)}. Before the
+ * method's only call of the loader's crit hook ({@code ForgeHooks.getCriticalHit}, {@code CommonHooks.fireCriticalHit})
+ * it is stored from the airborne check, and on 1.20.1 a second time to take back the crit of a sprinting player. Each of
+ * these stores takes the answer of the click, which already rules out a sprint. The one after the hook holds the event's
+ * decision and is left alone. The mixin fails to apply if the hook is not called exactly once or the number of stores
+ * before it is another. It keeps no state, as a listener of that event may attack before the store that follows it.
  *
- * <p>Invariant (1.20.1): {@code Player#actuallyHurt} overrides the living entity version without calling it and is
- * where a player's health drops, so its RETURN is the post-damage hook that 1.21.1 gets from loader events.
+ * <p>Invariant (1.20.1): {@code Player#actuallyHurt} overrides the living entity version without calling it, and its only
+ * call of {@code setHealth} is where a player's health drops. What was lost is measured around that call alone, as the
+ * damage events before it may hurt the player too. This is the post-damage hook that 1.21.1 gets from loader events.
+ *
+ * <p>Invariant (all versions): any event on the way may lead to another attack of the same player, which may also throw
+ * or be canceled by another mod without getting to a RETURN. So each loader's mixins count the attacks in progress from
+ * outside the method, see {@link ScytheSwing#enterAttack}, and everything here goes by that count.
  *
  * <p>Invariant (all versions): {@code Player#attack(Entity)} calls {@code setLastHurtMob} on itself exactly when the
  * target's hurt method accepted the hit, after its damage and knockback; blocked, refused and event-canceled attacks
@@ -136,11 +146,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         wildycraft$settleSwap();
         if ((Object) this instanceof ServerPlayer player && ScytheCombat.ignores(player)) {
             ci.cancel();
-            return;
         }
-        //? if <26.1 {
-        /*wildycraft$critUnjudged = true;
-        *///?}
     }
 
     //? if >=26.1 {
@@ -205,7 +211,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         }
         if (swing == null) {
             ScytheCombat.miss(player);
-        } else if (!swing.exitNested() && swing.isResolving()) {
+        } else if (swing.isResolving()) {
             ScytheCombat.finish(player, swing);
         }
     }
@@ -225,18 +231,17 @@ abstract class PlayerMixin implements ScytheSwinger {
             cir.setReturnValue(swing.isJumpCrit(target));
         }
     }
-    //?} else {
-    /*@Unique
-    private boolean wildycraft$critUnjudged;
-
-    @ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2)
-    private boolean wildycraft$critOfTheClick(boolean crit, Entity target) {
+    //?} elif >=1.21 {
+    /*@ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2, require = 1, allow = 1, slice = @Slice(
+            to = @At(value = "INVOKE:ONE", remap = false, target = "Lnet/neoforged/neoforge/common/CommonHooks;fireCriticalHit")))
+    *///?} else {
+    /*@ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 2, require = 2, allow = 2, slice = @Slice(
+            to = @At(value = "INVOKE:ONE", remap = false, target = "Lnet/minecraftforge/common/ForgeHooks;getCriticalHit")))
+    *///?}
+    //? if <26.1 {
+    /*private boolean wildycraft$critOfTheClick(boolean crit, Entity target) {
         ScytheSwing swing = wildycraft$scytheSwing;
-        if (!wildycraft$critUnjudged || swing == null || !swing.isResolving()) {
-            return crit;
-        }
-        wildycraft$critUnjudged = false;
-        return swing.isJumpCrit(target);
+        return swing != null && swing.isResolving() ? swing.isJumpCrit(target) : crit;
     }
     *///?}
 
@@ -245,13 +250,15 @@ abstract class PlayerMixin implements ScytheSwinger {
     /*@Unique
     private float wildycraft$healthBeforeHurt;
 
-    @Inject(method = "actuallyHurt", at = @At("HEAD"))
-    private void wildycraft$beforeHurt(DamageSource source, float amount, CallbackInfo ci) {
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void wildycraft$beforeHealthDrops(DamageSource source, float amount, CallbackInfo ci) {
         wildycraft$healthBeforeHurt = ((Player) (Object) this).getHealth();
     }
 
-    @Inject(method = "actuallyHurt", at = @At("RETURN"))
-    private void wildycraft$afterHurt(DamageSource source, float amount, CallbackInfo ci) {
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void wildycraft$afterHealthDropped(DamageSource source, float amount, CallbackInfo ci) {
         Player self = (Player) (Object) this;
         float dealt = wildycraft$healthBeforeHurt - self.getHealth();
         if (dealt > 0.0F) {

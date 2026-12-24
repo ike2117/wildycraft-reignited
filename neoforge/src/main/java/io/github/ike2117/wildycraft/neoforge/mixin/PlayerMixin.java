@@ -1,9 +1,13 @@
 package io.github.ike2117.wildycraft.neoforge.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
+import io.github.ike2117.wildycraft.equipment.ScytheSwing;
+import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
 import io.github.ike2117.wildycraft.equipment.platform.neoforge.EquipmentPlatformImpl;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
@@ -26,6 +30,25 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  */
 @Mixin(Player.class)
 abstract class PlayerMixin {
+    /**
+     * Tells a scythe swing which attack is its own hit and which ones other mods set off within it, even if one of those
+     * throws or is canceled. An injector inside the method cannot run code when it throws.
+     */
+    @WrapMethod(method = "attack")
+    private void wildycraft$countAttack(Entity target, Operation<Void> original) {
+        ScytheSwing swing = ((ScytheSwinger) this).wildycraft$getSwing();
+        if (swing == null || !((Object) this instanceof ServerPlayer player)) {
+            original.call(target);
+            return;
+        }
+        int depth = swing.enterAttack(player);
+        try {
+            original.call(target);
+        } finally {
+            swing.leaveAttack(depth);
+        }
+    }
+
     @WrapOperation(method = "attack", at = @At(value = "INVOKE", remap = false,
             target = "Lnet/neoforged/neoforge/common/CommonHooks;onPlayerAttackTarget("
                     + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)Z"))
@@ -36,7 +59,10 @@ abstract class PlayerMixin {
     /** Only reads the event, the attack goes on with it unchanged. */
     @ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 0)
     private CriticalHitEvent wildycraft$critOfTheHit(CriticalHitEvent event) {
-        ScytheCombat.onCritSettled((Player) (Object) this, EquipmentPlatformImpl.crit(event));
+        ScytheSwing swing = ScytheCombat.resolving((Player) (Object) this);
+        if (swing != null) {
+            swing.settleCrit(EquipmentPlatformImpl.crit(event));
+        }
         return event;
     }
 }

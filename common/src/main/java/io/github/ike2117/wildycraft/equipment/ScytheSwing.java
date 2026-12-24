@@ -35,8 +35,8 @@ public final class ScytheSwing {
 
     private boolean landing;
     private long landingTick;
-    private boolean entered;
-    private int nestedAttacks;
+    /** How many attacks of this player are in progress while the swing lands: its own hit is the first. */
+    private int attackDepth;
     private boolean landed;
     private float targetHealth;
     private float absorption;
@@ -127,7 +127,7 @@ public final class ScytheSwing {
 
     /** Whether vanilla is dealing this swing's own hit, rather than one that another mod set off meanwhile. */
     public boolean isResolving() {
-        return entered && nestedAttacks == 0;
+        return attackDepth == 1;
     }
 
     /** Whether the hits are being dealt right now. False if an exception left the swing behind in an earlier tick. */
@@ -136,32 +136,27 @@ public final class ScytheSwing {
     }
 
     /**
-     * Lets an attack through while this swing lands: first its own hit, then any that a mod starts in reaction to one,
-     * which are not swings of their own. False while it waits.
+     * An attack of the player begins. While this swing lands, the first is its own hit, and any other is one that a mod
+     * starts in reaction to it, which is no swing of its own. Before that, attacks do not concern it.
+     *
+     * @return what {@link #leaveAttack} needs once this attack has ended, however it does
      */
-    boolean enterAttack(ServerPlayer player) {
-        if (!isLanding(player)) {
-            return false;
+    public int enterAttack(ServerPlayer player) {
+        int before = attackDepth;
+        if (isLanding(player)) {
+            attackDepth++;
         }
-        if (entered) {
-            nestedAttacks++;
-        }
-        entered = true;
-        return true;
+        return before;
     }
 
-    /** Ends the innermost nested attack; false if the attack that ended is this swing's own. */
-    public boolean exitNested() {
-        if (nestedAttacks == 0) {
-            return false;
-        }
-        nestedAttacks--;
-        return true;
+    /** That attack is over, and with it all that began within it. */
+    public void leaveAttack(int before) {
+        attackDepth = before;
     }
 
     /** Vanilla accepted the first hit: it was not blocked, dodged or swallowed by invulnerability. */
     public void markLanded() {
-        if (nestedAttacks == 0) {
+        if (isResolving()) {
             landed = true;
             if (hasHurt(ScytheCombat.body(target))) {
                 primaryDrops = 1;
@@ -178,10 +173,11 @@ public final class ScytheSwing {
     }
 
     /**
-     * Keeps what vanilla's attack goes by for the swing's own hit. A crit belongs to the whole swing, so the extra hits
-     * take it over. Apothic's crit chance is apart from this: it rolls for each hit as that deals its damage.
+     * Each loader's PlayerMixin keeps here what vanilla's attack goes by for the swing's own hit. A crit belongs to the
+     * whole swing, so the extra hits take it over. Apothic's crit chance is apart from this: it rolls for each hit as
+     * that deals its damage.
      */
-    void settleCrit(ScytheCrit result) {
+    public void settleCrit(ScytheCrit result) {
         crit = result;
     }
 
