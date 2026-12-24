@@ -49,6 +49,8 @@ public final class RelicModels {
             .texOffs(44, 0).addBox(-.31F, .3F, -1.35F, .62F, .65F, .8F));
     private static final ModelPart FANG = bake(box(50, 0, -.8F, 0, -.8F, 1.6F, 1.4F, 1.6F)
             .texOffs(44, 0).addBox(-.45F, 1, -.5F, .9F, 1.5F, 1));
+    private static final float LINK_LENGTH = 1.65F / 16;
+    private static final float JOINT = .01F;
     private final Quaternionf rotation = new Quaternionf();
 
     private static CubeListBuilder box(int u, int v, float x, float y, float z, float w, float h, float d) {
@@ -177,18 +179,28 @@ public final class RelicModels {
         part.translateAndRotate(stack);
         stack.translate(arm == HumanoidArm.RIGHT ? -.0625F : .0625F, .54F, -.07F);
         stack.mulPose(rotation.rotationXYZ(-part.xRot, -part.yRot, -part.zRot));
-        lash(item, stack, out, light, swing, age);
+        lash(item, stack, out, light, swing, age, false);
         stack.popPose();
     }
 
-    // The grip leads the tip through lift, overhead reversal, extension and recovery.
-    private static float angle(float t, float u, float age) {
-        float idle = .45F * Mth.cos(8 * u) + .1F * Mth.sin(age * .14F - 4 * u);
-        float phase = t - .14F * u;
+    /** One value over a swing: lifted from rest to the wind-up, snapped to the strike, held there, then let back to rest. */
+    public static float flick(float phase, float rest, float windUp, float strike) {
         float lift = (float) Mth.smoothstep(Mth.clamp(phase / .26F, 0, 1));
         float snap = (float) Mth.smoothstep(Mth.clamp((phase - .24F) / .19F, 0, 1));
         float drop = (float) Mth.smoothstep(Mth.clamp((phase - .65F) / .21F, 0, 1));
-        return Mth.lerp(drop, Mth.lerp(snap, Mth.lerp(lift, idle, 4.65F), 1.43F), idle);
+        return Mth.lerp(drop, Mth.lerp(snap, Mth.lerp(lift, rest, windUp), strike), rest);
+    }
+
+    /** The phase of the fist in first person, which sinks back to rest until the very end of the swing. */
+    public static float fist(float swing) {
+        return swing < .65F ? swing : .65F + (swing - .65F) * .6F;
+    }
+
+    // The grip leads the tip through lift, overhead reversal, extension and recovery.
+    private static float angle(float t, float u, float age, boolean firstPerson) {
+        float idle = .45F * Mth.cos(8 * u) + .1F * Mth.sin(age * .14F - 4 * u);
+        // Thrown further back in first person, the lash would swing into the camera.
+        return flick(t - .14F * u, idle, firstPerson ? 3.7F : 4.65F, firstPerson ? 1.8F : 1.43F);
     }
 
     public void lash(ItemStack item, PoseStack stack,
@@ -197,23 +209,25 @@ public final class RelicModels {
             //?} else {
             /*MultiBufferSource out,
             *///?}
-            int light, float swing, float age) {
+            int light, float swing, float age, boolean firstPerson) {
         boolean tentacle = WildyWhipItem.isPoisonous(item);
         ModelPart link = tentacle ? BARBED : LINK;
         ModelPart tip = tentacle ? FANG : TIP;
         // A rigid short end projects beyond the knuckles, opposite the hanging links.
         stack.pushPose();
-        stack.mulPose(rotation.rotationX(2.1F));
+        stack.mulPose(rotation.rotationX(firstPerson ? flick(fist(swing), 2.1F, 1.4F, 2.7F) : 2.1F));
         stack.scale(1.1F, 1.8F, 1.1F);
         draw(link, stack, out, light);
         stack.popPose();
         float length = .078F + .086F * Mth.sin(swing * Mth.PI);
         for (int i = 0; i < 10; i++) {
-            float a = angle(swing, i / 9F, age);
+            float a = angle(swing, i / 9F, age, firstPerson);
             stack.pushPose();
             stack.mulPose(rotation.rotationX(-a));
             float width = 1 - .047F * i;
-            stack.scale(width, length * 7, width);
+            // Each link reaches a little past both of its joints, so that no gap opens where the lash bends.
+            stack.translate(0, -JOINT, 0);
+            stack.scale(width, (length + 2 * JOINT) / LINK_LENGTH, width);
             draw(i == 9 ? tip : link, stack, out, light);
             stack.popPose();
             stack.translate(0, length * Mth.cos(a), -length * Mth.sin(a));
