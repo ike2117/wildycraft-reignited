@@ -227,6 +227,7 @@ public final class PrayerService {
         if (data.clearCritScopes()) {
             PrayerCombat.refreshApothicCrit(player, data);
         }
+        PrayerCombat.refreshArmorCrit(player, data); // Catches what no equipment change tells of, such as /attribute.
         if (!data.active() || !player.isAlive()) {
             return;
         }

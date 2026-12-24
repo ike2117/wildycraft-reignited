@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.5,
+  "group": "rune_bar",
+  "ingredient": {
+    "item": "wildycraft:raw_runite"
+  },
+  "result": {
+    "id": "wildycraft:rune_bar"
+  }
+}

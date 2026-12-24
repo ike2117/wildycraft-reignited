@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "wildycraft:mithril_bar"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    " BB",
+    " B ",
+    "S  "
+  ],
+  "result": {
+    "id": "wildycraft:mithril_scimitar",
+    "count": 1
+  }
+}

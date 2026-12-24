@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.forge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.forge.mixin.CapabilityProviderInvoker;
+import io.github.ike2117.wildycraft.equipment.MeleeCrit;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -63,10 +64,13 @@ public final class ForgePrayer {
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onItemAttributes);
     }
 
-    /** Players get the Prayer bonus attribute (base 0); equipment raises or lowers it. */
+    /** Players get the Prayer bonus and melee crit chance attributes (base 0); equipment raises or lowers it. */
     private static void onAttributeModification(EntityAttributeModificationEvent event) {
         if (!event.has(EntityType.PLAYER, PrayerBonus.attribute())) {
             event.add(EntityType.PLAYER, PrayerBonus.attribute());
+        }
+        if (!event.has(EntityType.PLAYER, MeleeCrit.attribute())) {
+            event.add(EntityType.PLAYER, MeleeCrit.attribute());
         }
     }
 

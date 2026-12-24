@@ -1,6 +1,15 @@
 {
   "values": [
     "wildycraft:prayer_altar",
-    "wildycraft:dark_prayer_altar"
+    "wildycraft:dark_prayer_altar",
+    "wildycraft:mithril_ore",
+    "wildycraft:adamantite_ore",
+    "wildycraft:runite_ore",
+    "wildycraft:raw_mithril_block",
+    "wildycraft:raw_adamantite_block",
+    "wildycraft:raw_runite_block",
+    "wildycraft:mithril_block",
+    "wildycraft:adamant_block",
+    "wildycraft:rune_block"
   ]
 }

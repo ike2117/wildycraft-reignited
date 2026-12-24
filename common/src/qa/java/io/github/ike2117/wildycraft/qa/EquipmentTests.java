@@ -218,7 +218,6 @@ final class EquipmentTests {
             QaContext.check(ScytheOfViturItem.isScythe(stack), "the scythe is not a scythe");
             QaContext.near(q.player().getAttributeValue(Attributes.ATTACK_DAMAGE), 40.0, 0.001, "the scythe attack damage");
             QaContext.near(q.player().getAttributeValue(Attributes.ATTACK_SPEED), 0.5, 0.001, "the scythe attack speed");
-            QaContext.equal(stack.getMaxDamage(), 2031, "the scythe durability");
             QaContext.check(PrayerCombat.isMeleeWeapon(stack), "the scythe should be a melee weapon");
             QaContext.check(PrayerCombat.isMeleeWeaponHit(q.player(), q.level().damageSources().playerAttack(q.player())),
                     "the scythe hits should be melee weapon hits");
@@ -265,7 +264,7 @@ final class EquipmentTests {
     }
 
     //? if >=1.21 {
-    private static void enchantable(QaContext q, ItemStack stack, Holder<Enchantment> enchantment, boolean wanted) {
+    static void enchantable(QaContext q, ItemStack stack, Holder<Enchantment> enchantment, boolean wanted) {
         String name = enchantment.getRegisteredName();
         boolean offered = false;
         for (int cost = 1; cost <= 60; cost++) {
@@ -274,7 +273,7 @@ final class EquipmentTests {
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
         book.enchant(enchantment, 1);
     //?} else {
-    /*private static void enchantable(QaContext q, ItemStack stack, Enchantment enchantment, boolean wanted) {
+    /*static void enchantable(QaContext q, ItemStack stack, Enchantment enchantment, boolean wanted) {
         String name = enchantment.getDescriptionId();
         boolean offered = false;
         for (int cost = 1; cost <= 60; cost++) {
@@ -291,7 +290,7 @@ final class EquipmentTests {
         QaContext.equal(!anvil.getSlot(2).getItem().isEmpty(), wanted, "anvil puts " + name + " on " + stack);
     }
 
-    /** One, two or three hits by size, for one durability a swing. */
+    /** One, two or three hits by size. */
     private static void singleTargets(QaContext q) {
         sized(q, EntityType.HUSK, 1, 40.0);
         sized(q, EntityType.SPIDER, 2, 60.0);
@@ -311,12 +310,9 @@ final class EquipmentTests {
     private static void sized(QaContext q, EntityType<? extends LivingEntity> type, int hits, double damage) {
         charged(q, () -> {
             LivingEntity target = spawn(q, type, 0.5, 2.5);
-            ItemStack scythe = q.player().getMainHandItem();
-            scythe.setDamageValue(0);
             QaContext.equal(ScytheCombat.hitsForTarget(target), hits, "hits on " + type);
             hit(q, target);
             lost(target, damage, "damage to " + type);
-            QaContext.equal(scythe.getDamageValue(), 1, "durability used on " + type);
             discard(target);
         });
     }

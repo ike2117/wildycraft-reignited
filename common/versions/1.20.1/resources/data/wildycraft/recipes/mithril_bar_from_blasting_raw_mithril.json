@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.8,
+  "group": "mithril_bar",
+  "ingredient": {
+    "item": "wildycraft:raw_mithril"
+  },
+  "result": "wildycraft:mithril_bar"
+}

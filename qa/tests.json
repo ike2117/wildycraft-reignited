@@ -217,6 +217,39 @@
         "scythe-swing-third-25.png",
         "scythe-swing-third-28.png"
       ]
+    },
+    {
+      "id": "equipment.scythe_unbreakable",
+      "screenshots": []
+    },
+    {
+      "id": "equipment.progression_mining_and_recipes",
+      "screenshots": [
+        "progression-blocks.png"
+      ]
+    },
+    {
+      "id": "equipment.progression_scimitars_and_tools",
+      "screenshots": []
+    },
+    {
+      "id": "equipment.progression_armor_and_crit",
+      "screenshots": [
+        "progression-armor-mithril.png",
+        "progression-armor-adamant.png",
+        "progression-armor-rune.png",
+        "progression-armor-dragon.png",
+        "progression-armor-fighter.png",
+        "progression-armor-bandos.png",
+        "progression-armor-torva.png"
+      ]
+    },
+    {
+      "id": "equipment.progression_whips",
+      "screenshots": [
+        "progression-whip.png",
+        "progression-tentacle.png"
+      ]
     }
   ]
 }

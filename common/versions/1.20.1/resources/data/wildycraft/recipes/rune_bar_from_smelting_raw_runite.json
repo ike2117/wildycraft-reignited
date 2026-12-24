@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 1.5,
+  "group": "rune_bar",
+  "ingredient": {
+    "item": "wildycraft:raw_runite"
+  },
+  "result": "wildycraft:rune_bar"
+}

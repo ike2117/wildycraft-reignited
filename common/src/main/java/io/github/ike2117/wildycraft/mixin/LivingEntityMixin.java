@@ -1,9 +1,13 @@
 package io.github.ike2117.wildycraft.mixin;
 
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
+import io.github.ike2117.wildycraft.prayer.PrayerCombat;
+import io.github.ike2117.wildycraft.prayer.PrayerService;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,6 +35,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * current item. It is compared with a copy from the last tick to remove and add attribute modifiers and enchantment
  * effects and to tell other players, so hiding the off-hand item there acts like unequipping it, and showing it again
  * like equipping it. The slot is not changed.
+ *
+ * <p>Invariant (all versions): {@code collectEquipmentChanges} returns null if nothing changed, and otherwise a map, after
+ * the modifiers of the old items are gone and those of the new ones are in place. The loaders' equipment change event comes
+ * before both, so it would read the old melee crit chance.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -125,5 +133,12 @@ abstract class LivingEntityMixin {
             wildycraft$offHandHidden = false;
         }
         return visible;
+    }
+
+    @Inject(method = "collectEquipmentChanges", at = @At("RETURN"))
+    private void wildycraft$mirrorArmorCrit(CallbackInfoReturnable<Map<EquipmentSlot, ItemStack>> cir) {
+        if (cir.getReturnValue() != null && (Object) this instanceof ServerPlayer player) {
+            PrayerCombat.refreshArmorCrit(player, PrayerService.data(player));
+        }
     }
 }

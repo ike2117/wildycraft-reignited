@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "raw_runite",
+  "ingredients": [
+    {
+      "item": "wildycraft:raw_runite_block"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:raw_runite",
+    "count": 9
+  }
+}

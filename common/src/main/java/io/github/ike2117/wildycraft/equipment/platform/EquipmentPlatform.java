@@ -4,13 +4,15 @@ import dev.architectury.injectables.annotations.ExpectPlatform;
 import io.github.ike2117.wildycraft.equipment.ScytheCrit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What the loaders do differently in combat. Mobs made of several hitboxes: vanilla only has the Ender Dragon, which
  * common code handles; Forge and NeoForge let any mob have parts, each with its own class. Reach: before 1.21 the
- * attribute for it is Forge's own. Crits: each loader has its own event for them.
+ * attribute for it is Forge's own. Crits: each loader has its own event for them. Percentages: vanilla shows an attribute
+ * that is a fraction as a plain number.
  */
 public final class EquipmentPlatform {
     private EquipmentPlatform() {
@@ -29,9 +31,23 @@ public final class EquipmentPlatform {
         throw new AssertionError("Replaced by the platform implementation");
     }
 
+    //? if <1.21 {
+    /*/^* The attribute behind {@link #entityReach}, which vanilla only has from 1.21 on. Not registered before the items. ^/
+    @ExpectPlatform
+    public static Attribute entityReachAttribute() {
+        throw new AssertionError("Replaced by the platform implementation");
+    }
+    *///?}
+
     /** Asks the loader's crit event about a jump crit of the player on this target, as vanilla's attack does. */
     @ExpectPlatform
     public static ScytheCrit jumpCrit(Player player, Entity target) {
+        throw new AssertionError("Replaced by the platform implementation");
+    }
+
+    /** A synced attribute that holds a fraction and is shown as a percentage. */
+    @ExpectPlatform
+    public static Attribute createPercentageAttribute(String descriptionId, double defaultValue, double min, double max) {
         throw new AssertionError("Replaced by the platform implementation");
     }
 

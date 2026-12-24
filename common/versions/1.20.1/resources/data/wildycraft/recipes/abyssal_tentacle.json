@@ -1,0 +1,15 @@
+{
+  "type": "wildycraft:abyssal_tentacle",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "wildycraft:abyssal_whip"
+    },
+    {
+      "item": "wildycraft:kraken_tentacle"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:abyssal_tentacle"
+  }
+}

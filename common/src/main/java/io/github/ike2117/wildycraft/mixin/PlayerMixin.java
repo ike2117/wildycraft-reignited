@@ -8,6 +8,9 @@ import io.github.ike2117.wildycraft.equipment.ScytheCombat;
 import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import io.github.ike2117.wildycraft.equipment.ScytheSwing;
 import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
+//? if <1.21 {
+/*import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
+*///?}
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -218,8 +221,9 @@ abstract class PlayerMixin implements ScytheSwinger {
 
     //? if <1.21 {
     /*@ModifyVariable(method = "attack", at = @At("STORE"), ordinal = 3)
-    private boolean wildycraft$noVanillaScytheSweep(boolean sweep) {
-        return sweep && !ScytheOfViturItem.isScythe(((Player) (Object) this).getMainHandItem());
+    private boolean wildycraft$noVanillaSweep(boolean sweep) {
+        ItemStack held = ((Player) (Object) this).getMainHandItem();
+        return sweep && !ScytheOfViturItem.isScythe(held) && !WildyWhipItem.isWhip(held);
     }
 
     *///?}

@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#forge:storage_blocks/mithril",
+    "#forge:storage_blocks/adamant",
+    "#forge:storage_blocks/rune",
+    "#forge:storage_blocks/raw_mithril",
+    "#forge:storage_blocks/raw_adamantite",
+    "#forge:storage_blocks/raw_runite"
+  ]
+}

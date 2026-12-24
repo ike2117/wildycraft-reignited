@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:torva"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:torva"
+      }
+    ]
+  }
+}

@@ -2,6 +2,8 @@ package io.github.ike2117.wildycraft;
 
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.equipment.EquipmentContent;
+import io.github.ike2117.wildycraft.equipment.MeleeCrit;
+import io.github.ike2117.wildycraft.equipment.ProgressionItems;
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
 import io.github.ike2117.wildycraft.equipment.ScytheCommands;
 import io.github.ike2117.wildycraft.equipment.ScytheTargetOverrides;
@@ -56,6 +58,7 @@ public final class WildycraftMod {
                 id("wildycraft")
         );
         PrayerBonus.register();
+        MeleeCrit.register();
         PrayerContent.register();
         PrayerPotions.register();
         PrayerNetwork.register();
@@ -63,6 +66,7 @@ public final class WildycraftMod {
         TwoHanded.register();
         PrayerEvents.register();
         EquipmentContent.register();
+        ProgressionItems.register();
         ScytheNetwork.register();
         ScytheCombat.register();
         ScytheTargetOverrides.register();

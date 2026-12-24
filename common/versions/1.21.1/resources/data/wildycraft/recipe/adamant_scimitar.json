@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "wildycraft:adamant_bar"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    " BB",
+    " B ",
+    "S  "
+  ],
+  "result": {
+    "id": "wildycraft:adamant_scimitar",
+    "count": 1
+  }
+}

@@ -30,6 +30,22 @@ def clientMixinsFor = { String version ->
     return mixins.sort()
 }
 
+// 26.1 reads worn armor from textures/entity/equipment/<layer type>/<asset>.png instead of
+// textures/models/armor/<material>_layer_<n>.png. The pictures are the same, so move them there.
+if (stonecutter.eval(stonecutter.current.version, '>=26.1')) {
+    processResources {
+        filesMatching('assets/*/textures/models/armor/*_layer_*.png') { details ->
+            def match = (details.name =~ /^(.+)_layer_([12])\.png$/)
+            if (match.matches()) {
+                def namespace = details.relativePath.segments[1]
+                def layerType = match.group(2) == '1' ? 'humanoid' : 'humanoid_leggings'
+                details.path = "assets/${namespace}/textures/entity/equipment/${layerType}/${match.group(1)}.png"
+            }
+        }
+        includeEmptyDirs = false
+    }
+}
+
 // Data packs before 1.21 use plural folder names (recipes, loot_tables, tags/items, ...), which
 // common/versions/1.20.1/resources supplies; leave the 1.21+ copies out there.
 def pluralDataFolders = stonecutter.eval(stonecutter.current.version, '<1.21')

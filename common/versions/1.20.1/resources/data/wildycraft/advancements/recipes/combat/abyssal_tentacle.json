@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_abyssal_whip": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "wildycraft:abyssal_whip"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_kraken_tentacle": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "wildycraft:kraken_tentacle"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "wildycraft:abyssal_tentacle"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_abyssal_whip",
+      "has_kraken_tentacle"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "wildycraft:abyssal_tentacle"
+    ]
+  }
+}
