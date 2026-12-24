@@ -11,31 +11,50 @@ import org.joml.Quaternionf;
 public final class ScytheSwingPose {
     static final int DURATION = 28;
     // Model coordinates in pixels, then shaft heading, inclination from vertical, edge roll,
-    // torso turn, supporting grip, counterbalance and the first-person wrist and roll.
+    // torso turn, supporting grip and counterbalance, and the same motion as first person shows it.
     private record Key(int tick, float x, float y, float z, float yaw, float tilt, float edge,
-            float turn, float grip, float release, float viewX, float viewY, float viewRoll) {
+            float turn, float grip, float release, View view) {
     }
 
-    private static final Key IDLE = new Key(0, -6, 9, -5, .23F, .09F, 0, 0, 0, 0, .575F, -.29F, 0);
-    private static final Key CARRY = new Key(0, -7, 10, -3, .09F, 1.34F, -.16F, 0, 0, 0, .46F, -.34F, .19F);
+    // Camera space: the wrist in blocks, then how far the pole points to the off-hand side of straight ahead, its
+    // inclination from vertical and the turn of the blade about it. Last, how far the forearm has swung upright.
+    private record View(float x, float y, float z, float yaw, float tilt, float face, float arm) {
+    }
+
+    private static final Key IDLE = new Key(0, -6, 9, -5, .23F, .09F, 0, 0, 0, 0,
+            new View(.575F, -.29F, -.27F, 0, .1362F, -.98F, 0));
+    private static final Key CARRY = new Key(0, -7, 10, -3, .09F, 1.34F, -.16F, 0, 0, 0,
+            new View(.46F, -.34F, -.27F, .332F, .5331F, -1.3191F, .0946F));
     private static final Key[] KEYS = {
             IDLE,
-            new Key(2, -2, 6, -8, -.4F, .48F, 0, .14F, .85F, 0, .35F, -.29F, -.1F),
-            new Key(3, -2, 5, -8, .48F, .36F, -.4F, .36F, 1, 0, .25F, -.26F, -.35F),
-            new Key(5, -11, 3, 0, 1.95F, 1.22F, -2.07F, .99F, 1, 0, .22F, -.215F, -1.19F),
-            new Key(6, -11, 3, 0, 1.98F, 1.27F, -2.04F, 1.04F, 1, 0, .24F, -.215F, -1.21F),
-            new Key(8, -3, 6, -9, .23F, 1.49F, -1.57F, .02F, 1, 0, .14F, -.29F, -.32F),
-            new Key(10, 5, 7, -8, -1.18F, 1.7F, -1.46F, -.92F, .65F, .26F, -.16F, -.33F, .70F),
-            new Key(13, 7, 8, -6, -1.59F, 1.79F, -1.37F, -1.16F, 0, 1, -.19F, -.30F, .81F),
-            new Key(16, 6, 8, -7, -1.43F, 1.63F, -1.19F, -.94F, .13F, .75F, -.18F, -.31F, .78F),
-            new Key(20, 1, 6, -9, -.86F, .94F, -.55F, -.36F, 1, 0, -.1F, -.30F, .64F),
-            new Key(23, -3, 5, -8, .09F, .22F, -.2F, -.06F, 1, 0, .3F, -.27F, .03F),
-            new Key(25, -5, 7, -7, .29F, .08F, 0, .05F, .3F, 0, .48F, -.34F, -.09F),
-            new Key(DURATION, -6, 9, -5, .23F, .09F, 0, 0, 0, 0, .575F, -.29F, 0)
+            new Key(2, -2, 6, -8, -.4F, .48F, 0, .14F, .85F, 0,
+                    new View(.40F, -.31F, -.40F, -.3F, .45F, -.8F, 0)),
+            new Key(3, -2, 5, -8, .48F, .36F, -.4F, .36F, 1, 0,
+                    new View(.36F, -.33F, -.42F, -.65F, .72F, -.45F, 0)),
+            new Key(5, -11, 3, 0, 1.95F, 1.22F, -2.07F, .99F, 1, 0,
+                    new View(.33F, -.36F, -.44F, -1.15F, 1.08F, .3F, 0)),
+            new Key(6, -11, 3, 0, 1.98F, 1.27F, -2.04F, 1.04F, 1, 0,
+                    new View(.33F, -.36F, -.44F, -1.2F, 1.12F, .32F, 0)),
+            new Key(8, -3, 6, -9, .23F, 1.49F, -1.57F, .02F, 1, 0,
+                    new View(.17F, -.39F, -.36F, -.25F, 1.2F, -.08F, 0)),
+            new Key(10, 5, 7, -8, -1.18F, 1.7F, -1.46F, -.92F, .65F, .26F,
+                    new View(-.10F, -.37F, -.42F, .85F, 1.17F, -.12F, .8F)),
+            new Key(13, 7, 8, -6, -1.59F, 1.79F, -1.37F, -1.16F, 0, 1,
+                    new View(-.18F, -.33F, -.55F, 1.15F, 1.05F, -.1F, 1)),
+            new Key(16, 6, 8, -7, -1.43F, 1.63F, -1.19F, -.94F, .13F, .75F,
+                    new View(-.17F, -.33F, -.55F, 1.05F, 1, -.15F, 1)),
+            new Key(20, 1, 6, -9, -.86F, .94F, -.55F, -.36F, 1, 0,
+                    new View(-.05F, -.31F, -.49F, .6F, .65F, -.45F, .7F)),
+            new Key(23, -3, 5, -8, .09F, .22F, -.2F, -.06F, 1, 0,
+                    new View(.3F, -.28F, -.49F, .1F, .25F, -.85F, 0)),
+            new Key(25, -5, 7, -7, .29F, .08F, 0, .05F, .3F, 0,
+                    new View(.48F, -.34F, -.34F, 0, .14F, -.98F, 0)),
+            new Key(DURATION, IDLE.x, IDLE.y, IDLE.z, IDLE.yaw, IDLE.tilt, 0, 0, 0, 0, IDLE.view)
     };
     private final Quaternionf rotation = new Quaternionf();
     private int side;
-    private float x, y, z, yaw, tilt, edge, turn, grip, release, viewX, viewY, viewRoll, stride, brace, carry;
+    private float x, y, z, yaw, tilt, edge, turn, grip, release, stride, brace;
+    private float viewX, viewY, viewZ, viewYaw, viewTilt, viewFace, viewArm;
 
     public void clear() {
         side = 0;
@@ -50,7 +69,7 @@ public final class ScytheSwingPose {
         side = right ? 1 : -1;
         stride = smooth(speed * 2.6F);
         brace = smooth(time / 5) * smooth((DURATION - time) / 9);
-        carry = stride * (1 - smooth(time / 2) + smooth((time - 24) / 4));
+        float carry = stride * (1 - smooth(time / 2) + smooth((time - 24) / 4));
         if (time <= 0) {
             between(IDLE, CARRY, stride);
             return;
@@ -63,7 +82,7 @@ public final class ScytheSwingPose {
                 // Keep angular momentum through the center of the cut.
                 between(a, b, a.tick == 6 || a.tick == 8 ? f : smooth(f));
                 if (carry > 0) {
-                    blendCarry();
+                    blendCarry(carry);
                 }
                 return;
             }
@@ -85,21 +104,28 @@ public final class ScytheSwingPose {
         release = Mth.lerp(f, release, other.release);
         viewX = Mth.lerp(f, viewX, other.viewX);
         viewY = Mth.lerp(f, viewY, other.viewY);
-        viewRoll = Mth.lerp(f, viewRoll, other.viewRoll);
+        viewZ = Mth.lerp(f, viewZ, other.viewZ);
+        viewYaw = Mth.lerp(f, viewYaw, other.viewYaw);
+        viewTilt = Mth.lerp(f, viewTilt, other.viewTilt);
+        viewFace = Mth.lerp(f, viewFace, other.viewFace);
+        viewArm = Mth.lerp(f, viewArm, other.viewArm);
         brace = Mth.lerp(f, brace, other.brace);
-        carry = Mth.lerp(f, carry, other.carry);
     }
 
-    private void blendCarry() {
+    private void blendCarry(float carry) {
         x = Mth.lerp(carry, x, CARRY.x);
         y = Mth.lerp(carry, y, CARRY.y);
         z = Mth.lerp(carry, z, CARRY.z);
         tilt = Mth.lerp(carry, tilt, CARRY.tilt);
         yaw = Mth.lerp(carry, yaw, CARRY.yaw);
         edge = Mth.lerp(carry, edge, CARRY.edge);
-        viewX = Mth.lerp(carry, viewX, CARRY.viewX);
-        viewY = Mth.lerp(carry, viewY, CARRY.viewY);
-        viewRoll = Mth.lerp(carry, viewRoll, CARRY.viewRoll);
+        viewX = Mth.lerp(carry, viewX, CARRY.view.x);
+        viewY = Mth.lerp(carry, viewY, CARRY.view.y);
+        viewZ = Mth.lerp(carry, viewZ, CARRY.view.z);
+        viewYaw = Mth.lerp(carry, viewYaw, CARRY.view.yaw);
+        viewTilt = Mth.lerp(carry, viewTilt, CARRY.view.tilt);
+        viewFace = Mth.lerp(carry, viewFace, CARRY.view.face);
+        viewArm = Mth.lerp(carry, viewArm, CARRY.view.arm);
     }
 
     private void between(Key a, Key b, float f) {
@@ -112,9 +138,13 @@ public final class ScytheSwingPose {
         turn = Mth.lerp(f, a.turn, b.turn);
         grip = Mth.lerp(f, a.grip, b.grip);
         release = Mth.lerp(f, a.release, b.release);
-        viewX = Mth.lerp(f, a.viewX, b.viewX);
-        viewY = Mth.lerp(f, a.viewY, b.viewY);
-        viewRoll = Mth.lerp(f, a.viewRoll, b.viewRoll);
+        viewX = Mth.lerp(f, a.view.x, b.view.x);
+        viewY = Mth.lerp(f, a.view.y, b.view.y);
+        viewZ = Mth.lerp(f, a.view.z, b.view.z);
+        viewYaw = Mth.lerp(f, a.view.yaw, b.view.yaw);
+        viewTilt = Mth.lerp(f, a.view.tilt, b.view.tilt);
+        viewFace = Mth.lerp(f, a.view.face, b.view.face);
+        viewArm = Mth.lerp(f, a.view.arm, b.view.arm);
     }
 
     public void applyModel(HumanoidModel<?> model) {
@@ -161,28 +191,13 @@ public final class ScytheSwingPose {
         stack.translate(side / 16F, -.625F, .125F);
     }
 
-    // As the pole points directly ahead, tip the camera-space model into the horizontal cutting plane.
-    private float drive() {
-        return brace * smooth((tilt - 1) * 2) * smooth(1 - Math.abs(viewRoll) / 1.28F);
-    }
-
-    private float pitch() {
-        return -.12F - .18F * tilt - .14F * carry - .24F * drive() + .50F * smooth(viewRoll) * brace;
-    }
-
-    // Give the follow-through and wide sprite room on narrow displays, moving both wrists with the pole.
-    private float depth() {
-        return -.27F - .22F * grip - .29F * smooth(viewRoll) * brace;
-    }
-
+    /** Swings the pole round level like the body does in third person, reaching over the target with the blade ahead. */
     public void applyFirstPerson(PoseStack stack) {
         if (side == 0) {
             return;
         }
-        stack.translate(side * (viewX - .56F), viewY + .52F, depth());
-        // Open the blade toward the camera during follow-through so the vial clears the shaft.
-        float face = -.98F - .26F * edge + .26F * drive() + .63F * smooth(viewRoll) * brace;
-        stack.mulPose(rotation.rotationZ(side * viewRoll).rotateX(pitch()).rotateY(side * face));
+        stack.translate(side * (viewX - .56F), viewY + .52F, viewZ);
+        stack.mulPose(rotation.rotationY(side * viewYaw).rotateX(-viewTilt).rotateY(side * viewFace));
     }
 
     public boolean reaching() {
@@ -192,18 +207,18 @@ public final class ScytheSwingPose {
     /** The tip of the unscaled vanilla arm is at local Y=10 pixels. Keep it on the haft and aim
      * each shoulder down and out of frame. Slide the support grip up from below the screen. */
     public void arm(PoseStack stack, boolean support) {
-        float follow = smooth(viewRoll);
-        float offset = support ? .32F : .045F + .09F * follow;
-        float dx = viewX + offset * Mth.sin(viewRoll) * Mth.cos(pitch());
-        float dy = viewY - offset * Mth.cos(viewRoll) * Mth.cos(pitch());
-        float dz = depth() - offset * Mth.sin(pitch());
+        float offset = support ? .32F : .045F + .09F * viewArm;
+        float level = offset * Mth.sin(viewTilt);
+        float dx = viewX + level * Mth.sin(viewYaw);
+        float dy = viewY - offset * Mth.cos(viewTilt);
+        float dz = viewZ + level * Mth.cos(viewYaw);
         if (support) {
             // Let go as the lower haft moves toward the dominant elbow. Rejoin as it returns upright.
-            dy -= .85F * (1 - grip * (1 - smooth(viewRoll * 3)));
+            dy -= .85F * (1 - grip * (1 - smooth(viewArm * 3)));
         }
         int sign = support ? -side : side;
         stack.translate(side * (dx - .56F), dy + .52F, dz + .045F);
-        float spread = support ? .98F : .66F - .60F * follow;
+        float spread = support ? .98F : .66F - .60F * viewArm;
         stack.mulPose(rotation.rotationTo(0, 1, 0, -sign * spread, .76F, -.68F));
         stack.translate(sign * .375F, -.595F, 0);
     }
