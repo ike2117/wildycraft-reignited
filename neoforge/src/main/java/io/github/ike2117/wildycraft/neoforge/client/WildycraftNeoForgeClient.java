@@ -3,7 +3,7 @@ package io.github.ike2117.wildycraft.neoforge.client;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
-import io.github.ike2117.wildycraft.client.equipment.ScythePack;
+import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
@@ -27,8 +27,8 @@ import net.neoforged.fml.common.Mod;
 public final class WildycraftNeoForgeClient {
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
         WildycraftClient.init();
-        modEventBus.addListener((AddPackFindersEvent event) -> event.addPackFinders(WildycraftMod.id(ScythePack.FOLDER),
-                PackType.CLIENT_RESOURCES, ScythePack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
+        modEventBus.addListener((AddPackFindersEvent event) -> event.addPackFinders(WildycraftMod.id(WeaponModelPack.FOLDER),
+                PackType.CLIENT_RESOURCES, WeaponModelPack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
         *///?} else {

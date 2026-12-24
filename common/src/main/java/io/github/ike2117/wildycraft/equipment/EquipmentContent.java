@@ -25,7 +25,7 @@ public final class EquipmentContent {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.SOUND_EVENT);
 
     private static final String SCYTHE = "scythe_of_vitur";
-    /** Drawn as a flat sprite, or with a 3D model in the hand while the built-in {@code scythe_3d} resource pack is on. */
+    /** Drawn as a flat sprite, or with a 3D model in the hand while the built-in {@code wildycraft_3d} resource pack is on. */
     public static final RegistrySupplier<Item> SCYTHE_OF_VITUR =
             ITEMS.register(SCYTHE, () -> new ScytheOfViturItem(itemProperties(SCYTHE)));
     /** Played when a charged scythe swing lands. */

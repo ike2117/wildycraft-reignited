@@ -1,0 +1,30 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "wildycraft:item/mithril_scimitar"
+  },
+  "base": {
+    "parent": "wildycraft:item/mithril_scimitar_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/mithril_scimitar"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/mithril_scimitar"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/mithril_scimitar"
+      }
+    }
+  }
+}

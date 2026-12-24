@@ -44,15 +44,21 @@ final class ScytheSwitchTests {
         oneCooldown(q, EMPTY, "an empty hand");
         oneCooldown(q, AXE, "an axe");
         away(q);
-        swings(q);
+        // The weak-hit bound measures cooldown alone. A random Apothic critical hit can exceed it.
+        double originalCrit = EquipmentTests.apothicCritBase(q, 0.0);
+        try {
+            swings(q);
+        } finally {
+            EquipmentTests.apothicCritBase(q, originalCrit);
+        }
         pictures(q, "axe", AXE, 2, 14, 24, 40);
         pictures(q, "2d", SCYTHE, 2, 14, 24, 40);
-        ScythePackTests.toggle(q, true);
+        WeaponModelPackTests.toggle(q, true);
         try {
             oneCooldown(q, SWORD, "a sword, with the 3D model");
             pictures(q, "3d", SCYTHE, 1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43);
         } finally {
-            ScythePackTests.toggle(q, false);
+            WeaponModelPackTests.toggle(q, false);
         }
     }
 

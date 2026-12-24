@@ -3,6 +3,18 @@
 The weapons and gear added by WildyCraft Reignited. More will be listed here as
 they arrive.
 
+## Optional 3D weapons
+
+Open **Options → Resource Packs** and enable **Wildycraft: 3D Models** to see
+all four scimitars, the Abyssal Whip, the Abyssal Tentacle and the Scythe of
+Vitur in 3D in either hand. The pack comes with the mod and takes effect
+without a restart. If you had **Wildycraft: 3D Scythe** enabled, your choice
+carries over.
+
+Weapons use flat sprites by default. Inventory icons, dropped items and items
+in frames stay flat with the pack on. Tools, armor and the Kraken Tentacle
+keep their usual appearance. The pack has no effect on combat.
+
 ## Ores and metals
 
 | Metal | Ore | Pickaxe needed for the ore |
@@ -151,8 +163,6 @@ starts at 150%. Each hit also rolls your Crit Chance on its own.
   Haste, shortens the delay.
 - While you hold the scythe, your off hand is disabled. A Shield or Totem of
   Undying won't work, but a Prayer Book in your Tome slot still does.
-- For the 3D model, turn on **Wildycraft: 3D Scythe** under Options → Resource
-  Packs.
 - Operators can change how the scythe treats a mob's size with
   `/wildycraft scythe set <mob> <small|medium|large>`.
 - To change its damage, edit `attackDamage` in `config/wildycraft/scythe.json`

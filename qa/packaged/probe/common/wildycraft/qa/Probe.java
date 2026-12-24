@@ -120,18 +120,22 @@ final class Probe {
         }
     }
 
-    /** What the 3D scythe needs on every version. Gradle has compared the contents with this version's sources. */
+    /** What the 3D weapon needs on every version. Gradle has compared the contents with this version's sources. */
     private static void resourcePack(Checks checks, ReleaseJar jar) {
         List<String> files = new ArrayList<>(List.of("pack.mcmeta", "pack.png",
-                "assets/wildycraft/models/item/scythe_of_vitur.json", "assets/wildycraft/models/item/scythe_of_vitur_in_hand.json",
-                "assets/wildycraft/textures/item/scythe_of_vitur_icon.png",
-                "assets/wildycraft/textures/item/scythe_of_vitur_model.png"));
-        if (!required("minecraft").startsWith("1.")) {
-            files.add("assets/wildycraft/items/scythe_of_vitur.json");
+                "assets/wildycraft/textures/item/scythe_of_vitur_icon.png"));
+        for (String weapon : List.of("scythe_of_vitur", "mithril_scimitar", "adamant_scimitar", "rune_scimitar",
+                "dragon_scimitar", "abyssal_whip", "abyssal_tentacle")) {
+            files.add("assets/wildycraft/models/item/" + weapon + ".json");
+            files.add("assets/wildycraft/models/item/" + weapon + "_in_hand.json");
+            files.add("assets/wildycraft/textures/item/" + weapon + "_model.png");
+            if (!required("minecraft").startsWith("1.")) {
+                files.add("assets/wildycraft/items/" + weapon + ".json");
+            }
         }
         for (String file : files) {
-            String path = "resourcepacks/scythe_3d/" + file;
-            checks.check("release jar holds " + path, jar.has(path), "3D scythe resource pack");
+            String path = "resourcepacks/wildycraft_3d/" + file;
+            checks.check("release jar holds " + path, jar.has(path), "3D weapon resource pack");
         }
     }
 }

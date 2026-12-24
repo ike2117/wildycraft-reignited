@@ -9,6 +9,11 @@
       {
         "texture": "wildycraft:dragon"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:dragon"
+      }
     ]
   }
 }

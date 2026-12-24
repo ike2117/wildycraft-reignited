@@ -9,6 +9,11 @@
       {
         "texture": "wildycraft:rune"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:rune"
+      }
     ]
   }
 }

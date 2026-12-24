@@ -127,6 +127,30 @@
       "screenshots": []
     },
     {
+      "id": "equipment.weapon_models",
+      "screenshots": [
+        "mithril_scimitar-flat.png",
+        "adamant_scimitar-flat.png",
+        "rune_scimitar-flat.png",
+        "dragon_scimitar-flat.png",
+        "abyssal_whip-flat.png",
+        "abyssal_tentacle-flat.png",
+        "mithril_scimitar-first.png",
+        "mithril_scimitar-third.png",
+        "adamant_scimitar-first.png",
+        "adamant_scimitar-third.png",
+        "rune_scimitar-first.png",
+        "rune_scimitar-third.png",
+        "dragon_scimitar-first.png",
+        "dragon_scimitar-third.png",
+        "abyssal_whip-first.png",
+        "abyssal_whip-third.png",
+        "abyssal_tentacle-first.png",
+        "abyssal_tentacle-third.png",
+        "baby-armor.png"
+      ]
+    },
+    {
       "id": "equipment.scythe_visuals",
       "screenshots": [
         "scythe-drops-distance.png",

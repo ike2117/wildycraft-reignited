@@ -19,7 +19,7 @@ dependencies {
 // Player rendering moved to AvatarRenderer and its render state in 26.1. Older versions need no player renderer hook:
 // overhead icons come from loader world-render events. The Avatar mixins compile empty there and stay unlisted.
 def clientMixinsFor = { String version ->
-    def mixins = ['client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.PlayerModelMixin', 'client.ItemInHandRendererMixin',
+    def mixins = ['client.OptionsMixin', 'client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.PlayerModelMixin', 'client.ItemInHandRendererMixin',
                   'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor']
     if (stonecutter.eval(version, '<26.1')) {
         mixins += ['client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']

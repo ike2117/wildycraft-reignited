@@ -9,6 +9,11 @@
       {
         "texture": "wildycraft:adamant"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:adamant"
+      }
     ]
   }
 }

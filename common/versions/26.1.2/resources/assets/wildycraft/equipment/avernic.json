@@ -4,6 +4,11 @@
       {
         "texture": "wildycraft:avernic"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:avernic"
+      }
     ]
   }
 }

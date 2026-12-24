@@ -9,6 +9,11 @@
       {
         "texture": "wildycraft:bandos"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:bandos"
+      }
     ]
   }
 }

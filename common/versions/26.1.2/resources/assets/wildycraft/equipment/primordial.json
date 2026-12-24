@@ -4,6 +4,11 @@
       {
         "texture": "wildycraft:primordial"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:primordial"
+      }
     ]
   }
 }

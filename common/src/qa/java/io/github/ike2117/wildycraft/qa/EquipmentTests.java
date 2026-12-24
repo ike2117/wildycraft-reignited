@@ -970,13 +970,13 @@ final class EquipmentTests {
         try {
             q.input.hold(SCYTHE);
             q.ticks(44);
-            ScythePackTests.offByDefault(q);
+            WeaponModelPackTests.offByDefault(q);
             look(q, "2d");
             walking(q, "2d-");
             captureCleave(q, "2d-first");
             captureDrops(q, false);
             q.resetView();
-            ScythePackTests.toggle(q, true);
+            WeaponModelPackTests.toggle(q, true);
             look(q, "3d");
             leftHanded(q);
             walking(q, "");
@@ -988,10 +988,10 @@ final class EquipmentTests {
             q.cmd("item replace entity @s armor.chest with minecraft:diamond_chestplate");
             captureCleave(q, "third");
             q.resetView();
-            ScythePackTests.toggle(q, false);
+            WeaponModelPackTests.toggle(q, false);
             q.screenshot("scythe-pack-off-again.png");
         } finally {
-            ScythePackTests.toggle(q, false);
+            WeaponModelPackTests.toggle(q, false);
             q.resetView();
             q.discardMobs();
             difficulty(q, original);

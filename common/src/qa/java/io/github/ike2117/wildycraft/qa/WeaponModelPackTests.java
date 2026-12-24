@@ -1,0 +1,154 @@
+package io.github.ike2117.wildycraft.qa;
+
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.Difficulty;
+//? if >=26.1 {
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.item.ItemDisplayContext;
+//?}
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+
+/** The built-in resource pack that shows weapons in 3D. */
+final class WeaponModelPackTests {
+    /** A resource reload on a busy machine, with the loading overlay fading out after it. */
+    private static final int RELOAD_TICKS = 600;
+
+    private WeaponModelPackTests() {
+    }
+
+    /** The pack is there to choose, fits this Minecraft version and does nothing yet. */
+    static void offByDefault(QaContext q) {
+        q.client(() -> {
+            PackRepository packs = q.mc.getResourcePackRepository();
+            Pack pack = pack(q);
+            QaContext.check(!packs.getSelectedIds().contains(pack.getId()), "the 3D pack should be off by default");
+            QaContext.check(!pack.isRequired(), "the player should be able to turn the 3D pack on and off");
+            QaContext.check(pack.getCompatibility().isCompatible(), "the 3D pack should fit this version, is "
+                    + pack.getCompatibility());
+            QaContext.equal(pack.getTitle().getString(), "Wildycraft: 3D Models", "name of the 3D pack");
+            QaContext.equal(pack.getDescription().getString(), "3D scimitars, abyssal weapons and Scythe of Vitur in hand",
+                    "description of the 3D pack");
+            q.mc.setScreen(new PackSelectionScreen(packs, repository -> { }, q.mc.getResourcePackDirectory(), WeaponModelPack.title()));
+        });
+        checkModels(q, false);
+        q.screenshot("scythe-pack-screen.png");
+        q.input.closeScreen();
+    }
+
+    /** Turns the pack on or off as the Resource Packs screen does, and waits for the reload. */
+    static void toggle(QaContext q, boolean on) {
+        boolean changed = q.client(() -> {
+            PackRepository packs = q.mc.getResourcePackRepository();
+            packs.reload();
+            String id = pack(q).getId();
+            boolean change = on ? packs.addPack(id) : packs.removePack(id);
+            q.mc.options.updateResourcePacks(packs);
+            // A restart reads the selection back from the options.
+            q.mc.options.loadSelectedResourcePacks(packs);
+            QaContext.equal(packs.getSelectedIds().contains(id), on, "3D pack selected after saving the options");
+            return change;
+        });
+        if (!changed) {
+            return;
+        }
+        q.waitClient("resources to reload", RELOAD_TICKS, () -> q.mc.getOverlay() == null && hasModel(q) == on);
+        checkModels(q, on);
+        q.ticks(5);
+    }
+
+    private static boolean hasModel(QaContext q) {
+        return q.mc.getResourceManager().getResource(WildycraftMod.id("models/item/scythe_of_vitur_in_hand.json")).isPresent();
+    }
+
+    private static void checkModels(QaContext q, boolean on) {
+        q.client(() -> {
+            QaContext.equal(hasModel(q), on, "3D model file present");
+            for (String weapon : WEAPONS) {
+                checkModel(q, weapon, on);
+            }
+            checkModel(q, "scythe_of_vitur", on);
+        });
+    }
+
+    private static final List<String> WEAPONS = List.of("mithril_scimitar", "adamant_scimitar", "rune_scimitar",
+            "dragon_scimitar", "abyssal_whip", "abyssal_tentacle");
+
+    private static void checkModel(QaContext q, String weapon, boolean on) {
+        //? if >=26.1 {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(WildycraftMod.id(weapon)));
+        for (ItemDisplayContext view : List.of(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, ItemDisplayContext.GUI)) {
+            ItemStackRenderState state = new ItemStackRenderState();
+            q.mc.getItemModelResolver().updateForLiving(state, stack, view, q.mc.player);
+            var material = state.pickParticleMaterial(RandomSource.create(0L));
+            String icon = weapon.equals("scythe_of_vitur") ? "_icon" : "";
+            String suffix = on ? (view == ItemDisplayContext.GUI ? icon : "_model") : "";
+            QaContext.check(material != null && material.sprite().contents().name().equals(WildycraftMod.id("item/" + weapon + suffix)),
+                    "wrong model for " + weapon + " in " + view + ": " + material);
+        }
+        //?} else {
+        /*ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(WildycraftMod.id(weapon)));
+        boolean modelled = q.mc.getItemRenderer().getItemModelShaper().getItemModel(stack)
+                .getQuads(null, null, RandomSource.create(0L)).stream()
+                .anyMatch(quad -> quad.getSprite().contents().name().equals(WildycraftMod.id("item/" + weapon + "_model")));
+        QaContext.equal(modelled, on, weapon + " 3D model in hand");
+        *///?}
+    }
+
+    static void weapons(QaContext q) {
+        Difficulty original = q.server(() -> q.level().getDifficulty());
+        EquipmentTests.difficulty(q, Difficulty.NORMAL);
+        try {
+            q.client(() -> {
+                q.mc.options.resourcePacks.add("mod/wildycraft:resourcepacks/scythe_3d");
+                PackRepository packs = q.mc.getResourcePackRepository();
+                q.mc.options.loadSelectedResourcePacks(packs);
+                QaContext.check(packs.getSelectedIds().contains(pack(q).getId()), "lost old pack selection");
+                q.mc.options.resourcePacks.remove(pack(q).getId());
+                q.mc.options.loadSelectedResourcePacks(packs);
+            });
+            checkModels(q, false);
+            for (String weapon : WEAPONS) {
+                q.input.hold("wildycraft:" + weapon);
+                q.ticks(12);
+                q.screenshot(weapon + "-flat.png");
+            }
+            toggle(q, true);
+            for (String weapon : WEAPONS) {
+                q.resetView();
+                q.input.hold("wildycraft:" + weapon);
+                q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
+                q.ticks(15);
+                q.screenshot(weapon + "-first.png");
+                ProgressionArmorTests.portrait(q, weapon + "-third.png");
+            }
+            q.resetView();
+            q.cmd("item replace entity @s weapon.offhand with air", "item replace entity @s weapon.mainhand with air",
+                    "tp @s ~ ~ ~ 0 15", "summon husk ~ ~ ~2.5 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+            String equip = "item replace entity @e[type=husk,limit=1,sort=nearest] armor.";
+            q.cmd(equip + "head with wildycraft:dragon_med_helm", equip + "chest with wildycraft:dragon_platebody",
+                    equip + "legs with wildycraft:dragon_platelegs", equip + "feet with wildycraft:dragon_boots");
+            q.ticks(15);
+            q.screenshot("baby-armor.png");
+        } finally {
+            q.discardMobs();
+            q.resetView();
+            toggle(q, false);
+            EquipmentTests.difficulty(q, original);
+        }
+    }
+
+    private static Pack pack(QaContext q) {
+        return q.mc.getResourcePackRepository().getAvailablePacks().stream()
+                .filter(pack -> pack.getId().contains(WildycraftMod.MOD_ID) && pack.getId().endsWith(WeaponModelPack.NAME)).findFirst()
+                .orElseThrow(() -> new QaContext.QaFailure("no built-in 3D pack among "
+                        + q.mc.getResourcePackRepository().getAvailableIds()));
+    }
+}

@@ -98,6 +98,11 @@ person and disappears in the inventory portrait. The orb should clear the
 active effect card in the inventory, the right-side offhand shield in the
 left-handed view, and the hotbar attack indicator during cooldown.
 
+For `equipment.weapon_models`, compare the flat sprites with both hands in
+the first- and third-person screenshots. Check the hotbar stays flat, the
+blades clear the crosshair and the baby husk wears all four pieces of Dragon
+armor. The test also loads the old 3D Scythe selection before toggling the pack.
+
 ## Multiplayer
 
 ```sh

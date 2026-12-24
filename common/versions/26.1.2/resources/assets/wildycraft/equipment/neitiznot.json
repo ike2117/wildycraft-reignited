@@ -4,6 +4,11 @@
       {
         "texture": "wildycraft:neitiznot"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:neitiznot"
+      }
     ]
   }
 }

@@ -35,6 +35,7 @@ final class QaTests {
         tests.put("equipment.scythe_click", ScytheImpactTests::click);
         tests.put("equipment.scythe_switch", ScytheSwitchTests::switching);
         tests.put("equipment.scythe_swap", ScytheSwapTests::swapping);
+        tests.put("equipment.weapon_models", WeaponModelPackTests::weapons);
         tests.put("equipment.scythe_visuals", EquipmentTests::scytheVisuals);
         tests.put("equipment.scythe_unbreakable", ScytheDurabilityTests::unbreakable);
         tests.put("equipment.progression_mining_and_recipes", ProgressionTests::miningAndRecipes);

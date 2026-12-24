@@ -4,6 +4,11 @@
       {
         "texture": "wildycraft:faceguard"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:faceguard"
+      }
     ]
   }
 }

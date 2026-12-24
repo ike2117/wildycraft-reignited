@@ -2,5 +2,41 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "wildycraft:item/abyssal_tentacle"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        31
+      ],
+      "translation": [
+        -1.55,
+        4.35,
+        -0.65
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -31
+      ],
+      "translation": [
+        -1.55,
+        4.35,
+        -0.65
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    }
   }
 }

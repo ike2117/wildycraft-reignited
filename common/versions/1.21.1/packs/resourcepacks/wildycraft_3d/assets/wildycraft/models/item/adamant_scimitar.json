@@ -1,0 +1,30 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "wildycraft:item/adamant_scimitar"
+  },
+  "base": {
+    "parent": "wildycraft:item/adamant_scimitar_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/adamant_scimitar"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/adamant_scimitar"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/adamant_scimitar"
+      }
+    }
+  }
+}
