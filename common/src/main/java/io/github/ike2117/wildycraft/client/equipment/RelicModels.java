@@ -177,18 +177,23 @@ public final class RelicModels {
         part.translateAndRotate(stack);
         stack.translate(arm == HumanoidArm.RIGHT ? -.0625F : .0625F, .54F, -.07F);
         stack.mulPose(rotation.rotationXYZ(-part.xRot, -part.yRot, -part.zRot));
-        lash(item, stack, out, light, swing, age);
+        lash(item, stack, out, light, swing, age, false);
         stack.popPose();
     }
 
+    /** The lash at rest: hanging in loose waves, or in first person arching over from the hand so that it stays in view. */
+    private static float idle(float u, float age, boolean firstPerson) {
+        float sway = Mth.sin(age * .14F - 4 * u);
+        return firstPerson ? 2.05F - 2.1F * u + .06F * sway : .45F * Mth.cos(8 * u) + .1F * sway;
+    }
+
     // The grip leads the tip through lift, overhead reversal, extension and recovery.
-    private static float angle(float t, float u, float age) {
-        float idle = .45F * Mth.cos(8 * u) + .1F * Mth.sin(age * .14F - 4 * u);
+    private static float angle(float t, float u, float idle, float windUp, float strike) {
         float phase = t - .14F * u;
         float lift = (float) Mth.smoothstep(Mth.clamp(phase / .26F, 0, 1));
         float snap = (float) Mth.smoothstep(Mth.clamp((phase - .24F) / .19F, 0, 1));
         float drop = (float) Mth.smoothstep(Mth.clamp((phase - .65F) / .21F, 0, 1));
-        return Mth.lerp(drop, Mth.lerp(snap, Mth.lerp(lift, idle, 4.65F), 1.43F), idle);
+        return Mth.lerp(drop, Mth.lerp(snap, Mth.lerp(lift, idle, windUp), strike), idle);
     }
 
     public void lash(ItemStack item, PoseStack stack,
@@ -197,7 +202,7 @@ public final class RelicModels {
             //?} else {
             /*MultiBufferSource out,
             *///?}
-            int light, float swing, float age) {
+            int light, float swing, float age, boolean firstPerson) {
         boolean tentacle = WildyWhipItem.isPoisonous(item);
         ModelPart link = tentacle ? BARBED : LINK;
         ModelPart tip = tentacle ? FANG : TIP;
@@ -207,13 +212,19 @@ public final class RelicModels {
         stack.scale(1.1F, 1.8F, 1.1F);
         draw(link, stack, out, light);
         stack.popPose();
-        float length = .078F + .086F * Mth.sin(swing * Mth.PI);
+        // Going further back in first person would bring the lash right up to the camera.
+        float windUp = firstPerson ? 3.75F : 4.65F;
+        float strike = firstPerson ? 1.72F : 1.43F;
+        // Seen from the side in first person, the links are drawn longer to close the gaps between them.
+        float stretch = firstPerson ? 8.8F : 7;
+        float length = .078F + (firstPerson ? .058F : .086F) * Mth.sin(swing * Mth.PI);
         for (int i = 0; i < 10; i++) {
-            float a = angle(swing, i / 9F, age);
+            float u = i / 9F;
+            float a = angle(swing, u, idle(u, age, firstPerson), windUp, strike);
             stack.pushPose();
             stack.mulPose(rotation.rotationX(-a));
             float width = 1 - .047F * i;
-            stack.scale(width, length * 7, width);
+            stack.scale(width, length * stretch, width);
             draw(i == 9 ? tip : link, stack, out, light);
             stack.popPose();
             stack.translate(0, length * Mth.cos(a), -length * Mth.sin(a));
