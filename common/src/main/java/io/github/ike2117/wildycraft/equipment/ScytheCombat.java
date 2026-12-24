@@ -42,8 +42,8 @@ import org.jetbrains.annotations.Nullable;
  * the target got out of reach. A player has one swing at a time, and attacks during it do nothing.
  *
  * <p>Whether the target may be attacked at all is settled at the click, once: the loader's attack event and vanilla's
- * own checks come before the swing, and a click that they refuse starts none. They do not run again at the impact,
- * except for Fabric's callback, which cannot be kept from it (see PlayerMixin).
+ * own checks come before the swing, and a click that they refuse starts none. They do not run again at the impact
+ * (see PlayerMixin).
  */
 public final class ScytheCombat {
     public static final int MAX_HITS = 3;
@@ -374,7 +374,7 @@ public final class ScytheCombat {
     private static boolean strike(ServerPlayer player, ScytheSwing swing, Entity target, float fraction) {
         ServerLevel level = ServerCompat.level(player);
         DamageSource source = player.damageSources().playerAttack(player);
-        boolean crit = swing.rollCrit(player, target);
+        boolean crit = swing.isJumpCrit(target);
         float bonus = ServerCompat.enchantedDamageBonus(level, player.getMainHandItem(), target, source, swing.baseDamage());
         LivingEntity victim = body(target);
         float health = victim == null ? 0 : victim.getHealth();

@@ -1,32 +1,27 @@
 package io.github.ike2117.wildycraft.client.prayer;
 
+//? if >=1.21 {
 import dev.architectury.event.events.client.ClientTooltipEvent;
+import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.ItemStack;
-//? if >=1.21 {
-import io.github.ike2117.wildycraft.WildycraftMod;
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
-//?} else {
-/*import dev.architectury.platform.Platform;
-import io.github.ike2117.wildycraft.prayer.PrayerCombat;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-*///?}
 //? if >=26.1 {
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.equipment.Equippable;
-//?} elif >=1.21 {
+//?} else {
 /*import net.minecraft.world.item.Equipable;
 *///?}
 import org.jetbrains.annotations.Nullable;
@@ -36,14 +31,12 @@ import org.jetbrains.annotations.Nullable;
  * Bonus line (a -2 helmet with Devotion III shows "When on Head: +1 Prayer Bonus"). Display only; the modifiers that
  * equipping applies are unchanged.
  *
- * <p>The lines are rebuilt after the vanilla tooltip, in Architectury's item tooltip event (Fabric API's
- * ItemTooltipCallback, Forge's and NeoForge's ItemTooltipEvent), from the item's modifiers rather than the text, so the
- * vanilla and NeoForge line formats are both handled. On 1.20.1 the loaders add Devotion to the modifiers of the slots
- * where it applies, so each section already holds it and only its lines are merged. From 1.21 Devotion is a
- * data-driven enchantment in the "any" slot group, which vanilla lists under its own "When equipped:" section; its
+ * <p>The lines are rebuilt after the vanilla tooltip, in Architectury's item tooltip event (NeoForge's ItemTooltipEvent),
+ * from the item's modifiers rather than the text, so the vanilla and NeoForge line formats are both handled. Devotion is
+ * a data-driven enchantment in the "any" slot group, which vanilla lists under its own "When equipped:" section; its
  * amount moves to the section of the item's own slot (the main hand for gear without one). Nothing changes when the
- * attribute lines are hidden or use a format this does not recognise, or on 1.20.1 with Apothic Attributes, which
- * merges them itself.
+ * attribute lines are hidden or use a format this does not recognise. Not needed on 1.20.1, where Devotion is part of
+ * the modifiers of each slot it applies to and Apothic Attributes merges an attribute's lines per slot.
  */
 public final class DevotionTooltip {
     private static final String HEADING = "item.modifiers.";
@@ -54,19 +47,9 @@ public final class DevotionTooltip {
     private DevotionTooltip() {
     }
 
-    /**
-     * Client only. On 1.20.1 not registered with Apothic Attributes (Forge's Attributes Lib), whose tooltip already
-     * merges an attribute's lines per slot. From 1.21 Apothic keeps NeoForge's tooltip, which lists Devotion under
-     * "When equipped:" like vanilla, so the merge still applies.
-     */
+    /** Client only. Apothic keeps NeoForge's tooltip, which lists Devotion under "When equipped:" like vanilla. */
     public static void register() {
-        //? if >=1.21 {
         ClientTooltipEvent.ITEM.register((stack, lines, context, flag) -> merge(stack, lines));
-        //?} else {
-        /*if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            ClientTooltipEvent.ITEM.register((stack, lines, flag) -> merge(stack, lines));
-        }
-        *///?}
     }
 
     /**
@@ -117,7 +100,7 @@ public final class DevotionTooltip {
 
     /** Adds the item's slot section for Devotion moved out of "When equipped:" when the item had no such section. */
     private static boolean placeMovedDevotion(List<Component> out, Totals totals, Section section) {
-        if (totals.natural < 0 || section.naturalShown || totals.amounts[totals.natural] == 0.0) {
+        if (section.naturalShown || totals.amounts[totals.natural] == 0.0) {
             return true;
         }
         if (section.anyEnd < 0) {
@@ -185,16 +168,11 @@ public final class DevotionTooltip {
     /** A vanilla-style additive Prayer Bonus line: "+1 Prayer Bonus" in blue, "-2 Prayer Bonus" in red. */
     private static Component line(double amount) {
         boolean positive = amount > 0.0;
-        //? if >=1.21 {
         String value = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(Math.abs(amount));
-        //?} else {
-        /*String value = ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(Math.abs(amount));
-        *///?}
         return Component.translatable(positive ? "attribute.modifier.plus.0" : "attribute.modifier.take.0", value,
                 Component.translatable(PrayerBonus.ATTRIBUTE_KEY)).withStyle(positive ? ChatFormatting.BLUE : ChatFormatting.RED);
     }
 
-    //? if >=1.21 {
     private static boolean hasDevotion(ItemStack stack) {
         if (!stack.isEnchanted()) {
             return false;
@@ -223,18 +201,13 @@ public final class DevotionTooltip {
         var id = modifier.id();
         return WildycraftMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("enchantment.devotion");
     }
-    //?} else {
-    /*private static boolean hasDevotion(ItemStack stack) {
-        return stack.isEnchanted() && EnchantmentHelper.getItemEnchantmentLevel(PrayerBonus.DEVOTION.get(), stack) > 0;
-    }
-    *///?}
 
     /** The net Prayer Bonus each slot section should show, from the item's modifiers. */
     private static final class Totals {
         private final String[] headings;
         private final double[] amounts;
         private final boolean[] shown;
-        /** 1.21+: the "any" section Devotion is listed under and the item's own slot section it moves to. */
+        /** The "any" section Devotion is listed under and the item's own slot section it moves to. */
         private int any = -1;
         private int natural = -1;
         private int current;
@@ -247,7 +220,6 @@ public final class DevotionTooltip {
             shown = new boolean[sections];
         }
 
-        //? if >=1.21 {
         @Nullable
         static Totals of(ItemStack stack) {
             EquipmentSlotGroup[] groups = EquipmentSlotGroup.values();
@@ -291,26 +263,6 @@ public final class DevotionTooltip {
                 shown[current] = true;
             }
         }
-        //?} else {
-        /*/^* 1.20.1: the slot's modifiers already include Devotion (Forge's event, the Fabric ItemStack mixin). ^/
-        @Nullable
-        static Totals of(ItemStack stack) {
-            EquipmentSlot[] slots = EquipmentSlot.values();
-            Totals totals = new Totals(slots.length);
-            for (EquipmentSlot slot : slots) {
-                int i = slot.ordinal();
-                totals.headings[i] = HEADING + slot.getName();
-                for (AttributeModifier modifier : stack.getAttributeModifiers(slot).get(PrayerBonus.attribute())) {
-                    if (modifier.getOperation() != AttributeModifier.Operation.ADDITION) {
-                        return null;
-                    }
-                    totals.amounts[i] += modifier.getAmount();
-                    totals.shown[i] = true;
-                }
-            }
-            return totals;
-        }
-        *///?}
     }
 
     /** The slot section being copied: its Prayer Bonus lines are dropped and one net line is added when it closes. */
@@ -362,3 +314,4 @@ public final class DevotionTooltip {
         }
     }
 }
+//?}

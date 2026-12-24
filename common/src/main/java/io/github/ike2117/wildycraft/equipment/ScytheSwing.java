@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.equipment;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.equipment.platform.EquipmentPlatform;
 import io.github.ike2117.wildycraft.mixin.LivingEntityAccessor;
-import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,8 +27,7 @@ public final class ScytheSwing {
     private final int slot;
     private final int charge;
     private final float scale;
-    private final boolean airborneCrit;
-    private final boolean groundedCrit;
+    private final boolean jumpCrit;
     private final boolean sprinting;
     private final double distance;
     private final int impactTicks;
@@ -53,10 +51,9 @@ public final class ScytheSwing {
         this.charge = ((LivingEntityAccessor) player).wildycraft$getAttackCharge();
         this.scale = player.getAttackStrengthScale(0.5F);
         this.sprinting = player.isSprinting();
-        this.airborneCrit = player.fallDistance > 0.0F && !player.onGround() && !player.onClimbable()
+        this.jumpCrit = scale > ScytheCombat.FULL_CHARGE && player.fallDistance > 0.0F && !player.onGround() && !player.onClimbable()
                 && !player.isInWater() && !ServerCompat.isMobilityRestricted(player) && !player.isPassenger()
                 && !this.sprinting;
-        this.groundedCrit = PrayerCombat.isInCritStance(player);
         this.distance = distance(player, target);
         this.impactTicks = ScytheCombat.impactTicks(player);
     }
@@ -172,11 +169,11 @@ public final class ScytheSwing {
     }
 
     /**
-     * Whether a fully charged hit of this swing on {@code victim} is a crit: a jump crit if the player was falling at
-     * the click, otherwise a prayer's roll, separately for each hit.
+     * Whether every hit of this swing on {@code victim} is vanilla's jump crit, by the charge and stance of the click.
+     * Crit chance is Apothic's to roll, for each hit as it deals its damage.
      */
-    public boolean rollCrit(ServerPlayer player, Entity victim) {
-        return victim instanceof LivingEntity && (airborneCrit || groundedCrit && PrayerCombat.rollPrayerCrit(player));
+    public boolean isJumpCrit(Entity victim) {
+        return jumpCrit && victim instanceof LivingEntity;
     }
 
     /** Whether the target has lost health or absorption to this swing. */

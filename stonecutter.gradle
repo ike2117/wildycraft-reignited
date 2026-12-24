@@ -30,7 +30,7 @@ tasks.register('collectJars', Copy) {
     group = 'build'
     description = 'Builds the release jars of all loaders and Minecraft versions and copies them to build/libs.'
 
-    subprojects.findAll { it.parent?.name in ['fabric', 'forge', 'neoforge'] }.each { node ->
+    subprojects.findAll { it.parent?.name in ['forge', 'neoforge'] }.each { node ->
         dependsOn "${node.path}:releaseJar"
         from(node.layout.buildDirectory.dir('libs')) {
             include '*.jar'

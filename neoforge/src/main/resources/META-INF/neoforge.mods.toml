@@ -46,9 +46,10 @@ versionRange = "${curios_range}"
 ordering = "AFTER"
 side = "BOTH"
 
+# It requires Placebo itself.
 [[dependencies.${mod_id}]]
 modId = "apothic_attributes"
-type = "optional"
+type = "required"
 versionRange = "${apothic_range}"
 ordering = "AFTER"
 side = "BOTH"

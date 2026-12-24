@@ -7,9 +7,6 @@ from pathlib import Path
 
 # Every dev client this branch ships (see settings.gradle and gradle/qa.gradle).
 TARGETS = (
-    "fabric:1.20.1",
-    "fabric:1.21.1",
-    "fabric:26.1.2",
     "forge:1.20.1",
     "neoforge:1.21.1",
     "neoforge:26.1.2",
@@ -24,7 +21,7 @@ class ManifestError(Exception):
 
 
 def target_slug(target: str) -> str:
-    """fabric:26.1.2 -> fabric-26.1.2 (used for spec files and run folders)."""
+    """neoforge:26.1.2 -> neoforge-26.1.2 (used for spec files and run folders)."""
     return target.replace(":", "-")
 
 

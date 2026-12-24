@@ -6,25 +6,23 @@ Run commands from the repository root.
 ./qa/run            # everything, before a merge
 ./qa/run --quick    # while developing
 ./qa/run --list-tests
-./qa/run --target fabric:26.1.2 --test smoke.world
+./qa/run --target neoforge:26.1.2 --test smoke.world
 ```
 
 With no options, `./qa/run` makes one Gradle invocation to run
-`check collectJars`, check the [packaged Fabric jar](packaged/README.md)
-and prepare the six development clients (Fabric and Forge 1.20.1, Fabric
-and NeoForge 1.21.1 and 26.1.2). Each client then creates one fresh
+`check collectJars` and prepare the three development clients (Forge 1.20.1,
+NeoForge 1.21.1 and NeoForge 26.1.2). Each client then creates one fresh
 single-player world and runs every test in it, one after the other. The
 arena and the player are reset before each test.
 Multiplayer and dedicated-server gameplay has [its own runner](#multiplayer).
 
-`--quick` runs every test on three of the clients, which cover each
-Minecraft version and each loader once: Forge 1.20.1, NeoForge 1.21.1 and
-Fabric 26.1.2. It does not replace the full run. Combine it with `--suite`
-or `--test` to check one change in about a minute.
+Every client and server here loads the mods that Wildycraft requires, among
+them Apothic Attributes and its library Placebo.
 
 `--quick` or any target, suite or test filter gives a focused run, which
-skips the build checks and the packaged probe. Add `--packaged` to include the
-probe, or `--skip-packaged` to leave it out of a full run.
+skips the build checks. `--quick` alone still runs every test on every
+client. Combine it with `--suite` or `--test` to check one change in about
+a minute.
 
 ## Environment
 
@@ -48,8 +46,8 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 6 cores without a GPU, a full run takes about 5
-minutes instead of 22.
+counts the same ticks. On 6 cores without a GPU, a full run takes about 4
+minutes.
 
 Two things differ from a game at normal speed:
 
@@ -121,14 +119,6 @@ before anything else from the server can arrive, so a gap there is caught
 even if no tick falls into it.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
-
-## Optional mods
-
-`ORG_GRADLE_PROJECT_qaApothic=true ./qa/run --target neoforge:26.1.2 --suite prayer`
-adds Apothic Attributes and Placebo to the Forge and NeoForge development
-clients (use `--target forge:1.20.1` or `neoforge:1.21.1` for the older
-versions), to check the prayer crit compatibility with them installed. They are never
-dependencies of the release jar.
 
 ## Testing the runner
 

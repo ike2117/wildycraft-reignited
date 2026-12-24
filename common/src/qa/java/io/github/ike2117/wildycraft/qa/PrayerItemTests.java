@@ -149,7 +149,7 @@ final class PrayerItemTests {
     /**
      * Devotion folds into the item's own Prayer bonus line: the -2 + III helmet shows one "+1 Prayer Bonus" under
      * "When on Head:", and a Devotion III sword one "+3 Prayer Bonus" under "When in Main Hand:" (1.20.1 also lists the
-     * off hand, where it applies too). With Apothic Attributes on 1.20.1 its own merged lines must read the same.
+     * off hand, where it applies too). On 1.20.1 these are Apothic's own merged lines.
      */
     private static void tooltip(QaContext q) {
         List<String> helmet = tooltipLines(q, q.client(() -> q.mc.player.getItemBySlot(EquipmentSlot.HEAD).copy()));

@@ -8,7 +8,6 @@ import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import net.minecraft.server.level.ServerPlayer;
 //? if <26.1 {
@@ -32,10 +31,11 @@ public final class PrayerEvents {
             }
         });
         PlayerEvent.PLAYER_JOIN.register(PrayerService::resync);
-        if (!Platform.isFabric()) {
-            // FabricPrayer does this itself, after Fabric API has copied the data to the new player.
-            registerRespawn();
-        }
+        //? if >=1.21 {
+        PlayerEvent.PLAYER_RESPAWN.register((player, conqueredEnd, reason) -> PrayerService.resync(player));
+        //?} else {
+        /*PlayerEvent.PLAYER_RESPAWN.register((player, conqueredEnd) -> PrayerService.resync(player));
+        *///?}
         PlayerEvent.CHANGE_DIMENSION.register((player, from, to) -> PrayerService.resync(player));
         //? if >=26.1 {
         EntityEvent.START_TRACKING.register(PrayerEvents::onStartTracking);
@@ -57,14 +57,6 @@ public final class PrayerEvents {
                 PrayerProgression.onRightClickItem(player, hand) == InteractionResult.PASS
                         ? CompoundEventResult.pass()
                         : CompoundEventResult.interruptTrue(player.getItemInHand(hand)));
-        *///?}
-    }
-
-    private static void registerRespawn() {
-        //? if >=1.21 {
-        PlayerEvent.PLAYER_RESPAWN.register((player, conqueredEnd, reason) -> PrayerService.resync(player));
-        //?} else {
-        /*PlayerEvent.PLAYER_RESPAWN.register((player, conqueredEnd) -> PrayerService.resync(player));
         *///?}
     }
 

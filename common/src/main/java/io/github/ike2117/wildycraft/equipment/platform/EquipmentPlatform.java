@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What the loaders do differently in combat. Mobs made of several hitboxes: vanilla only has the Ender Dragon, which
- * common code handles; Forge and NeoForge let any mob have parts, and Fabric has no such API. Reach: before 1.21 only
- * Forge has an attribute for it.
+ * common code handles; Forge and NeoForge let any mob have parts, each with its own class. Reach: before 1.21 the
+ * attribute for it is Forge's own.
  */
 public final class EquipmentPlatform {
     private EquipmentPlatform() {

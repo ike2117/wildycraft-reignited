@@ -2,8 +2,7 @@
 """Stands in for ./gradlew: records its argv and exports launch specs that point at fake_java.py.
 
 Behaviour comes from $FAKE_QA_STATE/config.json:
-  {"modes": {"fabric:1.20.1": "ok", ...}, "exit": 0, "no_spec": [...], "bad_spec": [...],
-   "packaged": "ok" | "fail" | "none"}
+  {"modes": {"forge:1.20.1": "ok", ...}, "exit": 0, "no_spec": [...], "bad_spec": [...]}
 """
 import json
 import os
@@ -24,7 +23,7 @@ print("> Task :qaPrepare")
 for target in props["qaTargets"].split(","):
     if target in cfg.get("no_spec", []):
         continue
-    spec = {"target": target if target not in cfg.get("bad_spec", []) else "fabric:9.9",
+    spec = {"target": target if target not in cfg.get("bad_spec", []) else "forge:9.9",
             "command": [java, "-Xmx64m", "--gameDir", "@QA_GAME_DIR@", "fake.Main"],
             "env": {"FAKE_MODE": cfg.get("modes", {}).get(target, "ok"), "QA_GAME": "@QA_GAME_DIR@",
                     "FAKE_QA_STATE": state, "FAKE_MANIFEST": os.path.abspath("qa/tests.json")}}
@@ -32,13 +31,6 @@ for target in props["qaTargets"].split(","):
         spec["env"].update(DISPLAY=":0", XAUTHORITY="/host/cookie", WAYLAND_DISPLAY="wayland-0")
     with open(os.path.join(props["qaSpecDir"], target.replace(":", "-") + ".json"), "w") as f:
         json.dump(spec, f)
-if "qaPackagedOutput" in props and cfg.get("packaged", "ok") != "none":
-    out = props["qaPackagedOutput"]
-    os.makedirs(out)
-    ok = cfg.get("packaged", "ok") == "ok"
-    checks = [{"name": "nest cases", "passed": True, "detail": "260"},
-              {"name": "knife reload", "passed": ok, "detail": "" if ok else "knife missing"}]
-    json.dump({"passed": ok, "checks": checks}, open(os.path.join(out, "result.json"), "w"))
 for task in cfg.get("failed_tasks", []):
     print("> Task %s FAILED" % task)
 sys.exit(cfg.get("exit", 0))

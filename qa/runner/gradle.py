@@ -1,7 +1,6 @@
-"""The single Gradle invocation (static checks, packaged probe, launch specs) and its results."""
+"""The single Gradle invocation (static checks, launch specs) and its results."""
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
@@ -10,7 +9,6 @@ import time
 
 from . import procs
 
-PACKAGED_PROJECT = ":fabric:26.1.2"
 _FAILED_TASK = re.compile(r"(?:^> Task (\S+) FAILED|Execution failed for task '([^']+)')")
 
 
@@ -18,15 +16,11 @@ def gradlew(root):
     return root / ("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
-def command(root, run_dir, targets, *, static, packaged):
+def command(root, run_dir, targets, *, static):
     argv = [str(gradlew(root)), "--console=plain", "--continue", "--max-workers=3"]
-    if packaged:
-        argv += ["-I", str(root / "qa" / "packaged" / "probe.gradle")]
     if static:
         argv += ["check", "collectJars"]
     argv.append("qaPrepare")
-    if packaged:
-        argv += [PACKAGED_PROJECT + ":qaPackaged", "-PqaPackagedOutput=%s" % (run_dir / "packaged")]
     argv += ["-PqaSpecDir=%s" % (run_dir / "specs"), "-PqaTargets=%s" % ",".join(targets)]
     return argv
 
@@ -62,31 +56,3 @@ def run(argv, root, log_path, say, heartbeat=60.0):
             procs.stop(proc)
             proc.stdout.close()
     return proc.returncode, failed, tail
-
-
-def read_packaged(result_path):
-    """Return (passed, check_count, failed_check_names, issues) for the packaged probe."""
-    try:
-        data = json.loads(result_path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return False, 0, [], ["packaged probe wrote no result.json"]
-    except (OSError, ValueError) as e:
-        return False, 0, [], ["packaged result.json is unreadable: %s" % e]
-    checks = data.get("checks") if isinstance(data, dict) else None
-    if not isinstance(checks, list) or not checks:
-        return False, 0, [], ["packaged result.json has no checks"]
-    failed, issues = [], []
-    for i, c in enumerate(checks):
-        if not isinstance(c, dict) or not isinstance(c.get("name"), str) \
-                or not isinstance(c.get("passed"), bool):
-            issues.append("packaged check #%d is malformed" % (i + 1))
-        elif not c["passed"]:
-            failed.append(c["name"])
-            detail = c.get("detail")
-            issues.append("packaged check failed: %s%s" % (
-                c["name"], (" - %s" % detail) if isinstance(detail, str) and detail else ""))
-    if data.get("passed") is not True:
-        issues.append("packaged probe reported passed=%r" % data.get("passed"))
-    elif failed:
-        issues.append("packaged probe claims success but %d check(s) failed" % len(failed))
-    return not issues, len(checks), failed, issues

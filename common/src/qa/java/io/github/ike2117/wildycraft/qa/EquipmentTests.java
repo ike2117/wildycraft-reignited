@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.qa;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.EntityEvent;
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.client.equipment.ScytheDrops;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.equipment.EquipmentContent;
@@ -117,11 +116,8 @@ final class EquipmentTests {
         q.server(() -> q.level().getServer().setDifficulty(difficulty, true));
     }
 
-    /** Without other crit chances, Apothic Attributes leaves damage exact. Returns the old base chance. */
+    /** Sets the crit chance that is not from prayers; at 0 damage is exact. Returns the old one. */
     static double apothicCritBase(QaContext q, double value) {
-        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            return 0.0;
-        }
         return q.server(() -> {
             AttributeInstance crit = PrayerTests.apothicCritInstance(q);
             double old = crit.getBaseValue();
@@ -917,12 +913,20 @@ final class EquipmentTests {
         for (int i = 0; i < 4; i++) {
             charged(q, () -> pietySwing(q));
         }
+        // Piety's 25% makes these certain, so any hit that Apothic does not roll with it shows.
+        double originalCrit = apothicCritBase(q, 0.75);
+        try {
+            for (int i = 0; i < 4; i++) {
+                charged(q, () -> certainCrits(q));
+            }
+        } finally {
+            apothicCritBase(q, originalCrit);
+        }
         PrayerTests.toggle(q, false);
     }
 
     private static void pietySwing(QaContext q) {
-        boolean apothic = Platform.isModLoaded(PrayerCombat.APOTHIC_ID);
-        double chance = apothic ? PrayerTests.apothicCritInstance(q).getValue() : 0.0;
+        double chance = PrayerTests.apothicCritInstance(q).getValue();
         double base = q.player().getAttributeValue(Attributes.ATTACK_DAMAGE);
         LivingEntity ravager = spawn(q, EntityType.RAVAGER, 0.5, 2.5);
         hit(q, ravager);
@@ -933,10 +937,18 @@ final class EquipmentTests {
             valid |= Math.abs(sum - dealt) < 0.002;
         }
         QaContext.check(valid, "each Piety hit should be normal or a 1.5x crit, dealt " + dealt + " times " + base);
-        if (apothic) {
-            QaContext.near(PrayerTests.apothicCritInstance(q).getValue(), chance, 0.001, "Apothic crit chance after a swing");
-        }
+        QaContext.near(PrayerTests.apothicCritInstance(q).getValue(), chance, 0.001, "Apothic crit chance after a swing");
         q.note("Piety x" + String.format(java.util.Locale.ROOT, "%.3f", dealt));
+        discard(ravager);
+    }
+
+    /** All three hits of the swing take the prayer's crit chance. */
+    private static void certainCrits(QaContext q) {
+        QaContext.near(PrayerTests.apothicCritInstance(q).getValue(), 1.0, 0.001, "crit chance of 75% and Piety");
+        double base = q.player().getAttributeValue(Attributes.ATTACK_DAMAGE);
+        LivingEntity ravager = spawn(q, EntityType.RAVAGER, 0.5, 2.5);
+        hit(q, ravager);
+        lost(ravager, base * 1.75 * 1.5, "ravager hit with a certain crit");
         discard(ravager);
     }
 

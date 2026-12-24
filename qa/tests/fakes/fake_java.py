@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pngmaker import png_bytes  # noqa: E402
 
 NOISE = """\
-[17:12:41] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7
+[17:12:41] [main/INFO] (mixin) SpongePowered MIXIN Subsystem Version=0.8.7
 [17:12:45] [Render thread/ERROR] (Minecraft) Error while loading the narrator
 com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
 \tat net.minecraft.client.GameNarrator.<init>(GameNarrator.java:19) ~[minecraft.jar:?]

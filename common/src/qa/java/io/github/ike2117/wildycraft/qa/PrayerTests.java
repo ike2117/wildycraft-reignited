@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.qa;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
@@ -612,7 +611,6 @@ final class PrayerTests {
         meleeWeapons(q);
         apothicCrit(q);
         apothicCritScope(q, zombieId);
-        vanillaCrit(q, zombieId);
     }
 
     /** Simulates a mod spell with a player owner, using a vanilla damage type in the magic tag. */
@@ -632,12 +630,8 @@ final class PrayerTests {
         toggle(q, false);
     }
 
-    /** With Apothic Attributes, each Strength-type prayer's crit chance stays on the attribute while active. */
+    /** Each Strength-type prayer's crit chance stays on the attribute while active. */
     private static void apothicCrit(QaContext q) {
-        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            q.note("Apothic Attributes not loaded: vanilla grounded-crit path");
-            return;
-        }
         q.server(() -> PrayerService.data(q.player()).setPoints(99));
         double off = q.server(() -> apothicCritInstance(q).getValue());
         for (PrayerSlot slot : List.of(PrayerSlot.STRENGTH, PrayerSlot.CHIVALRY, PrayerSlot.PIETY)) {
@@ -654,7 +648,7 @@ final class PrayerTests {
         q.note("Apothic: Strength, Chivalry and Piety add crit chance while active");
     }
 
-    /** What counts as a melee weapon for the prayer crit bonus, with or without Apothic Attributes. */
+    /** What counts as a melee weapon for the prayer crit bonus. */
     private static void meleeWeapons(QaContext q) {
         q.server(() -> {
             for (Item item : List.of(Items.AIR, Items.IRON_SWORD, Items.STONE_AXE, Items.IRON_PICKAXE, Items.TRIDENT)) {
@@ -666,48 +660,11 @@ final class PrayerTests {
         });
     }
 
-    /** Without Apothic Attributes, Piety turns some grounded, charged weapon swings into vanilla crits, fists included. */
-    private static void vanillaCrit(QaContext q, int zombieId) {
-        if (Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            return;
-        }
-        q.server(() -> PrayerService.data(q.player()).setPoints(99));
-        setPreset(q, 0, PrayerSlot.PIETY.bit());
-        toggle(q, true);
-        q.input.hold("minecraft:diamond_sword");
-        q.ticks(30);
-        int crits = q.server(() -> vanillaCrits(q, zombieId));
-        q.input.hold("minecraft:bow");
-        q.ticks(30);
-        int punches = q.server(() -> vanillaCrits(q, zombieId));
-        q.server(() -> q.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
-        q.ticks(30);
-        int fists = q.server(() -> vanillaCrits(q, zombieId));
-        toggle(q, false);
-        QaContext.check(fists > 0 && fists < 80, "a fist should crit on some of 80 rolls, got " + fists);
-        QaContext.check(crits > 0 && crits < 80, "a sword should crit on some of 80 rolls, got " + crits);
-        QaContext.equal(punches, 0, "crits from punching with a bow");
-        q.note("vanilla grounded crits with Piety: sword " + crits + "/80, fist " + fists + "/80, bow punch 0/80");
-    }
-
-    private static int vanillaCrits(QaContext q, int zombieId) {
-        Entity target = q.level().getEntity(zombieId);
-        QaContext.check(target != null, "crit target disappeared");
-        int crits = 0;
-        for (int i = 0; i < 80; i++) {
-            crits += PrayerCombat.rollGroundedCrit(q.player(), target) ? 1 : 0;
-        }
-        return crits;
-    }
-
     /**
      * Real damage through Apothic's crit roll with Piety on. With no other crit chance only melee weapon hits may crit;
      * even with 100% from elsewhere, Retribution never crits.
      */
     private static void apothicCritScope(QaContext q, int zombieId) {
-        if (!Platform.isModLoaded(PrayerCombat.APOTHIC_ID)) {
-            return;
-        }
         setPreset(q, 0, PrayerSlot.PIETY.bit());
         toggle(q, true);
         String result = q.server(() -> {

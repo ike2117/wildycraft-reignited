@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * The scythe takes both hands: while a player holds one in the main hand, the off-hand item stays in its slot but does
@@ -59,10 +58,9 @@ public final class TwoHanded {
                 && (ScytheOfViturItem.isScythe(entity.getMainHandItem()) || ScytheOfViturItem.isScythe(entity.getOffhandItem()));
     }
 
-    /** The stack, or empty if it is the very stack in a disabled off hand. Null stays null. */
-    @Nullable
-    public static ItemStack visible(LivingEntity entity, @Nullable ItemStack stack) {
-        boolean hidden = stack != null && !stack.isEmpty() && offHandDisabled(entity) && stack == entity.getOffhandItem();
+    /** The stack, or empty if it is the very stack in a disabled off hand. */
+    public static ItemStack visible(LivingEntity entity, ItemStack stack) {
+        boolean hidden = !stack.isEmpty() && offHandDisabled(entity) && stack == entity.getOffhandItem();
         return hidden ? ItemStack.EMPTY : stack;
     }
 }

@@ -1,13 +1,17 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
-//? if <26.1 {
-/*import io.github.ike2117.wildycraft.client.equipment.ScytheClientPlatform;
-*///?}
 import io.github.ike2117.wildycraft.client.equipment.ScythePack;
+//? if <26.1 {
+/*import io.github.ike2117.wildycraft.equipment.EquipmentContent;
+*///?}
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
+//? if <26.1 {
+/*import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+*///?}
 
 /** The built-in resource pack that shows the scythe in 3D. */
 final class ScythePackTests {
@@ -65,10 +69,19 @@ final class ScythePackTests {
         q.client(() -> {
             QaContext.equal(hasModel(q), on, "3D model file present");
             //? if <26.1 {
-            /*QaContext.equal(ScytheClientPlatform.getHandModel(q.mc.getModelManager()) != null, on, "3D model loaded");
+            /*QaContext.equal(isModelled(q), on, "scythe drawn with the 3D model");
             *///?}
         });
     }
+
+    //? if <26.1 {
+    /*/^* Whether the item's model, which the loader picks from by where the scythe is shown, is the 3D one in hand. ^/
+    private static boolean isModelled(QaContext q) {
+        return q.mc.getItemRenderer().getItemModelShaper().getItemModel(new ItemStack(EquipmentContent.SCYTHE_OF_VITUR.get()))
+                .getQuads(null, null, RandomSource.create(0L)).stream()
+                .anyMatch(quad -> quad.getSprite().contents().name().equals(WildycraftMod.id("item/scythe_of_vitur_model")));
+    }
+    *///?}
 
     private static Pack pack(QaContext q) {
         return q.mc.getResourcePackRepository().getAvailablePacks().stream()

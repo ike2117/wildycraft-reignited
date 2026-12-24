@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,8 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@code isBlocking}, and from 26.1 by {@code getItemBlockingWith}, which {@code isBlocking} calls.
  *
  * <p>Invariant (all versions): {@code checkTotemDeathProtection} has two {@code ItemStack} locals, a copy of the totem
- * found (null until then) and the hand being checked. The hand is the second, except on Fabric before 26.1, where
- * Mixin does not see the first while it is null. Handling both is safe: only the off hand's very stack is replaced.
+ * found (null until then) and the hand being checked, in that order. Only the off hand's very stack is replaced.
  *
  * <p>Invariant (all versions): the second {@code ItemStack} local of {@code collectEquipmentChanges} is the slot's
  * current item. It is compared with a copy from the last tick to remove and add attribute modifiers and enchantment
@@ -112,15 +110,8 @@ abstract class LivingEntityMixin {
         }
     }
 
-    @Group(name = "wildycraft$totem", min = 1)
-    @ModifyVariable(method = "checkTotemDeathProtection", at = @At("STORE"), ordinal = 0)
-    private ItemStack wildycraft$noOffHandTotemFirst(ItemStack held) {
-        return TwoHanded.visible((LivingEntity) (Object) this, held);
-    }
-
-    @Group(name = "wildycraft$totem", min = 1)
     @ModifyVariable(method = "checkTotemDeathProtection", at = @At("STORE"), ordinal = 1)
-    private ItemStack wildycraft$noOffHandTotemSecond(ItemStack held) {
+    private ItemStack wildycraft$noOffHandTotem(ItemStack held) {
         return TwoHanded.visible((LivingEntity) (Object) this, held);
     }
 

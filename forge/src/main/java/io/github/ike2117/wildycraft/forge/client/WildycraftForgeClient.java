@@ -6,7 +6,6 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.ScythePack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
-import io.github.ike2117.wildycraft.client.equipment.ScytheClientPlatform;
 import java.nio.file.Path;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
@@ -14,7 +13,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -32,7 +30,6 @@ public final class WildycraftForgeClient {
     public static void init(IEventBus modEventBus) {
         WildycraftClient.init();
         modEventBus.addListener(WildycraftForgeClient::onAddPacks);
-        modEventBus.addListener(WildycraftForgeClient::onRegisterModels);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
     }
@@ -60,13 +57,6 @@ public final class WildycraftForgeClient {
             return;
         }
         event.addRepositorySource(packs -> packs.accept(pack));
-    }
-
-    /** Sent again for every resource reload, once the new resources are in place. */
-    private static void onRegisterModels(ModelEvent.RegisterAdditional event) {
-        if (ScytheClientPlatform.hasHandModel(Minecraft.getInstance().getResourceManager())) {
-            event.register(ScytheClientPlatform.HAND);
-        }
     }
 
     /** Overhead prayer icons are drawn after entities (from 26.1 the player renderer draws them instead). */

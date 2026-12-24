@@ -2,10 +2,10 @@
 // Applied to the root project (stonecutter.gradle) and to every version node (shared.gradle). Nothing here is part of
 // main, jar, shadowJar, releaseJar or a normal runClient.
 //
-//   ./gradlew qaPrepare [-PqaSpecDir=<absolute dir>] [-PqaTargets=fabric:1.20.1,neoforge:26.1.2]
+//   ./gradlew qaPrepare [-PqaSpecDir=<absolute dir>] [-PqaTargets=forge:1.20.1,neoforge:26.1.2]
 //
 // writes <qaSpecDir>/<loader>-<version>.json (default build/qa/specs, every target) as
-//   {"target": "fabric:26.1.2", "command": [java, jvm args..., main class, game args...], "env": {...}}
+//   {"target": "neoforge:26.1.2", "command": [java, jvm args..., main class, game args...], "env": {...}}
 // The command starts the same development client as runClient, plus the QA agent, without Gradle. It uses the working
 // directory as the game directory, so the caller runs it inside a fresh, isolated directory. The agent does nothing
 // unless -Dwildycraft.qa.spec=<run spec> is added right after the java executable.
@@ -16,7 +16,7 @@
 
 import groovy.json.JsonOutput
 
-final String QA_TARGETS = 'fabric:1.20.1,forge:1.20.1,neoforge:1.21.1,fabric:1.21.1,fabric:26.1.2,neoforge:26.1.2'
+final String QA_TARGETS = 'forge:1.20.1,neoforge:1.21.1,neoforge:26.1.2'
 
 if (project == rootProject) {
     def agentDir = layout.buildDirectory.dir('qa/agent')

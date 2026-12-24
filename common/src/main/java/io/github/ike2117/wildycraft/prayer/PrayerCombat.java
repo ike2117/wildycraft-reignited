@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.prayer;
 
-import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import java.util.ArrayList;
@@ -35,13 +34,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Prayer effects in combat. Damage hooks are called by each loader (NeoForge's incoming-damage event, a Fabric mixin)
- * and by Architectury's post-damage and death events; all of them run on the server.
+ * Prayer effects in combat. Damage hooks are called by each loader (the event for incoming damage) and by
+ * Architectury's post-damage and death events; all of them run on the server.
  */
 public final class PrayerCombat {
-    /** Apothic Attributes' mod id, which is also its attribute namespace (Forge only on 1.20.1, as "attributeslib"). */
+    /** Apothic Attributes' mod id, which is also its attribute namespace ("attributeslib" on 1.20.1). */
     //? if >=1.21 {
     public static final String APOTHIC_ID = "apothic_attributes";
     //?} else {
@@ -276,32 +276,6 @@ public final class PrayerCombat {
 
     // ---- Critical hits ----
 
-    /** The vanilla crit rules, minus the airborne requirement (vanilla's own crit stays airborne-only). */
-    public static boolean isInCritStance(ServerPlayer player) {
-        return player.onGround() && !player.onClimbable() && !player.isInWater()
-                && !ServerCompat.isMobilityRestricted(player) && !player.isPassenger() && !player.isSprinting();
-    }
-
-    /**
-     * Without Apothic Attributes: called when vanilla decided a fully charged swing is not a crit. Strength-type
-     * prayers may turn a grounded melee weapon swing into a normal vanilla crit, so a jump crit is never doubled.
-     */
-    public static boolean rollGroundedCrit(ServerPlayer player, Entity target) {
-        return target instanceof LivingEntity && isInCritStance(player) && rollPrayerCrit(player);
-    }
-
-    /** The roll alone, for a charged hit whose target and stance the caller has already judged. */
-    public static boolean rollPrayerCrit(ServerPlayer player) {
-        if (Platform.isModLoaded(APOTHIC_ID)) {
-            return false;
-        }
-        PrayerData data = PrayerService.data(player);
-        float chance = PrayerRules.critChance(data.effectiveMask(), data.level());
-        // The item check comes last: it is only worth its cost with a Strength-type prayer on.
-        return chance > 0.0F && isMeleeWeapon(player.getMainHandItem())
-                && player.getRandom().nextFloat() < chance;
-    }
-
     /**
      * Whether a player's damage may use the prayer crit bonus: a direct hit of a melee damage type, dealt with a melee
      * weapon. Sweeps count, as they reuse the swing's source. Projectiles, spells, thorns, Retribution and other mods'
@@ -342,7 +316,7 @@ public final class PrayerCombat {
     }
 
     /**
-     * With Apothic Attributes, the Strength-type prayers' crit chance is a flat modifier while they are in effect, so
+     * The Strength-type prayers' crit chance is a flat modifier on Apothic's crit chance while they are in effect, so
      * it shows on the attribute. Apothic rolls that attribute for all of a player's damage, so the loaders call this
      * before its roll and {@link #endCritScope} after it: anything but a melee weapon hit loses the prayer bonus, and
      * Retribution gets no crit chance at all. Only this mod's modifiers are added or removed. Both calls happen within
@@ -362,7 +336,7 @@ public final class PrayerCombat {
             data.pushCritScope(!isMeleeWeaponHit(attacker, source), retribution);
         }
         if (suspended != data.critSuspended() || blocked != data.critBlocked()) {
-            refreshApothicCrit(attacker, data);
+            refreshCritScope(attacker, data);
         }
     }
 
@@ -376,16 +350,33 @@ public final class PrayerCombat {
         boolean blocked = data.critBlocked();
         data.popCritScope();
         if (suspended != data.critSuspended() || blocked != data.critBlocked()) {
-            refreshApothicCrit(attacker, data);
+            refreshCritScope(attacker, data);
         }
     }
 
-    /** Brings this mod's modifiers on Apothic's crit chance in line with the prayers in effect and the current crit scope. */
+    /**
+     * Brings this mod's modifiers on Apothic's crit chance in line with the prayers in effect and the current crit scope.
+     * Every player has that attribute, as Apothic is required, so a missing one is reported.
+     */
     static void refreshApothicCrit(ServerPlayer player, PrayerData data) {
         AttributeInstance critChance = apothicCritChance(player);
         if (critChance == null) {
+            WildycraftMod.LOGGER.error("Player {} has no {} attribute, so prayers cannot add crit chance",
+                    player.getScoreboardName(), APOTHIC_CRIT_CHANCE);
             return;
         }
+        refreshCrit(critChance, data);
+    }
+
+    /** The same in the middle of damage, which is too frequent to report a missing attribute again: joining did that. */
+    private static void refreshCritScope(ServerPlayer player, PrayerData data) {
+        AttributeInstance critChance = apothicCritChance(player);
+        if (critChance != null) {
+            refreshCrit(critChance, data);
+        }
+    }
+
+    private static void refreshCrit(AttributeInstance critChance, PrayerData data) {
         refreshNoCrit(critChance, data.critBlocked());
         float chance = data.critSuspended() ? 0.0F : PrayerRules.critChance(data.effectiveMask(), data.level());
         if (chance <= 0.0F) {
@@ -422,7 +413,8 @@ public final class PrayerCombat {
         *///?}
     }
 
-    /** Apothic's crit chance attribute on the player, or null without Apothic. */
+    /** Apothic's crit chance on the player; null only if Apothic no longer registers it or gives it to players. */
+    @Nullable
     private static AttributeInstance apothicCritChance(ServerPlayer player) {
         //? if >=26.1 {
         Optional<Holder.Reference<Attribute>> attribute = BuiltInRegistries.ATTRIBUTE.get(APOTHIC_CRIT_CHANCE);

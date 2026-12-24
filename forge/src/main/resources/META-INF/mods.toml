@@ -40,10 +40,10 @@ versionRange = "${curios_range}"
 ordering = "AFTER"
 side = "BOTH"
 
-# Optional: with Apothic Attributes (mod id attributeslib on 1.20.1), prayer crits feed its crit chance.
+# Apothic Attributes, whose mod id is attributeslib on 1.20.1. It requires Placebo itself.
 [[dependencies.${mod_id}]]
 modId = "attributeslib"
-mandatory = false
+mandatory = true
 versionRange = "${apothic_range}"
 ordering = "AFTER"
 side = "BOTH"

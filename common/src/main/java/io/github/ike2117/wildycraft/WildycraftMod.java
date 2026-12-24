@@ -44,9 +44,9 @@ public final class WildycraftMod {
 
     public static void init() {
         //? if >=1.21 {
-        String loader = Platform.isFabric() ? "Fabric" : "NeoForge";
+        String loader = "NeoForge";
         //?} else {
-        /*String loader = Platform.isFabric() ? "Fabric" : "Forge";
+        /*String loader = "Forge";
         *///?}
         LOGGER.info(
                 "Initializing WildyCraft Reignited on {} for Minecraft {} (dev={}, root id={})",
