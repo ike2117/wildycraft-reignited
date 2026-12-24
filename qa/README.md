@@ -104,10 +104,12 @@ clear the crosshair and the baby husk wears all four pieces of Dragon armor.
 For each scimitar, compare the left and right profiles with the pack off and
 on. The convex cutting edge should face down and the point should sweep up.
 Check that Mithril stays blue in first person and the grip meets each hand.
-Compare the front, three-quarter, side and back Torva portraits. The default
-has raised plates. Enabling the pack adds swept horns, flared shoulder spikes,
-overlapping back plates, a purple chest emblem, reinforced leg plates and
-longer boot spikes. Check both hands hang near the bottom of the first-person
+Compare the front, side, back and both three-quarter Torva portraits, taken
+with a narrow field of view. The default has raised plates. The pack replaces
+them with layered plate: a low central crest, gems on the pauldrons and chest,
+waist lames, tassets, knee guards and stepped boots. Nothing on it should read
+as a horn or a spike, no plate should flicker, and left and right should
+mirror each other. Check both hands hang near the bottom of the first-person
 view at rest and both abyssal weapons lift, extend and settle in each view.
 The test also loads the old 3D Scythe selection before toggling the pack.
 

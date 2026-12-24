@@ -21,6 +21,9 @@ final class WeaponModelPackTests {
     /** A resource reload on a busy machine, with the loading overlay fading out after it. */
     private static final int RELOAD_TICKS = 600;
 
+    /** Just fits the whole player, so that plates and trims are large enough to judge. */
+    private static final int TORVA_FOV = 52;
+
     private WeaponModelPackTests() {
     }
 
@@ -190,6 +193,11 @@ final class WeaponModelPackTests {
             q.mc.player.setXRot(4);
             q.mc.player.setYRot(0);
         });
+        int fov = q.client(() -> {
+            int original = q.mc.options.fov().get();
+            q.mc.options.fov().set(TORVA_FOV);
+            return original;
+        });
         q.ticks(25);
         portrait(q, "torva-" + style + "-front", 0);
         portrait(q, "torva-" + style + "-angle", 45);
@@ -197,6 +205,8 @@ final class WeaponModelPackTests {
         q.view(CameraType.THIRD_PERSON_BACK, true);
         q.ticks(5);
         portrait(q, "torva-" + style + "-back", 0);
+        portrait(q, "torva-" + style + "-back-angle", 45);
+        q.client(() -> q.mc.options.fov().set(fov));
     }
 
     private static void portrait(QaContext q, String name, float yaw) {
