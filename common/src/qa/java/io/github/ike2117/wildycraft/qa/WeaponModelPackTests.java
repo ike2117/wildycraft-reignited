@@ -33,7 +33,7 @@ final class WeaponModelPackTests {
             QaContext.check(pack.getCompatibility().isCompatible(), "the 3D pack should fit this version, is "
                     + pack.getCompatibility());
             QaContext.equal(pack.getTitle().getString(), "Wildycraft: 3D Models", "name of the 3D pack");
-            QaContext.equal(pack.getDescription().getString(), "3D scimitars, abyssal weapons and Scythe of Vitur in hand",
+            QaContext.equal(pack.getDescription().getString(), "3D scimitars, abyssal weapons, Scythe of Vitur and Torva armor",
                     "description of the 3D pack");
             q.mc.setScreen(new PackSelectionScreen(packs, repository -> { }, q.mc.getResourcePackDirectory(), WeaponModelPack.title()));
         });
@@ -69,6 +69,7 @@ final class WeaponModelPackTests {
 
     private static void checkModels(QaContext q, boolean on) {
         q.client(() -> {
+            QaContext.equal(WeaponModelPack.enabled(), on, "articulated equipment enabled");
             QaContext.equal(hasModel(q), on, "3D model file present");
             for (String weapon : WEAPONS) {
                 checkModel(q, weapon, on);
@@ -120,7 +121,14 @@ final class WeaponModelPackTests {
                 q.ticks(12);
                 q.screenshot(weapon + "-flat.png");
             }
+            q.cmd("item replace entity @s weapon.mainhand with air");
+            q.cmd("item replace entity @s armor.head with wildycraft:torva_full_helm",
+                    "item replace entity @s armor.chest with wildycraft:torva_platebody",
+                    "item replace entity @s armor.legs with wildycraft:torva_platelegs",
+                    "item replace entity @s armor.feet with wildycraft:avernic_boots");
+            ProgressionArmorTests.portrait(q, "torva-flat.png");
             toggle(q, true);
+            ProgressionArmorTests.portrait(q, "torva-model.png");
             for (String weapon : WEAPONS) {
                 q.resetView();
                 q.input.hold("wildycraft:" + weapon);
@@ -129,7 +137,16 @@ final class WeaponModelPackTests {
                 q.screenshot(weapon + "-first.png");
                 ProgressionArmorTests.portrait(q, weapon + "-third.png");
             }
+            q.cmd("item replace entity @s weapon.offhand with air");
+            q.input.hold("wildycraft:dragon_scimitar");
+            q.client(() -> q.mc.player.setYRot(45));
+            q.ticks(10);
+            q.screenshot("dragon-scimitar-solo.png");
+            q.input.hold("wildycraft:abyssal_whip");
+            q.client(() -> q.mc.player.setYRot(-65));
+            lash(q, "third");
             q.resetView();
+            lash(q, "first");
             q.cmd("item replace entity @s weapon.offhand with air", "item replace entity @s weapon.mainhand with air",
                     "tp @s ~ ~ ~ 0 15", "summon husk ~ ~ ~2.5 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
             String equip = "item replace entity @e[type=husk,limit=1,sort=nearest] armor.";
@@ -142,6 +159,21 @@ final class WeaponModelPackTests {
             q.resetView();
             toggle(q, false);
             EquipmentTests.difficulty(q, original);
+        }
+    }
+
+    private static void lash(QaContext q, String view) {
+        q.ticks(15);
+        q.client(() -> {
+            q.mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if ("third".equals(view)) {
+                q.mc.player.yBodyRotO = 0;
+                q.mc.player.setYBodyRot(0);
+            }
+        });
+        for (int i = 0; i < 8; i++) {
+            q.ticks(1);
+            q.captureFrame("lash-" + view + "-" + i + ".png", 1);
         }
     }
 

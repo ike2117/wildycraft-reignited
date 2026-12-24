@@ -12,6 +12,10 @@ public final class WeaponModelPack {
     /** The pack's folder in the jar. */
     public static final String FOLDER = "resourcepacks/" + NAME;
 
+    public static boolean enabled() {
+        return net.minecraft.client.Minecraft.getInstance().options.resourcePacks.contains("mod/wildycraft:" + FOLDER);
+    }
+
     private WeaponModelPack() {
     }
 

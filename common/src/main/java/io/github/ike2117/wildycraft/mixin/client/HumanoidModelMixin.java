@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Unique;
 *///?}
 import net.minecraft.client.model.HumanoidModel;
+import io.github.ike2117.wildycraft.client.equipment.RelicModels;
 import io.github.ike2117.wildycraft.client.equipment.ScytheRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -45,6 +46,9 @@ abstract class HumanoidModelMixin {
             altar.wildycraft$altarPose().applyModel((HumanoidModel<?>) (Object) this);
             if (altar.wildycraft$altarPose().weight() <= 0 && state instanceof ScytheRenderState scythe) {
                 scythe.wildycraft$scythePose().applyModel((HumanoidModel<?>) (Object) this);
+                if (state.attackArm == state.mainArm && RelicModels.whip(state.getMainHandItemStack())) {
+                    RelicModels.raise((HumanoidModel<?>) (Object) this, state.mainArm, state.attackTime);
+                }
             }
         }
     }
@@ -75,6 +79,9 @@ abstract class HumanoidModelMixin {
             if (wildycraft$pose.weight() <= 0 && ageInTicks > 0) {
                 ScytheAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$scythe);
                 wildycraft$scythe.applyModel(model);
+                if (entity.swingingArm != net.minecraft.world.InteractionHand.OFF_HAND && RelicModels.whip(entity.getMainHandItem())) {
+                    RelicModels.raise(model, entity.getMainArm(), model.attackTime);
+                }
             }
             wildycraft$shiftZ = wildycraft$pose.forwardShift();
         }
