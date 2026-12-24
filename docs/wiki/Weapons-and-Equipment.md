@@ -19,7 +19,7 @@ Find it in the Combat tab in Creative or run `/give @s wildycraft:scythe_of_vitu
 
 | Stat | Value |
 | --- | --- |
-| Attack damage | 40 |
+| Attack damage | 90 (configurable) |
 | Swing speed | One swing every 2 seconds |
 | Durability | 2,031 (repair with Netherite Ingots) |
 | Enchantments | Sword enchantments, except Sweeping Edge |
@@ -54,5 +54,8 @@ starts at 150%. Each hit also rolls your Crit Chance on its own.
   Packs.
 - Operators can change how the scythe treats a mob's size with
   `/wildycraft scythe set <mob> <small|medium|large>`.
+- To change its damage, edit `attackDamage` in `config/wildycraft/scythe.json`
+  and restart. On a server, change the server's file, and give players the same
+  one so their tooltips match.
 
 ![A swing in first person](images/scythe-swing-first.gif)

@@ -7,9 +7,13 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.equipment.ScytheCombat;
+import io.github.ike2117.wildycraft.equipment.ScytheSettings;
 import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
 import io.github.ike2117.wildycraft.equipment.net.ScytheSwingPayload;
+import java.io.IOException;
 import java.lang.reflect.Array;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -76,6 +80,8 @@ final class ScytheRuleTests {
             cutShort(q);
             misses(q);
             armPose(q);
+            q.server(() -> QaContext.expectLog("scythe-damage", () -> settingsFile(q)));
+            q.note("the damage file: 1 to 2048 counts, anything else gives the default");
         } finally {
             q.resetView();
             q.cmd("item replace entity @s weapon.offhand with minecraft:air");
@@ -83,6 +89,28 @@ final class ScytheRuleTests {
             q.discardMobs();
             EquipmentTests.difficulty(q, originalDifficulty);
         }
+    }
+
+    /** The scythe's damage file: a whole number in range counts, anything else means the default. */
+    private static void settingsFile(QaContext q) throws IOException {
+        QaContext.near(ScytheSettings.read(ScytheSettings.file()), 40.0, 0.0, "damage in the file the tests run with");
+        Path file = Files.createTempFile("scythe", ".json");
+        try {
+            reads(file, "{\"attackDamage\": 55}", 55);
+            reads(file, "{}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            reads(file, "{\"attackDamage\": 0}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            reads(file, "{\"attackDamage\": 2049}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            reads(file, "{\"attackDamage\": 1.5}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            reads(file, "{\"attackDamage\": \"55\"}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            reads(file, "{broken", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+        } finally {
+            Files.delete(file);
+        }
+    }
+
+    private static void reads(Path file, String text, int damage) throws IOException {
+        Files.writeString(file, text);
+        QaContext.near(ScytheSettings.read(file), damage, 0.0, "damage read from " + text);
     }
 
     private static LivingEntity husk(QaContext q, double x, double z) {

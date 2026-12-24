@@ -40,7 +40,12 @@ MOD_BENIGN_ERRORS = (
 
 # Wildycraft messages, by level, that a test may provoke between its markers. A stack trace is never expected.
 _SCYTHE_FILE = r"\S.*[/\\]config[/\\]wildycraft[/\\]scythe_targets\.json"
+_DAMAGE_FILE = r"\S.*[/\\]scythe\d+\.json"
 EXPECTED = {
+    "scythe-damage": (
+        ("ERROR", re.compile(r'^"attackDamage" in ' + _DAMAGE_FILE + r" is not a whole number from ")),
+        ("ERROR", re.compile(r"^Could not read " + _DAMAGE_FILE + r": ")),
+    ),
     "scythe-settings": (
         ("WARN", re.compile(r"^\d+ problems in " + _SCYTHE_FILE + r", first ones: ")),
         ("ERROR", re.compile(r"^Could not read " + _SCYTHE_FILE + r": ")),

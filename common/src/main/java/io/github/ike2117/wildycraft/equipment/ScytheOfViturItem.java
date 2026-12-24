@@ -84,8 +84,6 @@ public final class ScytheOfViturItem extends Item {
 //?} else {
 /*public final class ScytheOfViturItem extends SwordItem {
 *///?}
-    /** Added to the player's base attack damage of 1, for 40 in all. */
-    public static final int ATTACK_DAMAGE_BONUS = 39;
     /** Added to the player's base attack speed of 4, for 0.5: one full swing every two seconds. */
     public static final float ATTACK_SPEED_BONUS = -3.5F;
     public static final int DURABILITY = 2031;
@@ -95,8 +93,13 @@ public final class ScytheOfViturItem extends Item {
         //? if >=1.21 {
         super(weaponProperties(properties));
         //?} else {
-        /*super(ScytheTier.INSTANCE, ATTACK_DAMAGE_BONUS, ATTACK_SPEED_BONUS, properties.rarity(Rarity.EPIC).fireResistant());
+        /*super(ScytheTier.INSTANCE, attackDamageBonus(), ATTACK_SPEED_BONUS, properties.rarity(Rarity.EPIC).fireResistant());
         *///?}
+    }
+
+    /** Added to the player's base attack damage of 1 to make up the damage set in {@link ScytheSettings}. */
+    private static int attackDamageBonus() {
+        return ScytheSettings.attackDamage() - 1;
     }
 
     /** Whether a stack is a Scythe of Vitur; null and empty stacks are not. */
@@ -118,7 +121,7 @@ public final class ScytheOfViturItem extends Item {
 
     private static ItemAttributeModifiers attributes() {
         return ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, ATTACK_DAMAGE_BONUS,
+                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, attackDamageBonus(),
                         AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, ATTACK_SPEED_BONUS,
                         AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
