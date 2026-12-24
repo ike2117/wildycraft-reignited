@@ -36,6 +36,8 @@ public final class ScytheDrops {
     /*private static final RenderType TYPE = RenderType.entityTranslucent(WildycraftMod.id(PATH), false);
     *///?}
     private static final int LIFE = 20;
+    /** One drop per hit, each this many ticks after the last, so that they can be counted as they come. */
+    private static final float STAGGER = 1.5F;
     /**
      * Limits on the target size used for drawing, which only the Ender Dragon and giants exceed. Without them the drops
      * would leave the screen. The pull toward the eye keeps the real width: it does not move the drops on the screen,
@@ -151,7 +153,7 @@ public final class ScytheDrops {
     *///?}
         private int id, count, age, alpha;
         private double x, y, z;
-        private float width, height, size, spreadX, spreadY;
+        private float width, height, size, spreadX, spreadY, time;
         private final float[] dx = new float[ScytheCombat.MAX_HITS];
         private final float[] dy = new float[ScytheCombat.MAX_HITS];
 
@@ -216,10 +218,10 @@ public final class ScytheDrops {
             // Move the billboard toward the eye along its sightline so depth testing keeps walls
             // opaque while the mob's own model doesn't swallow the drops. Preserve apparent size.
             float scale = (float) Math.max(.25, 1 - (width * .72 + .24) / distance);
-            size = Mth.clamp((float) distance * .045F, .17F, .95F) * scale;
+            size = Mth.clamp((float) distance * .072F, .27F, 1.5F) * scale;
             spreadX = Math.max(shownWidth * .30F * scale, count == 1 ? 0 : size * 1.45F);
             spreadY = Math.max(shownHeight * .16F * scale, count == 1 ? 0 : size * 1.45F);
-            float time = age + partial;
+            time = age + partial;
             alpha = (int) (255 * Mth.clamp((LIFE - time) / 7, 0, 1));
             stack.pushPose();
             stack.translate((x - camera.x) * scale, (chest - camera.y) * scale, (z - camera.z) * scale);
@@ -231,9 +233,16 @@ public final class ScytheDrops {
         //?}
         public void render(PoseStack.Pose pose, VertexConsumer buffer) {
             for (int i = 0; i < count && i < ScytheCombat.MAX_HITS; i++) {
-                float center = dx[i] * spreadX;
-                float heightOffset = dy[i] * spreadY;
-                float half = size * .5F;
+                float shown = time - i * STAGGER;
+                if (shown <= 0) {
+                    return;
+                }
+                // Out of the wound, a little too big at first, then a moment at rest before it runs down.
+                float out = 1 - Mth.square(1 - Math.min(shown / 3, 1));
+                float run = Math.max(0, (time - 9) / (LIFE - 9));
+                float half = size * .5F * (shown < 1.5F ? shown / 1.5F * 1.3F : Math.max(1, 1.3F - (shown - 1.5F) * .15F));
+                float center = dx[i] * spreadX * out;
+                float heightOffset = dy[i] * spreadY * out - size * .9F * run * run;
                 point(buffer, pose, center - half, heightOffset - half, 0, 1);
                 point(buffer, pose, center + half, heightOffset - half, 1, 1);
                 point(buffer, pose, center + half, heightOffset + half, 1, 0);
