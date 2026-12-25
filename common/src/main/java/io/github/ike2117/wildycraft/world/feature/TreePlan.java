@@ -87,9 +87,19 @@ final class TreePlan {
         int steps = Mth.clamp(Mth.ceil(Math.max(Math.abs(dy), Math.max(Math.abs(dx), Math.abs(dz)))), 1, LIMB_STEPS);
         Direction.Axis axis = Math.abs(dy) >= Math.max(Math.abs(dx), Math.abs(dz)) ? Direction.Axis.Y
                 : Math.abs(dx) >= Math.abs(dz) ? Direction.Axis.X : Direction.Axis.Z;
+        int lastY = Mth.floor(fromY + 0.5);
+        int lastZ = Mth.floor(fromZ + 0.5);
         for (int i = 0; i <= steps; i++) {
             double part = (double) i / steps;
-            wood(Mth.floor(fromX + dx * part + 0.5), Mth.floor(fromY + dy * part + 0.5), Mth.floor(fromZ + dz * part + 0.5), axis);
+            int x = Mth.floor(fromX + dx * part + 0.5);
+            int y = Mth.floor(fromY + dy * part + 0.5);
+            int z = Mth.floor(fromZ + dz * part + 0.5);
+            // One axis at a time, so that no two blocks only touch at an edge.
+            wood(x, lastY, lastZ, axis);
+            wood(x, lastY, z, axis);
+            wood(x, y, z, axis);
+            lastY = y;
+            lastZ = z;
         }
     }
 

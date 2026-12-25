@@ -233,7 +233,7 @@ def bed():
 def rules():
     bedrock = {"type": "minecraft:vertical_gradient", "random_name": "minecraft:bedrock_floor",
                "true_at_and_below": {"above_bottom": 0}, "false_at_and_above": {"above_bottom": 5}}
-    sandy = biome("kharidian_desert", "kharidian_oasis", "gielinor_beach", "fossil_mushroom_forest")
+    sandy = biome("kharidian_desert", "kharidian_oasis", "gielinor_beach")
     return first(
         when(bedrock, block("bedrock")),
         when({"type": "minecraft:above_preliminary_surface"},
@@ -241,6 +241,7 @@ def rules():
              when(FILLED,
                   when(UNDER, fillers()),
                   when(sandy, when(DEEP, block("sandstone"))),
+                  when(biome("fossil_mushroom_forest"), when(negate(above(FOSSIL_BEACH + 1)), when(DEEP, block("sandstone")))),
                   when(CLIFF, when(above(CLIFF_FOOT),
                                    when(biome("kharidian_desert"), desert_strata()),
                                    when(biome("varlamore_savannah"), savannah_strata())))),

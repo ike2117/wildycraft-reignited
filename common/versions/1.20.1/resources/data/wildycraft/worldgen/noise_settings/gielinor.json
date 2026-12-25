@@ -4200,8 +4200,7 @@
                       "biome_is": [
                         "wildycraft:kharidian_desert",
                         "wildycraft:kharidian_oasis",
-                        "wildycraft:gielinor_beach",
-                        "wildycraft:fossil_mushroom_forest"
+                        "wildycraft:gielinor_beach"
                       ]
                     },
                     "then_run": {
@@ -4217,6 +4216,45 @@
                         "type": "minecraft:block",
                         "result_state": {
                           "Name": "minecraft:sandstone"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:biome",
+                      "biome_is": [
+                        "wildycraft:fossil_mushroom_forest"
+                      ]
+                    },
+                    "then_run": {
+                      "type": "minecraft:condition",
+                      "if_true": {
+                        "type": "minecraft:not",
+                        "invert": {
+                          "type": "minecraft:y_above",
+                          "anchor": {
+                            "absolute": 66
+                          },
+                          "surface_depth_multiplier": 0,
+                          "add_stone_depth": false
+                        }
+                      },
+                      "then_run": {
+                        "type": "minecraft:condition",
+                        "if_true": {
+                          "type": "minecraft:stone_depth",
+                          "offset": 3,
+                          "add_surface_depth": true,
+                          "secondary_depth_range": 6,
+                          "surface_type": "floor"
+                        },
+                        "then_run": {
+                          "type": "minecraft:block",
+                          "result_state": {
+                            "Name": "minecraft:sandstone"
+                          }
                         }
                       }
                     }

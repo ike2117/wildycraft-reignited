@@ -54,7 +54,7 @@ final class GielinorLookTests {
     static void fossilIsland(QaContext q) {
         shoot(q, "fossil_island", Shot.at("overview", -1000, 170, 150, 0, 55), Shot.over("coast", -1100, 10, -100, 0, 12),
                 Shot.over("valley", -900, 18, 380, 0, 20), Shot.over("eye", -952, 4, 334, 25, 4),
-                Shot.over("mushrooms", -1040, 4, 262, 0, -4));
+                Shot.over("mushrooms", -1010, 4, 262, 45, -3));
     }
 
     private static void shoot(QaContext q, String area, Shot... shots) {
