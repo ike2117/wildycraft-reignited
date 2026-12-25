@@ -146,7 +146,8 @@ final class QaSuite {
         q.client(() -> QaCompat.openWorld(q.mc, WORLD));
         AtomicBoolean warned = new AtomicBoolean();
         q.waitClient("the world or a warning about it", 1200, () -> {
-            if (QaCompat.acceptExperimentalWorld(q.mc)) {
+            // Once: the warning stays while the world loads, and a second press would load it a second time.
+            if (!warned.get() && QaCompat.acceptExperimentalWorld(q.mc)) {
                 warned.set(true);
             }
             return q.mc.level != null;

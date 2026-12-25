@@ -49,7 +49,7 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 6 cores without a GPU, a full run takes about 8
+counts the same ticks. On 6 cores without a GPU, a full run takes about 9
 minutes, half of it for the `gielinor` suite.
 
 Two things differ from a game at normal speed:
