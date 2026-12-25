@@ -45,6 +45,8 @@ final class QaClock {
     private boolean waiting;
     /** Whether a server was ticking at the last frame, so that nothing needed the clock to run by itself after it. */
     private boolean lockstep;
+    /** Whether a test closes the world, so that its server is no longer waited for. */
+    private boolean detached;
     private boolean testBusy;
     private boolean held;
     /** Until then a frame may be a whole tick long. */
@@ -111,7 +113,7 @@ final class QaClock {
                 waitUntil(() -> !testBusy, "the test thread");
             }
             // A server that is starting or stopping does not tick. After one wait for it, only a tick counts.
-            boolean serverRuns = serverTicks != silentSince;
+            boolean serverRuns = !detached && serverTicks != silentSince;
             if (serverRuns && !waitUntil(() -> serverTicks - syncTicks >= (gameNanos - syncNanos) / TICK_NANOS, "the server")) {
                 silentSince = serverTicks;
                 serverRuns = false;
@@ -120,7 +122,7 @@ final class QaClock {
                 return false;
             }
             waiting = false;
-            lockstep = serverTicks != silentSince;
+            lockstep = !detached && serverTicks != silentSince;
             freeFrom = System.nanoTime() + patience();
             if (serverRuns) {
                 dropSurplus();
@@ -248,6 +250,22 @@ final class QaClock {
         synchronized (lock) {
             coarseUntil = gameNanos + (ticks - FINE_TICKS) * TICK_NANOS;
             testWaits(request);
+        }
+    }
+
+    /** The server is about to stop on purpose. The clock runs without it, at up to normal speed, until {@link #attach}. */
+    void detach() {
+        synchronized (lock) {
+            detached = true;
+            lockstep = false;
+        }
+    }
+
+    /** A new server ticks. */
+    void attach() {
+        synchronized (lock) {
+            detached = false;
+            resync();
         }
     }
 

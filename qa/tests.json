@@ -355,6 +355,69 @@
         "progression-whip.png",
         "progression-tentacle.png"
       ]
+    },
+    {
+      "id": "gielinor.classic_carvers",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.atlas",
+      "screenshots": [
+        "gielinor-atlas.png",
+        "gielinor-terrain.png"
+      ]
+    },
+    {
+      "id": "gielinor.underground",
+      "screenshots": [
+        "gielinor-cave-slice.png",
+        "gielinor-cave.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_heartland",
+      "screenshots": [
+        "gielinor-misthalin_plains.png",
+        "gielinor-misthalin_woods.png",
+        "gielinor-kandarin_woodlands.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_north",
+      "screenshots": [
+        "gielinor-wilderness.png",
+        "gielinor-wilderness_volcanic.png",
+        "gielinor-troll_country.png",
+        "gielinor-fremennik_icelands.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_east",
+      "screenshots": [
+        "gielinor-morytania_swamp.png",
+        "gielinor-morytania_forest.png",
+        "gielinor-kharidian_desert.png",
+        "gielinor-kharidian_oasis.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_islands",
+      "screenshots": [
+        "gielinor-karamja_jungle.png",
+        "gielinor-tirannwn_forest.png",
+        "gielinor-varlamore_savannah.png",
+        "gielinor-fossil_mushroom_forest.png"
+      ]
+    },
+    {
+      "id": "gielinor.volcano",
+      "screenshots": [
+        "gielinor-karamja_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.reopened_world",
+      "screenshots": []
     }
   ]
 }

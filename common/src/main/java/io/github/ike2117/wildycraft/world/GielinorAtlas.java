@@ -23,6 +23,10 @@ final class GielinorAtlas {
     /** The warp fades in between these distances, so the origin is in Misthalin in every world. */
     private static final double WARP_FROM = 100;
     private static final double WARP_TO = 1200;
+    /** Closer to Karamja's volcano the warp weakens by this much, or it would pull the cone out of shape. */
+    private static final double CALM = 0.88;
+    private static final double CALM_TO = 300;
+    private static final double CALM_FROM = 900;
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
@@ -132,7 +136,7 @@ final class GielinorAtlas {
             new Anchor(GielinorBiome.WILDERNESS, 550, -1150, 700, 480, 0.15, 0.5, 0.04, 0.22),
             new Anchor(GielinorBiome.WILDERNESS_VOLCANIC, 600, -2000, 640, 460, -0.45, 0.3, 0.06, 0.2),
             new Anchor(GielinorBiome.MORYTANIA_FOREST, 1450, -480, 520, 400, 0.05, 0.4, 0.03, 0.05),
-            new Anchor(GielinorBiome.MORYTANIA_SWAMP, 1400, 330, 520, 480, 0.72, 0.12, 0.011, 0.05),
+            new Anchor(GielinorBiome.MORYTANIA_SWAMP, 1400, 330, 520, 480, 0.8, 0.1, 0.008, 0.05),
             new Anchor(GielinorBiome.KHARIDIAN_DESERT, 1000, 1400, 800, 700, 0.3, 0.5, 0.03, 0.25),
             new Anchor(GielinorBiome.KARAMJA_JUNGLE, -480, 1800, 620, 560, 0.0, 0.4, 0.02, 0.12),
             new Anchor(GielinorBiome.TIRANNWN_FOREST, -1500, 1200, 560, 560, -0.25, 0.4, 0.03, 0),
@@ -169,7 +173,10 @@ final class GielinorAtlas {
     }
 
     private static double warp(double x, double z, double noise) {
-        return WARP * Mth.clamp(noise, -MAX_CLIMATE, MAX_CLIMATE) * smoothstep(WARP_FROM, WARP_TO, Math.sqrt(x * x + z * z));
+        double strength = smoothstep(WARP_FROM, WARP_TO, Math.sqrt(x * x + z * z));
+        double volcano = KARAMJA_VOLCANO.distanceTo(x, z);
+        strength *= 1 - CALM * (1 - smoothstep(CALM_TO, CALM_FROM, volcano));
+        return WARP * Mth.clamp(noise, -MAX_CLIMATE, MAX_CLIMATE) * strength;
     }
 
     /** 1 where the map decides, 0 where the climate does. */
@@ -193,8 +200,17 @@ final class GielinorAtlas {
     }
 
     static double erosion(double x, double z, double wx, double wz, double noise) {
-        double mapped = regional(wx, wz, Channel.EROSION) + regional(wx, wz, Channel.VARIETY) * noise;
+        double mapped = unshattered(regional(wx, wz, Channel.EROSION) + regional(wx, wz, Channel.VARIETY) * noise);
         return Mth.lerp(heart(x, z), Mth.lerp(authority(wx, wz), noise, mapped), 0.4);
+    }
+
+    /**
+     * Vanilla breaks up the land where erosion is around 0.5, into overhangs and floating rocks. This keeps it below or
+     * above, but for a narrow step between the two.
+     */
+    private static double unshattered(double erosion) {
+        double step = Mth.lerp(smoothstep(0.485, 0.515, erosion), 0.42, 0.58);
+        return erosion < 0.5 ? Math.min(erosion, step) : Math.max(erosion, step);
     }
 
     /** Weirdness: rivers run where it is zero, and the ground rises with the distance from it. */

@@ -31,8 +31,8 @@ or off. The pack has no effect on combat.
 Each ore drops raw ore, or more with Fortune. Smelt it in a Furnace or Blast
 Furnace to get bars. Nine bars or nine raw ores make a storage block.
 
-The ores don't generate in the world yet. Find them in the Natural Blocks tab in
-Creative.
+The ores generate in [Gielinor](Gielinor.md), most of all in the Wilderness. In
+Creative, they are in the Natural Blocks tab.
 
 ## Scimitars and tools
 

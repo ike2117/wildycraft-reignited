@@ -43,6 +43,15 @@ final class QaTests {
         tests.put("equipment.progression_scimitars_and_tools", ProgressionTests::scimitarsAndTools);
         tests.put("equipment.progression_armor_and_crit", ProgressionArmorTests::armorAndCrit);
         tests.put("equipment.progression_whips", WhipTests::whips);
+        tests.put("gielinor.classic_carvers", GielinorTests::classicCarvers);
+        tests.put("gielinor.atlas", GielinorTests::atlas);
+        tests.put("gielinor.underground", GielinorTests::underground);
+        tests.put("gielinor.tour_heartland", GielinorTourTests::heartland);
+        tests.put("gielinor.tour_north", GielinorTourTests::north);
+        tests.put("gielinor.tour_east", GielinorTourTests::east);
+        tests.put("gielinor.tour_islands", GielinorTourTests::islands);
+        tests.put("gielinor.volcano", GielinorTourTests::volcano);
+        tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
         return tests;
     }
 }

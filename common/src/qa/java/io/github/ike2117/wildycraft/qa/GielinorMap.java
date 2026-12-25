@@ -1,0 +1,201 @@
+package io.github.ike2117.wildycraft.qa;
+
+import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Objects;
+import net.minecraft.core.QuartPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.DensityFunction;
+
+/** Gielinor's biomes and heights around the origin, from the generator itself and without generating any chunks. */
+final class GielinorMap {
+    private static final int SIZE = 256;
+    private static final int STEP = 26;
+    private static final int SCALE = 2;
+    private static final int ROWS_PER_TICK = 32;
+    /** Within this distance of the origin, the regions are where they are in RuneScape. */
+    static final double NEAR = 2800;
+    /** One colour per biome, in the order of the enum. */
+    private static final int[] COLORS = {0x8DB360, 0x4C8E3A, 0xD08A30, 0x6B6058, 0x5A1A12, 0x56663A, 0x2F3E28, 0xF0D890,
+            0x40D060, 0x2FA020, 0xA04020, 0xA8D8D8, 0xF4F8FF, 0x1F9A7A, 0xC8A848, 0x9A5AA0, 0xF8F0B0, 0x4060FF, 0x20308A};
+
+    record Spot(int x, int z) {
+        double distance() {
+            return Math.sqrt((double) x * x + (double) z * z);
+        }
+    }
+
+    private final GielinorBiome[][] biomes = new GielinorBiome[SIZE][SIZE];
+    private final double[][] heights = new double[SIZE][SIZE];
+
+    private GielinorMap() {
+    }
+
+    static ServerLevel level(QaContext q) {
+        return Objects.requireNonNull(q.mc.getSingleplayerServer().getLevel(GielinorWorld.GIELINOR), "no Gielinor dimension");
+    }
+
+    static GielinorMap sample(QaContext q) {
+        Climate.Sampler sampler = q.server(() -> level(q).getChunkSource().randomState().sampler());
+        GielinorMap map = new GielinorMap();
+        for (int row = 0; row < SIZE; row++) {
+            for (int column = 0; column < SIZE; column++) {
+                int x = block(column);
+                int z = block(row);
+                map.biomes[column][row] = biome(x, z, sampler);
+                map.heights[column][row] = height(x, z, sampler);
+            }
+            if (row % ROWS_PER_TICK == 0) {
+                q.ticks(1);
+            }
+        }
+        return map;
+    }
+
+    static GielinorBiome biome(int x, int z, Climate.Sampler sampler) {
+        return GielinorBiomeSource.classify(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler);
+    }
+
+    /** Where the ground will be, give or take the 3D noise. */
+    static double height(int x, int z, Climate.Sampler sampler) {
+        return 64 + 128 * sampler.depth().compute(new DensityFunction.SinglePointContext(x, 64, z));
+    }
+
+    private static int block(int index) {
+        return (index - SIZE / 2) * STEP;
+    }
+
+    /** The middle of all of a biome's samples within a distance of the origin, and how many there are. */
+    Map<GielinorBiome, double[]> centres(double radius) {
+        Map<GielinorBiome, double[]> centres = new EnumMap<>(GielinorBiome.class);
+        for (int column = 0; column < SIZE; column++) {
+            for (int row = 0; row < SIZE; row++) {
+                Spot spot = new Spot(block(column), block(row));
+                if (spot.distance() < radius) {
+                    double[] sum = centres.computeIfAbsent(biomes[column][row], biome -> new double[3]);
+                    sum[0] += spot.x();
+                    sum[1] += spot.z();
+                    sum[2]++;
+                }
+            }
+        }
+        centres.values().forEach(sum -> {
+            sum[0] /= sum[2];
+            sum[1] /= sum[2];
+        });
+        return centres;
+    }
+
+    /** A place well inside a biome: the one with the most of it around, and of those the nearest to the origin. */
+    Spot inside(GielinorBiome biome) {
+        Spot best = null;
+        double bestScore = -1;
+        for (int column = 4; column < SIZE - 4; column++) {
+            for (int row = 4; row < SIZE - 4; row++) {
+                if (biomes[column][row] != biome) {
+                    continue;
+                }
+                Spot spot = new Spot(block(column), block(row));
+                if (spot.distance() > NEAR) {
+                    continue;
+                }
+                double score = around(column, row, biome) - spot.distance() / 1500;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = spot;
+                }
+            }
+        }
+        QaContext.check(best != null, "no " + biome.path() + " on the map");
+        return best;
+    }
+
+    /** The middle of Karamja's crater: where the ground rises the most in every direction. */
+    Spot crater() {
+        Spot best = null;
+        double deepest = 0;
+        for (int column = 4; column < SIZE - 4; column++) {
+            for (int row = 4; row < SIZE - 4; row++) {
+                double depth = rim(column, row) - heights[column][row];
+                Spot spot = new Spot(block(column), block(row));
+                if (biomes[column][row] == GielinorBiome.KARAMJA_VOLCANO && spot.distance() < NEAR && depth > deepest) {
+                    deepest = depth;
+                    best = spot;
+                }
+            }
+        }
+        QaContext.check(best != null && deepest > 10, "Karamja's volcano has a crater " + deepest + " blocks deep");
+        return best;
+    }
+
+    /** The lowest ground on a ring around a sample. */
+    private double rim(int column, int row) {
+        double lowest = Double.MAX_VALUE;
+        for (int angle = 0; angle < 8; angle++) {
+            int dx = (int) Math.round(2.2 * Math.cos(angle * Math.PI / 4));
+            int dz = (int) Math.round(2.2 * Math.sin(angle * Math.PI / 4));
+            lowest = Math.min(lowest, heights[column + dx][row + dz]);
+        }
+        return lowest;
+    }
+
+    private int around(int column, int row, GielinorBiome biome) {
+        int count = 0;
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                count += biomes[column + dx][row + dz] == biome ? 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    BufferedImage biomeImage() {
+        return image((column, row) -> COLORS[biomes[column][row].ordinal()]);
+    }
+
+    /** Height as brightness, water in blue, and the borders between biomes in dark red. */
+    BufferedImage terrainImage() {
+        return image((column, row) -> {
+            boolean border = column > 0 && biomes[column][row] != biomes[column - 1][row]
+                    || row > 0 && biomes[column][row] != biomes[column][row - 1];
+            double height = heights[column][row];
+            if (height < 62) {
+                int blue = (int) Math.max(60, 210 - (62 - height) * 4);
+                return new Color(blue / 5, blue / 2, blue).getRGB();
+            }
+            if (border) {
+                return 0x802020;
+            }
+            double slope = column > 0 ? height - heights[column - 1][row] : 0;
+            int grey = (int) Math.max(0, Math.min(255, 60 + (height - 62) * 1.5 + slope * 3));
+            return new Color(grey, grey, (int) (grey * 0.8)).getRGB();
+        });
+    }
+
+    private interface Painter {
+        int color(int column, int row);
+    }
+
+    private static BufferedImage image(Painter painter) {
+        BufferedImage image = new BufferedImage(SIZE * SCALE, SIZE * SCALE, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < image.getWidth(); x++) {
+            for (int y = 0; y < image.getHeight(); y++) {
+                image.setRGB(x, y, painter.color(x / SCALE, y / SCALE));
+            }
+        }
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.RED);
+        int middle = SIZE * SCALE / 2;
+        graphics.drawLine(middle - 5, middle, middle + 5, middle);
+        graphics.drawLine(middle, middle - 5, middle, middle + 5);
+        graphics.dispose();
+        return image;
+    }
+}

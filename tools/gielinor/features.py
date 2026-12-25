@@ -129,6 +129,7 @@ def configured():
         # 1.6.4 lined lava lakes with stone and left water lakes as they were.
         "lake_water": lake("water", "air"),
         "lake_lava": lake("lava", "stone"),
+        "lake_lava_basalt": lake("lava", "basalt"),
         "crater_lava": {"type": "wildycraft:crater_lava", "config": {}},
         "trees_misthalin": mixed("minecraft:oak_checked", (0.2, "minecraft:birch_checked"),
                                  (0.12, "minecraft:fancy_oak_checked")),
@@ -152,11 +153,15 @@ def grove(name, *counts):
 
 
 def classic_lake(name, chance, height):
-    """1.6.4 let a lake sink through the air to the ground."""
+    """1.6.4 let a lake sink through the air to the ground.
+
+    A lake of water also looks at the biomes 2 blocks past its edge, and a chunk that reads more than 16 blocks beyond
+    its own border while it generates stops the game. From its position, a lake takes up 0 to 15 before 26.1 and -8 to 7
+    since. A step back of 4 keeps both within reach."""
     ground = {"type": "minecraft:all_of", "predicates": [
         {"type": "minecraft:not", "predicate": {"type": "minecraft:matching_block_tag", "tag": "minecraft:air"}},
         {"type": "minecraft:inside_world_bounds", "offset": [0, -5, 0]}]}
-    return feature(name, rarity(chance), SQUARE, height,
+    return feature(name, rarity(chance), SQUARE, modifier("random_offset", xz_spread=-4, y_spread=0), height,
                    modifier("environment_scan", direction_of_search="down", max_steps=32, target_condition=ground), BIOME)
 
 
@@ -184,7 +189,7 @@ def placed():
         return feature(name, count(number), SQUARE, height, BIOME)
 
     def pool(chance):
-        return feature("lake_lava", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), BIOME)
+        return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), BIOME)
 
     return {
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,

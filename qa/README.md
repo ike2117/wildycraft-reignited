@@ -49,8 +49,8 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 6 cores without a GPU, a full run takes about 4
-minutes.
+counts the same ticks. On 6 cores without a GPU, a full run takes about 8
+minutes, half of it for the `gielinor` suite.
 
 Two things differ from a game at normal speed:
 
@@ -118,6 +118,23 @@ wing on each side and the Primordial boots one on each outer ankle, mirrored and
 attached to the armor. The glint should be on the helm only in `wings-mixed.png`
 and on both in `wings-enchanted.png`, wings included. The baby and the small
 armor stand should have no raised wings.
+
+The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` shows
+the biomes around the origin and `gielinor-terrain.png` the heights, water and
+borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
+from above and a cut from bottom to Y 127 below it. All three should be the same on every
+version, or nearly so. In the tour, each region should be recognisable, without floating rocks or
+missing plants. The mobs of each biome's list are checked by the rules of the game,
+by day and by night, except for slimes.
+
+If a chunk cannot be generated, the game hangs or crashes and the test runs
+into its time limit. The cause is in `client.log`, at "Exception generating new
+chunk".
+
+On 1.21.1, `client.log` can say that the clock went on without the server while
+a Gielinor test enters or leaves the dimension. The game unloads chunks until
+its time for the tick is up, and in lockstep that time does not pass until the
+clock gives up waiting. It costs 10 seconds and does not happen in a normal game.
 
 ## Multiplayer
 

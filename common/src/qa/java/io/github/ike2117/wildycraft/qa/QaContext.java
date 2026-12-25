@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +15,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSource;
@@ -390,6 +392,12 @@ final class QaContext {
         } catch (IOException e) {
             throw new QaFailure("screenshot " + name + " was not written: " + message);
         }
+        screenshots.add(name);
+    }
+
+    /** Saves a picture the test has made itself, next to the screenshots. */
+    void writeImage(String name, BufferedImage image) throws IOException {
+        check(ImageIO.write(image, "png", new File(spec.screenshotDir(), name)), "no PNG writer for " + name);
         screenshots.add(name);
     }
 
