@@ -7,21 +7,24 @@ import java.util.Locale;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Bends one of the terrain's noises, or its height offset, to the map of Gielinor. {@code noise} is the function it
- * starts from, and {@code temperature} and {@code humidity} have to be the ones of the dimension's noise router, as the biome source
- * finds its place on the map with those.
+ * starts from. {@code layout} gives the map its seed and {@code borders} makes its borders ragged, so they have to be the
+ * same in every function of a dimension.
+ *
+ * @param atlas the world's map, or null in the function that the data files describe, which belongs to no world yet
  */
-record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction temperature, DensityFunction humidity)
-        implements DensityFunction {
+record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layout, NoiseHolder borders,
+                        @Nullable GielinorAtlas atlas) implements DensityFunction {
     private static final double BOUND = 4;
     private static final MapCodec<GielinorLandform> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Channel.CODEC.fieldOf("channel").forGetter(GielinorLandform::channel),
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("noise").forGetter(GielinorLandform::noise),
-            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("temperature").forGetter(GielinorLandform::temperature),
-            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("humidity").forGetter(GielinorLandform::humidity)
-    ).apply(instance, GielinorLandform::new));
+            NoiseHolder.CODEC.fieldOf("layout").forGetter(GielinorLandform::layout),
+            NoiseHolder.CODEC.fieldOf("borders").forGetter(GielinorLandform::borders)
+    ).apply(instance, (channel, noise, layout, borders) -> new GielinorLandform(channel, noise, layout, borders, null)));
     static final KeyDispatchDataCodec<GielinorLandform> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
     enum Channel implements StringRepresentable {
@@ -53,19 +56,24 @@ record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction 
         if (channel == Channel.HEART) {
             return GielinorAtlas.heart(x, z);
         }
-        if (GielinorAtlas.offTheMap(x, z)) {
+        if (atlas == null) {
+            // The game asks for no terrain before it has seeded the noises, and until then they are all zero.
+            return noise.compute(context);
+        }
+        if (atlas.offTheMap(x, z)) {
             return channel == Channel.DUNES || channel == Channel.MESAS ? 0 : noise.compute(context);
         }
-        double wx = GielinorAtlas.warpX(x, z, temperature.compute(context));
-        double wz = GielinorAtlas.warpZ(x, z, humidity.compute(context));
+        double wx = atlas.warpX(x, z);
+        double wz = atlas.warpZ(x, z);
+        double value = noise.compute(context);
         return switch (channel) {
-            case CONTINENTS -> GielinorAtlas.continents(x, z, wx, wz, noise.compute(context));
-            case EROSION -> GielinorAtlas.erosion(x, z, wx, wz, noise.compute(context));
-            case RIDGES -> GielinorAtlas.ridges(x, z, wx, wz, noise.compute(context));
-            case CRESTS -> GielinorAtlas.crests(x, z, wx, wz, noise.compute(context));
-            case OFFSET -> GielinorAtlas.offset(wx, wz, noise.compute(context));
-            case DUNES -> GielinorAtlas.dunes(wx, wz, noise.compute(context));
-            case MESAS -> GielinorAtlas.mesas(wx, wz, noise.compute(context));
+            case CONTINENTS -> atlas.continents(x, z, wx, wz, value);
+            case EROSION -> atlas.erosion(x, z, wx, wz, value);
+            case RIDGES -> atlas.ridges(x, z, wx, wz, value);
+            case CRESTS -> atlas.crests(x, z, wx, wz, value);
+            case OFFSET -> atlas.offset(wx, wz, value);
+            case DUNES -> atlas.dunes(wx, wz, value);
+            case MESAS -> atlas.mesas(wx, wz, value);
             case HEART -> throw new IllegalStateException("handled above");
         };
     }
@@ -77,8 +85,14 @@ record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction 
 
     @Override
     public DensityFunction mapAll(Visitor visitor) {
-        return visitor.apply(new GielinorLandform(channel, noise.mapAll(visitor), temperature.mapAll(visitor),
-                humidity.mapAll(visitor)));
+        NoiseHolder seeds = visitor.visitNoise(layout);
+        NoiseHolder bends = visitor.visitNoise(borders);
+        // The game seeds the noises once per world and copies the functions for every chunk, so the map is made once.
+        GielinorAtlas map = atlas;
+        if (map == null && seeds.noise() != null && bends.noise() != null) {
+            map = GielinorAtlas.of(seeds.noise(), bends.noise());
+        }
+        return visitor.apply(new GielinorLandform(channel, noise.mapAll(visitor), seeds, bends, map));
     }
 
     @Override

@@ -19,8 +19,8 @@
             "ridges_folded": "wildycraft:gielinor/ridges_folded"
           }
         },
-        "temperature": "wildycraft:gielinor/temperature",
-        "humidity": "wildycraft:gielinor/humidity"
+        "layout": "wildycraft:gielinor_layout",
+        "borders": "wildycraft:gielinor_borders"
       },
       "argument2": {
         "type": "minecraft:add",
@@ -33,8 +33,8 @@
             "xz_scale": 1.0,
             "y_scale": 0.0
           },
-          "temperature": "wildycraft:gielinor/temperature",
-          "humidity": "wildycraft:gielinor/humidity"
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
         },
         "argument2": {
           "type": "wildycraft:landform",
@@ -45,8 +45,8 @@
             "xz_scale": 1.0,
             "y_scale": 0.0
           },
-          "temperature": "wildycraft:gielinor/temperature",
-          "humidity": "wildycraft:gielinor/humidity"
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
         }
       }
     }

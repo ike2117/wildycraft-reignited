@@ -78,12 +78,27 @@ public final class GielinorBiomeSource extends BiomeSource {
 
     /** The biome of a column, by quart position. */
     public static GielinorBiome classify(int quartX, int quartZ, Climate.Sampler sampler) {
-        DensityFunction.SinglePointContext context = new DensityFunction.SinglePointContext(
-                QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
-        return GielinorClimate.classify(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
-                sampler.humidity().compute(context), sampler.continentalness().compute(context),
-                sampler.erosion().compute(context), sampler.weirdness().compute(context),
+        DensityFunction.SinglePointContext context = column(quartX, quartZ);
+        double continents = sampler.continentalness().compute(context);
+        double erosion = sampler.erosion().compute(context);
+        return GielinorClimate.classify(land(context, sampler, erosion), sampler.humidity().compute(context), continents,
+                erosion, sampler.weirdness().compute(context),
                 GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y));
+    }
+
+    /** Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. */
+    public static GielinorBiome region(int quartX, int quartZ, Climate.Sampler sampler) {
+        DensityFunction.SinglePointContext context = column(quartX, quartZ);
+        return land(context, sampler, sampler.erosion().compute(context));
+    }
+
+    private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {
+        return new DensityFunction.SinglePointContext(QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
+    }
+
+    private static GielinorBiome land(DensityFunction.SinglePointContext context, Climate.Sampler sampler, double erosion) {
+        return GielinorAtlas.of(sampler).land(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
+                sampler.humidity().compute(context), erosion);
     }
 
     /** Like the vanilla search, but looks at each column once: biomes do not change with height here. */

@@ -4,7 +4,7 @@
     "type": "wildycraft:landform",
     "channel": "ridges",
     "noise": "minecraft:overworld/ridges",
-    "temperature": "wildycraft:gielinor/temperature",
-    "humidity": "wildycraft:gielinor/humidity"
+    "layout": "wildycraft:gielinor_layout",
+    "borders": "wildycraft:gielinor_borders"
   }
 }

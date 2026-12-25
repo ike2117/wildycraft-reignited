@@ -4,11 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -30,7 +28,7 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         ServerChunkCache chunks = level.getLevel().getChunkSource();
-        Climate.Sampler sampler = chunks.randomState().sampler();
+        GielinorAtlas atlas = GielinorAtlas.of(chunks.randomState().sampler());
         BlockPos origin = context.origin();
         int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
         int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getZ()));
@@ -38,17 +36,11 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         for (int x = minX; x < minX + CHUNK; x++) {
             for (int z = minZ; z < minZ + CHUNK; z++) {
-                int top = lavaAt(x, z, sampler);
+                int top = atlas.craterLava(atlas.warpX(x, z), atlas.warpZ(x, z));
                 placed |= top != GielinorAtlas.NO_LAVA && fill(level, pos.set(x, top, z));
             }
         }
         return placed;
-    }
-
-    private static int lavaAt(int x, int z, Climate.Sampler sampler) {
-        DensityFunction.SinglePointContext column = new DensityFunction.SinglePointContext(x, 0, z);
-        return GielinorAtlas.craterLava(GielinorAtlas.warpX(x, z, sampler.temperature().compute(column)),
-                GielinorAtlas.warpZ(x, z, sampler.humidity().compute(column)));
     }
 
     /** Lava from a position down to the first block that is not air. */

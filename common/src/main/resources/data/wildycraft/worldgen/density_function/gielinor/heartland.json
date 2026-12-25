@@ -12,8 +12,8 @@
           "type": "wildycraft:landform",
           "channel": "heart",
           "noise": 0.0,
-          "temperature": "wildycraft:gielinor/temperature",
-          "humidity": "wildycraft:gielinor/humidity"
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
         }
       }
     }

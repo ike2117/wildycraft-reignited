@@ -1,38 +1,74 @@
 package io.github.ike2117.wildycraft.world;
 
-import java.util.List;
+import io.github.ike2117.wildycraft.world.GielinorLayout.Anchor;
+import io.github.ike2117.wildycraft.world.GielinorLayout.Cone;
+import io.github.ike2117.wildycraft.world.GielinorLayout.Land;
+import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
+import java.util.Objects;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * The map of Gielinor: where each region lies around the origin, and what land it lies on. Terrain
- * ({@link GielinorLandform}) and biomes ({@link GielinorBiomeSource}) both read it, so a region's mountains, swamp or
- * sea are always under the biome that belongs there.
+ * One world's map of Gielinor around the origin. Terrain ({@link GielinorLandform}) and biomes
+ * ({@link GielinorBiomeSource}) both read it, so a region's mountains, swamp or sea are always under the biome that
+ * belongs there. Its {@link GielinorLayout} says where each region lies, and that depends on the world's seed.
  *
- * <p>North is -Z and east is +X. Positions are "warped" block positions: world positions shifted by the temperature and
- * humidity noise, which bends every border differently in each world. Within {@link #CORE} blocks the map decides
- * alone, and beyond {@link #RIM} the climate noise does. In between, one fades into the other.
+ * <p>North is -Z and east is +X. Positions are "warped" block positions: world positions shifted by a noise, which makes
+ * every border ragged. Beyond the coasts the climate noise decides, but near them it leans towards the climate of the
+ * closest region. So where the wild lands touch the mainland, they go on much as it ends.
  *
- * <p>Pure functions of their arguments. World generation calls them from many threads.
+ * <p>World generation uses it from many threads, and it never changes. Two maps of the same seed are equal.
  */
 final class GielinorAtlas {
-    static final double CORE = 2800;
-    static final double RIM = 3400;
+    /** Closer to the origin all land is on the map. The noise's own land appears over the next stretch. */
+    private static final double INNER_SEA = 1950;
+    private static final double OPENING = 250;
+    /** The map ends this far off its coasts, over a stretch in which its terrain fades into the noise's. */
+    private static final double COASTAL_SEA = 70;
+    private static final double BLEND = 120;
+    /** The least width of the sea around an island, how much wider it can be, and how the noise's land begins behind it. */
+    private static final double MOAT = 90;
+    private static final double MOAT_VARIETY = 160;
+    private static final double MOAT_SHORE = 200;
+    /** Out here the noise's continentalness counts alone. */
+    private static final double RIM = 520;
+    private static final double DEEP_CONTINENTS = -0.6;
+    /** How far off the coasts the closest region's climate is felt, and how gradually one region's gives way to the next. */
+    private static final double CLIMATE_RIM = 2600;
+    private static final double CLIMATE_SHARPNESS = 3;
 
-    /** How far one unit of climate noise moves a border. */
-    private static final double WARP = 420;
+    /** How far one unit of the border noise moves a border. */
+    private static final double WARP = 480;
     /** The warp fades in between these distances, so the origin is in Misthalin in every world. */
     private static final double WARP_FROM = 100;
-    private static final double WARP_TO = 1200;
-    /** Closer to Karamja's volcano the warp weakens by this much, or it would pull the cone out of shape. */
-    private static final double CALM = 0.88;
-    private static final double CALM_TO = 300;
-    private static final double CALM_FROM = 900;
+    private static final double WARP_TO = 1000;
+    /** The heights in the border noise at which it shifts Z and widens the sea around islands. It shifts X at 0. */
+    private static final double WARP_Z_AT = 40_000;
+    private static final double MOAT_AT = 80_000;
+    /** Closer to a volcano the warp weakens by this much, or it would pull the cone out of shape. */
+    private static final double CALM = 0.9;
+    private static final double CALM_TO = 1;
+    private static final double CALM_FROM = 2.3;
+
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
     private static final double HEART_EROSION = 0.36;
+    /** The highest erosion before land breaks up. */
+    private static final double UNBROKEN = 0.36;
     /** Weirdness there: gentle ground, far from the rivers at zero. */
     private static final double HEART_RIDGES = 0.3;
+    /** Blocks from the shore for one unit of continentalness, out at sea and on land. */
+    private static final double SEA_SLOPE = 650;
+    private static final double LAND_SLOPE = 1000;
+    /** How much of the noise's continentalness is added at the shore, and this far inland. */
+    private static final double SHORE_BEND = 0.08;
+    private static final double LAND_BEND = 0.14;
+    private static final double INTERIOR = 260;
     /** How quickly the land changes from one region to the next. Higher is more abrupt. */
     private static final double REGION_SHARPNESS = 14;
     /** Half the width of an authored river valley. */
@@ -52,161 +88,170 @@ final class GielinorAtlas {
     private static final double DUNE = 9;
     private static final double DESERT_CLIFF = 15;
     private static final double SAVANNAH_CLIFF = 13;
-    /** Beyond this many radii from its middle a region's {@link #share} is nothing. */
+    /** Beyond this many radii from its middle a region's {@link #share} is nothing. It fades out before that. */
     private static final double REACH = 1.7;
-    private static final double MAX_CLIMATE = 1.2;
-    /** The depth function has the ground at Y = 128 + 128 * offset. */
+    private static final double FADING = 1.4;
     private static final double BLOCKS_PER_OFFSET = 128;
-    /** The part of a crater's radius that is flat. */
-    private static final double CRATER_FLOOR = 0.35;
-    private static final int LAVA_DEPTH = 6;
     /** Where the slopes of Karamja's volcano are too high for the jungle, in blocks above its foot. */
     private static final double BARE_SLOPES = 34;
     /** {@link #craterLava} outside craters. */
     static final int NO_LAVA = Integer.MIN_VALUE;
 
-    /** An ellipse of dry land. */
-    private record Land(double x, double z, double radiusX, double radiusZ) {
-        /** Roughly how many blocks inside the shore a position is; negative at sea. */
-        double inland(double wx, double wz) {
-            return (1 - distance(wx, wz, x, z, radiusX, radiusZ)) * Math.min(radiusX, radiusZ);
+    /** How many layers of caches there may be around the terrain's functions. */
+    private static final int MAX_WRAPPERS = 8;
+    /** Where the layout noise is read for the seed: far apart, off its grid, and on no axis. */
+    private static final int SEED_SAMPLES = 8;
+    private static final double SEED_SPACING = 1013.37;
+    private static final double SEED_PRECISION = 1 << 24;
+
+    private final long seed;
+    private final NormalNoise borders;
+    private final Land[] lands;
+    private final Land[] islands;
+    private final Anchor[] anchors;
+    private final Cone[] cones;
+    private final Reach[] rivers;
+    private final Cone volcano;
+    /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
+    private final double end;
+    private final double climateEnd;
+
+    private GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
+        this.seed = layout.seed();
+        this.borders = borders;
+        this.lands = layout.lands().toArray(Land[]::new);
+        this.islands = layout.lands().stream().filter(Land::island).toArray(Land[]::new);
+        this.anchors = layout.anchors().toArray(Anchor[]::new);
+        this.cones = layout.cones().toArray(Cone[]::new);
+        this.rivers = layout.rivers().toArray(Reach[]::new);
+        this.volcano = layout.volcano();
+        this.end = farthest(RIM);
+        this.climateEnd = farthest(CLIMATE_RIM);
+    }
+
+    private double farthest(double beyond) {
+        double farthest = INNER_SEA + beyond;
+        for (Land land : lands) {
+            farthest = Math.max(farthest, land.oval().farthest(COASTAL_SEA + beyond));
         }
+        return farthest + WARP * Math.sqrt(2);
     }
 
     /**
-     * The middle of a region. {@code erosion} is the vanilla terrain parameter there (-1 is alpine, 1 is flat),
-     * {@code variety} how much of the noise's own erosion is added. {@code uplift} raises the ground, in units of 128
-     * blocks. {@code dryness} fills in the noise's own river valleys: from about 0.15, only mapped rivers are left.
+     * The map for a world. The game gives terrain functions noises that are seeded for the world, but not the seed, so
+     * the map gets its own seed from {@code seeds}, a noise that has no other use.
      */
-    private record Anchor(GielinorBiome biome, double x, double z, double radiusX, double radiusZ, double erosion,
-                          double variety, double uplift, double dryness) {
-        double distanceTo(double wx, double wz) {
-            return distance(wx, wz, x, z, radiusX, radiusZ);
+    static GielinorAtlas of(NormalNoise seeds, NormalNoise borders) {
+        long seed = 0;
+        for (int i = 1; i <= SEED_SAMPLES; i++) {
+            double value = seeds.getValue(i * SEED_SPACING, i * 0.37, -i * i * SEED_SPACING);
+            seed = seed * 0x9E3779B97F4A7C15L + Math.round(value * SEED_PRECISION);
+            seed ^= seed >>> 29;
         }
+        return new GielinorAtlas(GielinorPlanner.plan(seed), borders);
     }
 
-    /**
-     * A volcano's cone, with a crater in its top. {@code foot} is the Y it stands on, whatever the land around it does,
-     * so that the lava in its crater can be level. Heights and depths are in blocks.
-     */
-    private record Cone(double x, double z, double radius, double foot, double height, double craterRadius,
-                        double craterDepth) {
-        double distanceTo(double wx, double wz) {
-            return Math.sqrt(Mth.square(wx - x) + Mth.square(wz - z));
+    /** The map that the terrain behind a sampler follows. It is the terrain's own, so the two cannot disagree. */
+    static GielinorAtlas of(Climate.Sampler sampler) {
+        GielinorAtlas atlas = behind(sampler.continentalness());
+        if (atlas == null) {
+            atlas = behind(sampler.erosion());
         }
+        if (atlas == null) {
+            atlas = behind(sampler.weirdness());
+        }
+        return Objects.requireNonNull(atlas, "Gielinor's biomes need the climate of Gielinor's own terrain. "
+                + "Another mod or a data pack has replaced or wrapped its density functions.");
+    }
 
-        /** How far the cone rises above its foot. */
-        double rise(double distance) {
-            if (distance >= radius) {
-                return 0;
+    private static @Nullable GielinorAtlas behind(DensityFunction function) {
+        DensityFunction inner = function;
+        for (int i = 0; i < MAX_WRAPPERS; i++) {
+            if (inner instanceof GielinorLandform landform) {
+                return landform.atlas();
             }
-            double slope = 1 - Math.max(distance, craterRadius) / radius;
-            double crater = 1 - smoothstep(craterRadius * CRATER_FLOOR, craterRadius, distance);
-            return height * slope * Math.sqrt(slope) - craterDepth * crater;
+            if (inner instanceof DensityFunctions.MarkerOrMarked marked) {
+                inner = marked.wrapped();
+            } else if (inner instanceof DensityFunctions.HolderHolder holder) {
+                inner = holder.function().value();
+            } else {
+                return null;
+            }
         }
-
-        /** The ground's height offset, from the one it would have without the cone. */
-        double shape(double wx, double wz, double offset) {
-            double distance = distanceTo(wx, wz);
-            double ground = Mth.lerp(smoothstep(craterRadius, radius, distance), offsetOf(foot), offset);
-            return ground + rise(distance) / BLOCKS_PER_OFFSET;
-        }
-
-        int lavaLevel() {
-            return Mth.floor(foot + rise(0)) + LAVA_DEPTH;
-        }
+        return null;
     }
 
-    /** A straight stretch of river. The warp bends it. */
-    private record Reach(double fromX, double fromZ, double toX, double toZ) {
-        double distanceTo(double wx, double wz) {
-            double dx = toX - fromX;
-            double dz = toZ - fromZ;
-            double along = Mth.clamp(((wx - fromX) * dx + (wz - fromZ) * dz) / (dx * dx + dz * dz), 0, 1);
-            return Math.sqrt(Mth.square(wx - fromX - along * dx) + Mth.square(wz - fromZ - along * dz));
-        }
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof GielinorAtlas atlas && atlas.seed == seed;
     }
 
-    private static final List<Land> LANDS = List.of(
-            // The mainland: heartland, north, Morytania, the desert, Kandarin and Tirannwn.
-            new Land(0, -50, 1250, 900),
-            new Land(-250, -1300, 1450, 620),
-            new Land(650, -1500, 850, 820),
-            new Land(1350, 0, 640, 850),
-            new Land(1000, 1250, 850, 780),
-            new Land(-1080, 100, 640, 800),
-            new Land(-1420, 1050, 560, 620),
-            // Karamja, Varlamore and Fossil Island lie across the sea.
-            new Land(-480, 1800, 520, 420),
-            new Land(-2400, 450, 430, 720),
-            new Land(2280, -1300, 400, 400),
-            // The Fremennik Isles.
-            new Land(-1900, -1480, 190, 150),
-            new Land(-2160, -1200, 160, 150),
-            new Land(-1800, -1960, 210, 140));
-
-    private static final List<Anchor> ANCHORS = List.of(
-            new Anchor(GielinorBiome.MISTHALIN_PLAINS, 150, 50, 700, 620, 0.35, 0.4, 0.04, 0.16),
-            new Anchor(GielinorBiome.MISTHALIN_PLAINS, -420, 200, 420, 560, 0.2, 0.4, 0.04, 0.12),
-            new Anchor(GielinorBiome.KANDARIN_WOODLANDS, -1180, 50, 560, 760, 0.0, 0.5, 0.03, 0),
-            // White Wolf Mountain, between Asgarnia and Kandarin.
-            new Anchor(GielinorBiome.TROLL_COUNTRY, -720, -420, 170, 330, -0.6, 0.15, 0.12, 0.1),
-            new Anchor(GielinorBiome.TROLL_COUNTRY, -420, -1300, 480, 520, -0.75, 0.15, 0.1, 0.1),
-            new Anchor(GielinorBiome.FREMENNIK_ICELANDS, -1350, -1350, 640, 560, -0.3, 0.4, 0.02, 0),
-            new Anchor(GielinorBiome.WILDERNESS, 550, -1150, 700, 480, 0.15, 0.5, 0.04, 0.22),
-            new Anchor(GielinorBiome.WILDERNESS_VOLCANIC, 600, -2000, 640, 460, -0.45, 0.3, 0.06, 0.2),
-            new Anchor(GielinorBiome.MORYTANIA_FOREST, 1450, -480, 520, 400, 0.05, 0.4, 0.03, 0.05),
-            new Anchor(GielinorBiome.MORYTANIA_SWAMP, 1400, 330, 520, 480, 0.8, 0.1, 0.02, 0.16),
-            new Anchor(GielinorBiome.KHARIDIAN_DESERT, 1000, 1400, 800, 700, 0.3, 0.4, 0.04, 0.25),
-            new Anchor(GielinorBiome.KARAMJA_JUNGLE, -480, 1800, 620, 560, 0.0, 0.4, 0.02, 0.12),
-            new Anchor(GielinorBiome.TIRANNWN_FOREST, -1500, 1200, 560, 560, -0.25, 0.4, 0.03, 0),
-            new Anchor(GielinorBiome.VARLAMORE_SAVANNAH, -2450, 450, 560, 800, 0.1, 0.5, 0.04, 0.08),
-            new Anchor(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 2300, -1300, 420, 420, 0.35, 0.3, 0.01, 0.05));
-
-    private static final Cone KARAMJA_VOLCANO = new Cone(-480, 1780, 270, 74, 109, 62, 28);
-    private static final List<Cone> CONES = List.of(
-            KARAMJA_VOLCANO,
-            new Cone(420, -2030, 210, 98, 77, 48, 26),
-            new Cone(860, -1890, 170, 96, 58, 40, 22));
-
-    private static final List<Reach> RIVERS = List.of(
-            // The Lum, past the origin to the southern sea.
-            new Reach(330, -700, 290, -150),
-            new Reach(290, -150, 340, 300),
-            new Reach(340, 300, 250, 950),
-            // The Salve, Morytania's border.
-            new Reach(900, -820, 850, 0),
-            new Reach(850, 0, 930, 640),
-            // The Elid, through the desert.
-            new Reach(1080, 800, 1020, 1400),
-            new Reach(1020, 1400, 1120, 2100));
-
-    private GielinorAtlas() {
+    @Override
+    public int hashCode() {
+        return Long.hashCode(seed);
     }
 
-    static double warpX(double x, double z, double temperature) {
-        return x + warp(x, z, temperature);
+    double warpX(double x, double z) {
+        return x + warp(x, 0, z);
     }
 
-    static double warpZ(double x, double z, double humidity) {
-        return z + warp(x, z, humidity);
+    double warpZ(double x, double z) {
+        return z + warp(x, WARP_Z_AT, z);
     }
 
-    private static double warp(double x, double z, double noise) {
+    private double warp(double x, double at, double z) {
         double strength = smoothstep(WARP_FROM, WARP_TO, Math.sqrt(x * x + z * z));
-        double volcano = KARAMJA_VOLCANO.distanceTo(x, z);
-        strength *= 1 - CALM * (1 - smoothstep(CALM_TO, CALM_FROM, volcano));
-        return WARP * Mth.clamp(noise, -MAX_CLIMATE, MAX_CLIMATE) * strength;
+        if (strength <= 0) {
+            return 0;
+        }
+        for (Cone cone : cones) {
+            strength *= 1 - CALM * (1 - smoothstep(CALM_TO, CALM_FROM, cone.distanceTo(x, z) / cone.radius()));
+        }
+        return WARP * strength * Mth.clamp(borders.getValue(x, at, z), -1, 1);
     }
 
     /** Whether a position is so far out that no warp can bring it back to where the map counts. */
-    static boolean offTheMap(double x, double z) {
-        return x * x + z * z > Mth.square(RIM + 2 * WARP * MAX_CLIMATE);
+    boolean offTheMap(double x, double z) {
+        return x * x + z * z > end * end;
     }
 
-    /** 1 where the map decides, 0 where the climate does. */
-    static double authority(double wx, double wz) {
-        return 1 - smoothstep(CORE, RIM, Math.sqrt(wx * wx + wz * wz));
+    /** How far out at sea a position is, past the end of the map; negative on the map. */
+    private double beyond(double wx, double wz) {
+        return Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_SEA, -inland(wx, wz) - COASTAL_SEA);
+    }
+
+    /** 1 where the map decides, 0 where the noise does. */
+    double authority(double wx, double wz) {
+        return 1 - smoothstep(0, BLEND, beyond(wx, wz));
+    }
+
+    /** Whose land a position is. */
+    GielinorBiome land(double x, double z, double temperature, double humidity, double erosion) {
+        if (x * x + z * z > climateEnd * climateEnd) {
+            return GielinorClimate.land(temperature, humidity, erosion);
+        }
+        double wx = warpX(x, z);
+        double wz = warpZ(x, z);
+        double beyond = beyond(wx, wz);
+        if (beyond < BLEND / 2) {
+            return region(wx, wz);
+        }
+        double felt = 1 - smoothstep(BLEND, CLIMATE_RIM, beyond);
+        if (felt <= 0) {
+            return GielinorClimate.land(temperature, humidity, erosion);
+        }
+        double nearest = nearestAnchor(wx, wz);
+        double warmth = 0;
+        double wetness = 0;
+        double weights = 0;
+        for (Anchor anchor : anchors) {
+            double weight = Math.exp(CLIMATE_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
+            weights += weight;
+            warmth += weight * GielinorClimate.warmth(anchor.biome());
+            wetness += weight * GielinorClimate.wetness(anchor.biome());
+        }
+        return GielinorClimate.land(Mth.lerp(felt, temperature, warmth / weights),
+                Mth.lerp(felt, humidity, wetness / weights), erosion);
     }
 
     /** 1 around the origin, 0 outside the heartland. */
@@ -215,39 +260,61 @@ final class GielinorAtlas {
     }
 
     /** Continentalness: below -0.19 is sea, -0.19 to -0.11 is coast. */
-    static double continents(double x, double z, double wx, double wz, double noise) {
-        double authority = authority(wx, wz);
-        if (authority <= 0) {
+    double continents(double x, double z, double wx, double wz, double noise) {
+        double beyond = beyond(wx, wz);
+        if (beyond >= RIM) {
             return noise;
         }
-        double mapped = Mth.clamp(-0.15 + inland(wx, wz) / 1500, -0.75, 0.42) + 0.17 * noise;
-        return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), 0.2);
+        double mapped = Mth.lerp(heart(x, z), mappedContinents(wx, wz, noise), 0.2);
+        double open = smoothstep(INNER_SEA, INNER_SEA + OPENING, Math.sqrt(wx * wx + wz * wz));
+        if (open <= 0) {
+            return mapped;
+        }
+        // The noise's land may join the mainland, but not an island.
+        double moat = MOAT + MOAT_VARIETY * smoothstep(-0.3, 0.5, borders.getValue(x, MOAT_AT, z));
+        open *= smoothstep(moat, moat + MOAT_SHORE, -inland(islands, wx, wz));
+        double joined = Math.max(mapped, Mth.lerp(open, DEEP_CONTINENTS, noise));
+        return Mth.lerp(smoothstep(RIM - BLEND, RIM, beyond), joined, noise);
     }
 
-    private static double inland(double wx, double wz) {
-        double inland = -4000;
-        for (Land land : LANDS) {
+    /** The noise bends the coasts only so little that no strait closes. */
+    private double mappedContinents(double wx, double wz, double noise) {
+        double inland = inland(wx, wz);
+        double rise = inland / (inland < 0 ? SEA_SLOPE : LAND_SLOPE);
+        double bend = Mth.lerp(smoothstep(0, INTERIOR, inland), SHORE_BEND, LAND_BEND);
+        return Mth.clamp(-0.15 + rise, -0.75, 0.42) + bend * noise;
+    }
+
+    private double inland(double wx, double wz) {
+        return inland(lands, wx, wz);
+    }
+
+    private static double inland(Land[] lands, double wx, double wz) {
+        double inland = Double.NEGATIVE_INFINITY;
+        for (Land land : lands) {
             inland = Math.max(inland, land.inland(wx, wz));
         }
         return inland;
     }
 
-    static double erosion(double x, double z, double wx, double wz, double noise) {
+    double erosion(double x, double z, double wx, double wz, double noise) {
         double authority = authority(wx, wz);
         if (authority <= 0) {
             return noise;
         }
-        double mapped = unshattered(regional(wx, wz, Channel.EROSION, noise));
+        // Well inside the bog, which is levelled anyway, the ground may be flatter than the broken land is.
+        double bog = smoothstep(0.6, 0.9, share(GielinorBiome.MORYTANIA_SWAMP, wx, wz));
+        double mapped = unshattered(Math.min(regional(wx, wz, Channel.EROSION, noise), Mth.lerp(bog, UNBROKEN, 1)));
         return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), HEART_EROSION);
     }
 
     /**
      * Vanilla breaks up the land where erosion is between about 0.4 and 0.6, into overhangs and floating rocks. This
-     * keeps it below or above, but for a narrow step between the two.
+     * keeps it below or above, but for a narrow step between the two. The step is a wall of rock, so only the bog has it.
      */
     private static double unshattered(double erosion) {
         // The step is centred on 0.48, halfway from 0.36 to 0.6, so both branches meet there.
-        double step = Mth.lerp(smoothstep(0.465, 0.495, erosion), 0.36, 0.6);
+        double step = Mth.lerp(smoothstep(0.465, 0.495, erosion), UNBROKEN, 0.6);
         return erosion < 0.48 ? Math.min(erosion, step) : Math.max(erosion, step);
     }
 
@@ -255,7 +322,7 @@ final class GielinorAtlas {
      * Weirdness: rivers run where it is zero, and the ground rises with the distance from it. Its sign only tells woods
      * from plains and may flip from one block to the next, so terrain has to use either its size or {@link #crests}.
      */
-    static double ridges(double x, double z, double wx, double wz, double noise) {
+    double ridges(double x, double z, double wx, double wz, double noise) {
         double authority = authority(wx, wz);
         if (authority <= 0) {
             return noise;
@@ -266,7 +333,7 @@ final class GielinorAtlas {
     }
 
     /** The same with a smooth change of sign, where the land has no river to change it at. */
-    static double crests(double x, double z, double wx, double wz, double noise) {
+    double crests(double x, double z, double wx, double wz, double noise) {
         double authority = authority(wx, wz);
         if (authority <= 0) {
             return noise;
@@ -277,12 +344,12 @@ final class GielinorAtlas {
         return Mth.lerp(heart(x, z), sign * height(wx, wz, authority, dryness, noise), -HEART_RIDGES);
     }
 
-    private static double dryness(double wx, double wz, double authority) {
+    private double dryness(double wx, double wz, double authority) {
         return authority * regional(wx, wz, Channel.DRYNESS, 0);
     }
 
     /** The size of the weirdness. */
-    private static double height(double wx, double wz, double authority, double dryness, double noise) {
+    private double height(double wx, double wz, double authority, double dryness, double noise) {
         double height = Math.sqrt(noise * noise + dryness * dryness);
         double across = acrossValley(wx, wz);
         double beside = Mth.lerp(smoothstep(0.35, 1, across), 0.4 * across, height);
@@ -290,16 +357,16 @@ final class GielinorAtlas {
     }
 
     /** 0 in the middle of a mapped river, 1 at the edge of its valley and beyond. */
-    private static double acrossValley(double wx, double wz) {
+    private double acrossValley(double wx, double wz) {
         double nearest = RIVER_VALLEY;
-        for (Reach reach : RIVERS) {
+        for (Reach reach : rivers) {
             nearest = Math.min(nearest, reach.distanceTo(wx, wz));
         }
         return nearest / RIVER_VALLEY;
     }
 
     /** The terrain's height offset, in units of 128 blocks, from the one the terrain parameters give. */
-    static double offset(double wx, double wz, double offset) {
+    double offset(double wx, double wz, double offset) {
         double authority = authority(wx, wz);
         if (authority <= 0) {
             return offset;
@@ -309,20 +376,20 @@ final class GielinorAtlas {
         double swamp = share(GielinorBiome.MORYTANIA_SWAMP, wx, wz);
         if (swamp > 0) {
             swamp *= BOG_FLATNESS * smoothstep(0, SHORE_STRIP, inland(wx, wz));
-            mapped = Mth.lerp(swamp, mapped, offsetOf(BOG));
+            mapped = Mth.lerp(swamp, mapped, GielinorLayout.offsetOf(BOG));
         }
-        for (Cone cone : CONES) {
+        for (Cone cone : cones) {
             if (cone.distanceTo(wx, wz) < cone.radius()) {
                 mapped = cone.shape(wx, wz, mapped);
             }
         }
         // However high the land, a mapped river reaches the sea.
-        double banks = Mth.lerp(smoothstep(0, RIVER_BANK, across), offsetOf(RIVER_BED), mapped);
+        double banks = Mth.lerp(smoothstep(0, RIVER_BANK, across), GielinorLayout.offsetOf(RIVER_BED), mapped);
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
     }
 
     /** What the desert's dunes add to the offset. Their crests run where the noise is zero. */
-    static double dunes(double wx, double wz, double noise) {
+    double dunes(double wx, double wz, double noise) {
         double desert = share(GielinorBiome.KHARIDIAN_DESERT, wx, wz);
         if (desert <= 0) {
             return 0;
@@ -332,7 +399,7 @@ final class GielinorAtlas {
     }
 
     /** What the tables of rock in the desert and the savannah add to the offset: two steps with cliffs between them. */
-    static double mesas(double wx, double wz, double noise) {
+    double mesas(double wx, double wz, double noise) {
         double blocks = DESERT_CLIFF * share(GielinorBiome.KHARIDIAN_DESERT, wx, wz)
                 + SAVANNAH_CLIFF * share(GielinorBiome.VARLAMORE_SAVANNAH, wx, wz);
         if (blocks <= 0) {
@@ -343,13 +410,13 @@ final class GielinorAtlas {
     }
 
     /** 0 at the sea, by a river and off the map, 1 elsewhere. */
-    private static double openLand(double wx, double wz) {
+    private double openLand(double wx, double wz) {
         return authority(wx, wz) * smoothstep(0, SHORE_STRIP, inland(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
     }
 
     /** The Y of the highest lava in the crater a position is in, or {@link #NO_LAVA}. */
-    static int craterLava(double wx, double wz) {
-        for (Cone cone : CONES) {
+    int craterLava(double wx, double wz) {
+        for (Cone cone : cones) {
             if (cone.distanceTo(wx, wz) < cone.craterRadius()) {
                 return cone.lavaLevel();
             }
@@ -358,9 +425,9 @@ final class GielinorAtlas {
     }
 
     /** How strongly a position belongs to a biome's region: 0 in the middle, falling by 1 for each radius outwards. */
-    static double affinity(GielinorBiome biome, double wx, double wz) {
+    double affinity(GielinorBiome biome, double wx, double wz) {
         double best = -12;
-        for (Anchor anchor : ANCHORS) {
+        for (Anchor anchor : anchors) {
             if (anchor.biome() == biome) {
                 best = Math.max(best, -anchor.distanceTo(wx, wz));
             }
@@ -368,20 +435,32 @@ final class GielinorAtlas {
         return best;
     }
 
-    /** Whether a position is in the crater or on the upper slopes of Karamja's volcano. */
-    static boolean onVolcano(double wx, double wz) {
-        double distance = KARAMJA_VOLCANO.distanceTo(wx, wz);
-        return distance < KARAMJA_VOLCANO.craterRadius() || KARAMJA_VOLCANO.rise(distance) > BARE_SLOPES;
+    /** The biome of the region a position is in. */
+    private GielinorBiome region(double wx, double wz) {
+        double volcanic = volcano.distanceTo(wx, wz);
+        if (volcanic < volcano.craterRadius() || volcano.rise(volcanic) > BARE_SLOPES) {
+            return GielinorBiome.KARAMJA_VOLCANO;
+        }
+        GielinorBiome biome = GielinorBiome.MISTHALIN_PLAINS;
+        double nearest = Double.MAX_VALUE;
+        for (Anchor anchor : anchors) {
+            double distance = anchor.distanceTo(wx, wz);
+            if (distance < nearest) {
+                nearest = distance;
+                biome = anchor.biome();
+            }
+        }
+        return biome;
     }
 
     private enum Channel { EROSION, UPLIFT, DRYNESS }
 
     /** A property of the regions, blended across their borders. Only erosion looks at the noise. */
-    private static double regional(double wx, double wz, Channel channel, double noise) {
+    private double regional(double wx, double wz, Channel channel, double noise) {
         double nearest = nearestAnchor(wx, wz);
         double total = 0;
         double weights = 0;
-        for (Anchor anchor : ANCHORS) {
+        for (Anchor anchor : anchors) {
             double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
             weights += weight;
             total += weight * switch (channel) {
@@ -394,35 +473,28 @@ final class GielinorAtlas {
     }
 
     /** How much of a position is in a biome's region: 1 inside, 0 outside, and in between around the border. */
-    private static double share(GielinorBiome biome, double wx, double wz) {
-        if (affinity(biome, wx, wz) < -REACH) {
+    private double share(GielinorBiome biome, double wx, double wz) {
+        double fade = smoothstep(-REACH, -FADING, affinity(biome, wx, wz));
+        if (fade <= 0) {
             return 0;
         }
         double nearest = nearestAnchor(wx, wz);
         double own = 0;
         double weights = 0;
-        for (Anchor anchor : ANCHORS) {
+        for (Anchor anchor : anchors) {
             double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
             weights += weight;
             own += anchor.biome() == biome ? weight : 0;
         }
-        return own / weights;
+        return fade * own / weights;
     }
 
-    private static double nearestAnchor(double wx, double wz) {
+    private double nearestAnchor(double wx, double wz) {
         double nearest = Double.MAX_VALUE;
-        for (Anchor anchor : ANCHORS) {
+        for (Anchor anchor : anchors) {
             nearest = Math.min(nearest, anchor.distanceTo(wx, wz));
         }
         return nearest;
-    }
-
-    private static double offsetOf(double y) {
-        return y / BLOCKS_PER_OFFSET - 1;
-    }
-
-    private static double distance(double wx, double wz, double x, double z, double radiusX, double radiusZ) {
-        return Math.sqrt(Mth.square((wx - x) / radiusX) + Mth.square((wz - z) / radiusZ));
     }
 
     static double smoothstep(double from, double to, double value) {

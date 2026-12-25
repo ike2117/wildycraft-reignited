@@ -22,9 +22,9 @@ def gradient(from_y, to_y, from_value, to_value):
             "from_value": from_value, "to_value": to_value}
 
 
-def shifted(noise):
+def climate(noise):
     return {"type": "minecraft:shifted_noise", "noise": noise, "shift_x": "minecraft:shift_x", "shift_y": 0.0,
-            "shift_z": "minecraft:shift_z", "xz_scale": 0.25, "y_scale": 0.0}
+            "shift_z": "minecraft:shift_z", "xz_scale": 0.2, "y_scale": 0.0}
 
 
 def flat_noise(noise):
@@ -33,7 +33,7 @@ def flat_noise(noise):
 
 def landform(channel, noise=0.0):
     return {"type": "wildycraft:landform", "channel": channel, "noise": noise,
-            "temperature": "wildycraft:gielinor/temperature", "humidity": "wildycraft:gielinor/humidity"}
+            "layout": "wildycraft:gielinor_layout", "borders": "wildycraft:gielinor_borders"}
 
 
 def curve(name):
@@ -56,11 +56,9 @@ def slide(density):
 
 def density_functions():
     functions = {
-        # The climate, with small bends added so that region borders are ragged up close.
-        "temperature": wrap("flat_cache", add(shifted("minecraft:temperature"),
-                                              mul(0.6, flat_noise("wildycraft:gielinor_border_x")))),
-        "humidity": wrap("flat_cache", add(shifted("minecraft:vegetation"),
-                                           mul(0.6, flat_noise("wildycraft:gielinor_border_z")))),
+        # The climate of the lands beyond the map.
+        "temperature": wrap("flat_cache", climate("wildycraft:gielinor_temperature")),
+        "humidity": wrap("flat_cache", climate("wildycraft:gielinor_humidity")),
         "continents": wrap("flat_cache", landform("continents", "minecraft:overworld/continents")),
         "erosion": wrap("flat_cache", landform("erosion", "minecraft:overworld/erosion")),
         "ridges": wrap("flat_cache", landform("ridges", "minecraft:overworld/ridges")),
@@ -91,10 +89,15 @@ def density_functions():
 
 
 def noises():
-    border = {"firstOctave": -9, "amplitudes": [1.0, 0.8, 0.5, 0.25]}
+    # A noise's largest waves are 2^-firstOctave blocks long, and four times that where shifted() reads it.
     return {
-        "gielinor_border_x": border,
-        "gielinor_border_z": border,
+        # Changes over 8,192, 4,096 and 2,048 blocks, and over half of that.
+        "gielinor_temperature": {"firstOctave": -11, "amplitudes": [1.5, 0.6, 0.35, 0.1, 0.08, 0.06, 0.04]},
+        "gielinor_humidity": {"firstOctave": -10, "amplitudes": [1.5, 0.75, 0.35, 0.15, 0.1, 0.06]},
+        # Bends the borders and coasts of the map.
+        "gielinor_borders": {"firstOctave": -10, "amplitudes": [1.0, 0.9, 0.7, 0.5, 0.35]},
+        # Only gives the map its seed. Any change to it moves all regions of all worlds.
+        "gielinor_layout": {"firstOctave": -3, "amplitudes": [1.0]},
         "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},
         "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
     }
