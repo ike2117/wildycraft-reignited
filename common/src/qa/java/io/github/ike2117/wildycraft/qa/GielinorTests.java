@@ -7,7 +7,6 @@ import io.github.ike2117.wildycraft.world.carver.ClassicRavines;
 import java.awt.image.BufferedImage;
 import java.security.MessageDigest;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -15,17 +14,12 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.RandomState;
 
 /** Gielinor's map, and its underground against what Minecraft 1.6.4's own code dug. */
 final class GielinorTests {
@@ -55,6 +49,7 @@ final class GielinorTests {
     private static final int HIGHEST = 48;
     private static final int SLICE = 24;
     private static final int PIXELS = 3;
+    private static final double LOCATED_WITHIN = 3200;
 
     private GielinorTests() {
     }
@@ -257,55 +252,24 @@ final class GielinorTests {
         for (GielinorBiome biome : GielinorBiome.values()) {
             QaContext.check(centres.containsKey(biome), "no " + biome.path() + " within 2800 blocks of the origin");
         }
-        // North is -Z and east is +X.
-        lies(centres, GielinorBiome.WILDERNESS, 0, -1);
-        lies(centres, GielinorBiome.WILDERNESS_VOLCANIC, 0, -1);
-        lies(centres, GielinorBiome.TROLL_COUNTRY, 0, -1);
-        lies(centres, GielinorBiome.FREMENNIK_ICELANDS, -1, -1);
-        lies(centres, GielinorBiome.KANDARIN_WOODLANDS, -1, 0);
-        lies(centres, GielinorBiome.TIRANNWN_FOREST, -1, 1);
-        lies(centres, GielinorBiome.VARLAMORE_SAVANNAH, -1, 0);
-        lies(centres, GielinorBiome.MORYTANIA_SWAMP, 1, 0);
-        lies(centres, GielinorBiome.MORYTANIA_FOREST, 1, 0);
-        lies(centres, GielinorBiome.KHARIDIAN_DESERT, 1, 1);
-        lies(centres, GielinorBiome.KARAMJA_JUNGLE, 0, 1);
-        lies(centres, GielinorBiome.KARAMJA_VOLCANO, 0, 1);
-        lies(centres, GielinorBiome.FOSSIL_MUSHROOM_FOREST, 1, -1);
-        origins(q);
-        locates(q);
+        locates(q, GielinorBiome.KARAMJA_VOLCANO);
+        locates(q, GielinorBiome.KHARIDIAN_DESERT);
+        locates(q, GielinorBiome.TROLL_COUNTRY);
         q.note("all " + centres.size() + " biomes near the origin");
     }
 
-    private static void lies(Map<GielinorBiome, double[]> centres, GielinorBiome biome, int east, int south) {
-        double[] centre = centres.get(biome);
-        boolean right = (east == 0 || centre[0] * east > 300) && (south == 0 || centre[1] * south > 300);
-        QaContext.check(right, String.format(Locale.ROOT, "%s is around %.0f, %.0f", biome.path(), centre[0], centre[1]));
-    }
-
-    /** In any world, the origin is on dry land in Misthalin. */
-    private static void origins(QaContext q) {
-        q.server(() -> {
-            ServerLevel level = GielinorMap.level(q);
-            NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-            for (long seed = 0; seed < 24; seed++) {
-                RandomState state = RandomState.create(generator.generatorSettings().value(),
-                        level.registryAccess().lookupOrThrow(Registries.NOISE), seed);
-                GielinorBiome biome = GielinorMap.biome(0, 0, state.sampler());
-                QaContext.check(biome == GielinorBiome.MISTHALIN_PLAINS || biome == GielinorBiome.MISTHALIN_WOODS,
-                        "the origin is in " + biome.path() + " with seed " + seed);
-                int height = generator.getBaseHeight(0, 0, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                QaContext.check(height >= 63, "the ground at the origin is at " + height + " with seed " + seed);
-            }
-        });
-    }
-
-    private static void locates(QaContext q) {
-        BlockPos volcano = q.server(() -> {
+    /** /locate biome finds a biome near the origin, where the world has it. */
+    private static void locates(QaContext q, GielinorBiome biome) {
+        BlockPos place = q.server(() -> {
             var found = GielinorMap.level(q).findClosestBiome3d(
-                    biome -> biome.is(GielinorBiome.KARAMJA_VOLCANO.key()), new BlockPos(0, 70, 0), 6400, 32, 64);
+                    candidate -> candidate.is(biome.key()), new BlockPos(0, 70, 0), 6400, 32, 64);
             return found == null ? null : found.getFirst();
         });
-        QaContext.check(volcano != null && volcano.getZ() > 900, "/locate biome finds Karamja's volcano at " + volcano);
+        QaContext.check(place != null && place.distSqr(new BlockPos(0, 70, 0)) < LOCATED_WITHIN * LOCATED_WITHIN,
+                "/locate biome finds " + biome.path() + " at " + place);
+        GielinorBiome there = q.server(() -> GielinorMap.biome(place.getX(), place.getZ(),
+                GielinorMap.level(q).getChunkSource().randomState().sampler()));
+        QaContext.equal(there, biome, "the biome that /locate finds at " + place);
     }
 
     // ---- The real underground ----

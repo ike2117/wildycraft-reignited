@@ -368,6 +368,26 @@
       ]
     },
     {
+      "id": "gielinor.any_seed",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.seeds_near",
+      "screenshots": [
+        "gielinor-seeds-near.png"
+      ]
+    },
+    {
+      "id": "gielinor.seeds_far",
+      "screenshots": [
+        "gielinor-seeds-far.png"
+      ]
+    },
+    {
+      "id": "gielinor.same_map",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.lakes_sink",
       "screenshots": []
     },
@@ -385,6 +405,10 @@
     },
     {
       "id": "gielinor.seamless",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.no_steps",
       "screenshots": []
     },
     {

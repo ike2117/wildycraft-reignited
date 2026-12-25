@@ -34,6 +34,8 @@ final class GielinorGroundTests {
     private static final int LINE = 6000;
     private static final int LINES = 30;
     private static final int LINE_Y = 100;
+    private static final int RAYS = 12;
+    private static final int RAY = 5500;
 
     private GielinorGroundTests() {
     }
@@ -136,6 +138,38 @@ final class GielinorGroundTests {
             }
         }
         return true;
+    }
+
+    /**
+     * From the middle of the map, over its end and out into the wild lands, the shape of the land changes a little from
+     * each block to the next and never at once. In worlds of several seeds, in several directions.
+     */
+    static void noSteps(QaContext q) {
+        double continents = 0;
+        double weirdness = 0;
+        for (int ray = 0; ray < RAYS; ray++) {
+            NoiseRouter router = GielinorSeedTests.state(q, ray / 3).router();
+            double angle = 2.4 * ray;
+            double lastContinents = Double.NaN;
+            double lastWeirdness = Double.NaN;
+            for (int r = 0; r < RAY; r++) {
+                DensityFunction.SinglePointContext place = new DensityFunction.SinglePointContext(
+                        (int) (r * Math.cos(angle)), LINE_Y, (int) (r * Math.sin(angle)));
+                double nextContinents = router.continents().compute(place);
+                // Its sign may flip.
+                double nextWeirdness = Math.abs(router.ridges().compute(place));
+                if (r > 0) {
+                    continents = Math.max(continents, Math.abs(nextContinents - lastContinents));
+                    weirdness = Math.max(weirdness, Math.abs(nextWeirdness - lastWeirdness));
+                }
+                lastContinents = nextContinents;
+                lastWeirdness = nextWeirdness;
+            }
+            q.ticks(1);
+        }
+        String most = String.format(Locale.ROOT, "%.4f of continentalness and %.4f of weirdness", continents, weirdness);
+        q.note("the most that changes from one block to the next is " + most);
+        QaContext.check(continents < 0.08 && weirdness < 0.08, "a step in the land: " + most);
     }
 
     /**

@@ -45,11 +45,16 @@ final class QaTests {
         tests.put("equipment.progression_whips", WhipTests::whips);
         tests.put("gielinor.classic_carvers", GielinorTests::classicCarvers);
         tests.put("gielinor.atlas", GielinorTests::atlas);
+        tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
+        tests.put("gielinor.seeds_near", GielinorSeedTests::near);
+        tests.put("gielinor.seeds_far", GielinorSeedTests::far);
+        tests.put("gielinor.same_map", GielinorSeedTests::sameMap);
         tests.put("gielinor.lakes_sink", GielinorGroundTests::lakesSink);
         tests.put("gielinor.mixed_biomes", GielinorGroundTests::mixedBiomes);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.arrival", GielinorGroundTests::arrival);
         tests.put("gielinor.seamless", GielinorGroundTests::seamless);
+        tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
         tests.put("gielinor.underground", GielinorTests::underground);
         tests.put("gielinor.tour_heartland", GielinorTourTests::heartland);
         tests.put("gielinor.tour_north", GielinorTourTests::north);

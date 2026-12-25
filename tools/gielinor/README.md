@@ -17,8 +17,10 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
 
-Where the regions lie is not here but in Java, in `GielinorAtlas`, which both the biome source and the terrain
-(`wildycraft:landform`) use. The caves are in the `world.carver` package.
+Where the regions lie is not here but in Java. `GielinorPlanner` arranges them for a seed, and `GielinorAtlas` is the
+resulting map, which both the biome source and the terrain (`wildycraft:landform`) use. It gets its seed from the noise
+`gielinor_layout`, so a change to that one moves the regions of every world. The lands beyond the map follow the noises
+`gielinor_temperature` and `gielinor_humidity`, by the rules in `GielinorClimate`. The caves are in the `world.carver` package.
 
 ## Rules to keep
 

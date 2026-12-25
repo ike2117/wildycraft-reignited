@@ -99,11 +99,6 @@ final class GielinorAtlas {
 
     /** How many layers of caches there may be around the terrain's functions. */
     private static final int MAX_WRAPPERS = 8;
-    /** Where the layout noise is read for the seed: far apart, off its grid, and on no axis. */
-    private static final int SEED_SAMPLES = 8;
-    private static final double SEED_SPACING = 1013.37;
-    private static final double SEED_PRECISION = 1 << 24;
-
     private final long seed;
     private final NormalNoise borders;
     private final Land[] lands;
@@ -142,11 +137,13 @@ final class GielinorAtlas {
      * the map gets its own seed from {@code seeds}, a noise that has no other use.
      */
     static GielinorAtlas of(NormalNoise seeds, NormalNoise borders) {
+        // How the game seeded the noise. Its values will not do: a mod that computes them faster and a little differently
+        // would move every region of an existing world.
+        StringBuilder state = new StringBuilder();
+        seeds.parityConfigString(state);
         long seed = 0;
-        for (int i = 1; i <= SEED_SAMPLES; i++) {
-            double value = seeds.getValue(i * SEED_SPACING, i * 0.37, -i * i * SEED_SPACING);
-            seed = seed * 0x9E3779B97F4A7C15L + Math.round(value * SEED_PRECISION);
-            seed ^= seed >>> 29;
+        for (int i = 0; i < state.length(); i++) {
+            seed = seed * 31 + state.charAt(i);
         }
         return new GielinorAtlas(GielinorPlanner.plan(seed), borders);
     }

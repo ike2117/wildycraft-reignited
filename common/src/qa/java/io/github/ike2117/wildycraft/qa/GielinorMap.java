@@ -16,11 +16,11 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** Gielinor's biomes and heights around the origin, from the generator itself and without generating any chunks. */
 final class GielinorMap {
-    private static final int SIZE = 256;
+    static final int SIZE = 256;
     private static final int STEP = 26;
     private static final int SCALE = 2;
     private static final int ROWS_PER_TICK = 32;
-    /** Within this distance of the origin, the regions are where they are in RuneScape. */
+    /** Within this distance of the origin, every world has every biome. */
     static final double NEAR = 2800;
     /** One colour per biome, in the order of the enum. */
     private static final int[] COLORS = {0x8DB360, 0x4C8E3A, 0xD08A30, 0x6B6058, 0x5A1A12, 0x56663A, 0x2F3E28, 0xF0D890,
@@ -34,8 +34,10 @@ final class GielinorMap {
 
     private final GielinorBiome[][] biomes = new GielinorBiome[SIZE][SIZE];
     private final double[][] heights = new double[SIZE][SIZE];
+    private final int step;
 
-    private GielinorMap() {
+    private GielinorMap(int step) {
+        this.step = step;
     }
 
     static ServerLevel level(QaContext q) {
@@ -43,12 +45,16 @@ final class GielinorMap {
     }
 
     static GielinorMap sample(QaContext q) {
-        Climate.Sampler sampler = q.server(() -> level(q).getChunkSource().randomState().sampler());
-        GielinorMap map = new GielinorMap();
+        return sample(q, q.server(() -> level(q).getChunkSource().randomState().sampler()), STEP);
+    }
+
+    /** The map of any world, with one sample every {@code step} blocks. */
+    static GielinorMap sample(QaContext q, Climate.Sampler sampler, int step) {
+        GielinorMap map = new GielinorMap(step);
         for (int row = 0; row < SIZE; row++) {
             for (int column = 0; column < SIZE; column++) {
-                int x = block(column);
-                int z = block(row);
+                int x = map.block(column);
+                int z = map.block(row);
                 map.biomes[column][row] = biome(x, z, sampler);
                 map.heights[column][row] = height(x, z, sampler);
             }
@@ -68,8 +74,16 @@ final class GielinorMap {
         return 64 + 128 * sampler.depth().compute(new DensityFunction.SinglePointContext(x, 64, z));
     }
 
-    private static int block(int index) {
-        return (index - SIZE / 2) * STEP;
+    int block(int index) {
+        return (index - SIZE / 2) * step;
+    }
+
+    GielinorBiome at(int column, int row) {
+        return biomes[column][row];
+    }
+
+    static int color(GielinorBiome biome) {
+        return COLORS[biome.ordinal()];
     }
 
     /** The middle of all of a biome's samples within a distance of the origin, and how many there are. */
@@ -114,6 +128,24 @@ final class GielinorMap {
             }
         }
         QaContext.check(best != null, "no " + biome.path() + " on the map");
+        return best;
+    }
+
+    /** The lowest dry ground in a biome, away from its borders. */
+    Spot low(GielinorBiome biome) {
+        Spot best = null;
+        double lowest = Double.MAX_VALUE;
+        for (int column = 1; column < SIZE - 1; column++) {
+            for (int row = 1; row < SIZE - 1; row++) {
+                Spot spot = new Spot(block(column), block(row));
+                boolean dry = heights[column][row] > 66 && heights[column][row] < lowest;
+                if (dry && spot.distance() < NEAR && around(column, row, 1, biome) == 9) {
+                    lowest = heights[column][row];
+                    best = spot;
+                }
+            }
+        }
+        QaContext.check(best != null, "no low ground in " + biome.path());
         return best;
     }
 
@@ -176,7 +208,7 @@ final class GielinorMap {
     }
 
     BufferedImage biomeImage() {
-        return image((column, row) -> COLORS[biomes[column][row].ordinal()]);
+        return image((column, row) -> color(biomes[column][row]));
     }
 
     /** Height as brightness, water in blue, and the borders between biomes in dark red. */

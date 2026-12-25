@@ -123,7 +123,12 @@ The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` sho
 the biomes around the origin and `gielinor-terrain.png` the heights, water and
 borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
-version, or nearly so. In the tour, each region should be recognisable, without floating rocks or
+version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
+six worlds of other seeds, about 7,200 and 24,000 blocks across. Near the middle, Misthalin
+should always be at the cross, the regions around it should lie differently in each world, and Karamja, Varlamore and
+Fossil Island should be islands. No ring of sea should surround the whole. Far out, the lands
+should be large, with temperate ones between snow and desert. That sheet leaves out
+rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 

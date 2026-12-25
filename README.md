@@ -90,10 +90,10 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 ## Gielinor
 
-A dimension with 19 biomes laid out like RuneScape's regions, and with the caves of Minecraft 1.6.4. The [wiki](docs/wiki/Gielinor.md) has a map.
+A dimension with the caves of Minecraft 1.6.4 and 19 biomes after RuneScape's regions. Misthalin is always in the middle, and each seed arranges the regions around it differently. Beyond them lie wide lands grouped by climate. The [wiki](docs/wiki/Gielinor.md) has maps.
 
 - **Getting there.** There is no portal yet. Use `/execute in wildycraft:gielinor run tp @s 0 100 0`, and `/execute in minecraft:overworld run tp @s 0 100 0` to go back. Switch to Creative mode first: both drop you from Y 100, and the fall can kill.
-- **Regions.** Within about 2,800 blocks of the origin, each region is in its place in every world: Misthalin in the middle, the Wilderness north, Morytania east, the Kharidian Desert southeast, Kandarin west, Karamja on an island in the south, and so on. The seed bends borders, coasts and rivers. Beyond 3,400 blocks the climate decides which biome is where.
+- **Regions.** Misthalin is at the origin in every world. Around it, the seed decides the order, direction and distance of the regions, as well as their borders, coasts and rivers. Regions that belong together stay together, and the cold north never borders on the desert. Karamja, Varlamore and Fossil Island are always islands. All 19 biomes are within about 2,800 blocks. Farther out the climate decides, in lands that are usually 900 to 2,700 blocks wide.
 - **Caves.** The carvers repeat the 1.6.4 generator draw for draw. With the same seed, caves are in the same places as in 1.6.4, as far as the terrain allows. Ravines have the same shapes and frequency but different places, because current versions of the game give each carver its own seed. Terrain is 0 to 255 blocks high, without noise caves, aquifers, deepslate or ore veins.
 - **Ores.** 1.6.4's amounts and heights for the old ores, plus copper, Mithril, Adamantite and Runite, with more in some regions. Veins get their shape from the current game, which differs a little from 1.6.4.
 - **Existing worlds** get the dimension when they are next opened. Minecraft can warn once about experimental settings, as with any modded dimension.
