@@ -89,9 +89,9 @@ def density_functions():
 
 
 def noises():
-    # A noise's largest waves are 2^-firstOctave blocks long, and four times that where shifted() reads it.
+    # A noise's largest waves are 2^-firstOctave blocks long, and five times that where climate() reads it.
     return {
-        # Changes over 8,192, 4,096 and 2,048 blocks, and over half of that.
+        # Mostly waves of 10,240, 5,120 and 2,560 blocks, and half that for humidity. The rest makes borders ragged.
         "gielinor_temperature": {"firstOctave": -11, "amplitudes": [1.5, 0.6, 0.35, 0.1, 0.08, 0.06, 0.04]},
         "gielinor_humidity": {"firstOctave": -10, "amplitudes": [1.5, 0.75, 0.35, 0.15, 0.1, 0.06]},
         # Bends the borders and coasts of the map.
