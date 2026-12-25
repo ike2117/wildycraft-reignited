@@ -6,7 +6,9 @@ import io.github.ike2117.wildycraft.world.GielinorWorld;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.core.QuartPos;
@@ -20,15 +22,22 @@ final class GielinorMap {
     private static final int STEP = 26;
     private static final int SCALE = 2;
     private static final int ROWS_PER_TICK = 32;
+    private static final int LOWLANDS = 6;
+    private static final double LOWLANDS_APART = 200;
     /** Within this distance of the origin, every world has every biome. */
     static final double NEAR = 2800;
+    private static final double MAINLAND = 1950;
     /** One colour per biome, in the order of the enum. */
     private static final int[] COLORS = {0x8DB360, 0x4C8E3A, 0xD08A30, 0x6B6058, 0x5A1A12, 0x56663A, 0x2F3E28, 0xF0D890,
             0x40D060, 0x2FA020, 0xA04020, 0xA8D8D8, 0xF4F8FF, 0x1F9A7A, 0xC8A848, 0x9A5AA0, 0xF8F0B0, 0x4060FF, 0x20308A};
 
     record Spot(int x, int z) {
         double distance() {
-            return Math.sqrt((double) x * x + (double) z * z);
+            return distance(new Spot(0, 0));
+        }
+
+        double distance(Spot other) {
+            return Math.hypot(x - other.x, z - other.z);
         }
     }
 
@@ -107,10 +116,13 @@ final class GielinorMap {
         return centres;
     }
 
-    /** A place well inside a biome: the one with the most of it around, and of those the nearest to the origin. */
+    /**
+     * A place well inside a biome: the one with the most of it around, and of those the nearest to the origin. On the
+     * mainland if it is there, and not in the wild lands beyond.
+     */
     Spot inside(GielinorBiome biome) {
         Spot best = null;
-        double bestScore = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
         for (int column = 4; column < SIZE - 4; column++) {
             for (int row = 4; row < SIZE - 4; row++) {
                 if (biomes[column][row] != biome) {
@@ -120,7 +132,7 @@ final class GielinorMap {
                 if (spot.distance() > NEAR) {
                     continue;
                 }
-                double score = around(column, row, 4, biome) - spot.distance() / 1500;
+                double score = around(column, row, 4, biome) - spot.distance() / 1500 + (spot.distance() < MAINLAND ? 100 : 0);
                 if (score > bestScore) {
                     bestScore = score;
                     best = spot;
@@ -131,22 +143,28 @@ final class GielinorMap {
         return best;
     }
 
-    /** The lowest dry ground in a biome, away from its borders. */
-    Spot low(GielinorBiome biome) {
-        Spot best = null;
-        double lowest = Double.MAX_VALUE;
-        for (int column = 1; column < SIZE - 1; column++) {
-            for (int row = 1; row < SIZE - 1; row++) {
-                Spot spot = new Spot(block(column), block(row));
-                boolean dry = heights[column][row] > 66 && heights[column][row] < lowest;
-                if (dry && spot.distance() < NEAR && around(column, row, 1, biome) == 9) {
-                    lowest = heights[column][row];
-                    best = spot;
+    /** A few places on the lowest dry ground in a biome, away from each other. */
+    List<Spot> lowlands(GielinorBiome biome) {
+        List<Spot> spots = new ArrayList<>();
+        for (int i = 0; i < LOWLANDS; i++) {
+            Spot best = null;
+            double lowest = Double.MAX_VALUE;
+            for (int column = 0; column < SIZE; column++) {
+                for (int row = 0; row < SIZE; row++) {
+                    double height = heights[column][row];
+                    Spot spot = new Spot(block(column), block(row));
+                    if (biomes[column][row] == biome && height > 64 && height < lowest && spot.distance() < NEAR
+                            && spots.stream().allMatch(other -> other.distance(spot) > LOWLANDS_APART)) {
+                        lowest = height;
+                        best = spot;
+                    }
                 }
             }
+            if (best != null) {
+                spots.add(best);
+            }
         }
-        QaContext.check(best != null, "no low ground in " + biome.path());
-        return best;
+        return spots;
     }
 
     /** The foot of the highest step to the south in a biome's ground. */

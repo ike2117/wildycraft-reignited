@@ -96,8 +96,6 @@ final class GielinorTourTests {
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
             for (GielinorBiome stop : stops) {
                 GielinorMap.Spot spot = map.inside(stop);
-                // Some animals only live below the snow, on grass.
-                GielinorMap.Spot low = map.low(stop);
                 int ground = q.server(() -> Math.max(63, GielinorMap.level(q).getChunk(spot.x() >> 4, (spot.z() >> 4) - 2)
                         .getHeight(Heightmap.Types.WORLD_SURFACE, spot.x() & 15, 8)));
                 visit.go(spot.x() + 0.5, ground + 14, spot.z() - 32, 0, 22);
@@ -105,10 +103,10 @@ final class GielinorTourTests {
                 q.note(stop.path() + " at " + spot.x() + ", " + spot.z() + ": " + ground(q, spot));
                 q.cmd("time set 18000");
                 q.ticks(3);
-                lives(q, stop, List.of(spot, low), false);
+                lives(q, stop, spot, map, false);
                 q.cmd("time set 6000");
                 q.ticks(3);
-                lives(q, stop, List.of(spot, low), true);
+                lives(q, stop, spot, map, true);
             }
         } finally {
             q.cmd("difficulty peaceful", "time set 1000");
@@ -142,16 +140,31 @@ final class GielinorTourTests {
         return !state.getFluidState().isEmpty() || state.blocksMotion() && !id.endsWith("_log") && !id.endsWith("_leaves");
     }
 
-    /** Every animal or monster a biome lists finds somewhere it may appear, by its own rules. */
-    private static void lives(QaContext q, GielinorBiome stop, List<GielinorMap.Spot> spots, boolean day) {
-        List<String> homeless = q.server(() -> {
+    /**
+     * Every animal or monster a biome lists finds somewhere it may appear, by its own rules. If that is not at the stop, it
+     * can be on lower ground: polar bears need grass, and the snow of high mountains has none.
+     */
+    private static void lives(QaContext q, GielinorBiome stop, GielinorMap.Spot spot, GielinorMap map, boolean day) {
+        List<String> homeless = homeless(q, stop, spot, day);
+        QaContext.check(homeless != null, "too few places in " + stop.path() + " around " + spot);
+        if (!homeless.isEmpty()) {
+            for (GielinorMap.Spot low : map.lowlands(stop)) {
+                List<String> there = homeless(q, stop, low, day);
+                homeless = there == null ? homeless : homeless.stream().filter(there::contains).toList();
+            }
+        }
+        QaContext.check(homeless.isEmpty(), "nowhere in " + stop.path() + " for " + homeless);
+    }
+
+    /** Who may not appear around a place, or null if there is too little of the biome. */
+    private static List<String> homeless(QaContext q, GielinorBiome stop, GielinorMap.Spot spot, boolean day) {
+        return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             RandomSource random = RandomSource.create(42);
-            List<BlockPos> places = new ArrayList<>();
-            for (GielinorMap.Spot spot : spots) {
-                places.addAll(places(level, stop, spot, random));
+            List<BlockPos> places = places(level, stop, spot, random);
+            if (places.size() <= TRIES) {
+                return null;
             }
-            QaContext.check(places.size() > TRIES, "only " + places.size() + " places in " + stop.path());
             Biome biome = level.getBiome(places.get(0)).value();
             Set<String> missing = new LinkedHashSet<>();
             for (EntityType<?> type : QaCompat.spawns(biome, day ? MobCategory.CREATURE : MobCategory.MONSTER)) {
@@ -163,7 +176,6 @@ final class GielinorTourTests {
             }
             return List.copyOf(missing);
         });
-        QaContext.check(homeless.isEmpty(), "nowhere in " + stop.path() + " for " + homeless);
     }
 
     private static List<BlockPos> places(ServerLevel level, GielinorBiome biome, GielinorMap.Spot spot, RandomSource random) {

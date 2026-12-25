@@ -99,6 +99,7 @@ final class GielinorAtlas {
 
     /** How many layers of caches there may be around the terrain's functions. */
     private static final int MAX_WRAPPERS = 8;
+
     private final long seed;
     private final NormalNoise borders;
     private final Land[] lands;
@@ -212,13 +213,13 @@ final class GielinorAtlas {
         return x * x + z * z > end * end;
     }
 
-    /** How far out at sea a position is, past the end of the map; negative on the map. */
+    /** How far past the end of the map a position is; negative on the map. */
     private double beyond(double wx, double wz) {
         return Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_SEA, -inland(wx, wz) - COASTAL_SEA);
     }
 
     /** 1 where the map decides, 0 where the noise does. */
-    double authority(double wx, double wz) {
+    private double authority(double wx, double wz) {
         return 1 - smoothstep(0, BLEND, beyond(wx, wz));
     }
 
@@ -422,7 +423,7 @@ final class GielinorAtlas {
     }
 
     /** How strongly a position belongs to a biome's region: 0 in the middle, falling by 1 for each radius outwards. */
-    double affinity(GielinorBiome biome, double wx, double wz) {
+    private double affinity(GielinorBiome biome, double wx, double wz) {
         double best = -12;
         for (Anchor anchor : anchors) {
             if (anchor.biome() == biome) {
