@@ -83,7 +83,7 @@ final class GielinorTourTests {
                 }
                 return count;
             });
-            QaContext.check(lava > 1500, "only " + lava + " blocks of lava in Karamja's volcano");
+            QaContext.check(lava > 3000, "only " + lava + " blocks of lava in Karamja's volcano");
             q.note(lava + " blocks of lava in the crater");
         }
     }

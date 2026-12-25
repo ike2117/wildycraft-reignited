@@ -113,8 +113,8 @@ final class GielinorPlanner {
         land(near + 300, middle + 0.08 * side, 720, 620);
         anchor(GielinorBiome.WILDERNESS, near, middle - 0.04 * side, 460, 600, 0.15, 0.5, 0.04, 0.22);
         anchor(GielinorBiome.WILDERNESS_VOLCANIC, far, middle + 0.16 * side, 400, 460, -0.45, 0.3, 0.06, 0.2);
-        cone(far + 20, middle + 0.27 * side, 200, 96, 74, 46, 25);
-        cone(far + 20, middle + 0.05 * side, 165, 94, 56, 38, 21);
+        cone(far + 20, middle + 0.27 * side, 200, 96, 74, 46, 33);
+        cone(far + 20, middle + 0.05 * side, 165, 94, 56, 38, 29);
     }
 
     private void morytania() {
@@ -179,7 +179,7 @@ final class GielinorPlanner {
         island(ISLANDS, gap(karamja), 410, 480);
         anchor(GielinorBiome.KARAMJA_JUNGLE, ISLANDS, gap(karamja), 540, 580, 0, 0.4, 0.02, 0.12);
         Cone volcano = new Cone(ISLANDS * StrictMath.cos(gap(karamja)) + range(-30, 30),
-                ISLANDS * StrictMath.sin(gap(karamja)) + range(-30, 30), 270, 74, 109, 62, 28);
+                ISLANDS * StrictMath.sin(gap(karamja)) + range(-30, 30), 270, 74, 109, 62, 36);
         cones.add(volcano);
         return volcano;
     }

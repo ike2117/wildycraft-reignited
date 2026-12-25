@@ -17,7 +17,8 @@ record GielinorLayout(long seed, List<Land> lands, List<Anchor> anchors, List<Co
     private static final double BLOCKS_PER_OFFSET = 128;
     /** The part of a crater's radius that is flat. */
     private static final double CRATER_FLOOR = 0.35;
-    private static final int LAVA_DEPTH = 6;
+    /** More than the 3D noise raises the floor of nearly any crater. */
+    private static final int LAVA_DEPTH = 14;
 
     GielinorLayout {
         lands = List.copyOf(lands);

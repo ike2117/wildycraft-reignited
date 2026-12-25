@@ -58,6 +58,8 @@ final class GielinorAtlas {
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
     private static final double HEART_EROSION = 0.36;
+    /** Erosion on volcanoes. Elsewhere on its scale, the 3D noise fills craters and raises spires in many worlds. */
+    private static final double CONE_EROSION = 0;
     /** The highest erosion before land breaks up. */
     private static final double UNBROKEN = 0.36;
     /** Weirdness there: gentle ground, far from the rivers at zero. */
@@ -303,6 +305,9 @@ final class GielinorAtlas {
         // Well inside the bog, which is levelled anyway, the ground may be flatter than the broken land is.
         double bog = smoothstep(0.6, 0.9, share(GielinorBiome.MORYTANIA_SWAMP, wx, wz));
         double mapped = unshattered(Math.min(regional(wx, wz, Channel.EROSION, noise), Mth.lerp(bog, UNBROKEN, 1)));
+        for (Cone cone : cones) {
+            mapped = Mth.lerp(1 - smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz)), mapped, CONE_EROSION);
+        }
         return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), HEART_EROSION);
     }
 

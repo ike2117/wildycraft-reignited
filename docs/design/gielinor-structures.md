@@ -44,4 +44,4 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 
 The seed decides where the regions around Misthalin lie (see `GielinorPlanner`), so a landmark that should exist once
 needs a place relative to its region, which `GielinorAtlas` could give, and not fixed coordinates. The keep belongs within a few hundred blocks of the origin, which is always dry
-land in Misthalin. The mapped volcanoes have craters at a known height, with lava up to 6 blocks above their floor.
+land in Misthalin. The mapped volcanoes have craters at a known height, with lava up to 14 blocks above their floor.
