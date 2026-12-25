@@ -142,7 +142,8 @@ final class GielinorTourTests {
 
     /**
      * Every animal or monster a biome lists finds somewhere it may appear, by its own rules. If that is not at the stop, it
-     * can be on lower ground: polar bears need grass, and the snow of high mountains has none.
+     * can be on lower ground: polar bears need grass, and the snow of high mountains has none. Frogs need mud, of which
+     * Fossil Island has a patch here and there.
      */
     private static void lives(QaContext q, GielinorBiome stop, GielinorMap.Spot spot, GielinorMap map, boolean day) {
         List<String> homeless = homeless(q, stop, spot, day);
@@ -183,6 +184,8 @@ final class GielinorTourTests {
         for (int i = 0; i < 3000; i++) {
             int x = spot.x() + random.nextInt(LIVES_WITHIN * 2) - LIVES_WITHIN;
             int z = spot.z() + random.nextInt(LIVES_WITHIN * 2) - LIVES_WITHIN;
+            // Where no chunk is loaded, the game says that the ground is at the bottom of the world.
+            level.getChunk(x >> 4, z >> 4);
             BlockPos place = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             if (level.getBiome(place).is(biome.key())) {
                 places.add(place);
