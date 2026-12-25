@@ -14,10 +14,10 @@ import org.jetbrains.annotations.Nullable;
  * starts from. {@code layout} gives the map its seed and {@code borders} makes its borders ragged, so they have to be the
  * same in every function of a dimension.
  *
- * @param atlas the world's map, or null in the function that the data files describe, which belongs to no world yet
+ * @param source the world's map, or null in the function that the data files describe, which belongs to no world yet
  */
 record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layout, NoiseHolder borders,
-                        @Nullable GielinorAtlas atlas) implements DensityFunction {
+                        @Nullable GielinorAtlasSource source) implements DensityFunction {
     private static final double BOUND = 4;
     private static final MapCodec<GielinorLandform> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Channel.CODEC.fieldOf("channel").forGetter(GielinorLandform::channel),
@@ -56,10 +56,11 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         if (channel == Channel.HEART) {
             return GielinorAtlas.heart(x, z);
         }
-        if (atlas == null) {
+        if (source == null) {
             // The game asks for no terrain before it has seeded the noises, and until then they are all zero.
             return noise.compute(context);
         }
+        GielinorAtlas atlas = source.get();
         if (atlas.offTheMap(x, z)) {
             return channel == Channel.DUNES || channel == Channel.MESAS ? 0 : noise.compute(context);
         }
@@ -78,6 +79,11 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         };
     }
 
+    /** The world's map, or null if this function belongs to no world. */
+    @Nullable GielinorAtlas atlas() {
+        return source == null ? null : source.get();
+    }
+
     @Override
     public void fillArray(double[] values, ContextProvider contexts) {
         contexts.fillAllDirectly(values, this);
@@ -87,10 +93,10 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
     public DensityFunction mapAll(Visitor visitor) {
         NoiseHolder seeds = visitor.visitNoise(layout);
         NoiseHolder bends = visitor.visitNoise(borders);
-        // The game seeds the noises once per world and copies the functions for every chunk, so the map is made once.
-        GielinorAtlas map = atlas;
+        // The game seeds the noises once per world and copies the functions for every chunk, so the seed is read once.
+        GielinorAtlasSource map = source;
         if (map == null && seeds.noise() != null && bends.noise() != null) {
-            map = GielinorAtlas.of(seeds.noise(), bends.noise());
+            map = GielinorAtlas.source(seeds.noise(), bends.noise());
         }
         return visitor.apply(new GielinorLandform(channel, noise.mapAll(visitor), seeds, bends, map));
     }

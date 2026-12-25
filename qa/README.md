@@ -124,8 +124,10 @@ the biomes around the origin and `gielinor-terrain.png` the heights, water and
 borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
 version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
-six worlds of other seeds, about 7,200 and 24,000 blocks across. Near the middle, Misthalin
-should always be at the cross with five lands around it, and those should not be the same ones in each world. Karamja
+six worlds of other seeds, about 7,200 and 24,000 blocks across. Misthalin should
+always be at the cross, with two to five lands around it that differ in size and in shape. No two worlds should look like
+the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
+mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
 and Fossil Island are islands wherever they do not border on Misthalin. The seas should be open and irregular: no ring
 of sea around an island or around the whole. Far out, the lands
 should be large, with temperate ones between snow and desert. That sheet leaves out

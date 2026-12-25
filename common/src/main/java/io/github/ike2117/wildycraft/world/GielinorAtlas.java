@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.world;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Anchor;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Cone;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Land;
+import io.github.ike2117.wildycraft.world.GielinorLayout.Oval;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
 import java.util.List;
 import java.util.Objects;
@@ -25,27 +26,27 @@ import org.jetbrains.annotations.Nullable;
  * <p>World generation uses it from many threads, and it never changes. Two maps of the same seed are equal.
  */
 final class GielinorAtlas {
-    /** Closer to the origin all land is on the map. */
-    private static final double INNER_SEA = 1950;
+    /** Closer to the origin all land is on the map, whoever's it is. */
+    private static final double INNER_LANDS = 1500;
     /** The map ends this far off its coasts, over a stretch in which its terrain fades into the noise's. */
     private static final double COASTAL_SEA = 70;
     private static final double BLEND = 120;
     /**
-     * The noise's own land is pressed under the sea by this much continentalness at the edge of the map and beside islands,
-     * and by less and less farther away. So its coast follows the shape of its own hills, and never that of an island.
+     * The noise's own land is pressed under the sea by this much continentalness in the map's seas and beside islands, and by
+     * less and less farther away. So its coast follows the shape of its own hills, and never that of an island.
      */
     private static final double SINKING = 1.3;
     /** Higher land than this sinks like land of this height, so that none is too high for {@link #SINKING}. */
     private static final double HIGHLANDS = 0.75;
-    /** How far that reaches from the edge of the map and from an island, at the least, and how much farther in places. */
-    private static final double EDGE_REACH = 120;
-    private static final double EDGE_VARIETY = 450;
+    /** How far that reaches from a sea and from an island, at the least, and how much farther in places. */
+    private static final double SEA_REACH = 120;
+    private static final double SEA_VARIETY = 450;
     private static final double BAY_REACH = 400;
     private static final double BAY_VARIETY = 1000;
     /** This close to an island nothing but the map's land rises from the sea. */
     private static final double BAY_FROM = 130;
     /** Half the width of the channel between an island and any other land, before the warp. */
-    private static final double CHANNEL = 130;
+    private static final double CHANNEL = 160;
     /** This far off the coasts the noise's continentalness counts alone. */
     private static final double RIM = 1900;
     private static final double DEEP_CONTINENTS = -0.6;
@@ -61,7 +62,7 @@ final class GielinorAtlas {
     private static final double WARP_FROM = 100;
     private static final double WARP_TO = 1000;
     /**
-     * The heights in the border noise at which it shifts Z, widens the sea around the map and
+     * The heights in the border noise at which it shifts Z, widens the seas and
      * ends its climate. It shifts X at 0.
      */
     private static final double WARP_Z_AT = 40_000;
@@ -137,6 +138,8 @@ final class GielinorAtlas {
     private final NormalNoise borders;
     private final Land[] lands;
     private final Land[] islands;
+    private final Oval[] seas;
+    private final Oval[] wilds;
     private final Anchor[] anchors;
     private final Cone[] cones;
     private final Reach[] rivers;
@@ -145,11 +148,13 @@ final class GielinorAtlas {
     private final double end;
     private final double climateEnd;
 
-    private GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
+    GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
         this.seed = layout.seed();
         this.borders = borders;
         this.lands = layout.lands().toArray(Land[]::new);
         this.islands = layout.lands().stream().filter(Land::island).toArray(Land[]::new);
+        this.seas = layout.seas().toArray(Oval[]::new);
+        this.wilds = layout.wilds().toArray(Oval[]::new);
         this.anchors = layout.anchors().toArray(Anchor[]::new);
         this.cones = layout.cones().toArray(Cone[]::new);
         this.rivers = layout.rivers().toArray(Reach[]::new);
@@ -159,7 +164,7 @@ final class GielinorAtlas {
     }
 
     private double farthest(double beyond) {
-        double farthest = INNER_SEA + beyond;
+        double farthest = INNER_LANDS + beyond;
         for (Land land : lands) {
             farthest = Math.max(farthest, land.oval().farthest(COASTAL_SEA + beyond));
         }
@@ -174,7 +179,7 @@ final class GielinorAtlas {
      * format the numbers in it. Should a version of the game change that, every region of every world would move. The QA
      * suite knows the hashes of a few seeds and fails then; that version needs the old format rebuilt here.
      */
-    static GielinorAtlas of(NormalNoise seeds, NormalNoise borders) {
+    static GielinorAtlasSource source(NormalNoise seeds, NormalNoise borders) {
         // How the game seeded the noise. Its values will not do: a mod that computes them faster and a little differently
         // would move every region of an existing world.
         StringBuilder state = new StringBuilder();
@@ -183,7 +188,7 @@ final class GielinorAtlas {
         for (int i = 0; i < state.length(); i++) {
             seed = seed * 31 + state.charAt(i);
         }
-        return new GielinorAtlas(GielinorPlanner.plan(seed), borders);
+        return new GielinorAtlasSource(seed, borders);
     }
 
     /** The map that the terrain behind a sampler follows. It is the terrain's own, so the two cannot disagree. */
@@ -265,7 +270,7 @@ final class GielinorAtlas {
 
     /** How far past the end of the map a position is; negative on the map. */
     private double beyond(double wx, double wz) {
-        return Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_SEA, -inland(wx, wz) - COASTAL_SEA);
+        return Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_LANDS, -inland(wx, wz) - COASTAL_SEA);
     }
 
     /** 1 where the map decides, 0 where the noise does. */
@@ -315,23 +320,31 @@ final class GielinorAtlas {
             return noise;
         }
         double mapped = Mth.lerp(heart(x, z), mappedContinents(wx, wz, noise), 0.2);
-        double outside = Math.sqrt(wx * wx + wz * wz) - INNER_SEA;
-        if (outside <= 0) {
-            return mapped;
-        }
-        // The noise's land may join the mainland, but not an island.
+        // The noise's land may join the mainland, but neither fill a sea nor join an island.
         double wide = smoothstep(-0.5, 0.5, borders.getValue(x, BAYS_AT, z));
-        double edge = 1 - smoothstep(0, EDGE_REACH + EDGE_VARIETY * wide, outside);
+        double sea = 1 - smoothstep(0, SEA_REACH + SEA_VARIETY * wide, -inside(seas, wx, wz));
         double bay = 1 - smoothstep(BAY_FROM, BAY_REACH + BAY_VARIETY * wide, -inland(islands, wx, wz));
-        double wild = Math.max(Math.min(noise, HIGHLANDS) - SINKING * Math.max(edge, bay), DEEP_CONTINENTS);
-        // At the edge the map's sea may be deeper than that.
-        double joined = Math.max(mapped, Mth.lerp(smoothstep(0, BLEND, outside), Math.min(mapped, DEEP_CONTINENTS), wild));
-        return Mth.lerp(smoothstep(RIM - BLEND, RIM, offshore), joined, noise);
+        double own = Math.max(Math.min(noise, HIGHLANDS), rise(inside(wilds, wx, wz), noise));
+        double wild = Math.max(own - SINKING * Math.max(sea, bay), DEEP_CONTINENTS);
+        return Mth.lerp(smoothstep(RIM - BLEND, RIM, offshore), Math.max(mapped, wild), noise);
+    }
+
+    /** How far inside the ellipses a position is; negative outside. */
+    private static double inside(Oval[] ovals, double wx, double wz) {
+        double inside = Double.NEGATIVE_INFINITY;
+        for (Oval oval : ovals) {
+            inside = Math.max(inside, oval.inside(wx, wz));
+        }
+        return inside;
     }
 
     /** The noise bends the coasts only so little that no strait closes. */
     private double mappedContinents(double wx, double wz, double noise) {
-        double inland = parted(wx, wz);
+        return rise(parted(wx, wz), noise);
+    }
+
+    /** The continentalness of land that is so many blocks from the shore; negative at sea. */
+    private static double rise(double inland, double noise) {
         double rise = inland / (inland < 0 ? SEA_SLOPE : LAND_SLOPE);
         double bend = Mth.lerp(smoothstep(0, INTERIOR, inland), SHORE_BEND, LAND_BEND);
         return Mth.clamp(-0.15 + rise, -0.75, 0.42) + bend * noise;
@@ -341,7 +354,10 @@ final class GielinorAtlas {
         return inland(lands, wx, wz);
     }
 
-    /** The same, but with a channel around every island, wherever two lands come too close to each other. */
+    /**
+     * The same, but without the seas, and with a channel around every island, wherever two lands come too
+     * close to each other.
+     */
     private double parted(double wx, double wz) {
         double mainland = Double.NEGATIVE_INFINITY;
         double nearest = Double.NEGATIVE_INFINITY;
@@ -357,6 +373,7 @@ final class GielinorAtlas {
                 second = Math.max(second, inland);
             }
         }
+        mainland = Math.min(mainland, -inside(seas, wx, wz));
         // The channel is where a position is about as close to an island as to the land on the other side.
         double other = Math.max(second, Math.min(mainland, nearest));
         double most = Math.max(mainland, nearest);
@@ -460,7 +477,7 @@ final class GielinorAtlas {
         double mapped = offset + regional(wx, wz, Channel.UPLIFT, 0) * smoothstep(0, 1, across);
         double swamp = share(GielinorBiome.MORYTANIA_SWAMP, wx, wz);
         if (swamp > 0) {
-            swamp *= BOG_FLATNESS * smoothstep(0, SHORE_STRIP, inland(wx, wz));
+            swamp *= BOG_FLATNESS * smoothstep(0, SHORE_STRIP, parted(wx, wz));
             mapped = Mth.lerp(swamp, mapped, GielinorLayout.offsetOf(BOG));
         }
         for (Cone cone : cones) {
@@ -511,7 +528,7 @@ final class GielinorAtlas {
 
     /** 0 at the sea, by a river, in a crater and off the map, 1 elsewhere. */
     private double openLand(double wx, double wz) {
-        double open = authority(wx, wz) * smoothstep(0, SHORE_STRIP, inland(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
+        double open = authority(wx, wz) * smoothstep(0, SHORE_STRIP, parted(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
         for (Cone cone : cones) {
             open *= smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz));
         }

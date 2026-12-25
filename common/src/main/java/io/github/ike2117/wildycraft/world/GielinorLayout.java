@@ -9,10 +9,12 @@ import net.minecraft.util.Mth;
  *
  * <p>Two layouts of the same seed are equal, however they came to be.
  *
+ * @param seas ellipses that no land but an island rises from
+ * @param wilds ellipses of land that is on no region's ground: what grows there follows from the climate
  * @param volcano the one on Karamja, which is also among the {@code cones}
  */
-record GielinorLayout(long seed, List<Land> lands, List<Anchor> anchors, List<Cone> cones, Cone volcano,
-                      List<Reach> rivers) {
+record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> wilds, List<Anchor> anchors, List<Cone> cones,
+                      Cone volcano, List<Reach> rivers) {
     /** The depth function has the ground at Y = 128 + 128 * offset. */
     private static final double BLOCKS_PER_OFFSET = 128;
     /** The part of a crater's radius that is flat. */
@@ -22,6 +24,8 @@ record GielinorLayout(long seed, List<Land> lands, List<Anchor> anchors, List<Co
 
     GielinorLayout {
         lands = List.copyOf(lands);
+        seas = List.copyOf(seas);
+        wilds = List.copyOf(wilds);
         anchors = List.copyOf(anchors);
         cones = List.copyOf(cones);
         rivers = List.copyOf(rivers);
@@ -50,6 +54,23 @@ record GielinorLayout(long seed, List<Land> lands, List<Anchor> anchors, List<Co
             return Math.min(along, across);
         }
 
+        /** Roughly how many blocks inside the edge a position is; negative outside. */
+        double inside(double wx, double wz) {
+            return (1 - distanceTo(wx, wz)) * narrowest();
+        }
+
+        /** The distance from the middle to the edge, in the direction of an angle. */
+        double reach(double angle) {
+            double dx = StrictMath.cos(angle);
+            double dz = StrictMath.sin(angle);
+            return 1 / Math.sqrt(Mth.square((dx * cos + dz * sin) / along) + Mth.square((dz * cos - dx * sin) / across));
+        }
+
+        /** The same ellipse, so many times as large. */
+        Oval scaled(double factor) {
+            return new Oval(x, z, cos, sin, along * factor, across * factor);
+        }
+
         /** How far from the origin a position can be that is no more than {@code margin} blocks out of the ellipse. */
         double farthest(double margin) {
             return Math.sqrt(x * x + z * z) + Math.max(along, across) * (1 + margin / narrowest());
@@ -60,7 +81,7 @@ record GielinorLayout(long seed, List<Land> lands, List<Anchor> anchors, List<Co
     record Land(Oval oval, boolean island) {
         /** Roughly how many blocks inside the shore a position is; negative at sea. */
         double inland(double wx, double wz) {
-            return (1 - oval.distanceTo(wx, wz)) * oval.narrowest();
+            return oval.inside(wx, wz);
         }
     }
 
