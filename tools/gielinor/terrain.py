@@ -1,7 +1,8 @@
 """The dimension, its noise settings and density functions, and the carvers."""
 
-SPLINES = ("offset", "factor", "jaggedness")
 MIN_Y, HEIGHT, SEA_LEVEL = 0, 256, 63
+# The overworld subtracts this from its offset curve.
+BASE_OFFSET = -0.5037500262260437
 
 
 def add(a, b):
@@ -35,6 +36,17 @@ def landform(channel, noise=0.0):
             "temperature": "wildycraft:gielinor/temperature", "humidity": "wildycraft:gielinor/humidity"}
 
 
+def curve(name):
+    """One of the overworld's three terrain curves, which the game makes itself, on Gielinor's noises."""
+    noises = ("continents", "erosion", "ridges", "ridges_folded")
+    return {"type": "wildycraft:terrain_curve", "curve": name,
+            **{noise: "wildycraft:gielinor/" + noise for noise in noises}}
+
+
+def cached(value):
+    return wrap("flat_cache", wrap("cache_2d", value))
+
+
 def slide(density):
     """Solid at the bottom of the world and air at the top, as in the overworld."""
     top = add(-0.078125, mul(gradient(232, 256, 1.0, 0.0), add(0.078125, density)))
@@ -55,9 +67,9 @@ def density_functions():
         "ridges_folded": mul(-3.0, add(-0.3333333333333333,
                                        wrap("abs", add(-0.6666666666666666,
                                                        wrap("abs", "wildycraft:gielinor/ridges"))))),
-        "offset": wrap("flat_cache", wrap("cache_2d", landform("offset", "wildycraft:gielinor/splines/offset"))),
-        "factor": "wildycraft:gielinor/splines/factor",
-        "jaggedness": "wildycraft:gielinor/splines/jaggedness",
+        "offset": cached(landform("offset", add(BASE_OFFSET, curve("offset")))),
+        "factor": cached(curve("factor")),
+        "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
         # Keeps the origin dry whatever the 3D noise does: ground up to Y=64 there, nothing elsewhere.
         "heartland": add(mul(64.0, add(-1.0, wrap("flat_cache", landform("heart")))), gradient(56, 72, 1.0, -1.0)),
@@ -71,17 +83,7 @@ def density_functions():
         "argument1": add(mul(4.0, slope), "minecraft:overworld/base_3d_noise"),
         "argument2": "wildycraft:gielinor/heartland",
     }
-    # Only the splines need no alias of their own.
-    del functions["factor"], functions["jaggedness"]
-    return {name: replace(value, {"wildycraft:gielinor/factor": "wildycraft:gielinor/splines/factor",
-                                  "wildycraft:gielinor/jaggedness": "wildycraft:gielinor/splines/jaggedness"})
-            for name, value in functions.items()}
-
-
-def replace(value, names):
-    if isinstance(value, dict):
-        return {key: replace(item, names) for key, item in value.items()}
-    return names.get(value, value) if isinstance(value, str) else value
+    return functions
 
 
 def noises():
@@ -160,7 +162,7 @@ def dimension_type(version):
 def preliminary_density():
     """The terrain without jaggedness and 3D noise, from which surface rules learn where the surface is."""
     slope = wrap("quarter_negative", mul("wildycraft:gielinor/depth",
-                                         wrap("cache_2d", "wildycraft:gielinor/splines/factor")))
+                                         wrap("cache_2d", "wildycraft:gielinor/factor")))
     return slide({"type": "minecraft:clamp", "input": add(-0.703125, mul(4.0, slope)), "min": -64.0, "max": 64.0})
 
 

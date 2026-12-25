@@ -46,6 +46,7 @@ public final class GielinorWorld {
     public static void register() {
         BIOME_SOURCES.register("gielinor", () -> GielinorBiomeSource.CODEC);
         DENSITY_FUNCTIONS.register("landform", GielinorLandform.CODEC::codec);
+        DENSITY_FUNCTIONS.register("terrain_curve", TerrainCurve.CODEC::codec);
         CARVERS.register("classic_cave", ClassicCaveCarver::new);
         CARVERS.register("classic_ravine", ClassicRavineCarver::new);
         FEATURES.register("crater_lava", CraterLavaFeature::new);

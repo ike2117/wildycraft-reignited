@@ -5,7 +5,18 @@
     "argument": {
       "type": "wildycraft:landform",
       "channel": "offset",
-      "noise": "wildycraft:gielinor/splines/offset",
+      "noise": {
+        "type": "minecraft:add",
+        "argument1": -0.5037500262260437,
+        "argument2": {
+          "type": "wildycraft:terrain_curve",
+          "curve": "offset",
+          "continents": "wildycraft:gielinor/continents",
+          "erosion": "wildycraft:gielinor/erosion",
+          "ridges": "wildycraft:gielinor/ridges",
+          "ridges_folded": "wildycraft:gielinor/ridges_folded"
+        }
+      },
       "temperature": "wildycraft:gielinor/temperature",
       "humidity": "wildycraft:gielinor/humidity"
     }

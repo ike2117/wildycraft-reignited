@@ -28,12 +28,8 @@ Where the regions lie is not here but in Java, in `GielinorAtlas`, which both th
 - `dimension` lists the biomes in the order of the enum `GielinorBiome`. The game refuses any other.
 - Look at the result: `./qa/run --quick --suite gielinor` draws a map, a cut through the caves and every region.
 
-## Splines
+## Terrain curves
 
-`offset.json`, `factor.json` and `jaggedness.json` in `density_function/gielinor/splines` are Minecraft's own terrain
-splines, with Gielinor's noises in place of the overworld's. They are the same in all supported versions. To take them
-again from a client jar:
-
-```sh
-python3 -B tools/gielinor/generate.py --splines <client.jar>
-```
+The type `wildycraft:terrain_curve` (`TerrainCurve` in Java) stands for the overworld's offset, factor and jaggedness
+curves. The game builds them with its own `TerrainProvider`, so no file of Minecraft's is copied into this repository.
+Keep it that way.

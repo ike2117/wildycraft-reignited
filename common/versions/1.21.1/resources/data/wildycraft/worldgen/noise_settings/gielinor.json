@@ -75,7 +75,7 @@
                           "argument1": "wildycraft:gielinor/depth",
                           "argument2": {
                             "type": "minecraft:cache_2d",
-                            "argument": "wildycraft:gielinor/splines/factor"
+                            "argument": "wildycraft:gielinor/factor"
                           }
                         }
                       }

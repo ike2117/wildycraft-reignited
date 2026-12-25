@@ -3,12 +3,10 @@
 
     python3 tools/gielinor/generate.py                 write the files
     python3 tools/gielinor/generate.py --check         fail if a file is not what this script writes
-    python3 tools/gielinor/generate.py --splines JAR   also take the terrain splines from a vanilla client jar
 """
 import argparse
 import json
 import sys
-import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -60,17 +58,6 @@ def build():
     return files
 
 
-def take_splines(jar):
-    """The three terrain splines are vanilla's, reading Gielinor's noises instead of the overworld's."""
-    with zipfile.ZipFile(jar) as archive:
-        for name in terrain.SPLINES:
-            text = archive.read("data/minecraft/worldgen/density_function/overworld/%s.json" % name).decode()
-            for noise in ("continents", "erosion", "ridges", "ridges_folded"):
-                text = text.replace('"minecraft:overworld/%s"' % noise, '"wildycraft:gielinor/%s"' % noise)
-            write(ROOT / SHARED / "data/wildycraft/worldgen/density_function/gielinor/splines" / (name + ".json"),
-                  json.loads(text))
-
-
 def render(value):
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
@@ -83,11 +70,7 @@ def write(path, value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="only compare the files")
-    parser.add_argument("--splines", metavar="JAR", help="vanilla client jar to take the terrain splines from")
     args = parser.parse_args()
-    if args.splines:
-        take_splines(args.splines)
-
     files = build()
     stale = []
     for path, value in files.items():

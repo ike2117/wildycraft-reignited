@@ -21,8 +21,7 @@ class GielinorData(unittest.TestCase):
         known = {str(ROOT / path) for path in generate.build()}
         for folder in ("common/src/main/resources", *("common/versions/%s/resources" % v for v in generate.VERSIONS)):
             for path in (ROOT / folder / "data/wildycraft/worldgen").rglob("*.json"):
-                if path.parent.name != "splines":
-                    self.assertIn(str(path), known, "nothing writes this file any more")
+                self.assertIn(str(path), known, "nothing writes this file any more")
 
 
 if __name__ == "__main__":
