@@ -8,13 +8,16 @@ import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Arranges the regions around Misthalin, differently for each seed. Five groups of regions that belong together share the
- * mainland, one in each fifth of a circle, and the islands lie off the coast between two of them. Any order will do, as
- * long as the cold north and the desert are never neighbours.
+ * Arranges the regions around Misthalin, differently for each seed. There are ten groups of regions that belong together.
+ * Any five of them share the mainland with Misthalin, one in each fifth of a circle. The other five lie farther out, each
+ * behind the gap between two of those: some are islands, some are joined to the mainland. The one rule is that a cold
+ * land and a hot one are never next to each other.
  *
  * <p>Angles are in radians. A group's own positions are given as distances from the origin and angles from the middle of
  * its sector, times a sign that decides which way round the group lies.
@@ -23,55 +26,198 @@ final class GielinorPlanner {
     private static final int SECTORS = 5;
     private static final double SECTOR = 2 * Math.PI / SECTORS;
     private static final double SECTOR_JITTER = 0.055;
-    /** Far enough out that every island has open water all around it. */
+    /** Far enough out that islands have open water all around them. */
     private static final double ISLANDS = 2340;
-    /** Where to look for the sea that the Lum flows to. Karamja's coast begins behind it. */
+    /** The distance of the outer lands that are joined to the mainland, and how far they lie towards the neighbour they join. */
+    private static final double HEADLANDS = 1980;
+    private static final double HEADLAND_TURN = 0.24;
+    /** One order in about 50 will do, so this many tries fail for no more than one seed in 10^16. */
+    private static final int MAX_TRIES = 2000;
+    /** Where to look for the sea that the Lum flows to. The coasts of the islands begin behind it. */
     private static final int LUM_SEA_FROM = 900;
     private static final int LUM_SEA_TO = 1750;
     private static final int LUM_SEA_STEP = 50;
     private static final double AT_SEA = -110;
 
-    private enum Group { COLD, WILDERNESS, MORYTANIA, DESERT, WOODLANDS }
+    private enum Climate { COLD, COOL, WARM, HOT }
+
+    /** Regions that belong together. */
+    private enum Group {
+        TROLL_COUNTRY(Climate.COLD),
+        FREMENNIK(Climate.COLD),
+        WILDERNESS(Climate.COOL),
+        MORYTANIA(Climate.COOL),
+        KANDARIN(Climate.WARM),
+        TIRANNWN(Climate.WARM),
+        FOSSIL(Climate.WARM),
+        DESERT(Climate.HOT),
+        KARAMJA(Climate.HOT),
+        VARLAMORE(Climate.HOT);
+
+        /** An order that will do. */
+        static final List<Group> ALL = List.of(TROLL_COUNTRY, FREMENNIK, MORYTANIA, WILDERNESS, KANDARIN, DESERT, VARLAMORE,
+                KARAMJA, TIRANNWN, FOSSIL);
+
+        final Climate climate;
+
+        Group(Climate climate) {
+            this.climate = climate;
+        }
+
+        boolean cold() {
+            return climate == Climate.COLD;
+        }
+
+        boolean cool() {
+            return climate == Climate.COLD || climate == Climate.COOL;
+        }
+
+        boolean clashes(Group other) {
+            return cold() && other.climate == Climate.HOT || climate == Climate.HOT && other.cold();
+        }
+    }
 
     private final Random random;
     private final long seed;
-    private final List<Group> ring;
+    /** All groups in order around the origin: in turns one in a sector, and the one behind the gap to the next sector. */
+    private final List<Group> order;
     private final double[] sectors = new double[SECTORS];
+    /** Which of the outer groups are islands. */
+    private final boolean[] islands = new boolean[SECTORS];
     private final List<Land> lands = new ArrayList<>();
     private final List<Anchor> anchors = new ArrayList<>();
     private final List<Cone> cones = new ArrayList<>();
     private final List<Reach> rivers = new ArrayList<>();
+    private @Nullable Cone volcano;
 
     private GielinorPlanner(long seed) {
         this.seed = seed;
         // Not a RandomSource, whose algorithms may change. This one's is part of the Java specification.
         this.random = new Random(seed);
-        this.ring = ring();
+        this.order = order();
         double start = range(0, 2 * Math.PI);
         for (int i = 0; i < SECTORS; i++) {
             sectors[i] = start + i * SECTOR + range(-SECTOR_JITTER, SECTOR_JITTER);
+            // These two are islands in RuneScape, too.
+            islands[i] = outer(i) == Group.KARAMJA || outer(i) == Group.FOSSIL || random.nextInt(4) == 0;
         }
+        // The Lum needs a sea to flow to.
+        islands[random.nextInt(SECTORS)] = true;
     }
 
     static GielinorLayout plan(long seed) {
         GielinorPlanner planner = new GielinorPlanner(seed);
         planner.heartland();
-        int fremennik = planner.cold();
-        planner.wilderness();
-        planner.morytania();
-        planner.desert();
-        planner.woodlands();
-        Cone volcano = planner.islands(fremennik);
-        return new GielinorLayout(seed, planner.lands, planner.anchors, planner.cones, volcano, planner.rivers);
+        for (int slot = 0; slot < SECTORS; slot++) {
+            planner.group(planner.inner(slot), planner.neighbour(slot));
+        }
+        planner.lum();
+        for (int slot = 0; slot < SECTORS; slot++) {
+            planner.group(planner.outer(slot), planner.beyond(slot));
+        }
+        return new GielinorLayout(seed, planner.lands, planner.anchors, planner.cones,
+                Objects.requireNonNull(planner.volcano, "Karamja has a volcano wherever it is"), planner.rivers);
     }
 
-    /** The groups in order around the origin: the cold one first, and the desert two or three places from it. */
-    private List<Group> ring() {
-        List<Group> order = new ArrayList<>(List.of(Group.WILDERNESS, Group.MORYTANIA, Group.WOODLANDS));
-        Collections.shuffle(order, random);
-        order.add(1 + random.nextInt(2), Group.DESERT);
-        order.add(0, Group.COLD);
-        return order;
+    /** Any order that will do is as likely as any other, and with that each group borders on Misthalin in half of all worlds. */
+    private List<Group> order() {
+        List<Group> shuffled = new ArrayList<>(Group.ALL);
+        for (int i = 0; i < MAX_TRIES; i++) {
+            Collections.shuffle(shuffled, random);
+            if (fits(shuffled)) {
+                return List.copyOf(shuffled);
+            }
+        }
+        return Group.ALL;
+    }
+
+    /** Whether no cold group is next to a hot one, neither in the next place nor in the one after that. */
+    private static boolean fits(List<Group> order) {
+        for (int i = 0; i < order.size(); i++) {
+            Group group = order.get(i);
+            Group next = at(order, i + 1);
+            Group second = at(order, i + 2);
+            if (group.clashes(next) || group.clashes(second)) {
+                return false;
+            }
+            // The Wilderness needs a side without snow for its volcanoes.
+            if (group == Group.WILDERNESS && (next.cold() || second.cold())
+                    && (at(order, i - 1).cold() || at(order, i - 2).cold())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Group at(List<Group> order, int index) {
+        return order.get(Math.floorMod(index, order.size()));
+    }
+
+    private Group inner(int slot) {
+        return at(order, 2 * slot);
+    }
+
+    private Group outer(int slot) {
+        return at(order, 2 * slot + 1);
+    }
+
+    /**
+     * Where a group is put, and what is beside it.
+     *
+     * @param inner whether it borders on Misthalin
+     * @param cooler the side on which it is colder, or a random one
+     */
+    private record Place(double angle, boolean inner, boolean island, int cooler) {
+    }
+
+    private Place neighbour(int slot) {
+        return new Place(sectors[slot], true, false, cooler(2 * slot));
+    }
+
+    /** An island is in the middle of its gap, other land closer to one of its neighbours. */
+    private Place beyond(int slot) {
+        int place = 2 * slot + 1;
+        int cooler = cooler(place);
+        double turn = islands[slot] ? 0 : HEADLAND_TURN * joined(place, cooler);
+        return new Place(gap(slot) + turn, false, islands[slot], cooler);
+    }
+
+    /** The side of the neighbour that an outer land joins. Snow keeps away from the Wilderness and its volcanoes. */
+    private int joined(int place, int cooler) {
+        Group group = at(order, place);
+        if (group == Group.WILDERNESS) {
+            return -cooler;
+        }
+        if (group.cold() && at(order, place + 1) == Group.WILDERNESS) {
+            return -1;
+        }
+        return group.cold() && at(order, place - 1) == Group.WILDERNESS ? 1 : sign();
+    }
+
+    private int cooler(int place) {
+        int before = chill(at(order, place - 1)) + chill(at(order, place - 2));
+        int after = chill(at(order, place + 1)) + chill(at(order, place + 2));
+        return before == after ? sign() : after > before ? 1 : -1;
+    }
+
+    private static int chill(Group group) {
+        // Snow counts for more than any number of cool lands.
+        return group.cold() ? 3 : group.cool() ? 1 : 0;
+    }
+
+    private void group(Group group, Place place) {
+        switch (group) {
+            case TROLL_COUNTRY -> trollCountry(place);
+            case FREMENNIK -> fremennik(place);
+            case WILDERNESS -> wilderness(place);
+            case MORYTANIA -> morytania(place);
+            case KANDARIN -> plain(place, GielinorBiome.KANDARIN_WOODLANDS, 0, 0.5, 0.03, 0);
+            case TIRANNWN -> plain(place, GielinorBiome.TIRANNWN_FOREST, -0.25, 0.4, 0.03, 0);
+            case FOSSIL -> plain(place, GielinorBiome.FOSSIL_MUSHROOM_FOREST, 0.35, 0.3, 0.01, 0.05);
+            case DESERT -> desert(place);
+            case KARAMJA -> karamja(place);
+            case VARLAMORE -> plain(place, GielinorBiome.VARLAMORE_SAVANNAH, 0.1, 0.5, 0.04, 0.08);
+        }
     }
 
     private void heartland() {
@@ -80,112 +226,147 @@ final class GielinorPlanner {
         anchors.add(new Anchor(GielinorBiome.MISTHALIN_PLAINS, oval(range(-70, 70), angle, 640, 580), 0.35, 0.4, 0.04, 0.16));
         // Misthalin reaches further out towards one side, but not into the Wilderness.
         int side = random.nextInt(SECTORS);
-        if (ring.get(side) == Group.WILDERNESS) {
+        if (inner(side) == Group.WILDERNESS) {
             side = (side + 2) % SECTORS;
         }
         anchors.add(new Anchor(GielinorBiome.MISTHALIN_PLAINS, oval(range(340, 450), sectors[side] + SECTOR / 2, 380, 460),
                 0.2, 0.4, 0.04, 0.12));
     }
 
-    /** Returns the gap between sectors that the Fremennik Isles lie in. */
-    private int cold() {
-        double middle = sectors[0];
-        int side = awayFrom(Group.COLD, Group.WILDERNESS);
-        double massif = range(1180, 1260);
-        double coast = range(1460, 1620);
-        land(massif + 50, middle + 0.14 * side, 520, 860);
-        anchor(GielinorBiome.TROLL_COUNTRY, massif, middle - 0.14 * side, 440, 460, -0.75, 0.15, 0.1, 0.1);
-        // White Wolf Mountain, a spur into Misthalin.
-        anchor(GielinorBiome.TROLL_COUNTRY, range(760, 860), middle - 0.2 * side, 250, 160, -0.6, 0.15, 0.12, 0.1);
-        anchor(GielinorBiome.FREMENNIK_ICELANDS, coast, middle + 0.36 * side, 480, 520, -0.3, 0.4, 0.02, 0);
-        // The Fremennik Isles.
-        island(2220, middle + 0.32 * side, 150, 165);
-        island(2250, middle + 0.54 * side, 140, 150);
-        island(2240, middle + 0.1 * side, 140, 165);
-        return side > 0 ? 0 : SECTORS - 1;
-    }
-
-    private void wilderness() {
-        double middle = sector(Group.WILDERNESS);
-        int side = awayFrom(Group.WILDERNESS, Group.COLD);
-        double near = range(1080, 1260);
-        double far = near + range(640, 720);
-        land(near + 300, middle + 0.08 * side, 720, 620);
-        anchor(GielinorBiome.WILDERNESS, near, middle - 0.04 * side, 460, 600, 0.15, 0.5, 0.04, 0.22);
-        anchor(GielinorBiome.WILDERNESS_VOLCANIC, far, middle + 0.16 * side, 400, 460, -0.45, 0.3, 0.06, 0.2);
-        cone(far + 20, middle + 0.27 * side, 200, 96, 74, 46, 33);
-        cone(far + 20, middle + 0.05 * side, 165, 94, 56, 38, 29);
-    }
-
-    private void morytania() {
-        double middle = sector(Group.MORYTANIA);
-        int slot = ring.indexOf(Group.MORYTANIA);
-        boolean coolBefore = cool(ring.get((slot + SECTORS - 1) % SECTORS));
-        boolean coolAfter = cool(ring.get((slot + 1) % SECTORS));
-        // The dark forest lies on the cooler side.
-        int side = coolBefore == coolAfter ? sign() : coolAfter ? 1 : -1;
-        double radius = range(1140, 1280);
-        land(radius, middle, 550, 740);
-        anchor(GielinorBiome.MORYTANIA_FOREST, radius, middle + 0.24 * side, 450, 400, 0.05, 0.4, 0.03, 0.05);
-        anchor(GielinorBiome.MORYTANIA_SWAMP, radius, middle - 0.24 * side, 450, 440, 0.8, 0.1, 0.02, 0.16);
-        // The Salve, the border to Misthalin.
-        double border = radius - 430;
-        river(border, middle - 0.48, border - 40, middle);
-        river(border - 40, middle, border, middle + 0.48);
-    }
-
-    private void desert() {
-        double middle = sector(Group.DESERT);
-        double radius = range(1200, 1360);
-        land(radius, middle, 620, 680);
-        anchor(GielinorBiome.KHARIDIAN_DESERT, radius + 40, middle, 600, 660, 0.3, 0.4, 0.04, 0.25);
-        // The Elid.
-        river(radius - 440, middle + 0.06, radius, middle - 0.04);
-        river(radius, middle - 0.04, radius + 620, middle + 0.05);
-    }
-
-    private void woodlands() {
-        double middle = sector(Group.WOODLANDS);
-        int side = sign();
-        double kandarin = range(1100, 1260);
-        double tirannwn = range(1420, 1540);
-        land(kandarin, middle - 0.14 * side, 500, 600);
-        land(tirannwn, middle + 0.26 * side, 460, 480);
-        anchor(GielinorBiome.KANDARIN_WOODLANDS, kandarin, middle - 0.16 * side, 480, 560, 0, 0.5, 0.03, 0);
-        anchor(GielinorBiome.TIRANNWN_FOREST, tirannwn + 30, middle + 0.26 * side, 480, 480, -0.25, 0.4, 0.03, 0);
-    }
-
-    /** Each in the middle of its own gap between two sectors. Returns Karamja's volcano. */
-    private Cone islands(int fremennik) {
-        int desert = ring.indexOf(Group.DESERT);
-        // Karamja is off the desert's coast, on the side that is not the Wilderness.
-        int karamja = random.nextBoolean() ? desert : desert - 1;
-        if (ring.get(karamja == desert ? desert + 1 : desert - 1) == Group.WILDERNESS) {
-            karamja = karamja == desert ? desert - 1 : desert;
+    /** The middle of a group's land. */
+    private double distance(Place place) {
+        if (place.inner()) {
+            return range(1160, 1320);
         }
-        // Gaps 1 to 3 do not touch the cold sector.
-        List<Integer> warm = new ArrayList<>(List.of(1, 2, 3));
-        warm.remove(Integer.valueOf(karamja));
-        int varlamore = warm.get(random.nextInt(warm.size()));
-        List<Integer> free = new ArrayList<>(List.of(0, 1, 2, 3, 4));
-        free.removeAll(List.of(karamja, varlamore, fremennik));
-        int fossil = free.get(random.nextInt(free.size()));
-
-        island(ISLANDS, gap(varlamore), 390, 520);
-        anchor(GielinorBiome.VARLAMORE_SAVANNAH, ISLANDS, gap(varlamore), 500, 620, 0.1, 0.5, 0.04, 0.08);
-        island(ISLANDS, gap(fossil), 370, 370);
-        anchor(GielinorBiome.FOSSIL_MUSHROOM_FOREST, ISLANDS, gap(fossil), 440, 440, 0.35, 0.3, 0.01, 0.05);
-        lum(gap(karamja));
-        island(ISLANDS, gap(karamja), 410, 480);
-        anchor(GielinorBiome.KARAMJA_JUNGLE, ISLANDS, gap(karamja), 540, 580, 0, 0.4, 0.02, 0.12);
-        Cone volcano = new Cone(ISLANDS * StrictMath.cos(gap(karamja)) + range(-30, 30),
-                ISLANDS * StrictMath.sin(gap(karamja)) + range(-30, 30), 270, 74, 109, 62, 36);
-        cones.add(volcano);
-        return volcano;
+        return place.island() ? ISLANDS + range(-30, 60) : HEADLANDS + range(-40, 60);
     }
 
-    /** The Lum runs past the origin, through the gap at {@code angle}, to the sea between the mainland and Karamja. */
-    private void lum(double angle) {
+    /** One ellipse of land around a position. Outer lands are smaller, as they have neighbours on more sides. */
+    private void ground(Place place, double distance) {
+        boolean inner = place.inner();
+        Oval oval = oval(distance, place.angle(), inner ? range(540, 620) : range(390, 460), inner ? range(650, 710) : range(430, 510));
+        lands.add(new Land(oval, place.island()));
+    }
+
+    /** A group of a single region. */
+    private void plain(Place place, GielinorBiome biome, double erosion, double variety, double uplift, double dryness) {
+        double distance = distance(place);
+        ground(place, distance);
+        whole(place, biome, distance, erosion, variety, uplift, dryness);
+    }
+
+    /** The region that fills all of a group's land. */
+    private void whole(Place place, GielinorBiome biome, double distance, double erosion, double variety, double uplift,
+            double dryness) {
+        boolean inner = place.inner();
+        anchor(biome, distance + 20, place.angle(), inner ? 560 : 510, inner ? 650 : 560, erosion, variety, uplift, dryness);
+    }
+
+    private void trollCountry(Place place) {
+        double distance = distance(place);
+        ground(place, distance);
+        whole(place, GielinorBiome.TROLL_COUNTRY, distance, -0.75, 0.15, 0.1, 0.1);
+        if (place.inner()) {
+            // White Wolf Mountain, a spur into Misthalin.
+            anchor(GielinorBiome.TROLL_COUNTRY, range(760, 860), place.angle() + 0.16 * place.cooler(), 250, 160,
+                    -0.6, 0.15, 0.12, 0.1);
+        }
+    }
+
+    private void fremennik(Place place) {
+        double distance = distance(place);
+        ground(place, distance);
+        whole(place, GielinorBiome.FREMENNIK_ICELANDS, distance, -0.3, 0.4, 0.02, 0);
+        // The Fremennik Isles.
+        double isles = place.inner() ? 2230 : distance + 640;
+        double apart = place.inner() ? 0.1 : 0.09;
+        island(isles + range(-40, 40), place.angle() - apart, range(120, 170), range(130, 180));
+        island(isles + range(-40, 60), place.angle() + apart, range(120, 170), range(130, 180));
+        anchor(GielinorBiome.FREMENNIK_ICELANDS, isles, place.angle(), 280, 400, -0.3, 0.4, 0.02, 0);
+    }
+
+    /** The volcanoes are at the far end, on the side away from the snow. */
+    private void wilderness(Place place) {
+        double middle = place.angle();
+        int side = -place.cooler();
+        if (place.inner()) {
+            double near = range(1080, 1240);
+            double far = near + range(620, 700);
+            land(near + 280, middle + 0.07 * side, 700, 600);
+            anchor(GielinorBiome.WILDERNESS, near + 100, middle - 0.1 * side, 560, 600, 0.15, 0.5, 0.04, 0.22);
+            anchor(GielinorBiome.WILDERNESS_VOLCANIC, far, middle + 0.2 * side, 360, 360, -0.45, 0.3, 0.06, 0.2);
+            cone(far + 20, middle + 0.28 * side, 195, 96, 74, 46, 33);
+            cone(far + 20, middle + 0.07 * side, 165, 94, 56, 38, 29);
+            return;
+        }
+        double distance = distance(place);
+        lands.add(new Land(oval(distance, middle, 450, 500), place.island()));
+        anchor(GielinorBiome.WILDERNESS, distance - 120, middle - 0.07 * side, 420, 500, 0.15, 0.5, 0.04, 0.22);
+        anchor(GielinorBiome.WILDERNESS_VOLCANIC, distance + 130, middle + 0.08 * side, 340, 380, -0.45, 0.3, 0.06, 0.2);
+        cone(distance + 130, middle + 0.14 * side, 180, 96, 74, 46, 33);
+        cone(distance + 130, middle - 0.03 * side, 150, 94, 56, 38, 29);
+    }
+
+    private void morytania(Place place) {
+        double middle = place.angle();
+        double radius = distance(place);
+        ground(place, radius);
+        // The dark forest lies on the cooler side.
+        double side = (place.inner() ? 0.24 : 0.1) * place.cooler();
+        double along = place.inner() ? 480 : 430;
+        double across = place.inner() ? 430 : 370;
+        anchor(GielinorBiome.MORYTANIA_FOREST, radius, middle + side, along, across, 0.05, 0.4, 0.03, 0.05);
+        anchor(GielinorBiome.MORYTANIA_SWAMP, radius, middle - side, along, across, 0.8, 0.1, 0.02, 0.16);
+        if (place.inner()) {
+            // The Salve, the border to Misthalin.
+            double border = radius - 430;
+            river(border, middle - 0.48, border - 40, middle);
+            river(border - 40, middle, border, middle + 0.48);
+        }
+    }
+
+    private void desert(Place place) {
+        double middle = place.angle();
+        double radius = distance(place);
+        ground(place, radius);
+        whole(place, GielinorBiome.KHARIDIAN_DESERT, radius, 0.3, 0.4, 0.04, 0.25);
+        // The Elid.
+        double length = place.inner() ? 600 : 500;
+        double bend = place.inner() ? 0.05 : 0.03;
+        river(radius - 0.7 * length, middle + bend, radius, middle - bend);
+        river(radius, middle - bend, radius + length, middle + bend);
+    }
+
+    private void karamja(Place place) {
+        double distance = distance(place);
+        ground(place, distance);
+        whole(place, GielinorBiome.KARAMJA_JUNGLE, distance, 0, 0.4, 0.02, 0.12);
+        // Away from Misthalin, so that there is jungle on all sides.
+        double middle = distance + (place.inner() ? 110 : 0);
+        volcano = new Cone(middle * StrictMath.cos(place.angle()) + range(-30, 30),
+                middle * StrictMath.sin(place.angle()) + range(-30, 30), 270, 74, 109, 62, 36);
+        cones.add(volcano);
+    }
+
+    /** The gap that the Lum flows through. An island lies behind it: Karamja, if that is one. */
+    private int mouth() {
+        int karamja = order.indexOf(Group.KARAMJA);
+        if (karamja % 2 == 1) {
+            return karamja / 2;
+        }
+        int first = random.nextInt(SECTORS);
+        for (int i = 0; i < SECTORS; i++) {
+            int slot = (first + i) % SECTORS;
+            if (islands[slot]) {
+                return slot;
+            }
+        }
+        throw new IllegalStateException("one of the outer lands is an island in every world");
+    }
+
+    /** The Lum runs past the origin to the sea. */
+    private void lum() {
+        double angle = gap(mouth());
         double cos = StrictMath.cos(angle);
         double sin = StrictMath.sin(angle);
         int sea = LUM_SEA_FROM;
@@ -210,23 +391,6 @@ final class GielinorPlanner {
             inland = Math.max(inland, land.inland(x, z));
         }
         return inland;
-    }
-
-    private static boolean cool(Group group) {
-        return group == Group.COLD || group == Group.WILDERNESS;
-    }
-
-    /** The side of a group on which another one is not, or any if the two are not neighbours. */
-    private int awayFrom(Group group, Group other) {
-        int slot = ring.indexOf(group);
-        if (ring.get((slot + 1) % SECTORS) == other) {
-            return -1;
-        }
-        return ring.get((slot + SECTORS - 1) % SECTORS) == other ? 1 : sign();
-    }
-
-    private double sector(Group group) {
-        return sectors[ring.indexOf(group)];
     }
 
     /** The middle between a sector and the next. */

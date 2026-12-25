@@ -12,7 +12,9 @@ import static io.github.ike2117.wildycraft.world.GielinorBiome.KHARIDIAN_DESERT;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.KHARIDIAN_OASIS;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.MISTHALIN_PLAINS;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.MISTHALIN_WOODS;
+import static io.github.ike2117.wildycraft.world.GielinorBiome.MORYTANIA_FOREST;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.MORYTANIA_SWAMP;
+import static io.github.ike2117.wildycraft.world.GielinorBiome.TIRANNWN_FOREST;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.TROLL_COUNTRY;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.VARLAMORE_SAVANNAH;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.WILDERNESS;
@@ -20,6 +22,7 @@ import static io.github.ike2117.wildycraft.world.GielinorBiome.WILDERNESS_VOLCAN
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
+import io.github.ike2117.wildycraft.world.GielinorChart;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -51,22 +54,44 @@ final class GielinorSeedTests {
     private static final int ACROSS = 3;
     private static final int QUART = 4;
 
-    private static final int SEEDS = 24;
-    /** The mainland, and how finely to look at it. */
-    private static final int MAINLAND = 1700;
-    private static final int COARSE = 85;
-    /** One region from each group that shares the mainland with Misthalin. */
-    private static final List<GielinorBiome> AROUND =
-            List.of(TROLL_COUNTRY, WILDERNESS, MORYTANIA_SWAMP, KHARIDIAN_DESERT, KANDARIN_WOODLANDS);
+    private static final int SEEDS = 48;
+    /** Where the lands that border on Misthalin are, and how finely to look at them. */
+    private static final int MAINLAND = 1650;
+    private static final int COARSE = 50;
+    /** The fewest places at which two samples lie on either side of a border that is more than a touch. */
+    private static final int BORDER = 3;
+    /** Regions that belong together, by one of them. */
+    private static final Map<GielinorBiome, GielinorBiome> PART_OF = Map.of(MISTHALIN_WOODS, MISTHALIN_PLAINS,
+            WILDERNESS_VOLCANIC, WILDERNESS, MORYTANIA_FOREST, MORYTANIA_SWAMP, KHARIDIAN_OASIS, KHARIDIAN_DESERT,
+            KARAMJA_VOLCANO, KARAMJA_JUNGLE);
+    /** All those that can border on Misthalin. */
+    private static final List<GielinorBiome> GROUPS = List.of(TROLL_COUNTRY, FREMENNIK_ICELANDS, WILDERNESS, MORYTANIA_SWAMP,
+            KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST, KHARIDIAN_DESERT, KARAMJA_JUNGLE, VARLAMORE_SAVANNAH);
+    private static final int NEIGHBOURS = 5;
 
     /**
-     * What one seed gives, clockwise on a map. On every version and with any other mods it has to stay this, or the regions
-     * of existing worlds would move.
+     * What one seed gives, clockwise on a map from the east. On every version and with any other mods it has to stay this,
+     * or the regions of existing worlds would move.
      */
     private static final long KNOWN_SEED = 7;
     private static final List<GielinorBiome> KNOWN_ORDER =
-            List.of(TROLL_COUNTRY, MORYTANIA_SWAMP, KANDARIN_WOODLANDS, KHARIDIAN_DESERT, WILDERNESS);
-    private static final double KNOWN_ANGLE = 189;
+            List.of(FREMENNIK_ICELANDS, TIRANNWN_FOREST, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH, MORYTANIA_SWAMP);
+    private static final double KNOWN_ANGLE = 35;
+    /** What the maps of some seeds follow from. If these change, see GielinorAtlas.of. */
+    private static final Map<Long, Long> FINGERPRINTS = Map.of(
+            0L, -4677437881314361106L,
+            7L, 2268185533693715252L,
+            42L, 366019395231726233L,
+            -1L, -5863972984618556427L,
+            987654321L, 7224200149129314765L,
+            Long.MIN_VALUE, -2283678320694762364L);
+
+    /** In these worlds Karamja was once joined to the mainland. */
+    private static final long[] ONCE_JOINED = {4308, 23563, 23769, 26283};
+    /** An island reaches no farther than this from its middle, in quarts. */
+    private static final int ISLAND = 325;
+    /** All of the map's islands have their middles within this distance along each axis, in blocks. */
+    private static final int ISLANDS = 3500;
 
     private static final Set<GielinorBiome> COLD = EnumSet.of(FREMENNIK_ICELANDS, TROLL_COUNTRY);
     private static final Set<GielinorBiome> HOT =
@@ -75,8 +100,6 @@ final class GielinorSeedTests {
 
     /** Farther from the origin than this, the map has little to say. */
     private static final double FAR = 3600;
-    private static final double BIG_ISLAND = 1_600_000;
-    private static final double SMALL_ISLAND = 120_000;
 
     private GielinorSeedTests() {
     }
@@ -95,32 +118,44 @@ final class GielinorSeedTests {
         return GielinorBiomeSource.region(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler);
     }
 
-    // ---- 24 worlds ----
+    // ---- 48 worlds ----
 
-    /** In any world, the origin is on dry land in Misthalin. What lies around Misthalin differs. */
+    /** In any world, the origin is on dry land in Misthalin and five lands border on it. Any land may be one of them. */
     static void anySeed(QaContext q) {
-        Set<String> orders = new HashSet<>();
+        FINGERPRINTS.forEach((seed, print) -> QaContext.equal(GielinorChart.of(state(q, seed).sampler()).seed(), print,
+                "what the map of seed " + seed + " follows from"));
+        Set<Set<GielinorBiome>> sets = new HashSet<>();
+        Map<GielinorBiome, Integer> counts = new EnumMap<>(GielinorBiome.class);
         Map<GielinorBiome, Set<Integer>> quadrants = new EnumMap<>(GielinorBiome.class);
         for (long seed = 0; seed < SEEDS; seed++) {
             RandomState state = state(q, seed);
             origin(q, state, seed);
-            Map<GielinorBiome, Double> angles = angles(state.sampler(), seed);
-            double cold = angles.get(TROLL_COUNTRY);
-            List<GielinorBiome> order = new ArrayList<>(AROUND);
-            order.sort(Comparator.comparingDouble(biome -> turn(angles.get(biome) - cold)));
-            orders.add(order.toString());
+            Map<GielinorBiome, Double> angles = bordering(state.sampler());
+            QaContext.equal(angles.size(), NEIGHBOURS, "lands that border on Misthalin with seed " + seed + ", " + angles.keySet());
             if (seed == KNOWN_SEED) {
-                QaContext.equal(order, KNOWN_ORDER, "the regions around Misthalin with seed " + seed);
-                QaContext.near(Math.toDegrees(turn(cold)), KNOWN_ANGLE, 6, "where Troll Country is with seed " + seed);
+                known(angles);
             }
-            angles.forEach((biome, angle) -> quadrants.computeIfAbsent(biome, any -> new HashSet<>())
-                    .add((int) (turn(angle) / (Math.PI / 2))));
+            sets.add(EnumSet.copyOf(angles.keySet()));
+            angles.forEach((biome, angle) -> {
+                counts.merge(biome, 1, Integer::sum);
+                quadrants.computeIfAbsent(biome, any -> new HashSet<>()).add((int) (angle / (Math.PI / 2)));
+            });
             q.ticks(1);
         }
-        q.note(orders.size() + " orders of the regions around Misthalin in " + SEEDS + " worlds");
-        QaContext.check(orders.size() >= 6, "only " + orders.size() + " orders of the regions around Misthalin");
-        quadrants.forEach((biome, seen) ->
-                QaContext.check(seen.size() >= 3, biome.path() + " is only ever in the quadrants " + seen));
+        q.note(sets.size() + " sets of neighbours in " + SEEDS + " worlds. How often each land is one: " + counts);
+        QaContext.check(sets.size() >= 30, "only " + sets.size() + " sets of neighbours");
+        for (GielinorBiome biome : GROUPS) {
+            int count = counts.getOrDefault(biome, 0);
+            QaContext.check(count >= SEEDS / 5 && count <= SEEDS - SEEDS / 5, biome.path() + " borders on Misthalin in " + count);
+            QaContext.check(quadrants.get(biome).size() >= 3, biome.path() + " is only ever in " + quadrants.get(biome));
+        }
+    }
+
+    private static void known(Map<GielinorBiome, Double> angles) {
+        List<GielinorBiome> order = new ArrayList<>(angles.keySet());
+        order.sort(Comparator.comparingDouble(angles::get));
+        QaContext.equal(order, KNOWN_ORDER, "the lands around Misthalin with seed " + KNOWN_SEED);
+        QaContext.near(Math.toDegrees(angles.get(order.get(0))), KNOWN_ANGLE, 6, "where the first is with seed " + KNOWN_SEED);
     }
 
     private static void origin(QaContext q, RandomState state, long seed) {
@@ -134,30 +169,44 @@ final class GielinorSeedTests {
         QaContext.check(height >= 63, "the ground at the origin is at " + height + " with seed " + seed);
     }
 
-    /** The directions of the regions around Misthalin. */
-    private static Map<GielinorBiome, Double> angles(Climate.Sampler sampler, long seed) {
+    /** The lands with a border to Misthalin that is not in the sea, and the directions from the origin to those borders. */
+    private static Map<GielinorBiome, Double> bordering(Climate.Sampler sampler) {
         Map<GielinorBiome, double[]> sums = new EnumMap<>(GielinorBiome.class);
         for (int x = -MAINLAND; x <= MAINLAND; x += COARSE) {
             for (int z = -MAINLAND; z <= MAINLAND; z += COARSE) {
-                double distance = Math.sqrt((double) x * x + (double) z * z);
-                if (distance > 0 && distance < MAINLAND) {
-                    double[] sum = sums.computeIfAbsent(region(x, z, sampler), any -> new double[2]);
-                    sum[0] += x / distance;
-                    sum[1] += z / distance;
+                if (x * x + z * z < MAINLAND * MAINLAND && land(x, z, sampler) == MISTHALIN_PLAINS) {
+                    border(x, z, land(x + COARSE, z, sampler), sums);
+                    border(x, z, land(x - COARSE, z, sampler), sums);
+                    border(x, z, land(x, z + COARSE, sampler), sums);
+                    border(x, z, land(x, z - COARSE, sampler), sums);
                 }
             }
         }
         Map<GielinorBiome, Double> angles = new EnumMap<>(GielinorBiome.class);
-        for (GielinorBiome biome : AROUND) {
-            double[] sum = sums.get(biome);
-            QaContext.check(sum != null, "no " + biome.path() + " on the mainland with seed " + seed);
-            angles.put(biome, Math.atan2(sum[1], sum[0]));
-        }
+        sums.forEach((biome, sum) -> {
+            if (sum[2] >= BORDER) {
+                angles.put(biome, (Math.atan2(sum[1], sum[0]) + 2 * Math.PI) % (2 * Math.PI));
+            }
+        });
         return angles;
     }
 
-    private static double turn(double angle) {
-        return (angle + 4 * Math.PI) % (2 * Math.PI);
+    private static void border(int x, int z, GielinorBiome other, Map<GielinorBiome, double[]> sums) {
+        if (GROUPS.contains(other)) {
+            double[] sum = sums.computeIfAbsent(other, any -> new double[3]);
+            sum[0] += x;
+            sum[1] += z;
+            sum[2]++;
+        }
+    }
+
+    /** The group of regions that a place belongs to, or the sea. */
+    private static GielinorBiome land(int x, int z, Climate.Sampler sampler) {
+        if (GielinorMap.biome(x, z, sampler) == GIELINOR_OCEAN) {
+            return GIELINOR_OCEAN;
+        }
+        GielinorBiome region = region(x, z, sampler);
+        return PART_OF.getOrDefault(region, region);
     }
 
     // ---- Six worlds near the origin ----
@@ -174,9 +223,14 @@ final class GielinorSeedTests {
                 QaContext.check(centres.containsKey(biome), "no " + biome.path() + " with seed " + SHEET[i]);
             }
             neighbours(map, sampler, SHEET[i]);
-            islands(map, SHEET[i]);
+            islands(sampler, SHEET[i]);
+            q.ticks(1);
         }
         q.writeImage("gielinor-seeds-near.png", sheet);
+        for (long seed : ONCE_JOINED) {
+            islands(state(q, seed).sampler(), seed);
+            q.ticks(1);
+        }
     }
 
     /** Refines every suspicious pair of samples, as there may be other land between the two. */
@@ -215,73 +269,57 @@ final class GielinorSeedTests {
             return HOT.contains(other) || other == WILDERNESS_VOLCANIC;
         }
         // Its slopes are in the jungle.
-        return one == KARAMJA_VOLCANO && other != KARAMJA_JUNGLE && (HOT.contains(other) && other != KARAMJA_VOLCANO
-                || other == WILDERNESS || other == WILDERNESS_VOLCANIC);
+        return one == KARAMJA_VOLCANO && other != KARAMJA_JUNGLE && other != KARAMJA_VOLCANO && !WET.contains(other);
     }
 
-    /** Follows the land around each of the three islands, which must not lead to the mainland or off the map. */
-    private static void islands(GielinorMap map, long seed) {
-        int[][] lands = new int[GielinorMap.SIZE][GielinorMap.SIZE];
-        int middle = GielinorMap.SIZE / 2;
-        flood(map, lands, middle, middle, 1);
-        GielinorMap.Spot crater = map.crater();
-        Set<GielinorBiome> missing = EnumSet.of(VARLAMORE_SAVANNAH, FOSSIL_MUSHROOM_FOREST);
-        int label = 1;
-        for (int column = 1; column < GielinorMap.SIZE; column++) {
-            for (int row = 1; row < GielinorMap.SIZE; row++) {
-                if (lands[column][row] == 0 && map.at(column, row) != GIELINOR_OCEAN) {
-                    Island island = flood(map, lands, column, row, ++label);
-                    missing.removeIf(island::isAll);
+    /** Finds every island of the map, and follows the land from its middle to its shores. */
+    private static void islands(Climate.Sampler sampler, long seed) {
+        GielinorChart chart = GielinorChart.of(sampler);
+        Set<Integer> found = new HashSet<>();
+        for (int x = -ISLANDS; x <= ISLANDS; x += NEAR_STEP) {
+            for (int z = -ISLANDS; z <= ISLANDS; z += NEAR_STEP) {
+                int island = chart.island(x, z);
+                if (island >= 0 && isDry(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler) && found.add(island)) {
+                    QaContext.check(isIsland(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler),
+                            region(x, z, sampler).path() + " at " + x + ", " + z + " is no island with seed " + seed);
                 }
             }
         }
-        int karamja = lands[crater.x() / NEAR_STEP + middle][crater.z() / NEAR_STEP + middle];
-        QaContext.check(karamja > 1, "Karamja is part of the mainland with seed " + seed);
-        int[][] again = new int[GielinorMap.SIZE][GielinorMap.SIZE];
-        Island island = flood(map, again, crater.x() / NEAR_STEP + middle, crater.z() / NEAR_STEP + middle, 1);
-        QaContext.check(island.isAll(KARAMJA_JUNGLE), "Karamja is no island with seed " + seed + ": " + island);
-        QaContext.check(missing.isEmpty(), "no island of " + missing + " with seed " + seed);
+        QaContext.check(chart.islands() > 0, "no islands with seed " + seed);
+        QaContext.equal(found.size(), chart.islands(), "islands above the sea with seed " + seed);
     }
 
-    private record Island(int cells, boolean open, Map<GielinorBiome, Integer> biomes) {
-        /** Whether it is a whole island of a likely size, and nearly all of its dry land belongs to one region. */
-        boolean isAll(GielinorBiome region) {
-            double area = (double) cells * NEAR_STEP * NEAR_STEP;
-            int other = 0;
-            for (Map.Entry<GielinorBiome, Integer> entry : biomes.entrySet()) {
-                boolean own = entry.getKey() == region || WET.contains(entry.getKey())
-                        || region == KARAMJA_JUNGLE && entry.getKey() == KARAMJA_VOLCANO;
-                other += own ? 0 : entry.getValue();
-            }
-            return !open && area > SMALL_ISLAND && area < BIG_ISLAND && other * 10 < cells && biomes.containsKey(region);
-        }
-    }
-
-    /** Labels all land that hangs together with a place. */
-    private static Island flood(GielinorMap map, int[][] lands, int column, int row, int label) {
-        int size = GielinorMap.SIZE;
+    /** Whether all land that hangs together with a place ends in the sea, looking at every quart. */
+    private static boolean isIsland(int quartX, int quartZ, Climate.Sampler sampler) {
+        int size = 2 * ISLAND + 1;
+        boolean[] seen = new boolean[size * size];
         int[] queue = new int[size * size];
         int end = 0;
-        queue[end++] = column * size + row;
-        lands[column][row] = label;
-        boolean open = false;
-        Map<GielinorBiome, Integer> biomes = new EnumMap<>(GielinorBiome.class);
+        queue[end++] = ISLAND * size + ISLAND;
+        seen[queue[0]] = true;
         for (int next = 0; next < end; next++) {
             int x = queue[next] / size;
             int z = queue[next] % size;
-            biomes.merge(map.at(x, z), 1, Integer::sum);
+            if (x == 0 || z == 0 || x == size - 1 || z == size - 1) {
+                return false;
+            }
             for (int side = 0; side < 4; side++) {
                 int nextX = x + (side == 0 ? 1 : side == 1 ? -1 : 0);
                 int nextZ = z + (side == 2 ? 1 : side == 3 ? -1 : 0);
-                boolean outside = nextX < 0 || nextZ < 0 || nextX >= size || nextZ >= size;
-                open |= outside;
-                if (!outside && lands[nextX][nextZ] == 0 && map.at(nextX, nextZ) != GIELINOR_OCEAN) {
-                    lands[nextX][nextZ] = label;
-                    queue[end++] = nextX * size + nextZ;
+                int place = nextX * size + nextZ;
+                if (!seen[place]) {
+                    seen[place] = true;
+                    if (isDry(quartX + nextX - ISLAND, quartZ + nextZ - ISLAND, sampler)) {
+                        queue[end++] = place;
+                    }
                 }
             }
         }
-        return new Island(end, open, biomes);
+        return true;
+    }
+
+    private static boolean isDry(int quartX, int quartZ, Climate.Sampler sampler) {
+        return !GielinorBiomeSource.isSea(quartX, quartZ, sampler);
     }
 
     // ---- The same six worlds from far above ----
@@ -420,7 +458,7 @@ final class GielinorSeedTests {
 
         GielinorMap map = GielinorMap.sample(q);
         int compared = 0;
-        for (GielinorBiome biome : AROUND) {
+        for (GielinorBiome biome : GROUPS) {
             compared += chunk(q, map.inside(biome));
         }
         compared += chunk(q, map.crater());

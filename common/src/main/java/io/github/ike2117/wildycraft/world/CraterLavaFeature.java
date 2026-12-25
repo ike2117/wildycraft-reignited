@@ -28,7 +28,11 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         ServerChunkCache chunks = level.getLevel().getChunkSource();
-        GielinorAtlas atlas = GielinorAtlas.of(chunks.randomState().sampler());
+        GielinorAtlas atlas = GielinorAtlas.find(chunks.randomState().sampler());
+        if (atlas == null) {
+            // A data pack or a single biome world may use the volcano's biome in a dimension without the volcano.
+            return false;
+        }
         BlockPos origin = context.origin();
         int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
         int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getZ()));

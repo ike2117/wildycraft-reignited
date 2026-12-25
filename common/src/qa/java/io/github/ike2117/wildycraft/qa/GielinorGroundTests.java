@@ -36,6 +36,11 @@ final class GielinorGroundTests {
     private static final int LINE_Y = 100;
     private static final int RAYS = 12;
     private static final int RAY = 5500;
+    /** Where the land that is on no map begins, in worlds of how many seeds and in how many directions from each. */
+    private static final int EDGE_FROM = 1200;
+    private static final int EDGE_TO = 2800;
+    private static final int EDGE_SEEDS = 10;
+    private static final int EDGE_RAYS = 24;
 
     private GielinorGroundTests() {
     }
@@ -59,6 +64,19 @@ final class GielinorGroundTests {
                         .toList();
                 QaContext.equal(found, List.of(new BlockPos(2, ground, 2)), "where " + lake + " lands from " + DROP + " blocks up");
             }
+        });
+    }
+
+    /** The volcano's biome may be in a dimension without the volcano. Its lava used to crash the generation of chunks there. */
+    static void craterElsewhere(QaContext q) {
+        q.server(() -> {
+            ServerLevel overworld = q.mc.getSingleplayerServer().overworld();
+            BlockPos pos = new BlockPos(0, 100, 0);
+            overworld.getChunk(pos);
+            boolean placed = overworld.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE)
+                    .getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, WildycraftMod.id("crater_lava"))).value()
+                    .place(overworld, overworld.getChunkSource().getGenerator(), RandomSource.create(1), pos);
+            QaContext.check(!placed, "there is lava from a volcano of Gielinor in the overworld");
         });
     }
 
@@ -167,9 +185,29 @@ final class GielinorGroundTests {
             }
             q.ticks(1);
         }
+        for (int seed = 0; seed < EDGE_SEEDS; seed++) {
+            DensityFunction function = GielinorSeedTests.state(q, seed).router().continents();
+            for (int ray = 0; ray < EDGE_RAYS; ray++) {
+                continents = Math.max(continents, step(function, 2 * Math.PI * ray / EDGE_RAYS));
+            }
+            q.ticks(1);
+        }
         String most = String.format(Locale.ROOT, "%.4f of continentalness and %.4f of weirdness", continents, weirdness);
         q.note("the most that changes from one block to the next is " + most);
         QaContext.check(continents < 0.08 && weirdness < 0.08, "a step in the land: " + most);
+    }
+
+    /** The most that a function changes from one block to the next around the edge of the map, in one direction. */
+    private static double step(DensityFunction function, double angle) {
+        double most = 0;
+        double last = Double.NaN;
+        for (int r = EDGE_FROM; r < EDGE_TO; r++) {
+            double next = function.compute(new DensityFunction.SinglePointContext(
+                    (int) (r * Math.cos(angle)), LINE_Y, (int) (r * Math.sin(angle))));
+            most = r == EDGE_FROM ? 0 : Math.max(most, Math.abs(next - last));
+            last = next;
+        }
+        return most;
     }
 
     /**

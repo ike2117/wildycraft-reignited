@@ -80,25 +80,41 @@ public final class GielinorBiomeSource extends BiomeSource {
     public static GielinorBiome classify(int quartX, int quartZ, Climate.Sampler sampler) {
         DensityFunction.SinglePointContext context = column(quartX, quartZ);
         double continents = sampler.continentalness().compute(context);
+        double height = height(context, sampler);
+        if (GielinorClimate.isSea(continents, height)) {
+            return GielinorBiome.GIELINOR_OCEAN;
+        }
         double erosion = sampler.erosion().compute(context);
-        return GielinorClimate.classify(land(context, sampler, erosion), sampler.humidity().compute(context), continents,
-                erosion, sampler.weirdness().compute(context),
-                GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y));
+        double humidity = sampler.humidity().compute(context);
+        return GielinorClimate.classify(land(context, sampler, humidity, erosion), humidity, continents,
+                erosion, sampler.weirdness().compute(context), height);
+    }
+
+    /** Whether a column is in the sea. Quicker than to ask for its biome. */
+    public static boolean isSea(int quartX, int quartZ, Climate.Sampler sampler) {
+        DensityFunction.SinglePointContext context = column(quartX, quartZ);
+        double continents = sampler.continentalness().compute(context);
+        return GielinorClimate.isOffshore(continents) && GielinorClimate.isSea(continents, height(context, sampler));
+    }
+
+    private static double height(DensityFunction.SinglePointContext context, Climate.Sampler sampler) {
+        return GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y);
     }
 
     /** Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. */
     public static GielinorBiome region(int quartX, int quartZ, Climate.Sampler sampler) {
         DensityFunction.SinglePointContext context = column(quartX, quartZ);
-        return land(context, sampler, sampler.erosion().compute(context));
+        return land(context, sampler, sampler.humidity().compute(context), sampler.erosion().compute(context));
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {
         return new DensityFunction.SinglePointContext(QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
     }
 
-    private static GielinorBiome land(DensityFunction.SinglePointContext context, Climate.Sampler sampler, double erosion) {
+    private static GielinorBiome land(DensityFunction.SinglePointContext context, Climate.Sampler sampler, double humidity,
+            double erosion) {
         return GielinorAtlas.of(sampler).land(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
-                sampler.humidity().compute(context), erosion);
+                humidity, erosion);
     }
 
     /** Like the vanilla search, but looks at each column once: biomes do not change with height here. */

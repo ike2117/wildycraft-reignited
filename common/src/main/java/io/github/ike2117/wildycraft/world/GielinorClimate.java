@@ -17,9 +17,9 @@ final class GielinorClimate {
     private static final double OASIS = 0.13;
     private static final double OASIS_TOP = SEA_LEVEL + 9;
     /** Temperatures between the cold, cool, warm and hot lands beyond the map. */
-    private static final double COLD = -0.34;
+    private static final double COLD = -0.27;
     private static final double MILD = 0;
-    private static final double HOT = 0.28;
+    private static final double HOT = 0.31;
 
     private GielinorClimate() {
     }
@@ -29,14 +29,21 @@ final class GielinorClimate {
         return y + depth * 128;
     }
 
-    /** The biome of a column whose land, were it dry, is {@code land}. */
+    /** Whether a column is in the sea, whatever land it would be otherwise. */
+    static boolean isSea(double continents, double height) {
+        return height < WATERLINE && isOffshore(continents);
+    }
+
+    /** Whether low ground is sea there, and not a lake. */
+    static boolean isOffshore(double continents) {
+        return continents <= SHORE;
+    }
+
+    /** The biome of a column that is not in the sea and whose land, were it dry, is {@code land}. */
     static GielinorBiome classify(GielinorBiome land, double humidity, double continents, double erosion, double weirdness,
             double height) {
         boolean river = Math.abs(weirdness) < RIVER && erosion > MOUNTAIN && continents > SHORE;
         if (height < WATERLINE) {
-            if (continents <= SHORE) {
-                return GielinorBiome.GIELINOR_OCEAN;
-            }
             return river ? GielinorBiome.GIELINOR_RIVER : drowned(land);
         }
         if (continents < BEHIND_SHORE && height < BEACH_TOP && !hasOwnShore(land)) {
@@ -74,8 +81,8 @@ final class GielinorClimate {
     static double warmth(GielinorBiome biome) {
         return switch (biome) {
             case FREMENNIK_ICELANDS, TROLL_COUNTRY -> -0.6;
-            case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_FOREST, MORYTANIA_SWAMP -> -0.16;
-            case KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST -> 0.14;
+            case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_FOREST, MORYTANIA_SWAMP -> -0.13;
+            case KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST -> 0.15;
             case KHARIDIAN_DESERT, KARAMJA_JUNGLE, VARLAMORE_SAVANNAH -> 0.5;
             default -> 0;
         };
@@ -115,8 +122,8 @@ final class GielinorClimate {
 
     private static GielinorBiome coolLand(double temperature, double humidity, double erosion) {
         if (humidity < -0.15) {
-            // Well inside the Wilderness, away from the snow and from the savannah.
-            boolean volcanic = humidity < -0.42 && temperature >= -0.27 && temperature < -0.05;
+            // Well inside the Wilderness, away from the snow and from the warm lands.
+            boolean volcanic = humidity < -0.42 && temperature >= -0.2 && temperature < -0.04;
             return volcanic ? GielinorBiome.WILDERNESS_VOLCANIC : GielinorBiome.WILDERNESS;
         }
         if (humidity < 0.12) {
