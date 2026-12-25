@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "wildycraft:landform",
+    "channel": "erosion",
+    "noise": "minecraft:overworld/erosion",
+    "temperature": "wildycraft:gielinor/temperature",
+    "humidity": "wildycraft:gielinor/humidity"
+  }
+}

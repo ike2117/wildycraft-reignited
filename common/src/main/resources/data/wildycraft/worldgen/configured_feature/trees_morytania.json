@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.45,
+        "feature": "minecraft:dark_oak_checked"
+      },
+      {
+        "chance": 0.5,
+        "feature": "wildycraft:dead_tree_checked"
+      }
+    ],
+    "default": "minecraft:spruce_checked"
+  }
+}

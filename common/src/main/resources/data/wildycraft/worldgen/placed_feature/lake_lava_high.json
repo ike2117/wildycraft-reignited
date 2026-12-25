@@ -1,0 +1,816 @@
+{
+  "feature": "wildycraft:lake_lava",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 478
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:weighted_list",
+        "distribution": [
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 63
+              }
+            },
+            "weight": 16
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 64
+              }
+            },
+            "weight": 31
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 65
+              }
+            },
+            "weight": 45
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 66
+              }
+            },
+            "weight": 60
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 67
+              }
+            },
+            "weight": 74
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 68
+              }
+            },
+            "weight": 87
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 69
+              }
+            },
+            "weight": 100
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 70
+              }
+            },
+            "weight": 113
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 71
+              }
+            },
+            "weight": 125
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 72
+              }
+            },
+            "weight": 137
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 73
+              }
+            },
+            "weight": 149
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 74
+              }
+            },
+            "weight": 160
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 75
+              }
+            },
+            "weight": 171
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 76
+              }
+            },
+            "weight": 182
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 77
+              }
+            },
+            "weight": 192
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 78
+              }
+            },
+            "weight": 203
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 79
+              }
+            },
+            "weight": 212
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 80
+              }
+            },
+            "weight": 222
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 81
+              }
+            },
+            "weight": 232
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 82
+              }
+            },
+            "weight": 241
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 83
+              }
+            },
+            "weight": 250
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 84
+              }
+            },
+            "weight": 259
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 85
+              }
+            },
+            "weight": 267
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 86
+              }
+            },
+            "weight": 276
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 87
+              }
+            },
+            "weight": 284
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 88
+              }
+            },
+            "weight": 292
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 89
+              }
+            },
+            "weight": 300
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 90
+              }
+            },
+            "weight": 308
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 91
+              }
+            },
+            "weight": 315
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 92
+              }
+            },
+            "weight": 323
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 93
+              }
+            },
+            "weight": 330
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 94
+              }
+            },
+            "weight": 337
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 95
+              }
+            },
+            "weight": 344
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 96
+              }
+            },
+            "weight": 351
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 97
+              }
+            },
+            "weight": 357
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 98
+              }
+            },
+            "weight": 364
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 99
+              }
+            },
+            "weight": 370
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 100
+              }
+            },
+            "weight": 376
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 101
+              }
+            },
+            "weight": 382
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 102
+              }
+            },
+            "weight": 388
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 103
+              }
+            },
+            "weight": 394
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 104
+              }
+            },
+            "weight": 400
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 105
+              }
+            },
+            "weight": 406
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 106
+              }
+            },
+            "weight": 411
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 107
+              }
+            },
+            "weight": 417
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 108
+              }
+            },
+            "weight": 422
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 109
+              }
+            },
+            "weight": 427
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 110
+              }
+            },
+            "weight": 432
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 111
+              }
+            },
+            "weight": 438
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 112
+              }
+            },
+            "weight": 442
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 113
+              }
+            },
+            "weight": 447
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 114
+              }
+            },
+            "weight": 452
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 115
+              }
+            },
+            "weight": 457
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 116
+              }
+            },
+            "weight": 462
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 117
+              }
+            },
+            "weight": 466
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 118
+              }
+            },
+            "weight": 471
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 119
+              }
+            },
+            "weight": 475
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 120
+              }
+            },
+            "weight": 479
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 121
+              }
+            },
+            "weight": 484
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 122
+              }
+            },
+            "weight": 488
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 123
+              }
+            },
+            "weight": 492
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 124
+              }
+            },
+            "weight": 496
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 125
+              }
+            },
+            "weight": 500
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": {
+                "absolute": 63
+              },
+              "max_inclusive": {
+                "absolute": 126
+              }
+            },
+            "weight": 504
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:environment_scan",
+      "direction_of_search": "down",
+      "max_steps": 32,
+      "target_condition": {
+        "type": "minecraft:all_of",
+        "predicates": [
+          {
+            "type": "minecraft:not",
+            "predicate": {
+              "type": "minecraft:matching_block_tag",
+              "tag": "minecraft:air"
+            }
+          },
+          {
+            "type": "minecraft:inside_world_bounds",
+            "offset": [
+              0,
+              -5,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.85,
+  "downfall": 0.9,
+  "attributes": {
+    "minecraft:visual/fog_color": "#8a9e96",
+    "minecraft:visual/sky_color": "#789eb8",
+    "minecraft:visual/water_fog_color": "#182924",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:mycelium"
+        },
+        "probability": 0.02
+      }
+    ],
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000,
+        "block_search_extent": 8,
+        "offset": 2.0
+      }
+    }
+  },
+  "effects": {
+    "water_color": "#507368",
+    "grass_color": "#6e7a52",
+    "foliage_color": "#5e6b43"
+  },
+  "carvers": [
+    "wildycraft:classic_cave",
+    "wildycraft:classic_ravine"
+  ],
+  "features": [
+    [],
+    [
+      "wildycraft:lake_water",
+      "wildycraft:lake_lava",
+      "wildycraft:lake_lava_high"
+    ],
+    [],
+    [
+      "minecraft:fossil_upper"
+    ],
+    [],
+    [],
+    [
+      "wildycraft:ore_dirt",
+      "wildycraft:ore_gravel",
+      "wildycraft:ore_coal",
+      "wildycraft:ore_iron",
+      "wildycraft:ore_gold",
+      "wildycraft:ore_redstone",
+      "wildycraft:ore_diamond",
+      "wildycraft:ore_lapis",
+      "wildycraft:ore_copper",
+      "wildycraft:ore_mithril",
+      "wildycraft:ore_adamantite",
+      "wildycraft:ore_runite"
+    ],
+    [],
+    [
+      "wildycraft:spring_water",
+      "wildycraft:spring_lava"
+    ],
+    [
+      "wildycraft:giant_mushrooms",
+      "minecraft:patch_large_fern",
+      "minecraft:brown_mushroom_normal",
+      "minecraft:red_mushroom_normal",
+      "minecraft:seagrass_normal"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ],
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:zombie",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      }
+    ],
+    "creature": [
+      {
+        "type": "minecraft:mooshroom",
+        "weight": 8,
+        "minCount": 4,
+        "maxCount": 8
+      },
+      {
+        "type": "minecraft:frog",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 5
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 8,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 6
+      }
+    ],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {}
+}

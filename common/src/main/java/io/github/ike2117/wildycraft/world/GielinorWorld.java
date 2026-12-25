@@ -1,0 +1,57 @@
+package io.github.ike2117.wildycraft.world;
+
+import dev.architectury.registry.registries.DeferredRegister;
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.world.carver.ClassicCaveCarver;
+import io.github.ike2117.wildycraft.world.carver.ClassicRavineCarver;
+//? if >=1.21 {
+import com.mojang.serialization.MapCodec;
+//?} else {
+/*import com.mojang.serialization.Codec;
+*///?}
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.feature.Feature;
+
+/**
+ * Gielinor, a dimension with its own terrain, biomes and 1.6.4 caves. Data files describe all of it; this registers the
+ * code they refer to.
+ */
+public final class GielinorWorld {
+    public static final ResourceKey<Level> GIELINOR = ResourceKey.create(Registries.DIMENSION, WildycraftMod.id("gielinor"));
+
+    //? if >=1.21 {
+    private static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BIOME_SOURCE);
+    private static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTIONS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.DENSITY_FUNCTION_TYPE);
+    //?} else {
+    /*private static final DeferredRegister<Codec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BIOME_SOURCE);
+    private static final DeferredRegister<Codec<? extends DensityFunction>> DENSITY_FUNCTIONS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.DENSITY_FUNCTION_TYPE);
+    *///?}
+    private static final DeferredRegister<WorldCarver<?>> CARVERS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.CARVER);
+    private static final DeferredRegister<Feature<?>> FEATURES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.FEATURE);
+
+    private GielinorWorld() {
+    }
+
+    public static void register() {
+        BIOME_SOURCES.register("gielinor", () -> GielinorBiomeSource.CODEC);
+        DENSITY_FUNCTIONS.register("landform", GielinorLandform.CODEC::codec);
+        CARVERS.register("classic_cave", ClassicCaveCarver::new);
+        CARVERS.register("classic_ravine", ClassicRavineCarver::new);
+        FEATURES.register("crater_lava", CraterLavaFeature::new);
+        BIOME_SOURCES.register();
+        DENSITY_FUNCTIONS.register();
+        CARVERS.register();
+        FEATURES.register();
+    }
+}

@@ -1,0 +1,112 @@
+package io.github.ike2117.wildycraft.world;
+
+import com.mojang.datafixers.util.Pair;
+//? if <1.21
+//import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.DensityFunction;
+
+/**
+ * Chooses Gielinor's biomes: sea, rivers and beaches from the height the terrain will have, and the land's biomes from
+ * {@link GielinorAtlas the map} near the origin and from the climate far from it. Biomes do not change with height.
+ */
+public final class GielinorBiomeSource extends BiomeSource {
+    private static final MapCodec<GielinorBiomeSource> MAP_CODEC = Biome.CODEC.listOf().fieldOf("biomes")
+            .flatXmap(GielinorBiomeSource::create, source -> DataResult.success(source.biomes));
+    //? if >=1.21 {
+    static final MapCodec<GielinorBiomeSource> CODEC = MAP_CODEC;
+    //?} else {
+    /*static final Codec<GielinorBiomeSource> CODEC = MAP_CODEC.codec();
+    *///?}
+
+    /** The height all of a column's climate is sampled at. */
+    private static final int SAMPLE_Y = 64;
+    private static final int MAX_SEARCH_SAMPLES = 1024;
+
+    /** In the order of {@link GielinorBiome}. */
+    private final List<Holder<Biome>> biomes;
+
+    private GielinorBiomeSource(List<Holder<Biome>> biomes) {
+        this.biomes = biomes;
+    }
+
+    private static DataResult<GielinorBiomeSource> create(List<Holder<Biome>> biomes) {
+        if (biomes.size() != GielinorBiome.ALL.size()) {
+            return DataResult.error(() -> "Gielinor needs " + GielinorBiome.ALL.size() + " biomes, not " + biomes.size());
+        }
+        for (GielinorBiome biome : GielinorBiome.ALL) {
+            Holder<Biome> holder = biomes.get(biome.ordinal());
+            if (!holder.is(biome.key())) {
+                return DataResult.error(() -> "Biome " + biome.ordinal() + " of Gielinor has to be " + biome.path()
+                        + ", not " + holder);
+            }
+        }
+        return DataResult.success(new GielinorBiomeSource(List.copyOf(biomes)));
+    }
+
+    @Override
+    //? if >=1.21 {
+    protected MapCodec<? extends BiomeSource> codec() {
+    //?} else {
+    /*protected Codec<? extends BiomeSource> codec() {
+    *///?}
+        return CODEC;
+    }
+
+    @Override
+    protected Stream<Holder<Biome>> collectPossibleBiomes() {
+        return biomes.stream();
+    }
+
+    @Override
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
+        return biomes.get(classify(quartX, quartZ, sampler).ordinal());
+    }
+
+    /** The biome of a column, by quart position. */
+    public static GielinorBiome classify(int quartX, int quartZ, Climate.Sampler sampler) {
+        DensityFunction.SinglePointContext context = new DensityFunction.SinglePointContext(
+                QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
+        return GielinorClimate.classify(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
+                sampler.humidity().compute(context), sampler.continentalness().compute(context),
+                sampler.erosion().compute(context), sampler.weirdness().compute(context),
+                GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y));
+    }
+
+    /** Like the vanilla search, but looks at each column once: biomes do not change with height here. */
+    @Override
+    public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(BlockPos origin, int radius, int horizontalStep, int verticalStep,
+            Predicate<Holder<Biome>> allowed, Climate.Sampler sampler, LevelReader level) {
+        if (possibleBiomes().stream().noneMatch(allowed)) {
+            return null;
+        }
+        int samples = Math.min(Math.floorDiv(radius, horizontalStep), MAX_SEARCH_SAMPLES);
+        //? if >=26.1 {
+        int y = Mth.clamp(origin.getY(), level.getMinY() + 1, level.getMaxY());
+        //?} else {
+        /*int y = Mth.clamp(origin.getY(), level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 1);
+        *///?}
+        for (BlockPos.MutableBlockPos column : BlockPos.spiralAround(BlockPos.ZERO, samples, Direction.EAST, Direction.SOUTH)) {
+            int x = origin.getX() + column.getX() * horizontalStep;
+            int z = origin.getZ() + column.getZ() * horizontalStep;
+            Holder<Biome> biome = getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), sampler);
+            if (allowed.test(biome)) {
+                return Pair.of(new BlockPos(x, y, z), biome);
+            }
+        }
+        return null;
+    }
+}

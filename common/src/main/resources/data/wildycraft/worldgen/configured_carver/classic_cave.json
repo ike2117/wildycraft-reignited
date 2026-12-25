@@ -1,0 +1,25 @@
+{
+  "type": "wildycraft:classic_cave",
+  "config": {
+    "rarity": 15,
+    "replaceable": [
+      "minecraft:stone",
+      "minecraft:dirt",
+      "minecraft:grass_block",
+      "minecraft:coarse_dirt",
+      "minecraft:podzol",
+      "minecraft:mycelium",
+      "minecraft:moss_block",
+      "minecraft:mud",
+      "minecraft:snow_block",
+      "minecraft:packed_ice",
+      "minecraft:tuff",
+      "minecraft:basalt",
+      "minecraft:smooth_basalt",
+      "minecraft:blackstone",
+      "minecraft:cobbled_deepslate",
+      "minecraft:calcite",
+      "minecraft:terracotta"
+    ]
+  }
+}

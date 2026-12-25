@@ -14,6 +14,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -71,5 +72,6 @@ public final class WildycraftMod {
         ScytheCombat.register();
         ScytheTargetOverrides.register();
         ScytheCommands.register();
+        GielinorWorld.register();
     }
 }

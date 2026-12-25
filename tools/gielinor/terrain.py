@@ -1,0 +1,208 @@
+"""The dimension, its noise settings and density functions, and the carvers."""
+
+SPLINES = ("offset", "factor", "jaggedness")
+MIN_Y, HEIGHT, SEA_LEVEL = 0, 256, 63
+
+
+def add(a, b):
+    return {"type": "minecraft:add", "argument1": a, "argument2": b}
+
+
+def mul(a, b):
+    return {"type": "minecraft:mul", "argument1": a, "argument2": b}
+
+
+def wrap(kind, value):
+    return {"type": "minecraft:" + kind, "argument": value}
+
+
+def gradient(from_y, to_y, from_value, to_value):
+    return {"type": "minecraft:y_clamped_gradient", "from_y": from_y, "to_y": to_y,
+            "from_value": from_value, "to_value": to_value}
+
+
+def shifted(noise):
+    return {"type": "minecraft:shifted_noise", "noise": noise, "shift_x": "minecraft:shift_x", "shift_y": 0.0,
+            "shift_z": "minecraft:shift_z", "xz_scale": 0.25, "y_scale": 0.0}
+
+
+def flat_noise(noise):
+    return {"type": "minecraft:noise", "noise": noise, "xz_scale": 1.0, "y_scale": 0.0}
+
+
+def landform(channel, noise=0.0):
+    return {"type": "wildycraft:landform", "channel": channel, "noise": noise,
+            "temperature": "wildycraft:gielinor/temperature", "humidity": "wildycraft:gielinor/humidity"}
+
+
+def slide(density):
+    """Solid at the bottom of the world and air at the top, as in the overworld."""
+    top = add(-0.078125, mul(gradient(232, 256, 1.0, 0.0), add(0.078125, density)))
+    return add(0.1171875, mul(gradient(0, 24, 0.0, 1.0), add(-0.1171875, top)))
+
+
+def density_functions():
+    functions = {
+        # The climate, with small bends added so that region borders are ragged up close.
+        "temperature": wrap("flat_cache", add(shifted("minecraft:temperature"),
+                                              mul(0.6, flat_noise("wildycraft:gielinor_border_x")))),
+        "humidity": wrap("flat_cache", add(shifted("minecraft:vegetation"),
+                                           mul(0.6, flat_noise("wildycraft:gielinor_border_z")))),
+        "continents": wrap("flat_cache", landform("continents", "minecraft:overworld/continents")),
+        "erosion": wrap("flat_cache", landform("erosion", "minecraft:overworld/erosion")),
+        "ridges": wrap("flat_cache", landform("ridges", "minecraft:overworld/ridges")),
+        # Vanilla's peaks and valleys: -3 * (||w| - 2/3| - 1/3).
+        "ridges_folded": mul(-3.0, add(-0.3333333333333333,
+                                       wrap("abs", add(-0.6666666666666666,
+                                                       wrap("abs", "wildycraft:gielinor/ridges"))))),
+        "offset": wrap("flat_cache", wrap("cache_2d", landform("offset", "wildycraft:gielinor/splines/offset"))),
+        "factor": "wildycraft:gielinor/splines/factor",
+        "jaggedness": "wildycraft:gielinor/splines/jaggedness",
+        "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
+        # Keeps the origin dry whatever the 3D noise does: ground up to Y=64 there, nothing elsewhere.
+        "heartland": add(mul(64.0, add(-1.0, wrap("flat_cache", landform("heart")))), gradient(56, 72, 1.0, -1.0)),
+    }
+    jagged = mul("wildycraft:gielinor/jaggedness",
+                 wrap("half_negative", {"type": "minecraft:noise", "noise": "minecraft:jagged",
+                                        "xz_scale": 1500.0, "y_scale": 0.0}))
+    slope = wrap("quarter_negative", mul(add("wildycraft:gielinor/depth", jagged), "wildycraft:gielinor/factor"))
+    functions["sloped_cheese"] = {
+        "type": "minecraft:max",
+        "argument1": add(mul(4.0, slope), "minecraft:overworld/base_3d_noise"),
+        "argument2": "wildycraft:gielinor/heartland",
+    }
+    # Only the splines need no alias of their own.
+    del functions["factor"], functions["jaggedness"]
+    return {name: replace(value, {"wildycraft:gielinor/factor": "wildycraft:gielinor/splines/factor",
+                                  "wildycraft:gielinor/jaggedness": "wildycraft:gielinor/splines/jaggedness"})
+            for name, value in functions.items()}
+
+
+def replace(value, names):
+    if isinstance(value, dict):
+        return {key: replace(item, names) for key, item in value.items()}
+    return names.get(value, value) if isinstance(value, str) else value
+
+
+def noises():
+    border = {"firstOctave": -9, "amplitudes": [1.0, 0.8, 0.5, 0.25]}
+    return {"gielinor_border_x": border, "gielinor_border_z": border}
+
+
+def carvers():
+    # 1.6.4 cut through stone, dirt and grass only. The rest is what Gielinor's own surfaces are made of, without
+    # which a cave would end in a thin crust of them. Sand, sandstone and gravel still stop a cave, as they did then.
+    blocks = ["stone", "dirt", "grass_block", "coarse_dirt", "podzol", "mycelium", "moss_block", "mud", "snow_block",
+              "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "cobbled_deepslate", "calcite",
+              "terracotta"]
+    replaceable = ["minecraft:" + block for block in blocks]
+    return {
+        "classic_cave": {"type": "wildycraft:classic_cave", "config": {"rarity": 15, "replaceable": replaceable}},
+        "classic_ravine": {"type": "wildycraft:classic_ravine", "config": {"rarity": 50, "replaceable": replaceable}},
+    }
+
+
+def dimension(biome_names):
+    return {
+        "type": "wildycraft:gielinor",
+        "generator": {
+            "type": "minecraft:noise",
+            "settings": "wildycraft:gielinor",
+            "biome_source": {"type": "wildycraft:gielinor", "biomes": ["wildycraft:" + name for name in biome_names]},
+        },
+    }
+
+
+def dimension_type(version):
+    light = {"min_inclusive": 0, "max_inclusive": 7}
+    common = {
+        "ambient_light": 0.0,
+        "coordinate_scale": 1.0,
+        "has_ceiling": False,
+        "has_skylight": True,
+        "min_y": MIN_Y,
+        "height": HEIGHT,
+        "logical_height": HEIGHT,
+        "infiniburn": "#minecraft:infiniburn_overworld",
+        "monster_spawn_block_light_limit": 0,
+        "monster_spawn_light_level": {"type": "minecraft:uniform", "value": light} if version == "1.20.1"
+        else {"type": "minecraft:uniform", **light},
+    }
+    if version != "26.1.2":
+        return {**common, "effects": "minecraft:overworld", "natural": True, "bed_works": True,
+                "respawn_anchor_works": False, "piglin_safe": False, "ultrawarm": False, "has_raids": True}
+    music = {"min_delay": 12000, "max_delay": 24000}
+    return {
+        **common,
+        "has_ender_dragon_fight": False,
+        "default_clock": "minecraft:overworld",
+        "timelines": "#minecraft:in_overworld",
+        "attributes": {
+            "minecraft:audio/ambient_sounds": {"mood": {
+                "sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}},
+            "minecraft:audio/background_music": {
+                "default": {"sound": "minecraft:music.game", **music},
+                "creative": {"sound": "minecraft:music.creative", **music}},
+            "minecraft:gameplay/bed_rule": {
+                "can_set_spawn": "always", "can_sleep": "when_dark",
+                "error_message": {"translate": "block.minecraft.bed.no_sleep"}},
+            "minecraft:gameplay/nether_portal_spawns_piglin": True,
+            "minecraft:gameplay/respawn_anchor_works": False,
+            "minecraft:visual/ambient_light_color": "#0a0a0a",
+            "minecraft:visual/cloud_color": "#ccffffff",
+            "minecraft:visual/cloud_height": 192.33,
+            "minecraft:visual/fog_color": "#c0d8ff",
+            "minecraft:visual/sky_color": "#78a7ff",
+        },
+    }
+
+
+def preliminary_density():
+    """The terrain without jaggedness and 3D noise, from which surface rules learn where the surface is."""
+    slope = wrap("quarter_negative", mul("wildycraft:gielinor/depth",
+                                         wrap("cache_2d", "wildycraft:gielinor/splines/factor")))
+    return slide({"type": "minecraft:clamp", "input": add(-0.703125, mul(4.0, slope)), "min": -64.0, "max": 64.0})
+
+
+def noise_settings(modern, surface_rule):
+    # The one thing 26.1 describes differently. Both find the highest Y whose density is above 0.390625.
+    if modern:
+        surface = {"preliminary_surface_level": {
+            "type": "minecraft:find_top_surface", "density": add(-0.390625, preliminary_density()),
+            "upper_bound": float(MIN_Y + HEIGHT), "lower_bound": MIN_Y, "cell_height": 8}}
+    else:
+        surface = {"initial_density_without_jaggedness": preliminary_density()}
+    final = wrap("squeeze", mul(0.64, wrap("interpolated", wrap("blend_density",
+                                                                slide("wildycraft:gielinor/sloped_cheese")))))
+    target = {"temperature": [-1.0, 1.0], "humidity": [-1.0, 1.0], "continentalness": [-0.11, 1.0],
+              "erosion": [-1.0, 1.0], "depth": 0.0, "offset": 0.0}
+    return {
+        "sea_level": SEA_LEVEL,
+        "disable_mob_generation": False,
+        # Aquifers, ore veins and noise caves came with 1.18. This underground is solid until the carvers cut it.
+        "aquifers_enabled": False,
+        "ore_veins_enabled": False,
+        "legacy_random_source": False,
+        "default_block": {"Name": "minecraft:stone"},
+        "default_fluid": {"Name": "minecraft:water", "Properties": {"level": "0"}},
+        "noise": {"min_y": MIN_Y, "height": HEIGHT, "size_horizontal": 1, "size_vertical": 2},
+        "noise_router": {
+            "barrier": 0.0,
+            "fluid_level_floodedness": 0.0,
+            "fluid_level_spread": 0.0,
+            "lava": 0.0,
+            "temperature": "wildycraft:gielinor/temperature",
+            "vegetation": "wildycraft:gielinor/humidity",
+            "continents": "wildycraft:gielinor/continents",
+            "erosion": "wildycraft:gielinor/erosion",
+            "depth": "wildycraft:gielinor/depth",
+            "ridges": "wildycraft:gielinor/ridges",
+            **surface,
+            "final_density": final,
+            "vein_toggle": 0.0,
+            "vein_ridged": 0.0,
+            "vein_gap": 0.0,
+        },
+        "spawn_target": [{**target, "weirdness": [-1.0, -0.16]}, {**target, "weirdness": [0.16, 1.0]}],
+        "surface_rule": surface_rule,
+    }

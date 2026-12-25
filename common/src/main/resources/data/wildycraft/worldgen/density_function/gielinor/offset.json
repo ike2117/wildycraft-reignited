@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "wildycraft:landform",
+      "channel": "offset",
+      "noise": "wildycraft:gielinor/splines/offset",
+      "temperature": "wildycraft:gielinor/temperature",
+      "humidity": "wildycraft:gielinor/humidity"
+    }
+  }
+}
