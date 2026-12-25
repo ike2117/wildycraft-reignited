@@ -7,7 +7,7 @@
       "curve": "factor",
       "continents": "wildycraft:gielinor/continents",
       "erosion": "wildycraft:gielinor/erosion",
-      "ridges": "wildycraft:gielinor/ridges",
+      "ridges": "wildycraft:gielinor/crests",
       "ridges_folded": "wildycraft:gielinor/ridges_folded"
     }
   }

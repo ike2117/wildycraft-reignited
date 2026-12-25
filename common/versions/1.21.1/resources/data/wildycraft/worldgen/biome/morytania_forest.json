@@ -51,10 +51,7 @@
       "wildycraft:ore_copper",
       "wildycraft:ore_mithril",
       "wildycraft:ore_adamantite",
-      "wildycraft:ore_runite",
-      "minecraft:disk_sand",
-      "minecraft:disk_clay",
-      "minecraft:disk_gravel"
+      "wildycraft:ore_runite"
     ],
     [],
     [

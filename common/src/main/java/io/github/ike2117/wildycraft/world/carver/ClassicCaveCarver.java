@@ -5,7 +5,12 @@ import net.minecraft.util.RandomSource;
 /** The carver type of {@link ClassicCaves}. */
 public final class ClassicCaveCarver extends ClassicCarver {
     @Override
-    boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int rarity) {
-        return ClassicCaves.carve(area, random, startX, startZ, rarity);
+    int count(RandomSource random, int rarity) {
+        return ClassicCaves.count(random, rarity);
+    }
+
+    @Override
+    boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int count) {
+        return ClassicCaves.carve(area, random, startX, startZ, count);
     }
 }

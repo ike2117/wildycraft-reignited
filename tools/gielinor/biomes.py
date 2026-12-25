@@ -64,11 +64,10 @@ BIOMES = {
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.008),
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
-        (0.7, 0.9, True), ("#4d5e37", "#3e4d2c", "#516b32", "#1b2412", "#4a5443", "#282e23"),
-        ("trees_wilderness", "minecraft:trees_swamp", "minecraft:flower_swamp", "minecraft:patch_grass_normal",
+        (0.7, 0.9, True), ("#4d5e37", "#3e4d2c", "#5f8272", "#1b2412", "#4a5443", "#282e23"),
+        ("trees_morytania_dead", "minecraft:trees_swamp", "minecraft:flower_swamp", "minecraft:patch_grass_normal",
          "minecraft:patch_dead_bush", "minecraft:patch_waterlily", "minecraft:brown_mushroom_swamp",
-         "minecraft:red_mushroom_swamp", "minecraft:patch_sugar_cane_swamp", "minecraft:seagrass_swamp",
-         "minecraft:disk_clay"),
+         "minecraft:red_mushroom_swamp", "minecraft:patch_sugar_cane_swamp", "minecraft:seagrass_swamp"),
         (("frog", 10, 2, 5),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 90, 4, 4), ("slime", 80, 4, 4),
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
@@ -77,7 +76,7 @@ BIOMES = {
         (0.5, 0.85, True), ("#414f32", "#334026", "#455930", "#141c0f", "#3c443a", "#232924"),
         ("trees_morytania_forest", "minecraft:patch_large_fern", "minecraft:patch_grass_taiga",
          "minecraft:patch_dead_bush", "minecraft:brown_mushroom_taiga", "minecraft:red_mushroom_taiga",
-         "minecraft:patch_pumpkin") + SHORES,
+         "minecraft:patch_pumpkin"),
         (("wolf", 10, 4, 4),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 100, 4, 4), ("witch", 20, 1, 1),
          ("enderman", 15, 1, 4)),
@@ -182,17 +181,17 @@ def spawners(data, modern):
             "water_ambient": group(data.get("fish", ())), "misc": []}
 
 
-def placed_features(data):
+def placed_features(data, modern):
     names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
     names |= set(data.get("lakes", ("lake_water", "lake_lava", "lake_lava_high")))
-    return features.ordered(names | set(data["metals"]) | set(data["plants"]))
+    return features.ordered(names | set(data["metals"]) | set(data["plants"]), modern)
 
 
 def biome(name, modern):
     data = BIOMES[name]
     look = data["colours"]
     common = {"has_precipitation": data["rain"], "temperature": data["temperature"], "downfall": data["downfall"]}
-    rest = {"features": placed_features(data), "spawners": spawners(data, modern), "spawn_costs": {}}
+    rest = {"features": placed_features(data, modern), "spawners": spawners(data, modern), "spawn_costs": {}}
     if modern:
         attributes = {"minecraft:visual/fog_color": look["fog"], "minecraft:visual/sky_color": look["sky"],
                       "minecraft:visual/water_fog_color": look["water_fog"]}

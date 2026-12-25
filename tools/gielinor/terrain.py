@@ -38,9 +38,10 @@ def landform(channel, noise=0.0):
 
 def curve(name):
     """One of the overworld's three terrain curves, which the game makes itself, on Gielinor's noises."""
-    noises = ("continents", "erosion", "ridges", "ridges_folded")
+    # Curves read ridges with their sign, so they get the ones that do not jump where it changes.
+    inputs = {"continents": "continents", "erosion": "erosion", "ridges": "crests", "ridges_folded": "ridges_folded"}
     return {"type": "wildycraft:terrain_curve", "curve": name,
-            **{noise: "wildycraft:gielinor/" + noise for noise in noises}}
+            **{field: "wildycraft:gielinor/" + noise for field, noise in inputs.items()}}
 
 
 def cached(value):
@@ -63,11 +64,14 @@ def density_functions():
         "continents": wrap("flat_cache", landform("continents", "minecraft:overworld/continents")),
         "erosion": wrap("flat_cache", landform("erosion", "minecraft:overworld/erosion")),
         "ridges": wrap("flat_cache", landform("ridges", "minecraft:overworld/ridges")),
+        "crests": wrap("flat_cache", landform("crests", "minecraft:overworld/ridges")),
         # Vanilla's peaks and valleys: -3 * (||w| - 2/3| - 1/3).
         "ridges_folded": mul(-3.0, add(-0.3333333333333333,
                                        wrap("abs", add(-0.6666666666666666,
                                                        wrap("abs", "wildycraft:gielinor/ridges"))))),
-        "offset": cached(landform("offset", add(BASE_OFFSET, curve("offset")))),
+        "offset": cached(add(landform("offset", add(BASE_OFFSET, curve("offset"))),
+                             add(landform("dunes", flat_noise("wildycraft:gielinor_dunes")),
+                                 landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
@@ -88,15 +92,21 @@ def density_functions():
 
 def noises():
     border = {"firstOctave": -9, "amplitudes": [1.0, 0.8, 0.5, 0.25]}
-    return {"gielinor_border_x": border, "gielinor_border_z": border}
+    return {
+        "gielinor_border_x": border,
+        "gielinor_border_z": border,
+        "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},
+        "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
+    }
 
 
 def carvers():
     # 1.6.4 cut through stone, dirt and grass only. The rest is what Gielinor's own surfaces are made of, without
-    # which a cave would end in a thin crust of them. Sand, sandstone and gravel still stop a cave, as they did then.
+    # which a cave would end in a thin crust of them, or leave gravel hanging. Sand and sandstone still stop a cave, as
+    # they did then.
     blocks = ["stone", "dirt", "grass_block", "coarse_dirt", "podzol", "mycelium", "moss_block", "mud", "snow_block",
-              "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "cobbled_deepslate", "calcite",
-              "terracotta"]
+              "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
+              "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta"]
     replaceable = ["minecraft:" + block for block in blocks]
     return {
         "classic_cave": {"type": "wildycraft:classic_cave", "config": {"rarity": 15, "replaceable": replaceable}},

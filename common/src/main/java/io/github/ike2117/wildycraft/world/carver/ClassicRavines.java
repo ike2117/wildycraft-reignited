@@ -11,11 +11,16 @@ public final class ClassicRavines {
     private ClassicRavines() {
     }
 
-    /** Digs what reaches {@code area} of the ravine that may start in the chunk whose lowest corner is given. */
-    public static boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int rarity) {
-        if (random.nextInt(rarity) != 0) {
-            return false;
-        }
+    /** How many ravines start in a chunk: one in {@code rarity} has one. */
+    public static int count(RandomSource random, int rarity) {
+        return random.nextInt(rarity) == 0 ? 1 : 0;
+    }
+
+    /**
+     * Digs what reaches {@code area} of the ravine that starts in the chunk whose lowest corner is given. {@link #count}
+     * has to draw from {@code random} first.
+     */
+    public static boolean carve(CarveArea area, RandomSource random, int startX, int startZ) {
         double x = startX + random.nextInt(16);
         double y = random.nextInt(random.nextInt(40) + 8) + 20;
         double z = startZ + random.nextInt(16);

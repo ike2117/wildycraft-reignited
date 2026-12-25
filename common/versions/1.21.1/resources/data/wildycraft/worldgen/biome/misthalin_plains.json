@@ -57,8 +57,8 @@
     ],
     [
       "wildycraft:trees_misthalin_plains",
-      "minecraft:flower_plains",
       "minecraft:patch_tall_grass_2",
+      "minecraft:flower_plains",
       "minecraft:patch_grass_plain",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",

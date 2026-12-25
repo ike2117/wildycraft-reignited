@@ -49,7 +49,10 @@ def water(offset, multiplier=0, stone=False):
 
 TOP = stone_depth()
 UNDER = stone_depth(thick=True)
-DEEP = stone_depth(thick=True, extra=6)
+# At least 3 blocks more than UNDER.
+DEEP = stone_depth(offset=3, thick=True, extra=6)
+# As deep as a cliff is high.
+CLIFF = stone_depth(offset=18, thick=True)
 DRY = water(0)
 SHALLOW = water(-1)
 FILLED = water(-6, -1, True)
@@ -57,6 +60,9 @@ STEEP = {"type": "minecraft:steep"}
 GRASS = first(when(DRY, block("grass_block", snowy="false")), block("dirt"))
 WATER = block("water", level="0")
 
+# Cliffs in the desert and the savannah show their layers from here up.
+CLIFF_FOOT = 66
+SNOW_LINE = 84
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
 
 
@@ -70,14 +76,13 @@ def tops():
     """The top block, on land and under at most one block of water."""
     return first(
         when(biome("wilderness"),
-             when(STEEP, block("tuff")),
-             when(noise(-0.06, 0.06), block("coarse_dirt")),
-             when(noise(0.28), block("tuff")),
-             when(noise(0.16), block("gravel")),
-             when(noise(-10, -0.42), block("basalt")),
-             when(noise(-10, -0.26), block("tuff")),
-             when(noise(-10, -0.2), block("gravel")),
-             block("coarse_dirt")),
+             when(STEEP, block("basalt")),
+             when(noise(0.55), block("coarse_dirt")),
+             when(noise(0.38), block("gravel")),
+             when(noise(0.1), block("tuff")),
+             when(noise(-0.08), block("gravel")),
+             when(noise(-0.3), block("tuff")),
+             block("basalt")),
         when(biome("karamja_volcano"),
              when(negate(above(84, 2)), when(negate(STEEP), GRASS)),
              volcanic()),
@@ -86,14 +91,14 @@ def tops():
              when(DRY, when(noise(0.2), block("mud")), when(noise(-0.05, 0.05), block("podzol")), GRASS),
              block("mud")),
         when(biome("morytania_forest"),
-             when(DRY, when(noise(0.25), block("coarse_dirt")), when(noise(-0.2), block("podzol"))),
-             GRASS),
+             when(DRY, when(noise(0.25), block("coarse_dirt")), when(noise(-0.2), block("podzol")), GRASS),
+             block("mud")),
         when(biome("kharidian_desert"),
-             when(STEEP, when(noise(-0.1), block("terracotta")), block("sandstone")),
-             block("sand")),
+             when(STEEP, when(above(CLIFF_FOOT), desert_strata())),
+             sand()),
         when(biome("kharidian_oasis"),
              when(above(64, 0), GRASS),
-             block("sand")),
+             sand()),
         when(biome("fremennik_icelands"),
              when(STEEP, block("stone")),
              when(negate(above(64)), block("gravel")),
@@ -102,12 +107,12 @@ def tops():
              GRASS),
         when(biome("troll_country"),
              when(STEEP, block("stone")),
-             when(above(105, 2),
+             when(above(SNOW_LINE, 2),
                   when(noise(0.35, 0.6, "powder_snow"), block("powder_snow")),
                   when(noise(0.0, 0.2, "packed_ice"), block("packed_ice")),
                   block("snow_block")),
-             when(noise(0.2), block("stone")),
-             when(noise(-10, -0.3), block("gravel")),
+             when(noise(-0.08), block("stone")),
+             when(noise(-0.3), block("gravel")),
              GRASS),
         when(biome("tirannwn_forest"),
              when(DRY, when(noise(0.12), block("moss_block")), when(noise(-10, -0.25), block("podzol"))),
@@ -122,13 +127,13 @@ def tops():
              when(DRY, when(noise(0.4), block("podzol"))),
              GRASS),
         when(biome("varlamore_savannah"),
-             when(STEEP, when(above(84), bands())),
+             when(STEEP, when(above(CLIFF_FOOT), savannah_strata())),
              when(DRY, when(noise(0.25), block("coarse_dirt"))),
              GRASS),
         when(biome("fossil_mushroom_forest"),
              when(DRY, when(noise(0.35), block("podzol")), when(noise(-10, -0.4), block("mud")), block("mycelium")),
              block("mud")),
-        when(biome("gielinor_beach"), block("sand")),
+        when(biome("gielinor_beach"), sand()),
         when(biome("gielinor_river", "gielinor_ocean"),
              when(DRY, GRASS),
              bed()),
@@ -143,21 +148,38 @@ def volcanic():
         block("basalt"))
 
 
-def bands():
-    return first(when(noise(-0.12, 0.12), block("calcite")), when(noise(0.35), block("calcite")), block("terracotta"))
+def strata(*layers):
+    """Level layers of rock, as in the badlands: (thickness, block) from the foot of the cliffs up, over and over."""
+    rules, y = [], CLIFF_FOOT
+    while y < 112:
+        for thickness, name in layers:
+            rules.append(when(above(y), block(name)))
+            y += thickness
+    return first(*reversed(rules))
+
+
+# Caves can cut through all of these.
+def desert_strata():
+    return strata((3, "smooth_sandstone"), (2, "orange_terracotta"), (4, "smooth_sandstone"), (1, "white_terracotta"),
+                  (2, "terracotta"))
+
+
+def savannah_strata():
+    return strata((3, "terracotta"), (1, "calcite"), (2, "orange_terracotta"), (2, "terracotta"), (2, "calcite"))
 
 
 def fillers():
     """Below the top block, a few blocks deep."""
     return first(
-        when(biome("wilderness"), when(noise(-0.2, 0.16), block("dirt")), block("tuff")),
+        when(biome("wilderness"), block("tuff")),
         when(biome(*VOLCANIC), when(biome("karamja_volcano"), when(negate(above(84, 2)), block("dirt"))),
              block("basalt")),
         when(biome("morytania_swamp"), when(noise(0.2), block("mud")), block("dirt")),
-        when(biome("kharidian_desert"), when(STEEP, block("terracotta")), sand()),
+        when(biome("morytania_forest"), when(negate(DRY), block("mud")), block("dirt")),
+        when(biome("kharidian_desert"), when(STEEP, when(above(CLIFF_FOOT), desert_strata())), sand()),
         when(biome("gielinor_beach"), sand()),
-        when(biome("troll_country"), when(STEEP, block("stone")), when(above(105, 2), block("snow_block"))),
-        when(biome("varlamore_savannah"), when(STEEP, when(above(84), bands()))),
+        when(biome("troll_country"), when(negate(STEEP), when(above(SNOW_LINE, 2), block("snow_block"))), block("stone")),
+        when(biome("varlamore_savannah"), when(above(CLIFF_FOOT), savannah_strata())),
         block("dirt"))
 
 
@@ -179,5 +201,10 @@ def rules():
         when(bedrock, block("bedrock")),
         when({"type": "minecraft:above_preliminary_surface"},
              when(TOP, pools(), when(SHALLOW, tops())),
-             when(FILLED, when(UNDER, fillers()), when(sandy, when(DEEP, block("sandstone")))),
-             when(TOP, when(biome("morytania_swamp"), block("mud")), bed())))
+             when(FILLED,
+                  when(UNDER, fillers()),
+                  when(sandy, when(DEEP, block("sandstone"))),
+                  when(CLIFF, when(above(CLIFF_FOOT),
+                                   when(biome("kharidian_desert"), desert_strata()),
+                                   when(biome("varlamore_savannah"), savannah_strata())))),
+             when(TOP, when(biome("morytania_swamp", "morytania_forest"), block("mud")), bed())))

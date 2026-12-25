@@ -17,9 +17,13 @@
       "minecraft:basalt",
       "minecraft:smooth_basalt",
       "minecraft:blackstone",
-      "minecraft:cobbled_deepslate",
       "minecraft:calcite",
-      "minecraft:terracotta"
+      "minecraft:powder_snow",
+      "minecraft:gravel",
+      "minecraft:smooth_sandstone",
+      "minecraft:terracotta",
+      "minecraft:white_terracotta",
+      "minecraft:orange_terracotta"
     ]
   }
 }

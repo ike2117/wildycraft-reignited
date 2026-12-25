@@ -368,6 +368,26 @@
       ]
     },
     {
+      "id": "gielinor.lakes_sink",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.mixed_biomes",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sand_lies",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.arrival",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.seamless",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.underground",
       "screenshots": [
         "gielinor-cave-slice.png",
@@ -397,7 +417,8 @@
         "gielinor-morytania_swamp.png",
         "gielinor-morytania_forest.png",
         "gielinor-kharidian_desert.png",
-        "gielinor-kharidian_oasis.png"
+        "gielinor-kharidian_oasis.png",
+        "gielinor-kharidian_desert_cliffs.png"
       ]
     },
     {
@@ -406,7 +427,8 @@
         "gielinor-karamja_jungle.png",
         "gielinor-tirannwn_forest.png",
         "gielinor-varlamore_savannah.png",
-        "gielinor-fossil_mushroom_forest.png"
+        "gielinor-fossil_mushroom_forest.png",
+        "gielinor-varlamore_savannah_cliffs.png"
       ]
     },
     {

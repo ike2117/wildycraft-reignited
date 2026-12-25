@@ -25,11 +25,13 @@ public final class ClassicCaves {
         return random.nextInt(rarity) == 0 ? count : 0;
     }
 
-    /** Digs what reaches {@code area} of the caves that start in the chunk whose lowest corner is given. */
-    public static boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int rarity) {
-        int count = count(random, rarity);
+    /**
+     * Digs what reaches {@code area} of the caves that start in the chunk whose lowest corner is given. {@link #count}
+     * has to draw from {@code random} first.
+     */
+    public static boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int count) {
         boolean carved = false;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < Math.min(count, MAX_CAVES); i++) {
             double x = startX + random.nextInt(16);
             double y = random.nextInt(random.nextInt(120) + 8);
             double z = startZ + random.nextInt(16);
@@ -84,17 +86,14 @@ public final class ClassicCaves {
             return result.carved;
         }
         // The two branches are too narrow to fork again.
-        boolean carved = result.carved;
-        for (float side : new float[]{-QUARTER_TURN, QUARTER_TURN}) {
-            long branchSeed = random.nextLong();
-            float branchWidth = random.nextFloat() * 0.5F + 0.5F;
-            carved |= branch(branchSeed, walk.branch(side), branchWidth, fork, length);
-        }
-        return carved;
+        boolean left = branch(random, walk.branch(-QUARTER_TURN), fork, length);
+        boolean right = branch(random, walk.branch(QUARTER_TURN), fork, length);
+        return result.carved || left || right;
     }
 
-    private static boolean branch(long seed, ClassicTunnel walk, float width, int from, int length) {
-        RandomSource random = new LegacyRandomSource(seed);
+    private static boolean branch(RandomSource trunk, ClassicTunnel walk, int from, int length) {
+        RandomSource random = new LegacyRandomSource(trunk.nextLong());
+        float width = trunk.nextFloat() * 0.5F + 0.5F;
         random.nextInt(length / 2);
         return walk(random, walk, width, from, length, length).carved;
     }

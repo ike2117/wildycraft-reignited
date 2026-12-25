@@ -106,7 +106,7 @@ final class GielinorMap {
                 if (spot.distance() > NEAR) {
                     continue;
                 }
-                double score = around(column, row, biome) - spot.distance() / 1500;
+                double score = around(column, row, 4, biome) - spot.distance() / 1500;
                 if (score > bestScore) {
                     bestScore = score;
                     best = spot;
@@ -114,6 +114,25 @@ final class GielinorMap {
             }
         }
         QaContext.check(best != null, "no " + biome.path() + " on the map");
+        return best;
+    }
+
+    /** The foot of the highest step to the south in a biome's ground. */
+    Spot step(GielinorBiome biome) {
+        Spot best = null;
+        double highest = 0;
+        for (int column = 2; column < SIZE - 2; column++) {
+            for (int row = 2; row < SIZE - 2; row++) {
+                Spot spot = new Spot(block(column), block(row));
+                double rise = heights[column][row + 1] - heights[column][row];
+                boolean inside = around(column, row, 2, biome) == 25 && spot.distance() < NEAR;
+                if (inside && rise > highest) {
+                    highest = rise;
+                    best = spot;
+                }
+            }
+        }
+        QaContext.check(best != null && highest > 8, "the highest step in " + biome.path() + " is " + highest);
         return best;
     }
 
@@ -146,10 +165,10 @@ final class GielinorMap {
         return lowest;
     }
 
-    private int around(int column, int row, GielinorBiome biome) {
+    private int around(int column, int row, int radius, GielinorBiome biome) {
         int count = 0;
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dz = -4; dz <= 4; dz++) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 count += biomes[column + dx][row + dz] == biome ? 1 : 0;
             }
         }

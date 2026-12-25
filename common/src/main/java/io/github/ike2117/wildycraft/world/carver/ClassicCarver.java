@@ -26,7 +26,11 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
         super(ClassicCarverConfig.CODEC);
     }
 
-    abstract boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int rarity);
+    /** How many caves or ravines start in a chunk, which for most is none. */
+    abstract int count(RandomSource random, int rarity);
+
+    /** Digs what reaches {@code area} of those that start in the chunk whose lowest corner is given. */
+    abstract boolean carve(CarveArea area, RandomSource random, int startX, int startZ, int count);
 
     @Override
     public int getRange() {
@@ -42,8 +46,13 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
     @Override
     public boolean carve(CarvingContext context, ClassicCarverConfig config, ChunkAccess chunk,
             Function<BlockPos, Holder<Biome>> biomes, RandomSource random, Aquifer aquifer, ChunkPos start, CarvingMask mask) {
+        // The game asks 289 times for each chunk, once per chunk in range.
+        int count = count(random, config.rarity());
+        if (count == 0) {
+            return false;
+        }
         CarveArea area = new ChunkArea(chunk, config, mask, context.getMinGenY());
-        return carve(area, random, start.getMinBlockX(), start.getMinBlockZ(), config.rarity());
+        return carve(area, random, start.getMinBlockX(), start.getMinBlockZ(), count);
     }
 
     private static final class ChunkArea implements CarveArea {
@@ -79,20 +88,37 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
             return chunk.getBlockState(cursor.set(minX + x, minY + y, minZ + z));
         }
 
+        /** The mask holds what was dug before, and what vanilla or another mod wants left alone. */
         @Override
-        public void set(int x, int y, int z, BlockState state) {
-            cursor.set(minX + x, minY + y, minZ + z);
-            //? if >=26.1 {
-            chunk.setBlockState(cursor, state);
-            //?} else {
-            /*chunk.setBlockState(cursor, state, false);
-            *///?}
-            mask.set(x, minY + y, z);
+        public boolean carvable(int x, int y, int z, BlockState state) {
+            return state.is(config.replaceable) && !mask.get(x, minY + y, z)
+                    && !ArrivalArea.supports(minX + x, minY + y, minZ + z);
         }
 
         @Override
-        public boolean carvable(BlockState state) {
-            return state.is(config.replaceable);
+        public boolean dig(int x, int y, int z, BlockState cavity) {
+            if (!replace(x, y, z, cavity)) {
+                return false;
+            }
+            mask.set(x, minY + y, z);
+            return true;
+        }
+
+        @Override
+        public void cover(int x, int y, int z, BlockState turf) {
+            if (!mask.get(x, minY + y, z)) {
+                replace(x, y, z, turf);
+            }
+        }
+
+        private boolean replace(int x, int y, int z, BlockState state) {
+            cursor.set(minX + x, minY + y, minZ + z);
+            // Null if the block did not change.
+            //? if >=26.1 {
+            return chunk.setBlockState(cursor, state) != null;
+            //?} else {
+            /*return chunk.setBlockState(cursor, state, false) != null;
+            *///?}
         }
     }
 }

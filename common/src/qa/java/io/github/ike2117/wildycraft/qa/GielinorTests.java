@@ -34,10 +34,20 @@ final class GielinorTests {
     private static final int CAVE_RARITY = 15;
     private static final int RAVINE_RARITY = 50;
     private static final byte STONE = 1;
+    private static final byte WATER = 9;
     private static final byte LAVA = 10;
     /** From running the original server's MapGenCaves and MapGenRavine on solid stone, with seed 42, at chunk (-6, -6). */
     private static final String CAVES_SHA = "a1899a438e6b0c57a1a77535afc7e18c68e9a77e19d4fac4a676181ae04e1ac3";
     private static final String CAVES_AND_RAVINES_SHA = "8e99b87bb9db1e6ab9e95d95d686a8209e5897923784d2a25b9947e37da7383a";
+
+    /**
+     * Chunks from (-6, -6) on with water from Y=30 to 37, dug by this mod's code. A review compared that code with the
+     * original server's in 2,500 chunks, half of them with water, and no block was different.
+     */
+    private static final String FLOODED_SHA = "26abb871357e68fdf60a264787efef5d7c7cf704b1c45a27d21a5800ca24ef19";
+    private static final int WATER_FROM = 30;
+    private static final int WATER_TO = 37;
+    private static final int FLOODED_CHUNKS = 6;
 
     /** Half the width, in chunks, of the real underground that is inspected. */
     private static final int SAMPLE = 5;
@@ -80,18 +90,37 @@ final class GielinorTests {
         @Override
         public BlockState get(int x, int y, int z) {
             byte block = at(x, y, z);
-            Block type = block == STONE ? Blocks.STONE : block == LAVA ? Blocks.LAVA : Blocks.CAVE_AIR;
+            Block type = switch (block) {
+                case STONE -> Blocks.STONE;
+                case WATER -> Blocks.WATER;
+                case LAVA -> Blocks.LAVA;
+                default -> Blocks.CAVE_AIR;
+            };
             return type.defaultBlockState();
         }
 
         @Override
-        public void set(int x, int y, int z, BlockState state) {
-            blocks[(x * 16 + z) * 128 + y] = state.is(Blocks.LAVA) ? LAVA : 0;
+        public boolean carvable(int x, int y, int z, BlockState state) {
+            return state.is(Blocks.STONE);
         }
 
         @Override
-        public boolean carvable(BlockState state) {
-            return state.is(Blocks.STONE);
+        public boolean dig(int x, int y, int z, BlockState cavity) {
+            blocks[(x * 16 + z) * 128 + y] = cavity.is(Blocks.LAVA) ? LAVA : 0;
+            return true;
+        }
+
+        @Override
+        public void cover(int x, int y, int z, BlockState turf) {
+            throw new IllegalStateException("grass in solid stone");
+        }
+
+        void flood() {
+            for (int i = 0; i < blocks.length; i++) {
+                if (i % 128 >= WATER_FROM && i % 128 <= WATER_TO) {
+                    blocks[i] = WATER;
+                }
+            }
         }
 
         void caves(long seed) {
@@ -100,7 +129,8 @@ final class GielinorTests {
             long factorZ = multipliers.nextLong();
             for (int x = chunkX - RANGE; x <= chunkX + RANGE; x++) {
                 for (int z = chunkZ - RANGE; z <= chunkZ + RANGE; z++) {
-                    ClassicCaves.carve(this, source(seed, x, z, factorX, factorZ), x * 16, z * 16, CAVE_RARITY);
+                    LegacyRandomSource random = source(seed, x, z, factorX, factorZ);
+                    ClassicCaves.carve(this, random, x * 16, z * 16, ClassicCaves.count(random, CAVE_RARITY));
                 }
             }
         }
@@ -111,7 +141,10 @@ final class GielinorTests {
             long factorZ = multipliers.nextLong();
             for (int x = chunkX - RANGE; x <= chunkX + RANGE; x++) {
                 for (int z = chunkZ - RANGE; z <= chunkZ + RANGE; z++) {
-                    ClassicRavines.carve(this, source(seed, x, z, factorX, factorZ), x * 16, z * 16, RAVINE_RARITY);
+                    LegacyRandomSource random = source(seed, x, z, factorX, factorZ);
+                    if (ClassicRavines.count(random, RAVINE_RARITY) > 0) {
+                        ClassicRavines.carve(this, random, x * 16, z * 16);
+                    }
                 }
             }
         }
@@ -127,6 +160,7 @@ final class GielinorTests {
 
     static void classicCarvers(QaContext q) throws Exception {
         counts();
+        flooded(q);
         StoneChunk fixture = new StoneChunk(-6, -6);
         fixture.caves(SEED);
         QaContext.equal(fixture.sha(), CAVES_SHA, "1.6.4's caves at chunk -6, -6");
@@ -156,6 +190,42 @@ final class GielinorTests {
         QaContext.near(100 * sliceAir / columns, 7.777, 0.001, "percent of air at Y=24");
         QaContext.equal(lava, 19260, "lava blocks");
         q.note("same blocks as the original 1.6.4 code");
+    }
+
+    /** Caves keep a wall of stone between them and water, and go on as before away from it. */
+    private static void flooded(QaContext q) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        int[] counts = new int[2];
+        for (int x = -6; x < -6 + FLOODED_CHUNKS; x++) {
+            for (int z = -6; z < -6 + FLOODED_CHUNKS; z++) {
+                StoneChunk dry = new StoneChunk(x, z);
+                StoneChunk wet = new StoneChunk(x, z);
+                wet.flood();
+                for (StoneChunk chunk : List.of(dry, wet)) {
+                    chunk.caves(SEED);
+                    chunk.ravines(SEED);
+                }
+                compareFlooded(dry, wet, counts);
+                digest.update(wet.blocks);
+            }
+        }
+        q.note(counts[0] + " blocks of cave near the water, " + counts[1] + " blocks not dug because of it");
+        QaContext.check(counts[0] > 1000 && counts[1] > 1000, "too few caves near the water: " + Arrays.toString(counts));
+        QaContext.equal(HexFormat.of().formatHex(digest.digest()), FLOODED_SHA, "caves around water");
+    }
+
+    private static void compareFlooded(StoneChunk dry, StoneChunk wet, int[] counts) {
+        for (int i = 0; i < wet.blocks.length; i++) {
+            int y = i % 128;
+            byte block = wet.blocks[i];
+            boolean water = y >= WATER_FROM && y <= WATER_TO;
+            QaContext.check((block == WATER) == water, "water dug away at Y=" + y);
+            QaContext.check(block == STONE || water || dry.blocks[i] == block, "a cave that only the water made at Y=" + y);
+            boolean beside = y == WATER_FROM - 1 || y == WATER_TO + 1;
+            QaContext.check(!beside || block == STONE, "a cave open to the water at Y=" + y);
+            counts[0] += !water && block != STONE ? 1 : 0;
+            counts[1] += block == STONE && dry.blocks[i] != STONE ? 1 : 0;
+        }
     }
 
     /** How many caves start in 10,000 chunks. */
@@ -264,6 +334,9 @@ final class GielinorTests {
     private static final class Tally {
         private int classicAir;
         private int stillOpen;
+        private int stillDry;
+        private int flooded;
+        private int burning;
         private int classicSolid;
         private int newlyOpen;
         private int classicLava;
@@ -277,6 +350,12 @@ final class GielinorTests {
             double open = 100.0 * stillOpen / classicAir;
             double extra = 100.0 * newlyOpen / classicSolid;
             double lava = 100.0 * stillLava / classicLava;
+            double dry = 100.0 * stillDry / classicAir;
+            double wet = 100.0 * flooded / classicAir;
+            q.note(String.format(Locale.ROOT, "%.2f%% of 1.6.4's cave air is air, %.2f%% water and %.2f%% lava", dry, wet,
+                    100.0 * burning / classicAir));
+            QaContext.check(dry > 93, "only " + dry + "% of 1.6.4's caves for this seed are dry");
+            QaContext.check(wet < 4, wet + "% of the caves are flooded");
             q.note(String.format(Locale.ROOT, "%.2f%% of 1.6.4's caves are there, and %.3f%% more of the rest is open; "
                     + "%.1f%% of the lava", open, extra, lava));
             QaContext.check(open > 97, "only " + open + "% of 1.6.4's caves for this seed are there");
@@ -329,6 +408,9 @@ final class GielinorTests {
         if (classic == 0) {
             tally.classicAir++;
             tally.stillOpen += open ? 1 : 0;
+            tally.stillDry += state.isAir() ? 1 : 0;
+            tally.flooded += state.is(Blocks.WATER) ? 1 : 0;
+            tally.burning += state.is(Blocks.LAVA) ? 1 : 0;
         } else {
             tally.classicSolid++;
             tally.newlyOpen += open ? 1 : 0;
@@ -375,10 +457,14 @@ final class GielinorTests {
     }
 
     private static void cavePicture(QaContext q, BlockPos room) {
-        try (GielinorVisit visit = new GielinorVisit(q, 3)) {
+        // A ravine can be over 100 blocks long, and where its end is not loaded the sky shows.
+        try (GielinorVisit visit = new GielinorVisit(q, 7)) {
             q.gameMode(GameType.SPECTATOR);
-            q.cmd("effect give @s minecraft:night_vision 600 0 true");
             visit.go(room.getX() + 0.5, room.getY(), room.getZ() + 0.5, 30, 5);
+            // After the journey, on which 1.20.1 loses effects on the client.
+            q.cmd("effect give @s minecraft:night_vision 600 0 true");
+            q.waitClient("Night Vision", 40, () -> q.mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION));
+            q.ticks(3);
             q.screenshot("gielinor-cave.png");
         }
     }

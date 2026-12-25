@@ -10,8 +10,12 @@ public interface CarveArea {
 
     BlockState get(int x, int y, int z);
 
-    void set(int x, int y, int z, BlockState state);
+    /** Whether caves may cut through the block at a position, which is {@code state}. */
+    boolean carvable(int x, int y, int z, BlockState state);
 
-    /** Whether caves may cut through a block. */
-    boolean carvable(BlockState state);
+    /** Replaces a block with air or lava, and returns whether that worked. */
+    boolean dig(int x, int y, int z, BlockState cavity);
+
+    /** Lets grass and the like grow on dirt that a cave laid open. */
+    void cover(int x, int y, int z, BlockState turf);
 }

@@ -9,8 +9,8 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
- * Bends one of the terrain's noises, or its height offset, to the map of Gielinor. {@code noise} is the vanilla function it starts from, and
- * {@code temperature} and {@code humidity} have to be the ones of the dimension's noise router, as the biome source
+ * Bends one of the terrain's noises, or its height offset, to the map of Gielinor. {@code noise} is the function it
+ * starts from, and {@code temperature} and {@code humidity} have to be the ones of the dimension's noise router, as the biome source
  * finds its place on the map with those.
  */
 record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction temperature, DensityFunction humidity)
@@ -28,8 +28,13 @@ record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction 
         CONTINENTS,
         EROSION,
         RIDGES,
+        /** Ridges without a jump where their sign changes. */
+        CRESTS,
         /** The terrain's height offset. */
         OFFSET,
+        /** What dunes and tables of rock add to that offset. */
+        DUNES,
+        MESAS,
         /** 1 around the origin, 0 elsewhere. */
         HEART;
 
@@ -48,13 +53,19 @@ record GielinorLandform(Channel channel, DensityFunction noise, DensityFunction 
         if (channel == Channel.HEART) {
             return GielinorAtlas.heart(x, z);
         }
+        if (GielinorAtlas.offTheMap(x, z)) {
+            return channel == Channel.DUNES || channel == Channel.MESAS ? 0 : noise.compute(context);
+        }
         double wx = GielinorAtlas.warpX(x, z, temperature.compute(context));
         double wz = GielinorAtlas.warpZ(x, z, humidity.compute(context));
         return switch (channel) {
             case CONTINENTS -> GielinorAtlas.continents(x, z, wx, wz, noise.compute(context));
             case EROSION -> GielinorAtlas.erosion(x, z, wx, wz, noise.compute(context));
             case RIDGES -> GielinorAtlas.ridges(x, z, wx, wz, noise.compute(context));
+            case CRESTS -> GielinorAtlas.crests(x, z, wx, wz, noise.compute(context));
             case OFFSET -> GielinorAtlas.offset(wx, wz, noise.compute(context));
+            case DUNES -> GielinorAtlas.dunes(wx, wz, noise.compute(context));
+            case MESAS -> GielinorAtlas.mesas(wx, wz, noise.compute(context));
             case HEART -> throw new IllegalStateException("handled above");
         };
     }

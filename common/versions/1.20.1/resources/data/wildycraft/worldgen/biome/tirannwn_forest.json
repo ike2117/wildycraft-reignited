@@ -36,12 +36,11 @@
       "wildycraft:lake_lava_high"
     ],
     [
-      "minecraft:amethyst_geode"
-    ],
-    [],
-    [
+      "minecraft:amethyst_geode",
       "minecraft:forest_rock"
     ],
+    [],
+    [],
     [],
     [
       "wildycraft:ore_dirt",
@@ -68,8 +67,8 @@
     [
       "minecraft:glow_lichen",
       "wildycraft:trees_tirannwn_forest",
-      "minecraft:flower_meadow",
       "minecraft:patch_large_fern",
+      "minecraft:flower_meadow",
       "minecraft:patch_grass_taiga",
       "minecraft:brown_mushroom_taiga",
       "minecraft:patch_sugar_cane"

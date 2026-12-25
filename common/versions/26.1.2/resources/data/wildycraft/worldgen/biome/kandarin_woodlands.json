@@ -60,13 +60,13 @@
     ],
     [
       "wildycraft:trees_kandarin_woodlands",
-      "minecraft:flower_meadow",
       "minecraft:patch_tall_grass_2",
+      "minecraft:flower_meadow",
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
-      "minecraft:patch_sugar_cane",
       "minecraft:patch_pumpkin",
+      "minecraft:patch_sugar_cane",
       "minecraft:patch_berry_rare"
     ],
     [

@@ -5,7 +5,7 @@
   "effects": {
     "fog_color": 4871235,
     "sky_color": 2633251,
-    "water_color": 5335858,
+    "water_color": 6259314,
     "water_fog_color": 1778706,
     "grass_color": 5070391,
     "foliage_color": 4082988,
@@ -51,8 +51,7 @@
       "wildycraft:ore_copper",
       "wildycraft:ore_mithril",
       "wildycraft:ore_adamantite",
-      "wildycraft:ore_runite",
-      "minecraft:disk_clay"
+      "wildycraft:ore_runite"
     ],
     [],
     [
@@ -60,7 +59,7 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_wilderness",
+      "wildycraft:trees_morytania_dead",
       "minecraft:trees_swamp",
       "minecraft:flower_swamp",
       "minecraft:patch_grass_normal",

@@ -169,12 +169,12 @@ final class ClassicTunnel {
             if (isTurf(state)) {
                 turf = state;
             }
-            if (!area.carvable(state)) {
+            if (!area.carvable(column, level + 1, row, state)
+                    || !area.dig(column, level + 1, row, level < LAVA_TOP ? LAVA : AIR)) {
                 continue;
             }
-            area.set(column, level + 1, row, level < LAVA_TOP ? LAVA : AIR);
             if (turf != null && level >= LAVA_TOP && area.get(column, level, row).is(Blocks.DIRT)) {
-                area.set(column, level, row, turf);
+                area.cover(column, level, row, turf);
             }
         }
     }

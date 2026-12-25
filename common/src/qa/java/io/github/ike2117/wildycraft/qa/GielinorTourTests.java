@@ -5,7 +5,9 @@ import io.github.ike2117.wildycraft.world.GielinorWorld;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Looks at Gielinor's regions, and checks that what is meant to live there can. */
@@ -40,17 +43,32 @@ final class GielinorTourTests {
     static void east(QaContext q) {
         tour(q, GielinorBiome.MORYTANIA_SWAMP, GielinorBiome.MORYTANIA_FOREST, GielinorBiome.KHARIDIAN_DESERT,
                 GielinorBiome.KHARIDIAN_OASIS);
+        cliffs(q, GielinorBiome.KHARIDIAN_DESERT);
     }
 
     static void islands(QaContext q) {
         tour(q, GielinorBiome.KARAMJA_JUNGLE, GielinorBiome.TIRANNWN_FOREST, GielinorBiome.VARLAMORE_SAVANNAH,
                 GielinorBiome.FOSSIL_MUSHROOM_FOREST);
+        cliffs(q, GielinorBiome.VARLAMORE_SAVANNAH);
+    }
+
+    /** Before the highest step in a region's ground. */
+    private static void cliffs(QaContext q, GielinorBiome biome) {
+        GielinorMap.Spot foot = GielinorMap.sample(q).step(biome);
+        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+            q.gameMode(GameType.SPECTATOR);
+            q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
+            int ground = q.server(() -> GielinorMap.level(q).getChunk(foot.x() >> 4, foot.z() >> 4)
+                    .getHeight(Heightmap.Types.WORLD_SURFACE, foot.x() & 15, foot.z() & 15));
+            visit.go(foot.x() + 0.5, ground + 12, foot.z() - 14.5, 0, 12);
+            q.screenshot("gielinor-" + biome.path() + "_cliffs.png");
+        }
     }
 
     /** Over the crater of Karamja's volcano, which holds a lake of lava. */
     static void volcano(QaContext q) {
         GielinorMap.Spot spot = GielinorMap.sample(q).crater();
-        try (GielinorVisit visit = new GielinorVisit(q, 7)) {
+        try (GielinorVisit visit = new GielinorVisit(q, 10)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
             visit.go(spot.x() + 0.5, 185, spot.z() - 85.5, 0, 38);
@@ -82,6 +100,7 @@ final class GielinorTourTests {
                         .getHeight(Heightmap.Types.WORLD_SURFACE, spot.x() & 15, 8)));
                 visit.go(spot.x() + 0.5, ground + 14, spot.z() - 32, 0, 22);
                 q.screenshot("gielinor-" + stop.path() + ".png");
+                q.note(stop.path() + " at " + spot.x() + ", " + spot.z() + ": " + ground(q, spot));
                 q.cmd("time set 18000");
                 q.ticks(3);
                 lives(q, stop, spot, false);
@@ -92,6 +111,33 @@ final class GielinorTourTests {
         } finally {
             q.cmd("difficulty peaceful", "time set 1000");
         }
+    }
+
+    /** What the ground around a stop is made of, in percent. */
+    private static String ground(QaContext q, GielinorMap.Spot spot) {
+        Map<String, Integer> blocks = new TreeMap<>();
+        q.server(() -> {
+            ServerLevel level = GielinorMap.level(q);
+            for (BlockPos column : BlockPos.betweenClosed(-LIVES_WITHIN, 0, -LIVES_WITHIN, LIVES_WITHIN - 1, 0, LIVES_WITHIN - 1)) {
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(spot.x() + column.getX(), 0, spot.z() + column.getZ());
+                pos.setY(level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()));
+                do {
+                    pos.move(0, -1, 0);
+                } while (pos.getY() > 40 && !isGround(level.getBlockState(pos)));
+                blocks.merge(QaContext.id(level.getBlockState(pos)).replace("minecraft:", ""), 1, Integer::sum);
+            }
+        });
+        int columns = 4 * LIVES_WITHIN * LIVES_WITHIN;
+        List<String> parts = new ArrayList<>();
+        blocks.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8)
+                .forEach(entry -> parts.add(entry.getKey() + " " + 100 * entry.getValue() / columns));
+        return String.join(", ", parts);
+    }
+
+    /** Neither air nor a plant or tree. */
+    private static boolean isGround(BlockState state) {
+        String id = QaContext.id(state);
+        return !state.getFluidState().isEmpty() || state.blocksMotion() && !id.endsWith("_log") && !id.endsWith("_leaves");
     }
 
     /** Every animal or monster a biome lists finds somewhere it may appear, by its own rules. */

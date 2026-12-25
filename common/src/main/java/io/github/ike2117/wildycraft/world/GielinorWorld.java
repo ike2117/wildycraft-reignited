@@ -16,6 +16,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 /**
  * Gielinor, a dimension with its own terrain, biomes and 1.6.4 caves. Data files describe all of it; this registers the
@@ -39,6 +40,8 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.CARVER);
     private static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.FEATURE);
+    private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
 
     private GielinorWorld() {
     }
@@ -50,9 +53,11 @@ public final class GielinorWorld {
         CARVERS.register("classic_cave", ClassicCaveCarver::new);
         CARVERS.register("classic_ravine", ClassicRavineCarver::new);
         FEATURES.register("crater_lava", CraterLavaFeature::new);
+        PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
         BIOME_SOURCES.register();
         DENSITY_FUNCTIONS.register();
         CARVERS.register();
         FEATURES.register();
+        PLACEMENTS.register();
     }
 }

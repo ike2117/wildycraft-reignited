@@ -17,10 +17,14 @@ def count(number):
     return modifier("count", count=number)
 
 
+def varying(*pairs):
+    """One of several numbers: (number, weight) pairs. Unlike a uniform one, its format is the same on every version."""
+    return {"type": "minecraft:weighted_list",
+            "distribution": [{"data": number, "weight": weight} for number, weight in pairs]}
+
+
 def weighted(*pairs):
-    """A count that varies: (number, weight) pairs. Unlike a uniform one, its format is the same on every version."""
-    return count({"type": "minecraft:weighted_list",
-                  "distribution": [{"data": number, "weight": weight} for number, weight in pairs]})
+    return count(varying(*pairs))
 
 
 def rarity(chance):
@@ -40,9 +44,15 @@ def only(predicate):
     return modifier("block_predicate_filter", predicate=predicate)
 
 
-def survives(sapling):
-    return only({"type": "minecraft:would_survive",
-                 "state": {"Name": "minecraft:" + sapling, "Properties": {"stage": "0"}}})
+def standing_on(*blocks):
+    return only({"type": "minecraft:matching_blocks", "offset": [0, -1, 0],
+                 "blocks": ["minecraft:" + block for block in blocks]})
+
+
+# A dead tree needs no soil.
+WASTES = standing_on("tuff", "gravel", "basalt", "coarse_dirt", "dirt", "grass_block", "podzol", "mud")
+# Every kind by name: the tag #minecraft:air is not in 1.20.1, where a predicate that names it matches nothing.
+AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]}
 
 
 def feature(name, *placement):
@@ -64,19 +74,32 @@ def trees(modern):
             "then": state("dirt")}]}}
     else:
         ground = {"dirt_provider": state("dirt"), "force_dirt": False}
-    # The trunk and limbs of a large oak, with air for leaves.
-    dead = {"type": "minecraft:tree", "config": {
-        **ground,
-        "decorators": [],
-        "foliage_placer": {"type": "minecraft:blob_foliage_placer", "radius": 0, "offset": 0, "height": 0},
-        "foliage_provider": state("air"),
-        "ignore_vines": True,
-        "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 0, "lower_size": 0, "upper_size": 0,
-                         "min_clipped_height": 4},
-        "trunk_placer": {"type": "minecraft:fancy_trunk_placer", "base_height": 5, "height_rand_a": 6,
-                         "height_rand_b": 0},
-        "trunk_provider": state("dark_oak_log", axis="y")}}
-    return {"dead_tree": dead}
+
+    def bare(trunk_placer):
+        """A trunk and limbs, with air for leaves."""
+        return {"type": "minecraft:tree", "config": {
+            **ground,
+            "decorators": [],
+            "foliage_placer": {"type": "minecraft:blob_foliage_placer", "radius": 0, "offset": 0, "height": 0},
+            "foliage_provider": state("air"),
+            "ignore_vines": True,
+            "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 0, "lower_size": 0, "upper_size": 0,
+                             "min_clipped_height": 4},
+            "trunk_placer": trunk_placer,
+            "trunk_provider": state("dark_oak_log", axis="y")}}
+
+    # Boughs that reach out to both sides and turn up, like a bare cherry tree's.
+    branched = bare({
+        "type": "minecraft:cherry_trunk_placer", "base_height": 6, "height_rand_a": 3, "height_rand_b": 1,
+        "branch_count": varying((1, 1), (2, 4), (3, 4)),
+        "branch_horizontal_length": varying((2, 3), (3, 3), (4, 1)),
+        "branch_start_offset_from_top": {"min_inclusive": -5, "max_inclusive": -3},
+        "branch_end_offset_from_top": varying((-2, 1), (-1, 2), (0, 2))})
+    # A trunk that leans and splits, like an acacia's.
+    crooked = bare({"type": "minecraft:forking_trunk_placer", "base_height": 4, "height_rand_a": 2, "height_rand_b": 2})
+    return {"dead_tree": {"type": "minecraft:random_selector", "config": {
+        "features": [{"chance": 0.45, "feature": {"feature": crooked, "placement": []}}],
+        "default": {"feature": branched, "placement": []}}}}
 
 
 # ---- Configured features ----
@@ -152,6 +175,11 @@ def grove(name, *counts):
                    on("OCEAN_FLOOR"), BIOME)
 
 
+def dead_trees(*counts):
+    return feature("dead_tree", weighted(*counts), SQUARE, modifier("surface_water_depth_filter", max_water_depth=0),
+                   on("OCEAN_FLOOR"), WASTES, BIOME)
+
+
 def classic_lake(name, chance, height):
     """1.6.4 let a lake sink through the air to the ground.
 
@@ -159,10 +187,11 @@ def classic_lake(name, chance, height):
     its own border while it generates stops the game. From its position, a lake takes up 0 to 15 before 26.1 and -8 to 7
     since. A step back of 4 keeps both within reach."""
     ground = {"type": "minecraft:all_of", "predicates": [
-        {"type": "minecraft:not", "predicate": {"type": "minecraft:matching_block_tag", "tag": "minecraft:air"}},
+        {"type": "minecraft:not", "predicate": AIR},
         {"type": "minecraft:inside_world_bounds", "offset": [0, -5, 0]}]}
     return feature(name, rarity(chance), SQUARE, modifier("random_offset", xz_spread=-4, y_spread=0), height,
-                   modifier("environment_scan", direction_of_search="down", max_steps=32, target_condition=ground), BIOME)
+                   modifier("environment_scan", direction_of_search="down", max_steps=32, target_condition=ground),
+                   {"type": "wildycraft:away_from_arrival"}, BIOME)
 
 
 def lava_lake_heights(low, high):
@@ -225,13 +254,12 @@ def placed():
         "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
         "basalt_columns": feature("minecraft:small_basalt_columns", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
-        "dead_tree_checked": feature("dead_tree", survives("oak_sapling")),
+        "dead_tree_checked": feature("dead_tree", WASTES),
         "trees_misthalin_plains": grove("trees_misthalin", (0, 7), (1, 3)),
         "trees_misthalin_woods": grove("trees_misthalin", (7, 5), (9, 5)),
         "trees_kandarin_woodlands": grove("trees_kandarin", (4, 5), (7, 5)),
-        "trees_wilderness": feature("dead_tree", weighted((0, 4), (1, 4), (2, 2)), SQUARE,
-                                    modifier("surface_water_depth_filter", max_water_depth=0), on("OCEAN_FLOOR"),
-                                    survives("oak_sapling"), BIOME),
+        "trees_wilderness": dead_trees((0, 3), (1, 5), (2, 2)),
+        "trees_morytania_dead": dead_trees((0, 5), (1, 4)),
         "trees_morytania_forest": grove("trees_morytania", (10, 5), (13, 5)),
         "trees_tirannwn_forest": grove("trees_tirannwn", (9, 5), (12, 5)),
         "trees_fremennik_icelands": grove("trees_fremennik", (1, 3), (3, 4), (5, 3)),
@@ -246,14 +274,17 @@ def placed():
 UNDERGROUND = ("ore_dirt", "ore_gravel", "ore_coal", "ore_iron", "ore_gold", "ore_redstone", "ore_diamond",
                "ore_lapis", "ore_copper")
 
+SUGAR_CANE, PUMPKIN = "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin"
+
 # By decoration step. A biome picks from these lists and keeps their order: the game refuses to load biomes that
-# disagree about which of two features comes first.
+# disagree about which of two features comes first. Vanilla's own features are in an order that vanilla's biomes agree
+# with, so that a data pack can put both in one dimension. The test gielinor.mixed_biomes checks it.
 STEPS = (
     (),
     ("crater_lava", "lake_water", "lake_lava", "lake_lava_high", "lake_lava_wilderness", "lake_lava_volcanic"),
-    ("minecraft:amethyst_geode",),
+    ("minecraft:amethyst_geode", "minecraft:forest_rock"),
     ("minecraft:fossil_upper",),
-    ("basalt_columns", "minecraft:ice_patch", "minecraft:forest_rock"),
+    ("basalt_columns", "minecraft:ice_patch"),
     (),
     UNDERGROUND + ("ore_coal_rich", "ore_iron_rich", "ore_gold_rich", "ore_mithril", "ore_mithril_rich",
                    "ore_adamantite", "ore_adamantite_rich", "ore_runite", "ore_runite_rich",
@@ -263,30 +294,38 @@ STEPS = (
     ("minecraft:glow_lichen",
      "minecraft:bamboo_light",
      "trees_misthalin_plains", "trees_misthalin_woods", "trees_kandarin_woodlands", "trees_wilderness",
-     "trees_morytania_forest", "trees_tirannwn_forest", "trees_fremennik_icelands", "trees_troll_country",
-     "giant_mushrooms",
-     "minecraft:trees_swamp", "minecraft:trees_jungle", "minecraft:trees_sparse_jungle", "minecraft:trees_savanna",
-     "minecraft:forest_flowers", "minecraft:flower_default", "minecraft:flower_plains", "minecraft:flower_meadow",
-     "minecraft:flower_swamp",
-     "minecraft:patch_tall_grass_2", "minecraft:patch_tall_grass", "minecraft:patch_large_fern",
-     "minecraft:patch_grass_plain", "minecraft:patch_grass_forest", "minecraft:patch_grass_normal",
+     "trees_morytania_dead", "trees_morytania_forest", "trees_tirannwn_forest", "trees_fremennik_icelands",
+     "trees_troll_country", "giant_mushrooms",
+     "minecraft:trees_swamp", "minecraft:trees_jungle", "minecraft:trees_sparse_jungle",
+     "minecraft:forest_flowers", "minecraft:flower_swamp",
+     "minecraft:patch_tall_grass_2", "minecraft:flower_plains", "minecraft:patch_tall_grass",
+     "minecraft:trees_savanna", "minecraft:patch_large_fern", "minecraft:flower_default",
+     "minecraft:patch_grass_plain", "minecraft:flower_meadow",
+     "minecraft:patch_grass_forest", "minecraft:patch_grass_normal",
      "minecraft:patch_grass_taiga", "minecraft:patch_grass_taiga_2", "minecraft:patch_grass_savanna",
      "minecraft:patch_grass_jungle",
      "minecraft:patch_dead_bush", "minecraft:patch_dead_bush_2", "minecraft:patch_waterlily",
      "minecraft:brown_mushroom_swamp", "minecraft:red_mushroom_swamp", "minecraft:brown_mushroom_taiga",
      "minecraft:red_mushroom_taiga", "minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal",
-     "minecraft:patch_sugar_cane", "minecraft:patch_sugar_cane_desert", "minecraft:patch_sugar_cane_swamp",
-     "minecraft:patch_pumpkin", "minecraft:patch_melon", "minecraft:patch_cactus_desert",
-     "minecraft:patch_berry_common", "minecraft:patch_berry_rare", "minecraft:vines",
-     "minecraft:seagrass_normal", "minecraft:seagrass_river", "minecraft:seagrass_swamp", "minecraft:kelp_cold"),
+     SUGAR_CANE, "minecraft:patch_sugar_cane_desert", "minecraft:patch_sugar_cane_swamp", PUMPKIN,
+     "minecraft:patch_cactus_desert", "minecraft:seagrass_swamp",
+     "minecraft:patch_berry_common", "minecraft:patch_berry_rare", "minecraft:vines", "minecraft:patch_melon",
+     "minecraft:seagrass_normal", "minecraft:seagrass_river", "minecraft:kelp_cold"),
     ("minecraft:freeze_top_layer",),
 )
 
 
-def ordered(names):
+def place(name, modern):
+    """What a feature is sorted by within its step. Vanilla swapped sugar cane and pumpkins after 1.21.1."""
+    return {SUGAR_CANE: PUMPKIN, PUMPKIN: SUGAR_CANE}.get(name, name) if modern else name
+
+
+def ordered(names, modern):
     """A biome's features by step, in the common order."""
     wanted = set(names)
     unknown = wanted - {name for step in STEPS for name in step}
     if unknown:
         raise ValueError("not in STEPS: %s" % sorted(unknown))
-    return [[name if ":" in name else "wildycraft:" + name for name in step if name in wanted] for step in STEPS]
+    return [[name if ":" in name else "wildycraft:" + name
+             for name in sorted(wanted.intersection(step), key=lambda name: step.index(place(name, modern)))]
+            for step in STEPS]

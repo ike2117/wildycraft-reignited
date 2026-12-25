@@ -30,10 +30,29 @@ final class GielinorAtlas {
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
+    /** Weirdness there: gentle ground, far from the rivers at zero. */
+    private static final double HEART_RIDGES = 0.3;
     /** How quickly the land changes from one region to the next. Higher is more abrupt. */
     private static final double REGION_SHARPNESS = 14;
     /** Half the width of an authored river valley. */
     private static final double RIVER_VALLEY = 150;
+    /** The part of a valley's half width over which the banks rise from the river's bed. */
+    private static final double RIVER_BANK = 0.3;
+    private static final double RIVER_BED = 56;
+    /** The narrowest range of weirdness over which {@link #crests} changes sign within the map. */
+    private static final double MIN_CREST = 0.05;
+    /** The bog's middle height: just above the water in some places and just below it in others. */
+    private static final double BOG = 62.1;
+    /** How much of its own hills and hollows the swamp loses. */
+    private static final double BOG_FLATNESS = 0.88;
+    /** How far from the sea dunes, cliffs and bog begin, in blocks. */
+    private static final double SHORE_STRIP = 90;
+    /** Heights in blocks. */
+    private static final double DUNE = 9;
+    private static final double DESERT_CLIFF = 15;
+    private static final double SAVANNAH_CLIFF = 13;
+    /** Beyond this many radii from its middle a region's {@link #share} is nothing. */
+    private static final double REACH = 1.7;
     private static final double MAX_CLIMATE = 1.2;
     /** The depth function has the ground at Y = 128 + 128 * offset. */
     private static final double BLOCKS_PER_OFFSET = 128;
@@ -136,12 +155,12 @@ final class GielinorAtlas {
             new Anchor(GielinorBiome.WILDERNESS, 550, -1150, 700, 480, 0.15, 0.5, 0.04, 0.22),
             new Anchor(GielinorBiome.WILDERNESS_VOLCANIC, 600, -2000, 640, 460, -0.45, 0.3, 0.06, 0.2),
             new Anchor(GielinorBiome.MORYTANIA_FOREST, 1450, -480, 520, 400, 0.05, 0.4, 0.03, 0.05),
-            new Anchor(GielinorBiome.MORYTANIA_SWAMP, 1400, 330, 520, 480, 0.8, 0.1, 0.008, 0.05),
-            new Anchor(GielinorBiome.KHARIDIAN_DESERT, 1000, 1400, 800, 700, 0.3, 0.5, 0.03, 0.25),
+            new Anchor(GielinorBiome.MORYTANIA_SWAMP, 1400, 330, 520, 480, 0.8, 0.1, 0.02, 0.16),
+            new Anchor(GielinorBiome.KHARIDIAN_DESERT, 1000, 1400, 800, 700, 0.3, 0.4, 0.04, 0.25),
             new Anchor(GielinorBiome.KARAMJA_JUNGLE, -480, 1800, 620, 560, 0.0, 0.4, 0.02, 0.12),
             new Anchor(GielinorBiome.TIRANNWN_FOREST, -1500, 1200, 560, 560, -0.25, 0.4, 0.03, 0),
-            new Anchor(GielinorBiome.VARLAMORE_SAVANNAH, -2450, 450, 560, 800, 0.1, 0.5, 0.03, 0.08),
-            new Anchor(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 2300, -1300, 560, 560, 0.35, 0.3, 0.01, 0.05));
+            new Anchor(GielinorBiome.VARLAMORE_SAVANNAH, -2450, 450, 560, 800, 0.1, 0.5, 0.04, 0.08),
+            new Anchor(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 2300, -1300, 420, 420, 0.35, 0.3, 0.01, 0.05));
 
     private static final Cone KARAMJA_VOLCANO = new Cone(-480, 1780, 270, 74, 109, 62, 28);
     private static final List<Cone> CONES = List.of(
@@ -179,6 +198,11 @@ final class GielinorAtlas {
         return WARP * Mth.clamp(noise, -MAX_CLIMATE, MAX_CLIMATE) * strength;
     }
 
+    /** Whether a position is so far out that no warp can bring it back to where the map counts. */
+    static boolean offTheMap(double x, double z) {
+        return x * x + z * z > Mth.square(RIM + 2 * WARP * MAX_CLIMATE);
+    }
+
     /** 1 where the map decides, 0 where the climate does. */
     static double authority(double wx, double wz) {
         return 1 - smoothstep(CORE, RIM, Math.sqrt(wx * wx + wz * wz));
@@ -191,47 +215,85 @@ final class GielinorAtlas {
 
     /** Continentalness: below -0.19 is sea, -0.19 to -0.11 is coast. */
     static double continents(double x, double z, double wx, double wz, double noise) {
+        double authority = authority(wx, wz);
+        if (authority <= 0) {
+            return noise;
+        }
+        double mapped = Mth.clamp(-0.15 + inland(wx, wz) / 1500, -0.75, 0.42) + 0.17 * noise;
+        return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), 0.2);
+    }
+
+    private static double inland(double wx, double wz) {
         double inland = -4000;
         for (Land land : LANDS) {
             inland = Math.max(inland, land.inland(wx, wz));
         }
-        double mapped = Mth.clamp(-0.15 + inland / 1500, -0.75, 0.42) + 0.17 * noise;
-        return Mth.lerp(heart(x, z), Mth.lerp(authority(wx, wz), noise, mapped), 0.2);
+        return inland;
     }
 
     static double erosion(double x, double z, double wx, double wz, double noise) {
-        double mapped = unshattered(regional(wx, wz, Channel.EROSION) + regional(wx, wz, Channel.VARIETY) * noise);
-        return Mth.lerp(heart(x, z), Mth.lerp(authority(wx, wz), noise, mapped), 0.4);
+        double authority = authority(wx, wz);
+        if (authority <= 0) {
+            return noise;
+        }
+        double mapped = unshattered(regional(wx, wz, Channel.EROSION, noise));
+        return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), 0.4);
     }
 
     /**
-     * Vanilla breaks up the land where erosion is around 0.5, into overhangs and floating rocks. This keeps it below or
+     * Vanilla breaks up the land where erosion is between about 0.4 and 0.6, into overhangs and floating rocks. This keeps it below or
      * above, but for a narrow step between the two.
      */
     private static double unshattered(double erosion) {
-        double step = Mth.lerp(smoothstep(0.485, 0.515, erosion), 0.42, 0.58);
+        double step = Mth.lerp(smoothstep(0.485, 0.515, erosion), 0.36, 0.6);
         return erosion < 0.5 ? Math.min(erosion, step) : Math.max(erosion, step);
     }
 
-    /** Weirdness: rivers run where it is zero, and the ground rises with the distance from it. */
+    /**
+     * Weirdness: rivers run where it is zero, and the ground rises with the distance from it. Its sign only tells woods
+     * from plains and may flip from one block to the next, so terrain has to use either its size or {@link #crests}.
+     */
     static double ridges(double x, double z, double wx, double wz, double noise) {
         double authority = authority(wx, wz);
-        double height = Math.abs(noise);
-        if (authority > 0) {
-            double dryness = authority * regional(wx, wz, Channel.DRYNESS);
-            height = Math.sqrt(height * height + dryness * dryness);
-            height = Mth.lerp(authority, height, besideRivers(wx, wz, height));
+        if (authority <= 0) {
+            return noise;
         }
-        return Mth.lerp(heart(x, z), Math.copySign(height, noise), -0.3);
+        double heart = heart(x, z);
+        double height = Mth.lerp(heart, height(wx, wz, authority, dryness(wx, wz, authority), noise), HEART_RIDGES);
+        return heart > 0.5 ? -height : Math.copySign(height, noise);
     }
 
-    private static double besideRivers(double wx, double wz, double height) {
+    /** The same with a smooth change of sign, where the land has no river to change it at. */
+    static double crests(double x, double z, double wx, double wz, double noise) {
+        double authority = authority(wx, wz);
+        if (authority <= 0) {
+            return noise;
+        }
+        double dryness = dryness(wx, wz, authority);
+        double softness = Math.max(dryness, authority * MIN_CREST);
+        double sign = noise / Math.sqrt(noise * noise + softness * softness);
+        return Mth.lerp(heart(x, z), sign * height(wx, wz, authority, dryness, noise), -HEART_RIDGES);
+    }
+
+    private static double dryness(double wx, double wz, double authority) {
+        return authority * regional(wx, wz, Channel.DRYNESS, 0);
+    }
+
+    /** The size of the weirdness. */
+    private static double height(double wx, double wz, double authority, double dryness, double noise) {
+        double height = Math.sqrt(noise * noise + dryness * dryness);
+        double across = acrossValley(wx, wz);
+        double beside = Mth.lerp(smoothstep(0.35, 1, across), 0.4 * across, height);
+        return Mth.lerp(authority, height, beside);
+    }
+
+    /** 0 in the middle of a mapped river, 1 at the edge of its valley and beyond. */
+    private static double acrossValley(double wx, double wz) {
         double nearest = RIVER_VALLEY;
         for (Reach reach : RIVERS) {
             nearest = Math.min(nearest, reach.distanceTo(wx, wz));
         }
-        double across = nearest / RIVER_VALLEY;
-        return Mth.lerp(smoothstep(0.35, 1, across), 0.4 * across, height);
+        return nearest / RIVER_VALLEY;
     }
 
     /** The terrain's height offset, in units of 128 blocks, from the one the terrain parameters give. */
@@ -240,13 +302,47 @@ final class GielinorAtlas {
         if (authority <= 0) {
             return offset;
         }
-        double mapped = offset + regional(wx, wz, Channel.UPLIFT);
+        double across = acrossValley(wx, wz);
+        double mapped = offset + regional(wx, wz, Channel.UPLIFT, 0) * smoothstep(0, 1, across);
+        double swamp = share(GielinorBiome.MORYTANIA_SWAMP, wx, wz);
+        if (swamp > 0) {
+            swamp *= BOG_FLATNESS * smoothstep(0, SHORE_STRIP, inland(wx, wz));
+            mapped = Mth.lerp(swamp, mapped, offsetOf(BOG));
+        }
         for (Cone cone : CONES) {
             if (cone.distanceTo(wx, wz) < cone.radius()) {
                 mapped = cone.shape(wx, wz, mapped);
             }
         }
-        return Mth.lerp(authority, offset, mapped);
+        // However high the land, a mapped river reaches the sea.
+        double banks = Mth.lerp(smoothstep(0, RIVER_BANK, across), offsetOf(RIVER_BED), mapped);
+        return Mth.lerp(authority, offset, Math.min(mapped, banks));
+    }
+
+    /** What the desert's dunes add to the offset. Their crests run where the noise is zero. */
+    static double dunes(double wx, double wz, double noise) {
+        double desert = share(GielinorBiome.KHARIDIAN_DESERT, wx, wz);
+        if (desert <= 0) {
+            return 0;
+        }
+        double crest = Math.max(0, 1 - 2.5 * Math.abs(noise));
+        return desert * openLand(wx, wz) * DUNE * crest * crest / BLOCKS_PER_OFFSET;
+    }
+
+    /** What the tables of rock in the desert and the savannah add to the offset: two steps with cliffs between them. */
+    static double mesas(double wx, double wz, double noise) {
+        double blocks = DESERT_CLIFF * share(GielinorBiome.KHARIDIAN_DESERT, wx, wz)
+                + SAVANNAH_CLIFF * share(GielinorBiome.VARLAMORE_SAVANNAH, wx, wz);
+        if (blocks <= 0) {
+            return 0;
+        }
+        double steps = smoothstep(0.08, 0.12, noise) + 0.8 * smoothstep(0.32, 0.37, noise);
+        return blocks * openLand(wx, wz) * steps / BLOCKS_PER_OFFSET;
+    }
+
+    /** 0 at the sea, by a river and off the map, 1 elsewhere. */
+    private static double openLand(double wx, double wz) {
+        return authority(wx, wz) * smoothstep(0, SHORE_STRIP, inland(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
     }
 
     /** The Y of the highest lava in the crater a position is in, or {@link #NO_LAVA}. */
@@ -276,27 +372,47 @@ final class GielinorAtlas {
         return distance < KARAMJA_VOLCANO.craterRadius() || KARAMJA_VOLCANO.rise(distance) > BARE_SLOPES;
     }
 
-    private enum Channel { EROSION, VARIETY, UPLIFT, DRYNESS }
+    private enum Channel { EROSION, UPLIFT, DRYNESS }
 
-    /** A property of the regions, blended across their borders. */
-    private static double regional(double wx, double wz, Channel channel) {
-        double nearest = Double.MAX_VALUE;
-        for (Anchor anchor : ANCHORS) {
-            nearest = Math.min(nearest, anchor.distanceTo(wx, wz));
-        }
+    /** A property of the regions, blended across their borders. Only erosion looks at the noise. */
+    private static double regional(double wx, double wz, Channel channel, double noise) {
+        double nearest = nearestAnchor(wx, wz);
         double total = 0;
         double weights = 0;
         for (Anchor anchor : ANCHORS) {
             double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
             weights += weight;
             total += weight * switch (channel) {
-                case EROSION -> anchor.erosion();
-                case VARIETY -> anchor.variety();
+                case EROSION -> anchor.erosion() + anchor.variety() * noise;
                 case UPLIFT -> anchor.uplift();
                 case DRYNESS -> anchor.dryness();
             };
         }
         return total / weights;
+    }
+
+    /** How much of a position is in a biome's region: 1 inside, 0 outside, and in between around the border. */
+    private static double share(GielinorBiome biome, double wx, double wz) {
+        if (affinity(biome, wx, wz) < -REACH) {
+            return 0;
+        }
+        double nearest = nearestAnchor(wx, wz);
+        double own = 0;
+        double weights = 0;
+        for (Anchor anchor : ANCHORS) {
+            double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
+            weights += weight;
+            own += anchor.biome() == biome ? weight : 0;
+        }
+        return own / weights;
+    }
+
+    private static double nearestAnchor(double wx, double wz) {
+        double nearest = Double.MAX_VALUE;
+        for (Anchor anchor : ANCHORS) {
+            nearest = Math.min(nearest, anchor.distanceTo(wx, wz));
+        }
+        return nearest;
     }
 
     private static double offsetOf(double y) {

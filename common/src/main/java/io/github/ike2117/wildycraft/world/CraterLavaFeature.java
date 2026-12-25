@@ -55,8 +55,7 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean fill(WorldGenLevel level, BlockPos.MutableBlockPos pos) {
         BlockState lava = Blocks.LAVA.defaultBlockState();
         int depth = 0;
-        while (depth < MAX_DEPTH && level.isEmptyBlock(pos)) {
-            level.setBlock(pos, lava, Block.UPDATE_CLIENTS);
+        while (depth < MAX_DEPTH && level.isEmptyBlock(pos) && level.setBlock(pos, lava, Block.UPDATE_CLIENTS)) {
             pos.move(0, -1, 0);
             depth++;
         }
