@@ -7,7 +7,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -15,23 +14,51 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Makes the part of a river of lava that lies in one chunk. What a column gets depends on its place beside the river and on
- * nothing in the columns around it, so chunks fit together in any order. The bed and the banks are solid whatever was there
- * before, a cave or a slope. So the lava, which is all still, has nowhere to run.
+ * those of the four columns next to it, never on their blocks, so chunks fit together in any order. The bed and the banks
+ * are solid whatever was there before, a cave or a slope. Where the river goes down a step, a sill of magma holds the lava
+ * above it back. So the lava, which is all still, has nowhere to run.
  */
 final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     private static final int CHUNK = 16;
+    /** The chunk and one column to each side. */
+    private static final int WIDTH = CHUNK + 2;
     /** Columns this far from the lava are blackened, and cut back where they would hang over it. */
     private static final double BLACKENED = 13;
     private static final double BANK = 2.6;
+    /** How far a bank stands over the lava at its edge. */
+    private static final int BRIM = 2;
     private static final int BED = 3;
+    private static final int DEEPEST = 3;
     /** The most that is cut away over a river. */
     private static final int GORGE = 48;
-    private static final double BRIDGES = 84;
-    private static final double BRIDGE = 3.2;
-    private static final double BRIDGE_SPAN = 5;
 
     LavaRiverFeature() {
         super(NoneFeatureConfiguration.CODEC);
+    }
+
+    /**
+     * What a column and the four beside it have to do with each other.
+     *
+     * @param lowest  the lowest surface of lava among them, down to whose bed the column has to be solid
+     * @param highest the highest lava that all of the four hold back
+     */
+    private record Column(LavaRivers.Place place, int lowest, int highest) {
+        static Column of(LavaRivers.Place[] places, LavaRivers.Place place, int index) {
+            int lowest = place.surface();
+            int highest = place.surface();
+            for (int i = 0; i < 4; i++) {
+                LavaRivers.Place beside = places[index + (i < 2 ? 1 : WIDTH) * (i % 2 == 0 ? 1 : -1)];
+                if (beside != null && beside.edge() < BANK) {
+                    lowest = Math.min(lowest, beside.surface());
+                    highest = Math.min(highest, beside.surface() + (beside.edge() < 0 ? 0 : BRIM));
+                }
+            }
+            return new Column(place, lowest, highest);
+        }
+
+        int foot() {
+            return lowest - DEEPEST - BED + 1;
+        }
     }
 
     @Override
@@ -44,84 +71,88 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos origin = context.origin();
         int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
         int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getZ()));
+        LavaRivers.Place[] places = places(atlas, minX - 1, minZ - 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean placed = false;
-        for (int x = minX; x < minX + CHUNK; x++) {
-            for (int z = minZ; z < minZ + CHUNK; z++) {
-                LavaRivers.Place place = atlas.lavaRivers().near(atlas.warpX(x, z), atlas.warpZ(x, z));
-                if (place != null && place.edge() < BLACKENED) {
-                    column(level, context.random(), pos.set(x, 0, z), place);
-                    placed = true;
-                }
+        for (int i = 0; i < CHUNK * CHUNK; i++) {
+            int index = (i / CHUNK + 1) * WIDTH + i % CHUNK + 1;
+            LavaRivers.Place place = places[index];
+            if (place != null) {
+                pos.set(minX + i % CHUNK, 0, minZ + i / CHUNK);
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
+                Column column = Column.of(places, place, index);
+                placed |= place.edge() < 0 ? channel(level, pos, column, top) : bank(level, context.random(), pos, column, top);
             }
         }
         return placed;
     }
 
-    private static void column(WorldGenLevel level, RandomSource random, BlockPos.MutableBlockPos pos, LavaRivers.Place place) {
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
-        if (place.edge() < 0) {
-            channel(level, pos, place, top);
-        } else {
-            bank(level, random, pos, place, top);
+    /** The columns of a chunk and those around it, row by row. Those too far from a river are null. */
+    private static LavaRivers.Place[] places(GielinorAtlas atlas, int minX, int minZ) {
+        LavaRivers.Place[] places = new LavaRivers.Place[WIDTH * WIDTH];
+        for (int i = 0; i < places.length; i++) {
+            int x = minX + i % WIDTH;
+            int z = minZ + i / WIDTH;
+            LavaRivers.Place place = atlas.lavaRivers().near(atlas.warpX(x, z), atlas.warpZ(x, z));
+            places[i] = place != null && place.edge() < BLACKENED ? place : null;
         }
+        return places;
     }
 
-    private static void channel(WorldGenLevel level, BlockPos.MutableBlockPos pos, LavaRivers.Place place, int top) {
-        int surface = place.surface();
-        int depth = place.edge() < -1.5 ? 3 : 2;
-        clear(level, pos, surface, top);
-        fill(level, pos, surface - depth - BED + 1, surface - depth, Blocks.BASALT);
-        for (int y = surface - depth + 1; y <= surface; y++) {
-            level.setBlock(pos.setY(y), Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+    private static boolean channel(WorldGenLevel level, BlockPos.MutableBlockPos pos, Column column, int top) {
+        int surface = column.place().surface();
+        int bed = surface - (column.place().edge() < -1.5 ? DEEPEST : 2);
+        boolean placed = clear(level, pos, surface, top);
+        placed |= fill(level, pos, column.foot(), bed);
+        for (int y = bed + 1; y <= surface; y++) {
+            Block block = y <= column.highest() ? Blocks.LAVA : Blocks.MAGMA_BLOCK;
+            placed |= level.setBlock(pos.setY(y), block.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        double toBridge = Math.abs(Mth.positiveModulo(place.along(), BRIDGES) - BRIDGES / 2);
-        if (toBridge < BRIDGE / 2 && place.half() < BRIDGE_SPAN) {
-            level.setBlock(pos.setY(surface + 2), Blocks.BASALT.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
+        return placed;
     }
 
-    private static void bank(WorldGenLevel level, RandomSource random, BlockPos.MutableBlockPos pos, LavaRivers.Place place, int top) {
-        double edge = place.edge();
-        int surface = place.surface();
-        // Up to 2 blocks over the lava at its edge. Farther out, a dam falls off where the land is lower and a gorge
-        // climbs where it is higher.
-        int lowest = surface + 2 - Mth.ceil(Math.max(0, edge - BANK) * 0.8);
-        int highest = surface + 2 + Mth.floor(edge * 1.15);
+    private static boolean bank(WorldGenLevel level, RandomSource random, BlockPos.MutableBlockPos pos, Column column, int top) {
+        double edge = column.place().edge();
+        int brim = column.place().surface() + BRIM;
+        // Farther out than the bank, a dam falls off where the land is lower and a gorge climbs where it is higher.
+        int lowest = brim - Mth.ceil(Math.max(0, edge - BANK) * 0.8);
+        int highest = brim + Mth.floor(edge * 1.15);
         int height = Mth.clamp(top, lowest, highest);
-        clear(level, pos, height, top);
+        boolean placed = clear(level, pos, height, top);
         if (edge < BANK) {
-            fill(level, pos, surface - BED - 3, height, Blocks.BASALT);
+            placed |= fill(level, pos, column.foot(), height);
         } else if (top < height) {
-            fill(level, pos, top - 1, height, Blocks.BASALT);
+            placed |= fill(level, pos, top - 1, height);
         }
-        BlockState ground = level.getBlockState(pos.setY(height));
-        if (!ground.getFluidState().isEmpty() || ground.isAir()) {
-            return;
+        if (!GroundBlocks.isEarth(level.getBlockState(pos.setY(height)))) {
+            return placed;
         }
         double burnt = 1 - (edge - BANK) / (BLACKENED - BANK);
         if (edge < 1.1 && random.nextInt(100) < 72 || edge < 2.2 && random.nextInt(100) < 22) {
-            level.setBlock(pos, Blocks.MAGMA_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            placed |= level.setBlock(pos, Blocks.MAGMA_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         } else if (random.nextDouble() < burnt) {
-            Block block = GroundBlocks.scorched(random);
-            level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+            placed |= level.setBlock(pos, GroundBlocks.scorched(random).defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        return placed;
     }
 
     /** Takes away everything over a height. */
-    private static void clear(WorldGenLevel level, BlockPos.MutableBlockPos pos, int height, int top) {
+    private static boolean clear(WorldGenLevel level, BlockPos.MutableBlockPos pos, int height, int top) {
+        boolean placed = false;
         for (int y = Math.min(top, height + GORGE); y > height; y--) {
-            level.setBlock(pos.setY(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            placed |= level.setBlock(pos.setY(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        return placed;
     }
 
-    /** Makes a column solid. */
-    private static void fill(WorldGenLevel level, BlockPos.MutableBlockPos pos, int from, int to, Block block) {
+    /** Makes a column solid. Trees that reach over from the next chunk would burn or rot away, so they do not count. */
+    private static boolean fill(WorldGenLevel level, BlockPos.MutableBlockPos pos, int from, int to) {
+        boolean placed = false;
         for (int y = from; y <= to; y++) {
-            BlockState state = level.getBlockState(pos.setY(y));
-            if (!GroundBlocks.isSolid(state)) {
-                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!GroundBlocks.isEarth(level.getBlockState(pos.setY(y)))) {
+                placed |= level.setBlock(pos, Blocks.BASALT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
+        return placed;
     }
 }

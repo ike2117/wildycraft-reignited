@@ -12,6 +12,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
 import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
+import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -59,6 +60,7 @@ public final class GielinorWorld {
         FEATURES.register("crater_lava", CraterLavaFeature::new);
         FEATURES.register("lava_river", LavaRiverFeature::new);
         FEATURES.register("lava_crack", LavaCrackFeature::new);
+        FEATURES.register("war_craters", WarCratersFeature::new);
         FEATURES.register("warzone", WarzoneFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);

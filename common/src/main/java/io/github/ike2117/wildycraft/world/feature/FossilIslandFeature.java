@@ -12,6 +12,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /** One of the large things that grow or lie on Fossil Island: which one depends on the {@link FossilZone}. */
 public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration> {
+    /** How far a boulder reaches into the ground, and the most that this may be uneven. */
+    private static final int SUNK = 2;
+
     public FossilIslandFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -23,7 +26,8 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
         RandomSource random = context.random();
         Ground ground = new Ground(level);
         int y = ground.floor(origin.getX(), origin.getZ());
-        if (ground.isWet(origin.getX(), ground.top(origin.getX(), origin.getZ()), origin.getZ())) {
+        // The highest block may also be a leaf or the cap of a mushroom.
+        if (!ground.isLevel(origin.getX(), origin.getZ(), y, 0)) {
             return false;
         }
         BlockPos above = new BlockPos(origin.getX(), y + 1, origin.getZ());
@@ -41,12 +45,10 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
             return GielinorTree.PALM.grow(level, random, pos);
         }
         if (kind < 27) {
-            boulder(ground, random, pos, false);
-            return true;
+            return boulder(ground, random, pos, false);
         }
         if (kind < 29 && ground.isEven(pos.getX(), pos.getZ(), 5, 2)) {
-            Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
-            return true;
+            return Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
         }
         return false;
     }
@@ -59,8 +61,7 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
             return (kind < 24 ? GielinorTree.CHARRED_SNAG : GielinorTree.BLEACHED_SNAG).grow(level, random, pos);
         }
         if (kind < 39 && ground.isEven(pos.getX(), pos.getZ(), 5, 2)) {
-            Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
-            return true;
+            return Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
         }
         return kind < 47 && GielinorTree.SLATE_BELL.grow(level, random, pos);
     }
@@ -83,34 +84,40 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
             return GielinorTree.MUSHTREE.grow(level, random, pos);
         }
         if (kind < 42) {
-            boulder(ground, random, pos, true);
-            return true;
+            return boulder(ground, random, pos, true);
         }
         return false;
     }
 
     /** A rounded rock, sunk into the ground, with moss on it where it is damp. */
-    private static void boulder(Ground ground, RandomSource random, BlockPos pos, boolean mossy) {
+    private static boolean boulder(Ground ground, RandomSource random, BlockPos pos, boolean mossy) {
+        if (!ground.isEven(pos.getX(), pos.getZ(), 3, SUNK)) {
+            return false;
+        }
+        boolean placed = false;
         double wideX = 1.4 + random.nextDouble() * 1.6;
         double wideZ = 1.4 + random.nextDouble() * 1.6;
         double tall = 1.2 + random.nextDouble() * 1.3;
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 double left = 1 - Mth.square(dx / wideX) - Mth.square(dz / wideZ);
-                int height = left <= 0 ? -3 : Mth.floor(tall * Math.sqrt(left) + 0.4);
-                stack(ground, pos.getX() + dx, pos.getY(), pos.getZ() + dz, height, random);
+                int height = left <= 0 ? -SUNK - 1 : Mth.floor(tall * Math.sqrt(left) + 0.4);
+                placed |= stack(ground, pos.getX() + dx, pos.getY(), pos.getZ() + dz, height, random);
                 if (height >= 1 && mossy && random.nextInt(4) > 0) {
-                    ground.fill(pos.getX() + dx, pos.getY() + height, pos.getZ() + dz, Blocks.MOSS_CARPET.defaultBlockState());
+                    placed |= ground.fill(pos.getX() + dx, pos.getY() + height, pos.getZ() + dz, Blocks.MOSS_CARPET.defaultBlockState());
                 }
             }
         }
+        return placed;
     }
 
-    private static void stack(Ground ground, int x, int from, int z, int height, RandomSource random) {
-        for (int y = from - 2; y < from + height; y++) {
+    private static boolean stack(Ground ground, int x, int from, int z, int height, RandomSource random) {
+        boolean placed = false;
+        for (int y = from - SUNK; y < from + height; y++) {
             int kind = random.nextInt(10);
             Block rock = kind < 5 ? Blocks.STONE : kind < 8 ? Blocks.ANDESITE : Blocks.MOSSY_COBBLESTONE;
-            ground.fill(x, y, z, rock.defaultBlockState());
+            placed |= ground.fill(x, y, z, rock.defaultBlockState());
         }
+        return placed;
     }
 }

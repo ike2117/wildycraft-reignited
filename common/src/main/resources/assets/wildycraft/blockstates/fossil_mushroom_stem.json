@@ -1,15 +1,27 @@
 {
   "variants": {
-    "axis=x": {
+    "axis=x,bark=false": {
       "model": "wildycraft:block/fossil_mushroom_stem",
       "x": 90,
       "y": 90
     },
-    "axis=y": {
+    "axis=x,bark=true": {
+      "model": "wildycraft:block/fossil_mushroom_stem_bark",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,bark=false": {
       "model": "wildycraft:block/fossil_mushroom_stem"
     },
-    "axis=z": {
+    "axis=y,bark=true": {
+      "model": "wildycraft:block/fossil_mushroom_stem_bark"
+    },
+    "axis=z,bark=false": {
       "model": "wildycraft:block/fossil_mushroom_stem",
+      "x": 90
+    },
+    "axis=z,bark=true": {
+      "model": "wildycraft:block/fossil_mushroom_stem_bark",
       "x": 90
     }
   }

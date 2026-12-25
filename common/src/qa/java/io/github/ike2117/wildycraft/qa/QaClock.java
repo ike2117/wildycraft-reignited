@@ -63,6 +63,11 @@ final class QaClock {
     /** Client ticks since the last frame began. */
     private int frameTicks;
 
+    /** The time the game goes by. */
+    static long gameMillis() {
+        return Util.getMillis();
+    }
+
     /** Takes over the game's clock, continuing from where it is. */
     void start() {
         synchronized (lock) {
@@ -250,6 +255,21 @@ final class QaClock {
         synchronized (lock) {
             coarseUntil = gameNanos + (ticks - FINE_TICKS) * TICK_NANOS;
             testWaits(request);
+        }
+    }
+
+    /**
+     * The test thread has been waiting for a task that the server does not begin. The server may be in the middle of a tick
+     * that only ends once time passes, and the client's frames, which would let it pass, wait for the test. So one frame's
+     * time passes here. The client makes up for it later.
+     */
+    void testStuck() {
+        synchronized (lock) {
+            if (active && testBusy) {
+                catchUp();
+                gameNanos += FRAME_NANOS;
+                LockSupport.unpark(server);
+            }
         }
     }
 

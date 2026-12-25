@@ -1,0 +1,48 @@
+package io.github.ike2117.wildycraft.world;
+
+import net.minecraft.world.level.WorldGenLevel;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Where a world's map puts lava in the Wilderness: in rivers, cracks and volcanoes. Unlike the blocks, it is the same before
+ * and after the chunks there are finished. The pools of lava that chance spreads are not in it.
+ */
+public final class WildernessLava {
+    private final LavaCracks cracks;
+    private final @Nullable GielinorAtlas atlas;
+
+    private WildernessLava(LavaCracks cracks) {
+        this.cracks = cracks;
+        this.atlas = cracks.atlas();
+    }
+
+    public static WildernessLava of(WorldGenLevel level) {
+        return new WildernessLava(LavaCracks.of(level));
+    }
+
+    /** Whether lava is fewer than so many blocks from a column. For cracks, that is up to {@link LavaCracks#SCORCHED}. */
+    public boolean isNear(int x, int z, double distance) {
+        if (cracks.edge(x, z) < distance) {
+            return true;
+        }
+        if (atlas == null) {
+            return false;
+        }
+        double wx = atlas.warpX(x, z);
+        double wz = atlas.warpZ(x, z);
+        LavaRivers.Place river = atlas.lavaRivers().near(wx, wz);
+        return river != null && river.edge() < distance || atlas.isByCrater(wx, wz);
+    }
+
+    /** The same for a square of columns, every second of which is looked at. */
+    public boolean isNear(int middleX, int middleZ, int radius, double distance) {
+        for (int x = middleX - radius; x <= middleX + radius; x += 2) {
+            for (int z = middleZ - radius; z <= middleZ + radius; z += 2) {
+                if (isNear(x, z, distance + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

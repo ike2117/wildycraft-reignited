@@ -137,7 +137,9 @@ by day and by night, except for slimes.
 
 The `look-…` pictures always show the same places in Misthalin, the Wilderness and on Fossil Island. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
-cracks is enclosed and still.
+cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
+`gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree floats or grows into water or a cave, that its
+leaves live as long as it stands, and that all of them fall once it is felled.
 
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new
@@ -146,7 +148,8 @@ chunk".
 On 1.21.1, `client.log` can say that the clock went on without the server while
 a Gielinor test enters or leaves the dimension. The game unloads chunks until
 its time for the tick is up, and in lockstep that time does not pass until the
-clock gives up waiting. It costs 10 seconds and does not happen in a normal game.
+clock gives up waiting. It costs 10 seconds and does not happen in a normal game. While a test waits for a task of the server that
+does not begin, time moves on after a second. `smoke.lockstep` checks that.
 
 ## Multiplayer
 

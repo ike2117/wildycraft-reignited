@@ -13,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
 final class AwayFromLavaRiversFilter extends PlacementFilter {
     /** A lake reaches up to 15 blocks from its position along X and Z. */
     private static final double LAKE = 26;
+    /** A lake that starts this far below the lava is clear of the river's bed, also where the river has yet to go down. */
+    private static final int BELOW = 24;
     private static final AwayFromLavaRiversFilter INSTANCE = new AwayFromLavaRiversFilter();
     //? if >=1.21 {
     static final PlacementModifierType<AwayFromLavaRiversFilter> TYPE = () -> MapCodec.unit(INSTANCE);
@@ -30,7 +32,7 @@ final class AwayFromLavaRiversFilter extends PlacementFilter {
             return true;
         }
         LavaRivers.Place river = atlas.lavaRivers().near(atlas.warpX(pos.getX(), pos.getZ()), atlas.warpZ(pos.getX(), pos.getZ()));
-        return river == null || river.edge() > LAKE;
+        return river == null || river.edge() > LAKE || pos.getY() < river.surface() - BELOW;
     }
 
     @Override

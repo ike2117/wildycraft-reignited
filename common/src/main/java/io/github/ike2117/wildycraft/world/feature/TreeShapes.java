@@ -7,8 +7,6 @@ import net.minecraft.util.RandomSource;
 /** The silhouettes of Gielinor's trees. Each draws one tree into an empty plan. */
 final class TreeShapes {
     private static final double TURN = 2 * Math.PI;
-    /** Leaves inside a crown that nobody sees are left out, this far from its edge. */
-    private static final double SHELL = 2.3;
     /** The radius of a crown from its lowest layer up. */
     private static final double[] CONE = {2.5, 3.7, 2.7, 3.2, 2.1, 2.6, 1.5, 1.9, 0.9, 0.5};
     private static final double[] DOME = {3.3, 4.8, 3.8, 3.4, 4.2, 3.1, 2.7, 3.2, 2.0, 1.0};
@@ -26,7 +24,7 @@ final class TreeShapes {
         plan.roots(1, 75);
         double size = 0.92 + random.nextDouble() * 0.22;
         for (int i = 0; i < CONE.length; i++) {
-            crown(plan, 0, bare + i, 0, CONE[i] * size, i == 0 || i > 5);
+            crown(plan, 0, bare + i, 0, CONE[i] * size);
         }
     }
 
@@ -50,7 +48,7 @@ final class TreeShapes {
             }
         }
         for (int i = 0; i < DOME.length; i++) {
-            crown(plan, 0, bare + i, 0, DOME[i], i == 0 || i > 7);
+            crown(plan, 0, bare + i, 0, DOME[i]);
         }
     }
 
@@ -68,7 +66,7 @@ final class TreeShapes {
             lobe(plan, x, y, z);
             angle += TURN / limbs;
         }
-        plan.post(0, 6, 11, 0);
+        plan.post(0, 6, 12, 0);
         lobe(plan, 0.5, 9, 0.5);
         lobe(plan, 0.5, 11, 0.5);
     }
@@ -85,6 +83,11 @@ final class TreeShapes {
             double z = leanZ + 3 * Math.sin(angle);
             int top = 10 - 2 * i + random.nextInt(2);
             plan.limb(leanX, 4, leanZ, x, top - 1, z);
+            // Two boughs hang down inside the strands, which would be too far from the wood without them.
+            for (int side = -1; side <= 1; side += 2) {
+                double turned = angle + side * 0.9;
+                plan.limb(x, top - 1, z, x + 2 * Math.cos(turned), top - 4, z + 2 * Math.sin(turned));
+            }
             veil(plan, random, x, top, z);
             angle += TURN / 3 + (random.nextDouble() - 0.5) * 0.5;
         }
@@ -133,37 +136,45 @@ final class TreeShapes {
         plan.disc(0, 14, 0, 0.8, 0);
     }
 
-    /** A dead tree: a short trunk that splits into claws. */
+    /** A dead tree: a leaning trunk with a few crooked boughs at different heights, no two alike. */
     static void snag(TreePlan plan, RandomSource random) {
-        int fork = 2 + random.nextInt(3);
-        plan.post(0, 0, fork, 0);
-        plan.roots(1, 55);
+        int height = 3 + random.nextInt(4);
         double angle = random.nextDouble() * TURN;
-        int claws = 2 + random.nextInt(3);
-        for (int i = 0; i < claws; i++) {
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            int elbow = fork + random.nextInt(2);
-            int tip = elbow + 1 + random.nextInt(3);
-            plan.limb(0, fork, 0, 1.6 * cos, elbow, 1.6 * sin);
-            plan.limb(1.6 * cos, elbow, 1.6 * sin, 2.4 * cos, tip, 2.4 * sin);
-            angle += TURN / claws + (random.nextDouble() - 0.5) * 0.7;
+        double lean = 0.4 + random.nextDouble() * 1.1;
+        double topX = lean * Math.cos(angle);
+        double topZ = lean * Math.sin(angle);
+        plan.limb(0, 0, 0, topX, height, topZ);
+        plan.roots(1, 55);
+        int boughs = 2 + random.nextInt(3);
+        double turned = angle + Math.PI * (0.6 + 0.8 * random.nextDouble());
+        for (int i = 0; i < boughs; i++) {
+            double part = 0.45 + 0.5 * (i + random.nextDouble()) / boughs;
+            bough(plan, random, topX * part, height * part, topZ * part, turned);
+            turned += TURN * (0.27 + 0.2 * random.nextDouble());
         }
-        if (random.nextBoolean()) {
-            plan.post(0, fork, fork + 2 + random.nextInt(2), 0);
+        if (random.nextInt(3) > 0) {
+            bough(plan, random, topX, height, topZ, angle);
         }
+    }
+
+    /** A dead bough: outwards and a little up, then on around a bend, where it may also droop. */
+    private static void bough(TreePlan plan, RandomSource random, double x, double y, double z, double angle) {
+        double near = 1.4 + 1.6 * random.nextDouble();
+        double elbowX = x + near * Math.cos(angle);
+        double elbowY = y + 1.4 * random.nextDouble();
+        double elbowZ = z + near * Math.sin(angle);
+        plan.limb(x, y, z, elbowX, elbowY, elbowZ);
+        double bent = angle + (random.nextDouble() - 0.5) * 1.8;
+        double far = 0.8 + 1.8 * random.nextDouble();
+        plan.limb(elbowX, elbowY, elbowZ, elbowX + far * Math.cos(bent), elbowY + 2.4 * random.nextDouble() - 0.8,
+                elbowZ + far * Math.sin(bent));
     }
 
     /** What is left of a tree that was blown over. */
     static void stump(TreePlan plan, RandomSource random) {
-        plan.post(0, 0, random.nextInt(2), 0);
+        plan.stump(random.nextInt(2));
         plan.roots(1, 60);
-        boolean alongX = random.nextBoolean();
-        int side = random.nextBoolean() ? 1 : -1;
-        int length = 3 + random.nextInt(3);
-        for (int i = 2; i < 2 + length; i++) {
-            plan.wood(alongX ? i * side : 0, 0, alongX ? 0 : i * side, alongX ? Direction.Axis.X : Direction.Axis.Z);
-        }
+        plan.fallen(Direction.from2DDataValue(random.nextInt(4)), 3 + random.nextInt(3));
     }
 
     /** A tall, slender trunk below a flat parasol. */
@@ -191,33 +202,44 @@ final class TreeShapes {
         double x = 2.2 * Math.cos(angle);
         double z = 2.2 * Math.sin(angle);
         plan.limb(0, 0, 0, x * 0.35, height * 0.55, z * 0.35);
-        plan.limb(x * 0.35, height * 0.55, z * 0.35, x, height, z);
-        plan.disc(x, height + 1, z, 1.1, 0);
+        plan.limb(x * 0.35, height * 0.55, z * 0.35, x, height + 1, z);
+        plan.disc(x, height + 2, z, 1.1, 0);
         int fronds = 7;
         for (int i = 0; i < fronds; i++) {
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            for (int out = 1; out <= 4; out++) {
-                int y = height + (out < 3 ? 1 : 3 - out);
-                plan.crown(Mth.floor(x + out * cos + 0.5), y, Mth.floor(z + out * sin + 0.5));
-            }
+            frond(plan, x, height + 1, z, angle);
             angle += TURN / fronds;
+        }
+    }
+
+    /** Leaves in a line that goes out and then down. Each touches the one before, as only that keeps them alive. */
+    private static void frond(TreePlan plan, double x, int y, double z, double angle) {
+        int lastY = y;
+        int lastZ = Mth.floor(z + 0.5);
+        for (int out = 1; out <= 4; out++) {
+            int nextX = Mth.floor(x + out * Math.cos(angle) + 0.5);
+            int nextY = y - Math.max(0, out - 2);
+            int nextZ = Mth.floor(z + out * Math.sin(angle) + 0.5);
+            plan.crown(nextX, lastY, lastZ);
+            plan.crown(nextX, lastY, nextZ);
+            plan.crown(nextX, nextY, nextZ);
+            lastY = nextY;
+            lastZ = nextZ;
         }
     }
 
     private static void thick(TreePlan plan, int height) {
         for (int i = 0; i < 4; i++) {
-            plan.post(i & 1, 0, height - (i == 0 ? 0 : i), i >> 1);
+            plan.trunk(i & 1, height - (i == 0 ? 0 : i), i >> 1);
         }
     }
 
     private static void lobe(TreePlan plan, double x, int y, double z) {
         for (int i = 0; i < LOBE.length; i++) {
-            crown(plan, x, y + i, z, LOBE[i], i == 0 || i > 2);
+            crown(plan, x, y + i, z, LOBE[i]);
         }
     }
 
-    private static void crown(TreePlan plan, double x, int y, double z, double radius, boolean full) {
-        plan.ring(x, y, z, full ? 0 : Math.max(0, radius - SHELL), radius, 0.3);
+    private static void crown(TreePlan plan, double x, int y, double z, double radius) {
+        plan.disc(x, y, z, radius, 0.3);
     }
 }

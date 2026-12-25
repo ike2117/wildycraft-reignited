@@ -59,6 +59,10 @@ final class QaTests {
         tests.put("gielinor.seamless", GielinorGroundTests::seamless);
         tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
         tests.put("gielinor.underground", GielinorTests::underground);
+        tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
+        tests.put("gielinor.leaves", GielinorTreeTests::leaves);
+        tests.put("gielinor.woods", GielinorTreeTests::woods);
+        tests.put("gielinor.timber", GielinorTreeTests::timber);
         tests.put("gielinor.tour_heartland", GielinorTourTests::heartland);
         tests.put("gielinor.tour_north", GielinorTourTests::north);
         tests.put("gielinor.tour_east", GielinorTourTests::east);

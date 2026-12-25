@@ -13,7 +13,6 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -44,6 +43,8 @@ enum GielinorTree implements StringRepresentable {
     /** The arrival area and this many blocks around it have no trees. */
     private static final int GLADE = 5;
     private static final int[] SHORE = {3, 6, 9};
+    /** The farthest below a willow's foot that water may be. */
+    private static final int BANK = 3;
 
     private final BiConsumer<TreePlan, RandomSource> shape;
     private final Supplier<Block> wood;
@@ -78,7 +79,7 @@ enum GielinorTree implements StringRepresentable {
                 || ground.is(Blocks.PODZOL) || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.MUD);
         return switch (this) {
             case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP ->
-                    GroundBlocks.isSolid(ground) && !(ground.getBlock() instanceof LeavesBlock);
+                    GroundBlocks.isEarth(ground);
             case PALM -> soil || ground.is(Blocks.SAND);
             default -> soil;
         };
@@ -91,7 +92,7 @@ enum GielinorTree implements StringRepresentable {
                 int x = pos.getX() + (int) Math.round(distance * Math.cos(i * Math.PI / 4));
                 int z = pos.getZ() + (int) Math.round(distance * Math.sin(i * Math.PI / 4));
                 near.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
-                if (level.getBlockState(near).is(Blocks.WATER)) {
+                if (Math.abs(pos.getY() - 1 - near.getY()) <= BANK && level.getBlockState(near).is(Blocks.WATER)) {
                     return true;
                 }
             }

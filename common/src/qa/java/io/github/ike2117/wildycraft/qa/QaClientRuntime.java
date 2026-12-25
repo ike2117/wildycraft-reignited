@@ -10,6 +10,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 
@@ -19,6 +20,8 @@ import net.minecraft.server.MinecraftServer;
  * the integrated server thread, so test code reads top to bottom while all game state is touched on its owner thread.
  */
 public final class QaClientRuntime {
+    /** So many quarters of a second a task of the server may take to begin. */
+    private static final int STUCK_POLLS = 4;
     private static QaClientRuntime instance;
 
     final Minecraft mc;
@@ -177,12 +180,25 @@ public final class QaClientRuntime {
     }
 
     <T> T await(Future<T> future, String what) {
+        return await(future, what, () -> true);
+    }
+
+    /** Waits for a task of the server. Should the server not even begin it for a second, game time moves on. */
+    <T> T awaitServer(Future<T> future, BooleanSupplier begun) {
+        return await(future, "server task", begun);
+    }
+
+    private <T> T await(Future<T> future, String what, BooleanSupplier begun) {
+        int polls = 0;
         while (true) {
             checkDeadline(what);
             try {
                 return future.get(250, TimeUnit.MILLISECONDS);
             } catch (TimeoutException ignored) {
                 // Keep checking the deadline.
+                if (++polls >= STUCK_POLLS && !begun.getAsBoolean()) {
+                    clock.testStuck();
+                }
             } catch (ExecutionException e) {
                 Throwable cause = e.getCause();
                 if (cause instanceof RuntimeException runtime) {

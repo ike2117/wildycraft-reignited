@@ -15,9 +15,9 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -29,24 +29,24 @@ public final class GielinorBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BLOCK);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.ITEM);
 
-    public static final RegistrySupplier<Block> OAK_LOG = add("gielinor_oak_log", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> OAK_LOG = add("gielinor_oak_log", GielinorLogBlock::new,
             log(MapColor.PODZOL, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> OAK_LEAVES = add("gielinor_oak_leaves", GielinorLeavesBlock::new,
             leaves(MapColor.PLANT));
-    public static final RegistrySupplier<Block> WILLOW_LOG = add("willow_log", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> WILLOW_LOG = add("willow_log", GielinorLogBlock::new,
             log(MapColor.COLOR_GRAY, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> WILLOW_LEAVES = add("willow_leaves", GielinorLeavesBlock::new,
             leaves(MapColor.PLANT));
-    public static final RegistrySupplier<Block> YEW_LOG = add("yew_log", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> YEW_LOG = add("yew_log", GielinorLogBlock::new,
             log(MapColor.COLOR_BROWN, SoundType.WOOD, 2.5F));
     public static final RegistrySupplier<Block> YEW_LEAVES = add("yew_leaves", GielinorLeavesBlock::new,
             leaves(MapColor.COLOR_GREEN));
-    public static final RegistrySupplier<Block> CHARRED_LOG = add("charred_log", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> CHARRED_LOG = add("charred_log", GielinorLogBlock::new,
             log(MapColor.COLOR_BLACK, SoundType.BASALT, 2));
-    public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", GielinorLogBlock::new,
             log(MapColor.SAND, SoundType.WOOD, 2));
 
-    public static final RegistrySupplier<Block> MUSHROOM_STEM = add("fossil_mushroom_stem", RotatedPillarBlock::new,
+    public static final RegistrySupplier<Block> MUSHROOM_STEM = add("fossil_mushroom_stem", GielinorLogBlock::new,
             log(MapColor.QUARTZ, SoundType.WOOD, 0.4F));
     public static final RegistrySupplier<Block> YELLOW_CAP = add("yellow_mushroom_cap", Block::new,
             log(MapColor.SAND, SoundType.WOOD, 0.35F));
@@ -63,6 +63,12 @@ public final class GielinorBlocks {
     public static void register() {
         BLOCKS.register();
         ITEMS.register();
+    }
+
+    /** Whether a block is part of a giant mushroom. */
+    public static boolean isMushroom(BlockState state) {
+        return state.is(MUSHROOM_STEM.get()) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
+                || state.is(TERRACOTTA_CAP.get());
     }
 
     private static RegistrySupplier<Block> add(String id, Function<BlockBehaviour.Properties, Block> kind,

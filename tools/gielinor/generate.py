@@ -56,7 +56,7 @@ def build():
             versioned(version, "wildycraft/worldgen/configured_feature/" + name, value)
         for name in biomes.BIOMES:
             versioned(version, "wildycraft/worldgen/biome/" + name, biomes.biome(name, modern))
-    files.update(blocks.files(SHARED, VERSIONED % "1.20.1"))
+    files.update(blocks.files(SHARED, VERSIONED))
     return files
 
 

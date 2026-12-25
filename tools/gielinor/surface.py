@@ -241,7 +241,9 @@ def rules():
              when(FILLED,
                   when(UNDER, fillers()),
                   when(sandy, when(DEEP, block("sandstone"))),
-                  when(biome("fossil_mushroom_forest"), when(negate(above(FOSSIL_BEACH + 1)), when(DEEP, block("sandstone")))),
+                  # Under the beaches, and not under the tar.
+                  when(biome("fossil_mushroom_forest"), when(negate(above(FOSSIL_BEACH + 1)),
+                       when(negate(noise(FOSSIL_SWAMP, name=SWAMP)), when(DEEP, block("sandstone"))))),
                   when(CLIFF, when(above(CLIFF_FOOT),
                                    when(biome("kharidian_desert"), desert_strata()),
                                    when(biome("varlamore_savannah"), savannah_strata())))),

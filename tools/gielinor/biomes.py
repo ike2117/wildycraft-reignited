@@ -53,13 +53,13 @@ BIOMES = {
          ("rabbit", 6, 2, 3))),
     "wilderness": land(
         (0.5, 0.1, True), ("#5c5238", "#4a412c", "#571f1f", "#1c0808", "#372f31", "#282125"),
-        ("trees_wilderness", "minecraft:patch_dead_bush", "lake_lava_wilderness", "lava_river", "lava_crack", "warzone"),
+        ("trees_wilderness", "minecraft:patch_dead_bush", "lake_lava_wilderness", "lava_river", "lava_crack", "war_craters", "warzone"),
         (), (("skeleton", 110, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
              ("enderman", 25, 1, 4), ("wither_skeleton", 15, 1, 3)),
         WILD_METALS, particle=("ash", 0.045), mood="ambient.soul_sand_valley.mood", clouds="#55362e2e", lakes=("lake_lava", "lake_lava_high")),
     "wilderness_volcanic": land(
         (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#2f1b18", "#1f1010"),
-        ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "warzone",
+        ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "war_craters", "warzone",
          "trees_wilderness_volcanic"),
         (), (("skeleton", 80, 4, 4), ("wither_skeleton", 35, 1, 4), ("enderman", 20, 1, 4), ("magma_cube", 10, 1, 3)),
         WILD_METALS, particle=("white_ash", 0.06), mood="ambient.basalt_deltas.mood", clouds="#662b1c1a",

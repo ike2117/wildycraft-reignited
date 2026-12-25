@@ -1,15 +1,27 @@
 {
   "variants": {
-    "axis=x": {
+    "axis=x,bark=false": {
       "model": "wildycraft:block/willow_log",
       "x": 90,
       "y": 90
     },
-    "axis=y": {
+    "axis=x,bark=true": {
+      "model": "wildycraft:block/willow_log_bark",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,bark=false": {
       "model": "wildycraft:block/willow_log"
     },
-    "axis=z": {
+    "axis=y,bark=true": {
+      "model": "wildycraft:block/willow_log_bark"
+    },
+    "axis=z,bark=false": {
       "model": "wildycraft:block/willow_log",
+      "x": 90
+    },
+    "axis=z,bark=true": {
+      "model": "wildycraft:block/willow_log_bark",
       "x": 90
     }
   }

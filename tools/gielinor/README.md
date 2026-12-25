@@ -13,7 +13,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | File | What it holds |
 | --- | --- |
 | `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
-| `blocks.py` | The logs, leaves and mushrooms: block states, models, loot, block tags. `GielinorBlocks` in Java registers them |
+| `blocks.py` | The logs, leaves and mushrooms: block states, models, loot, tags, and recipes for planks. `GielinorBlocks` in Java registers them |
 | `features.py` | Ores, lakes, springs and trees, and `STEPS`, the one order in which all biomes place features |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |

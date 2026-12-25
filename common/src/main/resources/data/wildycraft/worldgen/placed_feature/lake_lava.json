@@ -726,6 +726,9 @@
       "type": "wildycraft:away_from_arrival"
     },
     {
+      "type": "wildycraft:away_from_lava_rivers"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

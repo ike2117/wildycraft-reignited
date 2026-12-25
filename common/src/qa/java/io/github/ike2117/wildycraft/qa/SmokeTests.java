@@ -16,6 +16,7 @@ final class SmokeTests {
     private static final long STALL_MILLIS = 700;
     /** The client may be two ticks ahead of the server, by where their ticks fall. More than that needs the server. */
     private static final int TICKS_AFTER = 4;
+    private static final int SLOWEST_SECONDS = 15;
 
     private SmokeTests() {
     }
@@ -40,7 +41,23 @@ final class SmokeTests {
         stall(q, "client", () -> q.client(() -> Thread.sleep(STALL_MILLIS)), () -> true);
         serverStall(q);
         stall(q, "test", () -> Thread.sleep(STALL_MILLIS), () -> true);
+        serverWaitsForTime(q);
         q.note("no tick passed unseen while the client, the server or the test hung");
+    }
+
+    /** The game's server has loops that only end once time passes. A test that wants something from it must not stop time. */
+    private static void serverWaitsForTime(QaContext q) {
+        server(q).execute(() -> {
+            long until = QaClock.gameMillis() + STALL_MILLIS;
+            long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(1);
+            while (QaClock.gameMillis() < until && System.nanoTime() < deadline) {
+                Thread.onSpinWait();
+            }
+        });
+        long start = System.nanoTime();
+        serverTicks(q);
+        long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
+        QaContext.check(seconds < SLOWEST_SECONDS, "a server that waited for " + STALL_MILLIS + " ms to pass took " + seconds + " s");
     }
 
     /** The test must not wait for this hang itself, or the clock only ever waits for the test. */

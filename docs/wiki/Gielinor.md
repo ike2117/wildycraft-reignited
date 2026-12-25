@@ -60,6 +60,9 @@ from closer up.
 | Gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple | **Fossil Island** | Beaches with palms, green valleys, forests of giant mushrooms, and dark swamps with bones in them. An island, unless it borders on Misthalin. |
 
+Gielinor's own trees are as useful as Minecraft's. A log makes four planks: Gielinor oak makes oak, willow makes spruce, yew
+makes mangrove, charred wood makes dark oak and bleached wood makes birch.
+
 ![The world with seed 42 around the arrival point, 6,600 blocks across](images/gielinor-atlas.png)
 
 ### The lands beyond

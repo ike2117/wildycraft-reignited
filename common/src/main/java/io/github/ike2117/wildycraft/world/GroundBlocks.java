@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,5 +22,11 @@ public final class GroundBlocks {
     public static boolean isSolid(BlockState state) {
         // All that stops movement, and fluids.
         return Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && state.getFluidState().isEmpty();
+    }
+
+    /** Whether a block is part of the ground, and not of a tree, a giant mushroom or a skeleton on it. */
+    public static boolean isEarth(BlockState state) {
+        return isSolid(state) && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS) && !GielinorBlocks.isMushroom(state)
+                && !state.is(Blocks.BONE_BLOCK);
     }
 }

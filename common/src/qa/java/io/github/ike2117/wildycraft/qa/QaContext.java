@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import javax.imageio.ImageIO;
@@ -89,7 +90,9 @@ final class QaContext {
                 throw new IllegalStateException(e);
             }
         }
+        AtomicBoolean begun = new AtomicBoolean();
         CompletableFuture<T> future = server.submit(() -> {
+            begun.set(true);
             try {
                 return action.call();
             } catch (RuntimeException e) {
@@ -98,7 +101,7 @@ final class QaContext {
                 throw new IllegalStateException(e);
             }
         });
-        return runtime.await(future, "server task");
+        return runtime.awaitServer(future, begun::get);
     }
 
     void server(Action action) {

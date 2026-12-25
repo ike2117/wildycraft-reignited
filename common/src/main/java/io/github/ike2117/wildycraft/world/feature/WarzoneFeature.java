@@ -1,10 +1,10 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.WildernessLava;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -14,18 +14,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /**
- * One scar of an old war: a blast crater, a trench, what is left of a wall, or bones. They lie along front lines, with
- * empty land between those. Nothing in them is worth taking.
+ * One scar of an old war: a trench, what is left of a wall, or bones. They lie along front lines, with empty land between
+ * those. Nothing in them is worth taking. {@link WarCratersFeature} adds the craters.
  */
 public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
     /** Nothing is placed farther than this from the origin along X or Z. */
     private static final int REACH = 13;
-    private static final double FRONT = 0.28;
-    private static final int NOISE_Y = 9_000;
-    private static final int CAVE_ROOF = 4;
+    /** The walls of a ruin are this long at most, and the ground under them this uneven. */
+    private static final int WALL = 8;
+    private static final int SHORTEST_WALL = 3;
+    private static final int UNEVEN = 2;
+    /** Rubble lies this far from the corner of a ruin. */
+    private static final int RUBBLE = 5;
+    /** How far lava is from anything here. */
+    private static final double OFF_LAVA = 2;
+    private static final int TRENCH = 2;
 
     public WarzoneFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -36,103 +41,37 @@ public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         RandomSource random = context.random();
-        NormalNoise fronts = Ground.noise(level, "gielinor_scars");
-        boolean atFront = Math.abs(fronts.getValue(origin.getX(), NOISE_Y, origin.getZ())) < FRONT;
-        if (!atFront && random.nextInt(8) > 0) {
+        int x = origin.getX();
+        int z = origin.getZ();
+        if (!WarCratersFeature.isStruck(Ground.noise(level, "gielinor_scars"), random, x, z)) {
             return false;
         }
         Ground ground = new Ground(level);
-        int x = origin.getX();
-        int z = origin.getZ();
         int kind = random.nextInt(100);
-        if (kind < 50) {
-            return crater(ground, random, x, z);
-        }
-        if (kind < 66) {
-            return trench(ground, random, x, z);
-        }
-        return kind < 88 ? ruin(ground, random, x, z) : bones(ground, random, x, z);
-    }
-
-    // ---- Craters ----
-
-    private static boolean crater(Ground ground, RandomSource random, int middleX, int middleZ) {
-        int radius = 3 + random.nextInt(5);
-        int height = ground.floor(middleX, middleZ);
-        if (!ground.isEven(middleX, middleZ, radius + 2, 3) || !ground.isDry(middleX, middleZ, radius + 4)
-                || isUndermined(ground, middleX, height, middleZ, radius)) {
+        // The rest are craters.
+        if (kind >= 100 - WarCratersFeature.SHARE || WildernessLava.of(level).isNear(x, z, REACH, OFF_LAVA)) {
             return false;
         }
-        double depth = radius * 0.55 + 0.6;
-        for (int dx = -radius - 3; dx <= radius + 3; dx++) {
-            for (int dz = -radius - 3; dz <= radius + 3; dz++) {
-                double distance = Math.sqrt(dx * dx + dz * dz) + random.nextDouble() * 0.7;
-                if (distance < radius) {
-                    int floor = height - Mth.floor(depth * (1 - Mth.square(distance / radius)));
-                    dig(ground, random, middleX + dx, floor, middleZ + dz, distance < 1.8);
-                } else if (distance < radius + 3) {
-                    rim(ground, random, middleX + dx, middleZ + dz, distance - radius);
-                }
-            }
+        if (kind < 16) {
+            return trench(ground, random, x, z);
         }
-        return true;
-    }
-
-    private static boolean isUndermined(Ground ground, int middleX, int height, int middleZ, int radius) {
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
-                if (isHollow(ground, middleX + dx, middleZ + dz, height - radius - CAVE_ROOF, height - 3)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isHollow(Ground ground, int x, int z, int from, int to) {
-        for (int y = from; y < to; y += 2) {
-            if (!ground.isSolid(x, y, z)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void dig(Ground ground, RandomSource random, int x, int floor, int z, boolean middle) {
-        int top = Math.min(ground.floor(x, z), floor + 12);
-        for (int y = top; y > floor; y--) {
-            ground.put(x, y, z, Blocks.AIR);
-        }
-        if (top >= floor) {
-            Block burnt = middle && random.nextInt(3) == 0 ? Blocks.MAGMA_BLOCK : GroundBlocks.scorched(random);
-            ground.put(x, floor, z, burnt);
-        }
-    }
-
-    private static void rim(Ground ground, RandomSource random, int x, int z, double out) {
-        int top = ground.floor(x, z);
-        if (random.nextDouble() < 1 - out * 0.3) {
-            ground.put(x, top, z, GroundBlocks.scorched(random));
-        }
-        if (out < 1.3 && random.nextInt(4) > 0) {
-            ground.fill(x, top + 1, z, GroundBlocks.scorched(random).defaultBlockState());
-        }
+        return kind < 38 ? ruin(ground, random, x, z) : bones(ground, random, x, z);
     }
 
     // ---- Trenches ----
 
-    /** A zigzag two blocks deep, with the soil thrown up on one side and stakes in it. */
+    /** A zigzag {@link #TRENCH} blocks deep, with the soil thrown up on one side and stakes in it. */
     private static boolean trench(Ground ground, RandomSource random, int x, int z) {
         boolean alongX = random.nextBoolean();
         int side = random.nextBoolean() ? 1 : -1;
         int across = 0;
-        int placed = 0;
+        boolean placed = false;
         for (int i = -REACH + 1; i < REACH; i++) {
             int turn = Math.floorMod(i, 8);
             across += turn == 3 ? 1 : turn == 7 ? -1 : 0;
-            placed += trenchSlice(ground, random, alongX ? x + i : x + across, alongX ? z + across : z + i, alongX, side) ? 1 : 0;
+            placed |= trenchSlice(ground, random, alongX ? x + i : x + across, alongX ? z + across : z + i, alongX, side);
         }
-        return placed > 0;
+        return placed;
     }
 
     private static boolean trenchSlice(Ground ground, RandomSource random, int x, int z, boolean alongX, int side) {
@@ -145,61 +84,90 @@ public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = -1; i <= 2; i++) {
             int columnX = x + i * stepX;
             int columnZ = z + i * stepZ;
-            if (Math.abs(ground.floor(columnX, columnZ) - height) > 1 || !ground.isSolid(columnX, height - 4, columnZ)) {
+            if (!ground.isLevel(columnX, columnZ, height, 1) || !ground.isEarth(columnX, height - 3, columnZ)
+                    || !ground.isEarth(columnX, height - 4, columnZ)) {
                 return false;
             }
         }
+        boolean placed = false;
         for (int i = 0; i <= 1; i++) {
-            dig(ground, random, x + i * stepX, height - 2, z + i * stepZ, false);
+            placed |= dig(ground, random, x + i * stepX, height - TRENCH, z + i * stepZ);
         }
         int bankX = x + (side > 0 ? 2 : -1) * stepX;
         int bankZ = z + (side > 0 ? 2 : -1) * stepZ;
         int bank = ground.floor(bankX, bankZ) + 1;
-        ground.fill(bankX, bank, bankZ, GroundBlocks.scorched(random).defaultBlockState());
+        placed |= ground.fill(bankX, bank, bankZ, GroundBlocks.scorched(random).defaultBlockState());
         if (random.nextInt(4) == 0) {
-            stake(ground, random, bankX + side * stepX, bankZ + side * stepZ);
+            placed |= stake(ground, random, bankX + side * stepX, bankZ + side * stepZ);
         }
-        return true;
+        return placed;
     }
 
-    private static void stake(Ground ground, RandomSource random, int x, int z) {
+    private static boolean dig(Ground ground, RandomSource random, int x, int bottom, int z) {
+        boolean placed = false;
+        for (int y = bottom + TRENCH + 1; y > bottom; y--) {
+            placed |= ground.put(x, y, z, Blocks.AIR);
+        }
+        return ground.put(x, bottom, z, GroundBlocks.scorched(random)) || placed;
+    }
+
+    private static boolean stake(Ground ground, RandomSource random, int x, int z) {
         int top = ground.floor(x, z);
+        boolean placed = ground.isEarth(x, top, z);
         int height = 1 + random.nextInt(3);
         BlockState log = (random.nextInt(3) == 0 ? GielinorBlocks.BLEACHED_LOG : GielinorBlocks.CHARRED_LOG).get().defaultBlockState();
-        for (int y = 1; y <= height; y++) {
-            ground.fill(x, top + y, z, log);
+        for (int y = 1; placed && y <= height; y++) {
+            placed = ground.fill(x, top + y, z, log);
         }
+        return placed;
     }
 
     // ---- Ruins ----
 
     /** A corner of a building: two walls that crumble away from it, with rubble around. */
     private static boolean ruin(Ground ground, RandomSource random, int x, int z) {
-        if (!ground.isEven(x, z, 5, 2)) {
+        if (!ground.isEven(x, z, SHORTEST_WALL, UNEVEN)) {
             return false;
         }
         int sideX = random.nextBoolean() ? 1 : -1;
         int sideZ = random.nextBoolean() ? 1 : -1;
-        int length = 5 + random.nextInt(4);
+        int longest = WALL - random.nextInt(4);
+        int length = Math.min(length(ground, x, z, sideX, 0, longest), length(ground, x, z, 0, sideZ, longest));
+        boolean placed = false;
         for (int i = 0; i < length; i++) {
             int height = Math.max(0, 4 - i * 4 / length - random.nextInt(3) + (i == 0 ? 2 : 0));
-            wall(ground, random, x + i * sideX, z, height);
-            wall(ground, random, x, z + i * sideZ, height - random.nextInt(2));
+            placed |= wall(ground, random, x + i * sideX, z, height);
+            placed |= wall(ground, random, x, z + i * sideZ, height - random.nextInt(2));
         }
+        int middle = ground.floor(x + sideX, z + sideZ);
         for (int i = 0; i < 9; i++) {
-            wall(ground, random, x + random.nextInt(11) - 5, z + random.nextInt(11) - 5, 1);
+            int rubbleX = x + random.nextInt(2 * RUBBLE + 1) - RUBBLE;
+            int rubbleZ = z + random.nextInt(2 * RUBBLE + 1) - RUBBLE;
+            placed |= ground.isLevel(rubbleX, rubbleZ, middle, UNEVEN) && wall(ground, random, rubbleX, rubbleZ, 1);
         }
-        return true;
+        return placed;
     }
 
-    private static void wall(Ground ground, RandomSource random, int x, int z, int height) {
+    /** How long a wall can be before the ground gets too uneven for it or something else stands there. */
+    private static int length(Ground ground, int x, int z, int stepX, int stepZ, int longest) {
+        int height = ground.floor(x, z);
+        int length = 1;
+        while (length < longest && ground.isLevel(x + length * stepX, z + length * stepZ, height, UNEVEN)) {
+            length++;
+        }
+        return length;
+    }
+
+    private static boolean wall(Ground ground, RandomSource random, int x, int z, int height) {
         int top = ground.floor(x, z);
+        boolean placed = false;
         for (int y = 1; y <= height; y++) {
             int kind = random.nextInt(10);
             Block block = kind < 4 ? Blocks.CRACKED_STONE_BRICKS : kind < 7 ? Blocks.STONE_BRICKS : kind < 9 ? Blocks.COBBLESTONE
                     : Blocks.CRACKED_DEEPSLATE_BRICKS;
-            ground.fill(x, top + y, z, block.defaultBlockState());
+            placed |= ground.fill(x, top + y, z, block.defaultBlockState());
         }
+        return placed;
     }
 
     // ---- Bones ----
@@ -209,22 +177,26 @@ public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         if (random.nextInt(3) == 0) {
-            Ribs.place(ground, random, x, z, 3 + random.nextInt(2), 3);
-            return true;
+            return ground.isEven(x, z, 4, 2) && Ribs.place(ground, random, x, z, 3 + random.nextInt(2), 3);
         }
+        int height = ground.floor(x, z);
         int pieces = 2 + random.nextInt(3);
+        boolean placed = false;
         for (int i = 0; i < pieces; i++) {
             int boneX = x + random.nextInt(9) - 4;
             int boneZ = z + random.nextInt(9) - 4;
             Direction.Axis axis = random.nextBoolean() ? Direction.Axis.X : Direction.Axis.Z;
             BlockState bone = Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             int top = ground.floor(boneX, boneZ);
+            if (!ground.isLevel(boneX, boneZ, height, 4)) {
+                continue;
+            }
             // They are sunk into the ground.
-            ground.set(boneX, top, boneZ, bone);
+            placed |= ground.set(boneX, top, boneZ, bone);
             if (random.nextInt(3) == 0) {
-                ground.fill(boneX, top + 1, boneZ, bone);
+                placed |= ground.fill(boneX, top + 1, boneZ, bone);
             }
         }
-        return true;
+        return placed;
     }
 }

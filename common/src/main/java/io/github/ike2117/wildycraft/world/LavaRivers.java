@@ -41,8 +41,26 @@ final class LavaRivers {
         double rise(double wx, double wz);
     }
 
-    /** A point of a river: where its middle is, how high its lava, half its width, and how far it is from the spring. */
-    private record Bend(double x, double z, double y, double half, double along) {
+    /** A point of a river: where its middle is, how high its lava, and half its width. */
+    private record Bend(double x, double z, double y, double half) {
+        /** How far along the straight line from here to the next bend a position is, from 0 to 1. */
+        double part(Bend next, double wx, double wz) {
+            double dx = next.x - x;
+            double dz = next.z - z;
+            return Mth.clamp(((wx - x) * dx + (wz - z) * dz) / (dx * dx + dz * dz), 0, 1);
+        }
+
+        /** The distance to the edge of the lava between here and the next bend, negative in the lava. */
+        double edge(Bend next, double wx, double wz) {
+            double part = part(next, wx, wz);
+            double awayX = wx - Mth.lerp(part, x, next.x);
+            double awayZ = wz - Mth.lerp(part, z, next.z);
+            return Math.sqrt(awayX * awayX + awayZ * awayZ) - Mth.lerp(part, half, next.half);
+        }
+
+        double level(Bend next, double wx, double wz) {
+            return Mth.lerp(part(next, wx, wz), y, next.y);
+        }
     }
 
     private record River(Cone cone, List<Bend> bends) {
@@ -51,6 +69,28 @@ final class LavaRivers {
             double reach = SPRING * cone.craterRadius() + BENDS * BEND + WIDEST + VALLEY;
             return Math.abs(wx - cone.x()) < reach && Math.abs(wz - cone.z()) < reach;
         }
+
+        /** The number of the bend at the lower end of the stretch closest to a position. */
+        int closest(double wx, double wz) {
+            int closest = 1;
+            double least = Double.MAX_VALUE;
+            for (int i = 1; i < bends.size(); i++) {
+                double edge = edge(i, wx, wz);
+                if (edge < least) {
+                    least = edge;
+                    closest = i;
+                }
+            }
+            return closest;
+        }
+
+        double edge(int bend, double wx, double wz) {
+            return bends.get(bend - 1).edge(bends.get(bend), wx, wz);
+        }
+
+        double level(int bend, double wx, double wz) {
+            return bends.get(bend - 1).level(bends.get(bend), wx, wz);
+        }
     }
 
     /**
@@ -58,9 +98,8 @@ final class LavaRivers {
      *
      * @param edge the distance to the lava's edge, negative in the lava
      * @param level the Y of the highest lava next to it
-     * @param along how far down the river it is
      */
-    record Place(double edge, double level, double half, double along) {
+    record Place(double edge, double level) {
         int surface() {
             return Mth.floor(level);
         }
@@ -126,14 +165,14 @@ final class LavaRivers {
             y = Math.max(LOWEST, Math.min(y - 0.8, ground(cone, cone.distanceTo(x, z)) - 2));
             // It is narrow on the slope, widens into a pool halfway, and once more at the end.
             double half = i == 7 ? 7 : 2.4 + 0.16 * i + 0.7 * StrictMath.sin(i * 2.3 + sway);
-            bends.add(new Bend(x, z, y, half, i * BEND));
+            bends.add(new Bend(x, z, y, half));
             double heading = angle + 0.75 * StrictMath.sin(i * 0.95 + sway);
             x += BEND * StrictMath.cos(heading);
             z += BEND * StrictMath.sin(heading);
         }
         if (bends.size() >= SHORTEST) {
             Bend last = bends.remove(bends.size() - 1);
-            bends.add(new Bend(last.x(), last.z(), last.y(), WIDEST - 1.5, last.along()));
+            bends.add(new Bend(last.x(), last.z(), last.y(), WIDEST - 1.5));
         }
         return bends;
     }
@@ -154,44 +193,30 @@ final class LavaRivers {
 
     /** The river next to a position, or null if none is near. */
     @Nullable Place near(double wx, double wz) {
-        Place nearest = null;
+        River nearest = null;
+        int bend = 0;
+        double least = Double.MAX_VALUE;
         for (River river : rivers) {
-            if (river.isNear(wx, wz)) {
-                nearest = nearer(nearest, near(river, wx, wz));
+            int closest = river.isNear(wx, wz) ? river.closest(wx, wz) : 0;
+            double edge = closest > 0 ? river.edge(closest, wx, wz) : Double.MAX_VALUE;
+            if (edge < least) {
+                nearest = river;
+                bend = closest;
+                least = edge;
             }
         }
-        return nearest;
+        return nearest == null ? null : new Place(least, nearest.level(bend, wx, wz));
     }
 
-    private static @Nullable Place near(River river, double wx, double wz) {
-        Place nearest = null;
-        for (int i = 1; i < river.bends().size(); i++) {
-            nearest = nearer(nearest, beside(river.bends().get(i - 1), river.bends().get(i), wx, wz));
-        }
-        return nearest;
-    }
-
-    private static @Nullable Place nearer(@Nullable Place one, @Nullable Place other) {
-        return one == null || other != null && other.edge() < one.edge() ? other : one;
-    }
-
-    private static Place beside(Bend from, Bend to, double wx, double wz) {
-        double dx = to.x() - from.x();
-        double dz = to.z() - from.z();
-        double part = Mth.clamp(((wx - from.x()) * dx + (wz - from.z()) * dz) / (dx * dx + dz * dz), 0, 1);
-        double distance = Math.sqrt(Mth.square(wx - from.x() - part * dx) + Mth.square(wz - from.z() - part * dz));
-        double half = Mth.lerp(part, from.half(), to.half());
-        return new Place(distance - half, Mth.lerp(part, from.y(), to.y()), half, Mth.lerp(part, from.along(), to.along()));
-    }
-
-    /** The terrain's height offset with the rivers' banks in it. */
+    /** The terrain's height offset with the rivers' banks in it. Every column of the terrain asks, so this allocates nothing. */
     double shape(double wx, double wz, double offset) {
         for (River river : rivers) {
-            Place place = river.isNear(wx, wz) ? near(river, wx, wz) : null;
-            if (place != null && place.edge() < VALLEY) {
+            int bend = river.isNear(wx, wz) ? river.closest(wx, wz) : 0;
+            double edge = bend > 0 ? river.edge(bend, wx, wz) : VALLEY;
+            if (edge < VALLEY) {
                 double off = GielinorAtlas.smoothstep(RIM, SPRING, river.cone().distanceTo(wx, wz) / river.cone().craterRadius());
-                double strength = off * (1 - GielinorAtlas.smoothstep(BANKS, VALLEY, place.edge()));
-                return Mth.lerp(strength, offset, GielinorLayout.offsetOf(place.level() + 1.5));
+                double strength = off * (1 - GielinorAtlas.smoothstep(BANKS, VALLEY, edge));
+                return Mth.lerp(strength, offset, GielinorLayout.offsetOf(river.level(bend, wx, wz) + 1.5));
             }
         }
         return offset;

@@ -1,9 +1,9 @@
-"""Gielinor's own woods and mushrooms: block states, models, loot and block tags. Its ground is all vanilla blocks.
+"""Gielinor's own woods and mushrooms: block states, models, loot, recipes and tags. Its ground is all vanilla blocks.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
 """
 
-# How a block looks. "column" has ends of its own and lies any way,
+# How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
 # "cap" has gills below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item.
 BLOCKS = {
     "gielinor_oak_log": "column",
@@ -22,6 +22,14 @@ BLOCKS = {
 }
 # The colour of leaves in the inventory: Misthalin's, as items have no biome. The Java class GielinorTints has it too.
 FOLIAGE = "#71962f"
+# What planks each wood makes: vanilla's closest, so that nobody has to store more kinds of them.
+PLANKS = {
+    "gielinor_oak_log": "oak_planks",
+    "willow_log": "spruce_planks",
+    "yew_log": "mangrove_planks",
+    "charred_log": "dark_oak_planks",
+    "bleached_log": "birch_planks",
+}
 
 
 def ids(*names):
@@ -35,6 +43,33 @@ def of(*looks):
 LEAVES = of("leaves", "tinted_leaves")
 LOGS = of("column")[:-1]
 CAPS = of("cap")
+
+
+def item_tags():
+    """The same as for blocks. Furnaces, recipes for charcoal, smokers and campfires go by these."""
+    return {name: values for name, values in tags().items() if not name.startswith("mineable/")}
+
+
+def recipe(log, version):
+    """Four planks from a log, in each version's own format."""
+    source = "wildycraft:" + log
+    return {"type": "minecraft:crafting_shapeless", "category": "building", "group": "planks",
+            "ingredients": [source if version == "26.1.2" else {"item": source}],
+            "result": {"item" if version == "1.20.1" else "id": "minecraft:" + PLANKS[log], "count": 4}}
+
+
+def unlock(log, plural):
+    """The advancement that shows a recipe to whoever holds the log."""
+    source, name = "wildycraft:" + log, "wildycraft:" + planks_from(log)
+    return {"parent": "minecraft:recipes/root", "criteria": {
+        "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {
+            "items": [{"items": [source] if plural else source}]}},
+        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": name}}},
+        "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [name]}}
+
+
+def planks_from(log):
+    return "%s_from_%s" % (PLANKS[log], log)
 
 
 def tags():
@@ -52,8 +87,17 @@ def tags():
 def states(name, look):
     model = {"model": "wildycraft:block/" + name}
     if look == "column":
-        return {"variants": {"axis=x": {**model, "x": 90, "y": 90}, "axis=y": model, "axis=z": {**model, "x": 90}}}
+        bark = {"model": model["model"] + "_bark"}
+        lying = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 90}}
+        return {"variants": {"axis=%s,bark=%s" % (axis, grown): {**(bark if grown == "true" else model), **turn}
+                             for axis, turn in lying.items() for grown in ("false", "true")}}
     return {"variants": {"": model}}
+
+
+def bark(name):
+    """A log that has bark on its ends, too."""
+    side = "wildycraft:block/" + name
+    return {"parent": "minecraft:block/cube_column", "textures": {"end": side, "side": side}}
 
 
 def model(name, look):
@@ -108,13 +152,16 @@ def loot(name, look, plural):
     return {"type": "minecraft:block", "pools": [pool], "random_sequence": "wildycraft:blocks/" + name}
 
 
-def files(shared, old):
-    """Every file, under the two resource folders: one for all versions, and one for 1.20.1 with its plural names."""
+def files(shared, versioned):
+    """Every file, under the resource folders: one for all versions, and one for each, where 1.20.1 has plural names."""
+    old = versioned % "1.20.1"
     result = {}
     for name, look in BLOCKS.items():
         assets = shared + "/assets/wildycraft/"
         result[assets + "blockstates/%s.json" % name] = states(name, look)
         result[assets + "models/block/%s.json" % name] = model(name, look)
+        if look == "column":
+            result[assets + "models/block/%s_bark.json" % name] = bark(name)
         if look != "plant":
             # What an item looks like before 26.1 and since.
             result[assets + "models/item/%s.json" % name] = {"parent": "wildycraft:block/" + name}
@@ -124,4 +171,16 @@ def files(shared, old):
     for name, values in tags().items():
         result[shared + "/data/minecraft/tags/block/%s.json" % name] = {"values": values}
         result[old + "/data/minecraft/tags/blocks/%s.json" % name] = {"values": values}
+    for name, values in item_tags().items():
+        result[shared + "/data/minecraft/tags/item/%s.json" % name] = {"values": values}
+        result[old + "/data/minecraft/tags/items/%s.json" % name] = {"values": values}
+    for version in ("1.20.1", "1.21.1", "26.1.2"):
+        s = "s" if version == "1.20.1" else ""
+        data = versioned % version + "/data/wildycraft/"
+        for log in PLANKS:
+            result[data + "recipe%s/%s.json" % (s, planks_from(log))] = recipe(log, version)
+    for log in PLANKS:
+        path = "/data/wildycraft/advancement%s/recipes/building_blocks/" + planks_from(log) + ".json"
+        result[shared + path % ""] = unlock(log, False)
+        result[old + path % "s"] = unlock(log, True)
     return result

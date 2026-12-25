@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "wildycraft:bleached_log"
+  ],
+  "result": {
+    "id": "minecraft:birch_planks",
+    "count": 4
+  }
+}

@@ -1,7 +1,9 @@
 package io.github.ike2117.wildycraft.qa;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,10 +23,13 @@ final class GielinorLookTests {
     private static final int VIEW = 10;
     /** Chunks to each side of the place where lava is looked at. */
     private static final int LAVA_CHUNKS = 4;
-    /** The bends of a river of lava, and a web of cracks. */
-    private static final GielinorMap.Spot RIVER = new GielinorMap.Spot(-1125, 1790);
+    /** The end of a river of lava, its bends, where it falls from the volcano, and a web of cracks. */
+    private static final GielinorMap.Spot POOL = new GielinorMap.Spot(-1125, 1790);
+    private static final GielinorMap.Spot RIVER = new GielinorMap.Spot(-1080, 1860);
+    private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1085, 1985);
     private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1290, 1200);
     private static final int FLOWS = 100;
+    private static final int LAVA_DEPTH = 6;
 
     /** A camera. A height that is relative counts from the ground as the generator plans it, without trees. */
     private record Shot(String name, int x, int y, boolean relative, int z, float yaw, float pitch) {
@@ -79,52 +84,62 @@ final class GielinorLookTests {
 
     // ---- Lava ----
 
-    /** Rivers and cracks hold lava, and none of it runs out even when it is told to look for a way. */
+    /** Rivers and cracks hold lava, and none of it runs out even when every block of it is told to look for a way. */
     static void wildernessLava(QaContext q) {
-        for (GielinorMap.Spot spot : List.of(RIVER, CRACKS)) {
-            boolean river = spot.equals(RIVER);
+        for (GielinorMap.Spot spot : List.of(POOL, RIVER, FALLS, CRACKS)) {
             try (GielinorVisit visit = new GielinorVisit(q, LAVA_CHUNKS + 2)) {
                 q.gameMode(GameType.SPECTATOR);
-                visit.go(spot.x() + 0.5, 110, spot.z() + 0.5, 0, 60);
-                List<BlockPos> lava = q.server(() -> surfaceLava(GielinorMap.level(q), spot));
-                QaContext.check(lava.size() > (river ? 1500 : 150), "only " + lava.size() + " columns of lava around " + spot);
-                List<String> open = q.server(() -> lava.stream().flatMap(pos -> open(GielinorMap.level(q), pos).stream()).toList());
-                QaContext.check(open.isEmpty(), open.size() + " ways out for the lava around " + spot + ": " + open.stream().limit(8).toList());
-                q.server(() -> lava.forEach(pos -> GielinorMap.level(q).scheduleTick(pos, Fluids.LAVA, 1)));
-                q.ticks(FLOWS);
-                List<BlockPos> after = q.server(() -> surfaceLava(GielinorMap.level(q), spot));
-                QaContext.equal(after.size(), lava.size(), "columns of lava around " + spot + " after " + FLOWS + " ticks");
-                q.note(lava.size() + " columns of lava lie still around " + spot.x() + ", " + spot.z());
+                visit.go(spot.x() + 0.5, 140, spot.z() + 0.5, 0, 60);
+                liesStill(q, spot, spot.equals(CRACKS) ? 150 : 1500);
             }
         }
     }
 
-    /** The top of every column that has lava at its surface. */
-    private static List<BlockPos> surfaceLava(ServerLevel level, GielinorMap.Spot spot) {
-        List<BlockPos> found = new ArrayList<>();
+    private static void liesStill(QaContext q, GielinorMap.Spot spot, int least) {
+        Set<BlockPos> lava = q.server(() -> lava(GielinorMap.level(q), spot));
+        QaContext.check(lava.size() > least, "only " + lava.size() + " blocks of lava around " + spot);
+        List<String> open = q.server(() -> lava.stream().flatMap(pos -> open(GielinorMap.level(q), pos).stream()).toList());
+        QaContext.check(open.isEmpty(), open.size() + " ways out for the lava around " + spot + ": " + open.stream().limit(8).toList());
+        q.server(() -> lava.forEach(pos -> GielinorMap.level(q).scheduleTick(pos, Fluids.LAVA, 1)));
+        q.ticks(FLOWS);
+        q.server(() -> {
+            ServerLevel level = GielinorMap.level(q);
+            QaContext.check(lava.stream().noneMatch(pos -> level.getFluidTicks().hasScheduledTick(pos, Fluids.LAVA)),
+                    "the lava around " + spot + " was not told to flow");
+            Set<BlockPos> after = lava(level, spot);
+            QaContext.check(after.equals(lava), "after " + FLOWS + " ticks, " + after.size() + " blocks around " + spot
+                    + " hold lava and not the same " + lava.size());
+        });
+        q.note(lava.size() + " blocks of lava lie still around " + spot.x() + ", " + spot.z());
+    }
+
+    /** All lava at the surface of the land and a little below. */
+    private static Set<BlockPos> lava(ServerLevel level, GielinorMap.Spot spot) {
+        Set<BlockPos> found = new LinkedHashSet<>();
         int reach = LAVA_CHUNKS * 16;
         for (int x = spot.x() - reach; x < spot.x() + reach; x++) {
             for (int z = spot.z() - reach; z < spot.z() + reach; z++) {
-                BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
-                if (level.getBlockState(top).is(Blocks.LAVA)) {
-                    found.add(top);
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                for (int y = top; y > top - LAVA_DEPTH; y--) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (level.getBlockState(pos).is(Blocks.LAVA)) {
+                        found.add(pos);
+                    }
                 }
             }
         }
         return found;
     }
 
-    /** Where the lava of a column could run to: anything beside it or under it that is not solid and not still lava. */
-    private static List<String> open(ServerLevel level, BlockPos top) {
+    /** Where a block of lava could run to: anything beside it or under it that is not solid and not still lava. */
+    private static List<String> open(ServerLevel level, BlockPos pos) {
         List<String> found = new ArrayList<>();
-        for (BlockPos pos = top; level.getBlockState(pos).is(Blocks.LAVA) && pos.getY() > 0; pos = pos.below()) {
-            for (Direction side : Direction.values()) {
-                BlockState beside = level.getBlockState(pos.relative(side));
-                FluidState fluid = beside.getFluidState();
-                boolean closed = fluid.isEmpty() ? !beside.isAir() && !beside.canBeReplaced() : beside.is(Blocks.LAVA) && fluid.isSource();
-                if (side != Direction.UP && !closed) {
-                    found.add(QaContext.id(beside) + " " + side.getName() + " of " + pos.toShortString());
-                }
+        for (Direction side : Direction.values()) {
+            BlockState beside = level.getBlockState(pos.relative(side));
+            FluidState fluid = beside.getFluidState();
+            boolean closed = fluid.isEmpty() ? !beside.isAir() && !beside.canBeReplaced() : beside.is(Blocks.LAVA) && fluid.isSource();
+            if (side != Direction.UP && !closed) {
+                found.add(QaContext.id(beside) + " " + side.getName() + " of " + pos.toShortString());
             }
         }
         return found;

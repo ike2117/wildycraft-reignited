@@ -13,6 +13,8 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /** The surface of a world that is being generated, for features that dig it up or build on it. */
 final class Ground {
+    static final int WET = Integer.MIN_VALUE;
+
     private final WorldGenLevel level;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -44,24 +46,28 @@ final class Ground {
         return GroundBlocks.isSolid(get(x, y, z));
     }
 
+    /** Whether a block is part of the ground, and not of something that grew or lies on it. */
+    boolean isEarth(int x, int y, int z) {
+        return GroundBlocks.isEarth(get(x, y, z));
+    }
+
     boolean isWet(int x, int y, int z) {
         return !get(x, y, z).getFluidState().isEmpty();
     }
 
-    void set(int x, int y, int z, BlockState state) {
-        level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS);
+    /** Sets a block and returns whether that changed anything, as all of these do. */
+    boolean set(int x, int y, int z, BlockState state) {
+        return level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS);
     }
 
-    void put(int x, int y, int z, Block block) {
-        set(x, y, z, block.defaultBlockState());
+    boolean put(int x, int y, int z, Block block) {
+        return set(x, y, z, block.defaultBlockState());
     }
 
     /** Sets a block only where nothing but air or a plant is. */
-    void fill(int x, int y, int z, BlockState state) {
+    boolean fill(int x, int y, int z, BlockState state) {
         BlockState old = get(x, y, z);
-        if (old.isAir() || old.canBeReplaced() && old.getFluidState().isEmpty()) {
-            set(x, y, z, state);
-        }
+        return (old.isAir() || old.canBeReplaced() && old.getFluidState().isEmpty()) && set(x, y, z, state);
     }
 
     /** Whether no column in a square has water or lava on top. */
@@ -76,16 +82,31 @@ final class Ground {
         return true;
     }
 
-    /** Whether the ground in a circle is dry, and its height differs by no more than so many blocks from the middle's. */
+    /** Whether a square is dry ground with nothing on it, no more than so many blocks higher or lower than the middle. */
     boolean isEven(int middleX, int middleZ, int radius, int most) {
         int height = floor(middleX, middleZ);
-        for (int x = middleX - radius; x <= middleX + radius; x += Math.max(1, radius / 2)) {
-            for (int z = middleZ - radius; z <= middleZ + radius; z += Math.max(1, radius / 2)) {
-                if (Math.abs(floor(x, z) - height) > most || isWet(x, top(x, z), z)) {
+        for (int x = middleX - radius; x <= middleX + radius; x++) {
+            for (int z = middleZ - radius; z <= middleZ + radius; z++) {
+                if (!isLevel(x, z, height, most)) {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    /** The same for one column and a given height. */
+    boolean isLevel(int x, int z, int height, int most) {
+        int floor = floor(x, z);
+        return Math.abs(floor - height) <= most && isEarth(x, floor, z) && !isWet(x, top(x, z), z);
+    }
+
+    /**
+     * The Y of the ground as the carvers left it, or {@link #WET} if water covers it. Features do not change it, so it is the
+     * same before and after the chunks there are finished.
+     */
+    int bare(int x, int z) {
+        int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1 == floor ? floor : WET;
     }
 }

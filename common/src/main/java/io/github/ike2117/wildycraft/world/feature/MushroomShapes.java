@@ -31,7 +31,6 @@ final class MushroomShapes {
         double x = 1.4 * Math.cos(angle);
         double z = 1.4 * Math.sin(angle);
         double wide = height > 6 ? 3.7 : 2.8;
-        plan.root(0, 0, 0);
         plan.limb(0, 0, 0, x, height, z);
         plan.ring(x, height - 1, z, wide - 1.1, wide, 0.1);
         plan.ring(x, height, z, wide - 1.6, wide - 0.2, 0);
@@ -65,7 +64,8 @@ final class MushroomShapes {
     /** A sulliuscep: thick stalks from one root, each with a cap of its own, and all of one flesh. */
     static void cluster(TreePlan plan, RandomSource random) {
         double angle = random.nextDouble() * TURN;
-        plan.disc(0, 0, 0, 1.5, 0.2);
+        plan.trunk(0, 1, 0);
+        plan.pad(0, 0, 1.5);
         for (int i = 0; i < 3; i++) {
             double x = 2.4 * Math.cos(angle);
             double z = 2.4 * Math.sin(angle);
@@ -78,7 +78,8 @@ final class MushroomShapes {
     }
 
     private static void stalk(TreePlan plan, double x, double z, int height) {
-        for (int y = 0; y < height; y++) {
+        plan.pad(x * 0.45, z * 0.45, 1.1);
+        for (int y = 1; y < height; y++) {
             double out = Math.min(1, 0.45 + 0.35 * y);
             plan.disc(x * out, y, z * out, y < 2 ? 1.1 : 0.7, 0);
         }
