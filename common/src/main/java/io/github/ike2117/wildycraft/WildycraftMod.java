@@ -15,6 +15,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -72,6 +73,8 @@ public final class WildycraftMod {
         ScytheCombat.register();
         ScytheTargetOverrides.register();
         ScytheCommands.register();
+        // Gielinor's terrain and trees are made of these.
+        GielinorBlocks.register();
         GielinorWorld.register();
     }
 }

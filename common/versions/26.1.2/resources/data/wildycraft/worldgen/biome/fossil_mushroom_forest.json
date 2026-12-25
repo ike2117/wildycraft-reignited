@@ -3,15 +3,15 @@
   "temperature": 0.85,
   "downfall": 0.9,
   "attributes": {
-    "minecraft:visual/fog_color": "#8a9e96",
-    "minecraft:visual/sky_color": "#789eb8",
-    "minecraft:visual/water_fog_color": "#182924",
+    "minecraft:visual/fog_color": "#b9d0c0",
+    "minecraft:visual/sky_color": "#86b9d2",
+    "minecraft:visual/water_fog_color": "#0c363b",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
-          "type": "minecraft:mycelium"
+          "type": "minecraft:spore_blossom_air"
         },
-        "probability": 0.02
+        "probability": 0.008
       }
     ],
     "minecraft:audio/ambient_sounds": {
@@ -24,9 +24,10 @@
     }
   },
   "effects": {
-    "water_color": "#507368",
-    "grass_color": "#6e7a52",
-    "foliage_color": "#5e6b43"
+    "water_color": "#3f9ba3",
+    "grass_color": "#97b544",
+    "foliage_color": "#74a337",
+    "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
     "wildycraft:classic_cave",
@@ -65,10 +66,10 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:giant_mushrooms",
+      "wildycraft:fossil_island",
+      "wildycraft:fossil_toadstools",
       "minecraft:patch_large_fern",
-      "minecraft:brown_mushroom_normal",
-      "minecraft:red_mushroom_normal",
+      "minecraft:patch_grass_jungle",
       "minecraft:seagrass_normal"
     ],
     [
@@ -98,16 +99,22 @@
     ],
     "creature": [
       {
-        "type": "minecraft:mooshroom",
-        "weight": 8,
-        "minCount": 4,
-        "maxCount": 8
-      },
-      {
         "type": "minecraft:frog",
         "weight": 8,
         "minCount": 2,
         "maxCount": 5
+      },
+      {
+        "type": "minecraft:turtle",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:parrot",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 2
       }
     ],
     "ambient": [

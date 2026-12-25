@@ -5,11 +5,15 @@ import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
+import io.github.ike2117.wildycraft.client.world.LeafTint;
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.world.GielinorTints;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 *///?} else {
+import java.util.List;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 //?}
 import net.minecraft.server.packs.PackType;
@@ -17,6 +21,7 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.api.distmarker.Dist;
@@ -29,6 +34,15 @@ public final class WildycraftNeoForgeClient {
         WildycraftClient.init();
         modEventBus.addListener((AddPackFindersEvent event) -> event.addPackFinders(WildycraftMod.id(WeaponModelPack.FOLDER),
                 PackType.CLIENT_RESOURCES, WeaponModelPack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
+        //? if <26.1 {
+        /*modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(LeafTint::block,
+                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+        modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> 0xFF000000 | GielinorTints.LEAVES,
+                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+        *///?} else {
+        modEventBus.addListener((RegisterColorHandlersEvent.BlockTintSources event) -> event.register(List.of(new LeafTint()),
+                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+        //?}
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
         *///?} else {

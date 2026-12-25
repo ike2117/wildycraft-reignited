@@ -1,0 +1,24 @@
+package io.github.ike2117.wildycraft.world;
+
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** What features that dig or build in the ground have in common. All of it is vanilla's. */
+public final class GroundBlocks {
+    private GroundBlocks() {
+    }
+
+    /** The burnt ground beside lava and in craters: vanilla's darkest rocks. */
+    public static Block scorched(RandomSource random) {
+        return random.nextInt(4) == 0 ? Blocks.BASALT : Blocks.BLACKSTONE;
+    }
+
+    /** Whether something can stand on a block, and lava not flow through it. */
+    public static boolean isSolid(BlockState state) {
+        // All that stops movement, and fluids.
+        return Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && state.getFluidState().isEmpty();
+    }
+}

@@ -13,6 +13,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | File | What it holds |
 | --- | --- |
 | `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
+| `blocks.py` | The logs, leaves and mushrooms: block states, models, loot, block tags. `GielinorBlocks` in Java registers them |
 | `features.py` | Ores, lakes, springs and trees, and `STEPS`, the one order in which all biomes place features |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
@@ -30,6 +31,8 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   not load.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
+- The ground is made of vanilla's blocks. Add a block only where vanilla has nothing that would do, as players have to store it.
+- `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.
 - Name blocks, not `#minecraft:air`, in predicates: 1.20.1 does not have that tag.
 - The script does not remove files. After renaming something, delete the old file.
 - `dimension` lists the biomes in the order of the enum `GielinorBiome`. The game refuses any other.

@@ -3,17 +3,24 @@
   "temperature": 0.7,
   "downfall": 0.7,
   "effects": {
-    "fog_color": 12638463,
-    "sky_color": 7907327,
-    "water_color": 4159204,
-    "water_fog_color": 329011,
-    "grass_color": 7321679,
-    "foliage_color": 5415724,
+    "fog_color": 13227707,
+    "sky_color": 8366537,
+    "water_color": 6258872,
+    "water_fog_color": 1450042,
+    "grass_color": 10728776,
+    "foliage_color": 7313973,
+    "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:spore_blossom_air"
+      },
+      "probability": 0.002
     }
   },
   "carvers": {
@@ -57,13 +64,14 @@
     ],
     [
       "wildycraft:trees_misthalin_woods",
-      "minecraft:forest_flowers",
-      "minecraft:flower_default",
+      "wildycraft:willows",
+      "wildycraft:shrubs",
+      "wildycraft:flowers_misthalin",
+      "minecraft:patch_large_fern",
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
-      "minecraft:patch_sugar_cane",
-      "minecraft:patch_pumpkin"
+      "minecraft:patch_sugar_cane"
     ],
     [
       "minecraft:freeze_top_layer"

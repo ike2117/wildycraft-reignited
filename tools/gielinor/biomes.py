@@ -17,6 +17,7 @@ def colours(grass, foliage, water, water_fog, fog, sky):
 
 
 GREEN = ("#79c05a", "#59ae30")
+SLATE = ("#5f80b8", "#16203a")
 BLUE = ("#3f76e4", "#050533")
 CLEAR = ("#c0d8ff", "#78a7ff")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
@@ -34,15 +35,15 @@ def land(climate, look, plants, creatures=FARM, monsters=NIGHT, metals=METALS, *
 # In the order of the Java enum GielinorBiome.
 BIOMES = {
     "misthalin_plains": land(
-        (0.8, 0.4, True), GREEN + BLUE + CLEAR,
-        ("trees_misthalin_plains", "minecraft:flower_plains", "minecraft:patch_tall_grass_2",
-         "minecraft:patch_grass_plain", "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin") + TREELESS + SHORES,
+        (0.8, 0.4, True), ("#bcc650", "#7fa638") + SLATE + ("#dde3cd", "#8db6dc"),
+        ("trees_misthalin_plains", "willows", "shrubs", "flowers_misthalin", "minecraft:patch_tall_grass_2",
+         "minecraft:patch_grass_plain", "minecraft:patch_sugar_cane") + TREELESS + SHORES,
         FARM + (("horse", 5, 2, 6), ("donkey", 1, 1, 3))),
     "misthalin_woods": land(
-        (0.7, 0.7, True), ("#6fb84f", "#52a32c") + BLUE + CLEAR,
-        ("trees_misthalin_woods", "minecraft:forest_flowers", "minecraft:flower_default", "minecraft:patch_grass_forest",
-         "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin") + TREELESS + SHORES,
-        FARM + (("wolf", 5, 4, 4), ("rabbit", 4, 2, 3))),
+        (0.7, 0.7, True), ("#a3b548", "#6f9a35") + SLATE + ("#c9d6bb", "#7fa9c9"),
+        ("trees_misthalin_woods", "willows", "shrubs", "flowers_misthalin", "minecraft:patch_large_fern",
+         "minecraft:patch_grass_forest", "minecraft:patch_sugar_cane") + TREELESS + SHORES,
+        FARM + (("wolf", 5, 4, 4), ("rabbit", 4, 2, 3)), particle=("spore_blossom_air", 0.002)),
     "kandarin_woodlands": land(
         (0.65, 0.75, True), ("#88b848", "#c2842a", "#3b82d6", "#050533", "#c8dcff", "#7faeff"),
         ("trees_kandarin_woodlands", "minecraft:flower_meadow", "minecraft:patch_tall_grass_2",
@@ -51,16 +52,17 @@ BIOMES = {
         (("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("horse", 4, 2, 6), ("fox", 6, 2, 4), ("wolf", 5, 4, 4),
          ("rabbit", 6, 2, 3))),
     "wilderness": land(
-        (0.5, 0.1, True), ("#6b6149", "#574f3b", "#7a2626", "#2e0c0c", "#524949", "#4a4146"),
-        ("trees_wilderness", "minecraft:patch_dead_bush", "lake_lava_wilderness"),
+        (0.5, 0.1, True), ("#5c5238", "#4a412c", "#571f1f", "#1c0808", "#372f31", "#282125"),
+        ("trees_wilderness", "minecraft:patch_dead_bush", "lake_lava_wilderness", "lava_river", "lava_crack", "warzone"),
         (), (("skeleton", 110, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
              ("enderman", 25, 1, 4), ("wither_skeleton", 15, 1, 3)),
-        WILD_METALS, particle=("ash", 0.03), mood="ambient.basalt_deltas.mood", lakes=("lake_lava", "lake_lava_high")),
+        WILD_METALS, particle=("ash", 0.045), mood="ambient.soul_sand_valley.mood", clouds="#55362e2e", lakes=("lake_lava", "lake_lava_high")),
     "wilderness_volcanic": land(
-        (2.0, 0.0, False), ("#52443c", "#473a32", "#9e241b", "#330906", "#452e2b", "#3b2220"),
-        ("crater_lava", "lake_lava_volcanic", "basalt_columns"),
+        (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#2f1b18", "#1f1010"),
+        ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "warzone",
+         "trees_wilderness_volcanic"),
         (), (("skeleton", 80, 4, 4), ("wither_skeleton", 35, 1, 4), ("enderman", 20, 1, 4), ("magma_cube", 10, 1, 3)),
-        WILD_METALS, particle=("white_ash", 0.05), mood="ambient.basalt_deltas.mood",
+        WILD_METALS, particle=("white_ash", 0.06), mood="ambient.basalt_deltas.mood", clouds="#662b1c1a",
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.008),
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
@@ -138,17 +140,17 @@ BIOMES = {
         (("horse", 8, 2, 6), ("llama", 8, 4, 4), ("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("goat", 4, 1, 3),
          ("rabbit", 4, 2, 3))),
     "fossil_mushroom_forest": land(
-        (0.85, 0.9, True), ("#6e7a52", "#5e6b43", "#507368", "#182924", "#8a9e96", "#789eb8"),
-        ("giant_mushrooms", "minecraft:patch_large_fern", "minecraft:brown_mushroom_normal",
-         "minecraft:red_mushroom_normal", "minecraft:fossil_upper", "minecraft:seagrass_normal"),
-        (("mooshroom", 8, 4, 8), ("frog", 8, 2, 5)),
+        (0.85, 0.9, True), ("#97b544", "#74a337", "#3f9ba3", "#0c363b", "#b9d0c0", "#86b9d2"),
+        ("fossil_island", "fossil_toadstools", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",
+         "minecraft:fossil_upper", "minecraft:seagrass_normal"),
+        (("frog", 8, 2, 5), ("turtle", 6, 2, 4), ("parrot", 8, 1, 2)),
         (("zombie", 60, 4, 4), ("skeleton", 60, 4, 4), ("spider", 60, 4, 4)),
-        particle=("mycelium", 0.02)),
+        particle=("spore_blossom_air", 0.008)),
     "gielinor_beach": land(
         (0.8, 0.4, True), GREEN + BLUE + CLEAR,
         ("minecraft:patch_sugar_cane", "minecraft:seagrass_normal") + SHORES, (("turtle", 5, 2, 5),)),
     "gielinor_river": land(
-        (0.5, 0.5, True), ("#71b856", "#56a332") + BLUE + CLEAR,
+        (0.5, 0.5, True), ("#94b04c", "#6b9134") + SLATE + ("#d3ddd2", "#87b2da"),
         ("minecraft:patch_grass_normal", "minecraft:patch_sugar_cane", "minecraft:seagrass_river") + SHORES,
         (("frog", 4, 2, 5),), NIGHT + (("drowned", 100, 1, 1),),
         water=(("squid", 2, 1, 4),), fish=(("salmon", 5, 1, 5),)),
@@ -159,6 +161,8 @@ BIOMES = {
         water=(("squid", 4, 1, 4), ("dolphin", 2, 1, 2)), fish=(("cod", 10, 3, 6), ("salmon", 5, 1, 5))),
 }
 
+# Patches in the grass: the Java class GielinorTints.
+PAINTED = "wildycraft:painted"
 CARVERS = ["wildycraft:classic_cave", "wildycraft:classic_ravine"]
 
 
@@ -195,6 +199,8 @@ def biome(name, modern):
     if modern:
         attributes = {"minecraft:visual/fog_color": look["fog"], "minecraft:visual/sky_color": look["sky"],
                       "minecraft:visual/water_fog_color": look["water_fog"]}
+        if "clouds" in data:
+            attributes["minecraft:visual/cloud_color"] = data["clouds"]
         if "particle" in data:
             particle, probability = data["particle"]
             attributes["minecraft:visual/ambient_particles"] = [
@@ -205,12 +211,14 @@ def biome(name, modern):
         if "additions" in data:
             sounds["additions"] = {"sound": "minecraft:" + data["additions"][0], "tick_chance": data["additions"][1]}
         attributes["minecraft:audio/ambient_sounds"] = sounds
-        effects = {"water_color": look["water"], "grass_color": look["grass"], "foliage_color": look["foliage"]}
+        effects = {"water_color": look["water"], "grass_color": look["grass"], "foliage_color": look["foliage"],
+                   "grass_color_modifier": PAINTED}
         return {**common, "attributes": attributes, "effects": effects, "carvers": CARVERS, **rest}
 
     effects = {"fog_color": number(look["fog"]), "sky_color": number(look["sky"]),
                "water_color": number(look["water"]), "water_fog_color": number(look["water_fog"]),
-               "grass_color": number(look["grass"]), "foliage_color": number(look["foliage"]), "mood_sound": mood(data)}
+               "grass_color": number(look["grass"]), "foliage_color": number(look["foliage"]),
+               "grass_color_modifier": PAINTED, "mood_sound": mood(data)}
     if "particle" in data:
         effects["particle"] = {"options": {"type": "minecraft:" + data["particle"][0]},
                                "probability": data["particle"][1]}

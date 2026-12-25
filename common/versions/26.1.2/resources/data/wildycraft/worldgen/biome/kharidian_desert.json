@@ -18,7 +18,8 @@
   "effects": {
     "water_color": "#43a5c4",
     "grass_color": "#bfb755",
-    "foliage_color": "#aea42a"
+    "foliage_color": "#aea42a",
+    "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
     "wildycraft:classic_cave",

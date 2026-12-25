@@ -3,6 +3,8 @@ package io.github.ike2117.wildycraft.forge;
 import dev.architectury.platform.forge.EventBuses;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.forge.client.WildycraftForgeClient; // checkstyle:allow r6clientimport: only loaded when FMLEnvironment.dist is CLIENT
+import io.github.ike2117.wildycraft.world.GielinorTints;
+import net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -17,6 +19,8 @@ public final class WildycraftForge {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         // Architectury's deferred registers need the mod bus before WildycraftMod.init registers anything.
         EventBuses.registerModEventBus(WildycraftMod.MOD_ID, modEventBus);
+        // Biome files name it, so it has to be there before any is read.
+        GrassColorModifier.create("WILDYCRAFT_PAINTED", GielinorTints.PAINTED, GielinorTints::grass);
         WildycraftMod.init();
         ForgeToolTiers.register();
         ForgePrayer.init(modEventBus);

@@ -13,6 +13,9 @@
       "heightmap": "WORLD_SURFACE_WG"
     },
     {
+      "type": "wildycraft:away_from_lava_rivers"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

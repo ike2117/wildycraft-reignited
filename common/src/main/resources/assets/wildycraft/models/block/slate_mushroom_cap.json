@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "wildycraft:block/fossil_mushroom_gills",
+    "side": "wildycraft:block/slate_mushroom_cap",
+    "top": "wildycraft:block/slate_mushroom_cap"
+  }
+}

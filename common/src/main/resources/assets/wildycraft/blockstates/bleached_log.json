@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "wildycraft:block/bleached_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "wildycraft:block/bleached_log"
+    },
+    "axis=z": {
+      "model": "wildycraft:block/bleached_log",
+      "x": 90
+    }
+  }
+}

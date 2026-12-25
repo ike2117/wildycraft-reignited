@@ -3,15 +3,16 @@
   "temperature": 2.0,
   "downfall": 0.0,
   "attributes": {
-    "minecraft:visual/fog_color": "#452e2b",
-    "minecraft:visual/sky_color": "#3b2220",
-    "minecraft:visual/water_fog_color": "#330906",
+    "minecraft:visual/fog_color": "#2f1b18",
+    "minecraft:visual/sky_color": "#1f1010",
+    "minecraft:visual/water_fog_color": "#260705",
+    "minecraft:visual/cloud_color": "#662b1c1a",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
           "type": "minecraft:white_ash"
         },
-        "probability": 0.05
+        "probability": 0.06
       }
     ],
     "minecraft:audio/ambient_sounds": {
@@ -29,9 +30,10 @@
     }
   },
   "effects": {
-    "water_color": "#9e241b",
-    "grass_color": "#52443c",
-    "foliage_color": "#473a32"
+    "water_color": "#7a1d14",
+    "grass_color": "#362924",
+    "foliage_color": "#2b201c",
+    "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
     "wildycraft:classic_cave",
@@ -41,14 +43,17 @@
     [],
     [
       "wildycraft:crater_lava",
+      "wildycraft:lava_river",
       "wildycraft:lake_lava",
       "wildycraft:lake_lava_high",
-      "wildycraft:lake_lava_volcanic"
+      "wildycraft:lake_lava_volcanic",
+      "wildycraft:lava_crack"
     ],
     [],
     [],
     [
-      "wildycraft:basalt_columns"
+      "wildycraft:basalt_columns",
+      "wildycraft:warzone"
     ],
     [],
     [
@@ -70,7 +75,9 @@
       "wildycraft:spring_water",
       "wildycraft:spring_lava"
     ],
-    [],
+    [
+      "wildycraft:trees_wilderness_volcanic"
+    ],
     [
       "minecraft:freeze_top_layer"
     ]

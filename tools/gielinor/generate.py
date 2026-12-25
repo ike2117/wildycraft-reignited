@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biomes  # noqa: E402
+import blocks  # noqa: E402
 import features  # noqa: E402
 import surface  # noqa: E402
 import terrain  # noqa: E402
@@ -55,6 +56,7 @@ def build():
             versioned(version, "wildycraft/worldgen/configured_feature/" + name, value)
         for name in biomes.BIOMES:
             versioned(version, "wildycraft/worldgen/biome/" + name, biomes.biome(name, modern))
+    files.update(blocks.files(SHARED, VERSIONED % "1.20.1"))
     return files
 
 

@@ -22,7 +22,7 @@ def biome(*names):
 
 def noise(low, high=None, name="surface"):
     """Within a range of a noise. "surface" makes patches some 30 blocks wide, and half of it lies within 0.2 of 0."""
-    return {"type": "minecraft:noise_threshold", "noise": "minecraft:" + name, "min_threshold": low,
+    return {"type": "minecraft:noise_threshold", "noise": name if ":" in name else "minecraft:" + name, "min_threshold": low,
             "max_threshold": 1e9 if high is None else high}
 
 
@@ -64,6 +64,10 @@ WATER = block("water", level="0")
 CLIFF_FOOT = 66
 SNOW_LINE = 84
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
+TRACKS, SWAMP = "wildycraft:gielinor_tracks", "wildycraft:gielinor_fossil_swamp"
+# The Java enum FossilZone has the same numbers.
+FOSSIL_BEACH = 65
+FOSSIL_LOWLAND, FOSSIL_SWAMP = 71, 0.22
 
 
 def pools():
@@ -77,11 +81,12 @@ def tops():
     return first(
         when(biome("wilderness"),
              when(STEEP, block("basalt")),
-             when(noise(0.55), block("coarse_dirt")),
-             when(noise(0.38), block("gravel")),
-             when(noise(0.1), block("tuff")),
-             when(noise(-0.08), block("gravel")),
-             when(noise(-0.3), block("tuff")),
+             when(noise(0.5), block("coarse_dirt")),
+             when(noise(0.32), block("mud")),
+             when(noise(0.12), block("deepslate", axis="y")),
+             when(noise(-0.1), block("tuff")),
+             when(noise(-0.3), block("mud")),
+             when(noise(-0.5), block("cyan_terracotta")),
              block("basalt")),
         when(biome("karamja_volcano"),
              when(negate(above(84, 2)), when(negate(STEEP), GRASS)),
@@ -120,8 +125,9 @@ def tops():
         when(biome("kandarin_woodlands"),
              when(DRY, when(noise(0.35), block("podzol")), when(noise(-10, -0.45), block("coarse_dirt"))),
              GRASS),
-        when(biome("misthalin_woods"),
-             when(DRY, when(noise(0.5), block("coarse_dirt"))),
+        when(biome("misthalin_plains", "misthalin_woods"),
+             when(STEEP, crag()),
+             when(DRY, track()),
              GRASS),
         when(biome("karamja_jungle"),
              when(DRY, when(noise(0.4), block("podzol"))),
@@ -131,10 +137,16 @@ def tops():
              when(DRY, when(noise(0.25), block("coarse_dirt"))),
              GRASS),
         when(biome("fossil_mushroom_forest"),
-             when(DRY, when(noise(0.35), block("podzol")), when(noise(-10, -0.4), block("mud")), block("mycelium")),
-             block("mud")),
+             in_swamp(tar()),
+             when(negate(above(FOSSIL_BEACH + 1)), sand()),
+             when(STEEP, crag()),
+             when(DRY, track(), when(noise(0.4), block("moss_block")), when(noise(-10, -0.55), block("podzol"))),
+             GRASS),
         when(biome("gielinor_beach"), sand()),
-        when(biome("gielinor_river", "gielinor_ocean"),
+        when(biome("gielinor_ocean"),
+             when(DRY, sand()),
+             bed()),
+        when(biome("gielinor_river"),
              when(DRY, GRASS),
              bed()),
         GRASS)
@@ -142,10 +154,31 @@ def tops():
 
 def volcanic():
     return first(
-        when(noise(-0.02, 0.02), when(negate(STEEP), block("magma_block"))),
-        when(noise(0.25), block("smooth_basalt")),
-        when(noise(-10, -0.2), block("blackstone")),
-        block("basalt"))
+        when(noise(0.4), block("smooth_basalt")),
+        when(noise(0.05), block("blackstone")),
+        when(noise(-0.2), block("basalt")),
+        when(noise(-0.45), block("black_terracotta")),
+        block("blackstone"))
+
+
+def track():
+    """A trodden path with earth to both sides."""
+    return first(when(noise(-0.009, 0.009, TRACKS), block("dirt_path")),
+                 when(noise(-0.017, 0.017, TRACKS), block("coarse_dirt")))
+
+
+def crag():
+    """Bare rock where the land is steep."""
+    return first(when(noise(0.2), block("andesite")), when(noise(-10, -0.35), block("mossy_cobblestone")), block("stone"))
+
+
+def in_swamp(rule):
+    return when(negate(above(FOSSIL_LOWLAND + 1)), when(noise(FOSSIL_SWAMP, name=SWAMP), rule))
+
+
+def tar():
+    """The deepest of it is black."""
+    return first(when(noise(0.36, name=SWAMP), block("black_terracotta")), block("mud"))
 
 
 def strata(*layers):
@@ -178,6 +211,10 @@ def fillers():
         when(biome("morytania_forest"), when(negate(DRY), block("mud")), block("dirt")),
         when(biome("kharidian_desert"), when(STEEP, when(above(CLIFF_FOOT), desert_strata())), sand()),
         when(biome("gielinor_beach"), sand()),
+        when(biome("fossil_mushroom_forest"),
+             in_swamp(block("mud")),
+             when(negate(above(FOSSIL_BEACH + 1)), sand()),
+             when(STEEP, crag())),
         when(biome("troll_country"), when(negate(STEEP), when(above(SNOW_LINE, 2), block("snow_block"))), block("stone")),
         when(biome("varlamore_savannah"), when(above(CLIFF_FOOT), savannah_strata())),
         block("dirt"))
@@ -196,7 +233,7 @@ def bed():
 def rules():
     bedrock = {"type": "minecraft:vertical_gradient", "random_name": "minecraft:bedrock_floor",
                "true_at_and_below": {"above_bottom": 0}, "false_at_and_above": {"above_bottom": 5}}
-    sandy = biome("kharidian_desert", "kharidian_oasis", "gielinor_beach")
+    sandy = biome("kharidian_desert", "kharidian_oasis", "gielinor_beach", "fossil_mushroom_forest")
     return first(
         when(bedrock, block("bedrock")),
         when({"type": "minecraft:above_preliminary_surface"},

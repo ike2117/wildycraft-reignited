@@ -48,8 +48,8 @@ from closer up.
 | On the maps | Region | What to expect |
 | --- | --- | --- |
 | Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
-| Grey | **Wilderness** | Ash wastes of tuff, gravel and basalt with crooked dead trees, under a grey sky. No animals, and the richest Mithril, Adamantite and Runite. |
-| Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
+| Grey | **Wilderness** | A dark warzone of rock and mud, with bleached dead trees, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
+| Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
 | White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
 | Pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
 | Orange | **Kandarin** | Oak woods in autumn colours, with extra coal. |
@@ -58,7 +58,7 @@ from closer up.
 | Sand | **Kharidian Desert** | Dunes, banded sandstone cliffs and husks, extra gold, and green banks along the River Elid. |
 | Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island in open sea, unless it borders on Misthalin. |
 | Gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
-| Purple | **Fossil Island** | Mycelium and giant mushrooms. An island, unless it borders on Misthalin. |
+| Purple | **Fossil Island** | Beaches with palms, green valleys, forests of giant mushrooms, and dark swamps with bones in them. An island, unless it borders on Misthalin. |
 
 ![The world with seed 42 around the arrival point, 6,600 blocks across](images/gielinor-atlas.png)
 

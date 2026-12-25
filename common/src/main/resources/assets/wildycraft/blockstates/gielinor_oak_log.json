@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "wildycraft:block/gielinor_oak_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "wildycraft:block/gielinor_oak_log"
+    },
+    "axis=z": {
+      "model": "wildycraft:block/gielinor_oak_log",
+      "x": 90
+    }
+  }
+}

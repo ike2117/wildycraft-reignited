@@ -100,6 +100,14 @@ def noises():
         "gielinor_layout": {"firstOctave": -3, "amplitudes": [1.0]},
         "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},
         "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
+        # Tracks through Misthalin and Fossil Island follow the lines on which this one is 0.
+        "gielinor_tracks": {"firstOctave": -8, "amplitudes": [1.0, 0.4, 0.12]},
+        # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
+        "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},
+        "gielinor_cracks": {"firstOctave": -4, "amplitudes": [1.0, 0.6]},
+        # The parts of Fossil Island: see the Java enum FossilZone.
+        "gielinor_fossil_swamp": {"firstOctave": -7, "amplitudes": [1.0, 0.45, 0.2]},
+        "gielinor_fossil_fungus": {"firstOctave": -8, "amplitudes": [1.0, 0.7, 0.3]},
     }
 
 
@@ -109,7 +117,8 @@ def carvers():
     # they did then.
     blocks = ["stone", "dirt", "grass_block", "coarse_dirt", "podzol", "mycelium", "moss_block", "mud", "snow_block",
               "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
-              "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta"]
+              "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta", "black_terracotta",
+              "cyan_terracotta", "cobbled_deepslate", "deepslate", "andesite", "mossy_cobblestone", "dirt_path"]
     replaceable = ["minecraft:" + block for block in blocks]
     return {
         "classic_cave": {"type": "wildycraft:classic_cave", "config": {"rarity": 15, "replaceable": replaceable}},

@@ -18,7 +18,12 @@
           "minecraft:dirt",
           "minecraft:grass_block",
           "minecraft:podzol",
-          "minecraft:mud"
+          "minecraft:mud",
+          "minecraft:cobbled_deepslate",
+          "minecraft:cyan_terracotta",
+          "minecraft:blackstone",
+          "minecraft:black_terracotta",
+          "minecraft:smooth_basalt"
         ]
       }
     }

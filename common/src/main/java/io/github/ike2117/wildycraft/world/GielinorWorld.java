@@ -9,6 +9,10 @@ import com.mojang.serialization.MapCodec;
 //?} else {
 /*import com.mojang.serialization.Codec;
 *///?}
+import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
+import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
+import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
+import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -53,7 +57,14 @@ public final class GielinorWorld {
         CARVERS.register("classic_cave", ClassicCaveCarver::new);
         CARVERS.register("classic_ravine", ClassicRavineCarver::new);
         FEATURES.register("crater_lava", CraterLavaFeature::new);
+        FEATURES.register("lava_river", LavaRiverFeature::new);
+        FEATURES.register("lava_crack", LavaCrackFeature::new);
+        FEATURES.register("warzone", WarzoneFeature::new);
+        FEATURES.register("fossil_island", FossilIslandFeature::new);
+        FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
+        FEATURES.register("scatter", ScatterFeature::new);
         PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
+        PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         BIOME_SOURCES.register();
         DENSITY_FUNCTIONS.register();
         CARVERS.register();

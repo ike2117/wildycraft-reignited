@@ -6,6 +6,9 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.world.LeafTint;
+import io.github.ike2117.wildycraft.world.GielinorTints;
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import java.nio.file.Path;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
@@ -14,6 +17,7 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddPackFindersEvent;
@@ -30,6 +34,10 @@ public final class WildycraftForgeClient {
     public static void init(IEventBus modEventBus) {
         WildycraftClient.init();
         modEventBus.addListener(WildycraftForgeClient::onAddPacks);
+        modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(LeafTint::block,
+                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+        modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,
+                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
     }

@@ -1,0 +1,21 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:cornflower"
+      },
+      {
+        "Name": "minecraft:azure_bluet"
+      },
+      {
+        "Name": "minecraft:oxeye_daisy"
+      },
+      {
+        "Name": "minecraft:dandelion"
+      }
+    ],
+    "tries": 40,
+    "spread": 6
+  }
+}

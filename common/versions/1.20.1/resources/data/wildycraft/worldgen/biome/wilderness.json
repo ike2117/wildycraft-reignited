@@ -3,14 +3,15 @@
   "temperature": 0.5,
   "downfall": 0.1,
   "effects": {
-    "fog_color": 5392713,
-    "sky_color": 4866374,
-    "water_color": 8005158,
-    "water_fog_color": 3017740,
-    "grass_color": 7037257,
-    "foliage_color": 5721915,
+    "fog_color": 3616561,
+    "sky_color": 2629925,
+    "water_color": 5709599,
+    "water_fog_color": 1837064,
+    "grass_color": 6050360,
+    "foliage_color": 4866348,
+    "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
-      "sound": "minecraft:ambient.basalt_deltas.mood",
+      "sound": "minecraft:ambient.soul_sand_valley.mood",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
@@ -19,7 +20,7 @@
       "options": {
         "type": "minecraft:ash"
       },
-      "probability": 0.03
+      "probability": 0.045
     }
   },
   "carvers": {
@@ -31,13 +32,17 @@
   "features": [
     [],
     [
+      "wildycraft:lava_river",
       "wildycraft:lake_lava",
       "wildycraft:lake_lava_high",
-      "wildycraft:lake_lava_wilderness"
+      "wildycraft:lake_lava_wilderness",
+      "wildycraft:lava_crack"
     ],
     [],
     [],
-    [],
+    [
+      "wildycraft:warzone"
+    ],
     [],
     [
       "wildycraft:ore_dirt",

@@ -1,5 +1,5 @@
 {
-  "feature": "wildycraft:dead_tree",
+  "feature": "wildycraft:trees_wilderness",
   "placement": [
     {
       "type": "minecraft:count",
@@ -8,15 +8,11 @@
         "distribution": [
           {
             "data": 0,
-            "weight": 3
+            "weight": 6
           },
           {
             "data": 1,
-            "weight": 5
-          },
-          {
-            "data": 2,
-            "weight": 2
+            "weight": 4
           }
         ]
       }
@@ -31,27 +27,6 @@
     {
       "type": "minecraft:heightmap",
       "heightmap": "OCEAN_FLOOR"
-    },
-    {
-      "type": "minecraft:block_predicate_filter",
-      "predicate": {
-        "type": "minecraft:matching_blocks",
-        "offset": [
-          0,
-          -1,
-          0
-        ],
-        "blocks": [
-          "minecraft:tuff",
-          "minecraft:gravel",
-          "minecraft:basalt",
-          "minecraft:coarse_dirt",
-          "minecraft:dirt",
-          "minecraft:grass_block",
-          "minecraft:podzol",
-          "minecraft:mud"
-        ]
-      }
     },
     {
       "type": "minecraft:biome"

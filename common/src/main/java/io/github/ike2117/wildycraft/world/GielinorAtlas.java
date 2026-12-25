@@ -134,6 +134,7 @@ final class GielinorAtlas {
     private static final double REACH = 1.7;
     private static final double FADING = 1.4;
     private static final double BLOCKS_PER_OFFSET = 128;
+    private static final double LAVA_FROM_SEA = 110;
     /** Where the slopes of Karamja's volcano are too high for the jungle, in blocks above its foot. */
     private static final double BARE_SLOPES = 34;
     /**
@@ -159,6 +160,7 @@ final class GielinorAtlas {
     private final Cone volcano;
     private final @Nullable Oval whiteWolf;
     private final Set<GielinorBiome> regions;
+    private final LavaRivers lavaRivers;
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
@@ -178,6 +180,29 @@ final class GielinorAtlas {
         this.regions = layout.anchors().stream().map(Anchor::biome).collect(Collectors.toUnmodifiableSet());
         this.end = farthest(RIM);
         this.climateEnd = farthest(CLIMATE_RIM);
+        this.lavaRivers = LavaRivers.plan(seed, layout.cones().stream().filter(cone -> !cone.equals(volcano)).toList(),
+                new LavaRivers.Land() {
+                    @Override
+                    public boolean isWild(double wx, double wz) {
+                        return mayHoldLava(wx, wz);
+                    }
+
+                    @Override
+                    public double rise(double wx, double wz) {
+                        return regional(wx, wz, Channel.UPLIFT, 0) * BLOCKS_PER_OFFSET;
+                    }
+                });
+    }
+
+    /** Whether a position is in the Wilderness, and well away from its borders with water. */
+    private boolean mayHoldLava(double wx, double wz) {
+        GielinorBiome region = region(wx, wz);
+        return (region == GielinorBiome.WILDERNESS || region == GielinorBiome.WILDERNESS_VOLCANIC)
+                && parted(wx, wz) > LAVA_FROM_SEA && toRiver(wx, wz) > RIVER_VALLEY;
+    }
+
+    LavaRivers lavaRivers() {
+        return lavaRivers;
     }
 
     private double farthest(double beyond) {
@@ -566,7 +591,7 @@ final class GielinorAtlas {
                 mapped = cone.shape(wx, wz, mapped);
             }
         }
-        mapped = aboveSea(wx, wz, mapped);
+        mapped = lavaRivers.shape(wx, wz, aboveSea(wx, wz, mapped));
         // However high the land, a mapped river reaches the sea.
         double banks = Mth.lerp(smoothstep(RIVER_CHANNEL, RIVER_BANK, across), GielinorLayout.offsetOf(RIVER_BED), mapped);
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
@@ -624,6 +649,16 @@ final class GielinorAtlas {
             }
         }
         return NO_LAVA;
+    }
+
+    /** Whether a position is in a crater or on its rim. */
+    boolean isByCrater(double wx, double wz) {
+        for (Cone cone : cones) {
+            if (cone.distanceTo(wx, wz) < cone.craterRadius() * CRATER_WALL) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** How strongly a position belongs to a biome's region: 0 in the middle, falling by 1 for each radius outwards. */

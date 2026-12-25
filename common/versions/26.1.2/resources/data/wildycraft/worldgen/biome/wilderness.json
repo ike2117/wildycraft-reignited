@@ -3,20 +3,21 @@
   "temperature": 0.5,
   "downfall": 0.1,
   "attributes": {
-    "minecraft:visual/fog_color": "#524949",
-    "minecraft:visual/sky_color": "#4a4146",
-    "minecraft:visual/water_fog_color": "#2e0c0c",
+    "minecraft:visual/fog_color": "#372f31",
+    "minecraft:visual/sky_color": "#282125",
+    "minecraft:visual/water_fog_color": "#1c0808",
+    "minecraft:visual/cloud_color": "#55362e2e",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
           "type": "minecraft:ash"
         },
-        "probability": 0.03
+        "probability": 0.045
       }
     ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
-        "sound": "minecraft:ambient.basalt_deltas.mood",
+        "sound": "minecraft:ambient.soul_sand_valley.mood",
         "tick_delay": 6000,
         "block_search_extent": 8,
         "offset": 2.0
@@ -24,9 +25,10 @@
     }
   },
   "effects": {
-    "water_color": "#7a2626",
-    "grass_color": "#6b6149",
-    "foliage_color": "#574f3b"
+    "water_color": "#571f1f",
+    "grass_color": "#5c5238",
+    "foliage_color": "#4a412c",
+    "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
     "wildycraft:classic_cave",
@@ -35,13 +37,17 @@
   "features": [
     [],
     [
+      "wildycraft:lava_river",
       "wildycraft:lake_lava",
       "wildycraft:lake_lava_high",
-      "wildycraft:lake_lava_wilderness"
+      "wildycraft:lake_lava_wilderness",
+      "wildycraft:lava_crack"
     ],
     [],
     [],
-    [],
+    [
+      "wildycraft:warzone"
+    ],
     [],
     [
       "wildycraft:ore_dirt",

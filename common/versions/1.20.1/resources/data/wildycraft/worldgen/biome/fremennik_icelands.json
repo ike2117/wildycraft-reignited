@@ -9,6 +9,7 @@
     "water_fog_color": 529971,
     "grass_color": 6065272,
     "foliage_color": 4748644,
+    "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,

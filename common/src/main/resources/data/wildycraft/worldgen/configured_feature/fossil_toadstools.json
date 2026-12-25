@@ -1,0 +1,12 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "wildycraft:fossil_toadstools"
+      }
+    ],
+    "tries": 36,
+    "spread": 5
+  }
+}

@@ -3,9 +3,9 @@
   "temperature": 0.5,
   "downfall": 0.5,
   "attributes": {
-    "minecraft:visual/fog_color": "#c0d8ff",
-    "minecraft:visual/sky_color": "#78a7ff",
-    "minecraft:visual/water_fog_color": "#050533",
+    "minecraft:visual/fog_color": "#d3ddd2",
+    "minecraft:visual/sky_color": "#87b2da",
+    "minecraft:visual/water_fog_color": "#16203a",
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +16,10 @@
     }
   },
   "effects": {
-    "water_color": "#3f76e4",
-    "grass_color": "#71b856",
-    "foliage_color": "#56a332"
+    "water_color": "#5f80b8",
+    "grass_color": "#94b04c",
+    "foliage_color": "#6b9134",
+    "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
     "wildycraft:classic_cave",

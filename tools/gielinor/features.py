@@ -11,6 +11,7 @@ def modifier(kind, **values):
 
 SQUARE = modifier("in_square")
 BIOME = modifier("biome")
+OFF_RIVERS = {"type": "wildycraft:away_from_lava_rivers"}
 
 
 def count(number):
@@ -50,7 +51,8 @@ def standing_on(*blocks):
 
 
 # A dead tree needs no soil.
-WASTES = standing_on("tuff", "gravel", "basalt", "coarse_dirt", "dirt", "grass_block", "podzol", "mud")
+WASTES = standing_on("tuff", "gravel", "basalt", "coarse_dirt", "dirt", "grass_block", "podzol", "mud",
+                     "cobbled_deepslate", "cyan_terracotta", "blackstone", "black_terracotta", "smooth_basalt")
 # Every kind by name: the tag #minecraft:air is not in 1.20.1, where a predicate that names it matches nothing.
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]}
 
@@ -133,6 +135,23 @@ def mixed(default, *others):
         "features": [{"chance": chance, "feature": name} for chance, name in others], "default": default}}
 
 
+def tree(kind):
+    return {"type": "wildycraft:gielinor_tree", "config": {"kind": kind}}
+
+
+def kinds(default, *others):
+    """Gielinor's own trees: (chance, kind) pairs, tried in order, or the default."""
+    def inline(kind):
+        return {"feature": tree(kind), "placement": []}
+    return mixed(inline(default), *((chance, inline(kind)) for chance, kind in others))
+
+
+def scatter(tries, spread, *plants):
+    return {"type": "wildycraft:scatter", "config": {
+        "plants": [{"Name": plant if ":" in plant else "minecraft:" + plant} for plant in plants],
+        "tries": tries, "spread": spread}}
+
+
 def configured():
     features = {
         "ore_dirt": ore("dirt", 32),
@@ -154,8 +173,19 @@ def configured():
         "lake_lava": lake("lava", "stone"),
         "lake_lava_basalt": lake("lava", "basalt"),
         "crater_lava": {"type": "wildycraft:crater_lava", "config": {}},
-        "trees_misthalin": mixed("minecraft:oak_checked", (0.2, "minecraft:birch_checked"),
-                                 (0.12, "minecraft:fancy_oak_checked")),
+        "lava_river": {"type": "wildycraft:lava_river", "config": {}},
+        "lava_crack": {"type": "wildycraft:lava_crack", "config": {}},
+        "warzone": {"type": "wildycraft:warzone", "config": {}},
+        "fossil_island": {"type": "wildycraft:fossil_island", "config": {}},
+        "trees_misthalin_plains": kinds("common", (0.34, "oak"), (0.3, "great_oak"), (0.05, "yew")),
+        "trees_misthalin_woods": kinds("oak", (0.3, "great_oak"), (0.09, "yew"), (0.5, "common")),
+        "shrub": tree("shrub"),
+        "willow": tree("willow"),
+        "trees_wilderness": kinds("bleached_snag", (0.22, "charred_snag"), (0.14, "bleached_stump"),
+                                  (0.08, "charred_stump")),
+        "trees_wilderness_volcanic": kinds("charred_snag", (0.25, "charred_stump")),
+        "flowers_misthalin": scatter(40, 6, "cornflower", "azure_bluet", "oxeye_daisy", "dandelion"),
+        "fossil_toadstools": scatter(36, 5, "wildycraft:fossil_toadstools"),
         "trees_kandarin": mixed("minecraft:oak_checked", (0.4, "minecraft:fancy_oak_checked"),
                                 (0.08, "minecraft:birch_checked")),
         "trees_morytania": mixed("minecraft:spruce_checked", (0.45, "minecraft:dark_oak_checked"),
@@ -180,7 +210,7 @@ def dead_trees(*counts):
                    on("OCEAN_FLOOR"), WASTES, BIOME)
 
 
-def classic_lake(name, chance, height):
+def classic_lake(name, chance, height, *more):
     """1.6.4 let a lake sink through the air to the ground.
 
     A lake of water also looks at the biomes 2 blocks past its edge, and a chunk that reads more than 16 blocks beyond
@@ -191,7 +221,7 @@ def classic_lake(name, chance, height):
         {"type": "minecraft:inside_world_bounds", "offset": [0, -5, 0]}]}
     return feature(name, rarity(chance), SQUARE, modifier("random_offset", xz_spread=-4, y_spread=0), height,
                    modifier("environment_scan", direction_of_search="down", max_steps=32, target_condition=ground),
-                   {"type": "wildycraft:away_from_arrival"}, BIOME)
+                   {"type": "wildycraft:away_from_arrival"}, *more, BIOME)
 
 
 def lava_lake_heights(low, high):
@@ -218,14 +248,14 @@ def placed():
         return feature(name, count(number), SQUARE, height, BIOME)
 
     def pool(chance):
-        return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), BIOME)
+        return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), OFF_RIVERS, BIOME)
 
     return {
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
         # where nine of ten above the sea were dropped.
         "lake_water": classic_lake("lake_water", 4, heights("uniform", 0, HILLTOP)),
         "lake_lava": classic_lake("lake_lava", round(8 / low_chance), low_lava),
-        "lake_lava_high": classic_lake("lake_lava", round(80 / high_chance), high_lava),
+        "lake_lava_high": classic_lake("lake_lava", round(80 / high_chance), high_lava, OFF_RIVERS),
         "lake_lava_wilderness": pool(14),
         "lake_lava_volcanic": pool(4),
         # Once for each chunk, and looks at all of it.
@@ -255,17 +285,25 @@ def placed():
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
         "basalt_columns": feature("minecraft:small_basalt_columns", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
         "dead_tree_checked": feature("dead_tree", WASTES),
-        "trees_misthalin_plains": grove("trees_misthalin", (0, 7), (1, 3)),
-        "trees_misthalin_woods": grove("trees_misthalin", (7, 5), (9, 5)),
+        "lava_river": feature("lava_river"),
+        "lava_crack": feature("lava_crack"),
+        "warzone": feature("warzone", weighted((1, 3), (2, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
+        "trees_misthalin_plains": grove("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
+        "trees_misthalin_woods": grove("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
+        # They look for water themselves, and most find none.
+        "willows": grove("willow", (4, 1), (6, 1)),
+        "shrubs": grove("shrub", (0, 4), (1, 3), (4, 2)),
+        "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
+        "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
+        "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),
         "trees_kandarin_woodlands": grove("trees_kandarin", (4, 5), (7, 5)),
-        "trees_wilderness": dead_trees((0, 3), (1, 5), (2, 2)),
+        "trees_wilderness": grove("trees_wilderness", (0, 6), (1, 4)),
+        "trees_wilderness_volcanic": grove("trees_wilderness_volcanic", (0, 4), (1, 1)),
         "trees_morytania_dead": dead_trees((0, 5), (1, 4)),
         "trees_morytania_forest": grove("trees_morytania", (10, 5), (13, 5)),
         "trees_tirannwn_forest": grove("trees_tirannwn", (9, 5), (12, 5)),
         "trees_fremennik_icelands": grove("trees_fremennik", (1, 3), (3, 4), (5, 3)),
         "trees_troll_country": grove("trees_fremennik", (0, 7), (1, 3)),
-        "giant_mushrooms": feature("minecraft:mushroom_island_vegetation", weighted((3, 5), (5, 5)), SQUARE,
-                                   on("MOTION_BLOCKING"), BIOME),
     }
 
 
@@ -281,10 +319,11 @@ SUGAR_CANE, PUMPKIN = "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin"
 # with, so that a data pack can put both in one dimension. The test gielinor.mixed_biomes checks it.
 STEPS = (
     (),
-    ("crater_lava", "lake_water", "lake_lava", "lake_lava_high", "lake_lava_wilderness", "lake_lava_volcanic"),
+    ("crater_lava", "lava_river", "lake_water", "lake_lava", "lake_lava_high", "lake_lava_wilderness", "lake_lava_volcanic",
+     "lava_crack"),
     ("minecraft:amethyst_geode", "minecraft:forest_rock"),
     ("minecraft:fossil_upper",),
-    ("basalt_columns", "minecraft:ice_patch"),
+    ("basalt_columns", "warzone", "minecraft:ice_patch"),
     (),
     UNDERGROUND + ("ore_coal_rich", "ore_iron_rich", "ore_gold_rich", "ore_mithril", "ore_mithril_rich",
                    "ore_adamantite", "ore_adamantite_rich", "ore_runite", "ore_runite_rich",
@@ -295,7 +334,8 @@ STEPS = (
      "minecraft:bamboo_light",
      "trees_misthalin_plains", "trees_misthalin_woods", "trees_kandarin_woodlands", "trees_wilderness",
      "trees_morytania_dead", "trees_morytania_forest", "trees_tirannwn_forest", "trees_fremennik_icelands",
-     "trees_troll_country", "giant_mushrooms",
+     "trees_troll_country", "willows", "shrubs", "trees_wilderness_volcanic", "fossil_island",
+     "flowers_misthalin", "fossil_toadstools",
      "minecraft:trees_swamp", "minecraft:trees_jungle", "minecraft:trees_sparse_jungle",
      "minecraft:forest_flowers", "minecraft:flower_swamp",
      "minecraft:patch_tall_grass_2", "minecraft:flower_plains", "minecraft:patch_tall_grass",
