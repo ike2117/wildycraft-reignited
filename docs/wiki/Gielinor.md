@@ -28,48 +28,48 @@ You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 
 ## The map
 
-Misthalin is in the middle of every world. What lies around it depends on the
-world's seed. It picks five of ten lands to border on Misthalin, and their order, from
-all the arrangements that keep cold lands away from hot ones (see below). Every land can be
-one of the five, and each is in about half of all worlds. The other five are farther out, within
-some 2,800 blocks of the middle: some across the sea as islands, some behind one of
-the neighbours. So the desert may begin beside Misthalin in one world and lie
-beyond the sea in the next.
+You always arrive in Misthalin. What lies around it depends on the world's seed.
+Two to five of ten lands border on it, some with a long border and some with a
+short one, and in about half of all worlds one side of Misthalin is open
+coast. The other lands lie behind the neighbours, within some 2,800 blocks of
+the arrival point, and beyond them the mainland goes on into the wild lands on
+several sides. So the desert may begin beside Misthalin in one world, and be a
+long walk through Kandarin and Varlamore in the next.
 
 One rule holds everywhere: cold lands and hot ones are never side by side. Regions
 that belong together, such as the two halves of the Wilderness or of Morytania,
 stay together.
 
-![Six worlds, each 7,200 blocks across, with Misthalin in the middle](images/gielinor-seeds-near.png)
+![Six worlds, each 7,200 blocks across, with the arrival point in the middle](images/gielinor-seeds-near.png)
 
 The table explains the colours. The map below it shows the second of these worlds, seed 42,
 from closer up.
 
 | On the maps | Region | What to expect |
 | --- | --- | --- |
-| Light and dark green, in the middle | **Misthalin** | Plains and light woods along the River Lum. The world's middle is always dry land here, and no cave or lake opens within 8 blocks of it. |
+| Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
 | Grey | **Wilderness** | Ash wastes of tuff, gravel and basalt with crooked dead trees, under a grey sky. No animals, and the richest Mithril, Adamantite and Runite. |
-| Dark red, at the far end of the Wilderness | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
+| Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
 | White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, a spur of them, White Wolf Mountain, reaches into it. |
 | Pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
 | Orange | **Kandarin** | Oak woods in autumn colours, with extra coal. |
 | Teal | **Tirannwn** | Tall, misty evergreens over moss, with amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools, and a dark forest. The River Salve is the border to Misthalin where the two meet. |
 | Sand | **Kharidian Desert** | Dunes, banded sandstone cliffs and husks, extra gold, and green banks along the River Elid. |
-| Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island, unless it borders on Misthalin. Where it is one, the Lum flows into the sea before it. |
+| Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island, unless it borders on Misthalin. |
 | Gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple | **Fossil Island** | Mycelium and giant mushrooms. An island, unless it borders on Misthalin. |
 
-![The world with seed 42 around the middle, 6,600 blocks across](images/gielinor-atlas.png)
+![The world with seed 42 around the arrival point, 6,600 blocks across](images/gielinor-atlas.png)
 
 ### The lands beyond
 
-From some 2,000 blocks on, the wild lands begin, some across the sea and some
-joined to the mainland. The same biomes return there as lands of their own,
+The mapped lands pass into the wild lands without a border: on most sides you can
+walk there, and on others there is a sea to cross. The same biomes return there as lands of their own,
 typically some 850 blocks wide and often several thousand. The climate groups them:
 ice and snow in one direction, desert, savannah and jungle in another, and woods,
-swamps and plains between the two. Close to the mainland the climate is that of the
-nearest region, so the snow usually goes on beyond the Fremennik Isles.
+swamps and plains between the two. Close to the mapped lands the climate is that of the
+nearest region, so the snow usually goes on beyond Troll Country.
 
 ![The same six worlds, 24,000 blocks across](images/gielinor-seeds-far.png)
 
