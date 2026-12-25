@@ -75,6 +75,7 @@ final class QaTests {
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
+        tests.put("gielinor.look_charred", GielinorLookTests::charred);
         tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
         return tests;
     }

@@ -4,7 +4,7 @@ The Java class GielinorBlocks registers the same blocks. Textures are not made h
 """
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
-# "cap" has gills below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
+# "cap" has pale flesh below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
 # "ground" is turned and mirrored at random, as stone is.
 BLOCKS = {
     "willow_log": "column",
@@ -19,6 +19,9 @@ BLOCKS = {
     "fossil_toadstools": "plant",
     "forinthry_cinder": "ground",
 }
+# Other looks of a log's bark, picked at random for each block, with how often each comes up. The first is what the item
+# looks like. Embers are drawn on the bark, and give no light.
+BARKS = {"charred_log": {"charred_log": 3, "charred_log_glowing": 1, "charred_log_glowing_2": 1}}
 # The colour of leaves in the inventory: Misthalin's, as items have no biome. The Java class GielinorTints has it too.
 FOLIAGE = "#71962f"
 # What planks each wood makes: vanilla's closest, so that nobody has to store more kinds of them.
@@ -88,14 +91,32 @@ def tags():
 def states(name, look):
     model = {"model": "wildycraft:block/" + name}
     if look == "column":
-        bark = {"model": model["model"] + "_bark"}
         lying = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 90}}
-        return {"variants": {"axis=%s,bark=%s" % (axis, grown): {**(bark if grown == "true" else model), **turn}
+        return {"variants": {"axis=%s,bark=%s" % (axis, grown): log_state(name, "_bark" if grown == "true" else "", turn)
                              for axis, turn in lying.items() for grown in ("false", "true")}}
     if look == "ground":
         mirrored = {"model": model["model"] + "_mirrored"}
         return {"variants": {"": [model, mirrored, {**model, "y": 180}, {**mirrored, "y": 180}]}}
     return {"variants": {"": model}}
+
+
+def barks(name):
+    return BARKS.get(name, {name: 1})
+
+
+def log_state(name, ends, turn):
+    """The model of a log that lies one way, or all it can have with their weights."""
+    models = [{"model": "wildycraft:block/" + look + ends, **turn, "weight": weight} for look, weight in barks(name).items()]
+    if len(models) == 1:
+        del models[0]["weight"]
+        return models[0]
+    return models
+
+
+def cut(name, look):
+    """A log with cut ends, which are the same whatever its bark looks like."""
+    block = "wildycraft:block/"
+    return {"parent": "minecraft:block/cube_column", "textures": {"end": block + name + "_top", "side": block + look}}
 
 
 def bark(name):
@@ -114,7 +135,7 @@ def model(name, look):
     if look == "ground":
         return cube(name)
     if look == "column":
-        return {"parent": "minecraft:block/cube_column", "textures": {"end": texture + "_top", "side": texture}}
+        return cut(name, name)
     if look == "cap":
         return {"parent": "minecraft:block/cube_bottom_top", "textures": {
             "bottom": "wildycraft:block/fossil_mushroom_gills", "side": texture, "top": texture}}
@@ -172,7 +193,9 @@ def files(shared, versioned):
         result[assets + "blockstates/%s.json" % name] = states(name, look)
         result[assets + "models/block/%s.json" % name] = model(name, look)
         if look == "column":
-            result[assets + "models/block/%s_bark.json" % name] = bark(name)
+            for kind in barks(name):
+                result[assets + "models/block/%s.json" % kind] = cut(name, kind)
+                result[assets + "models/block/%s_bark.json" % kind] = bark(kind)
         if look == "ground":
             result[assets + "models/block/%s_mirrored.json" % name] = cube(name, mirrored=True)
         if look != "plant":

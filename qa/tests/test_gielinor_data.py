@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks that Gielinor's data files are the ones tools/gielinor/generate.py writes."""
 import json
+import struct
 import subprocess
 import sys
 import unittest
@@ -35,11 +36,39 @@ class GielinorData(unittest.TestCase):
         for name, look in blocks.BLOCKS.items():
             self.assertIn("block.wildycraft." + name, names)
             used |= {path for path in blocks.model(name, look)["textures"].values()}
+            if look == "column":
+                used |= {"wildycraft:block/" + kind for kind in blocks.barks(name)}
         for texture in used:
             self.assertTrue((assets / "textures/block" / (texture.split("/")[-1] + ".png")).is_file(), texture)
         for kind in ("*_log*.png", "*_leaves.png", "*_mushroom_*.png"):
             for path in (assets / "textures/block").glob(kind):
                 self.assertIn("wildycraft:block/" + path.stem, used)
+
+    def test_some_charred_logs_smoulder(self):
+        """Whichever way they lie. Their ends stay as they are, the glow moves slowly, and the item is a cold one."""
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+
+        def load(path):
+            return json.loads((assets / path).read_text(encoding="utf-8"))
+
+        states = load("blockstates/charred_log.json")["variants"]
+        self.assertEqual(len(states), 6)
+        for state, models in states.items():
+            ends = "_bark" if "bark=true" in state else ""
+            self.assertEqual([(model["model"], model["weight"]) for model in models],
+                             [("wildycraft:block/charred_log%s%s" % (look, ends), weight)
+                              for look, weight in (("", 3), ("_glowing", 1), ("_glowing_2", 1))])
+            self.assertEqual(len({(model.get("x"), model.get("y")) for model in models}), 1, state)
+        for look in ("", "_glowing", "_glowing_2"):
+            self.assertEqual(load("models/block/charred_log%s.json" % look)["textures"], {
+                "end": "wildycraft:block/charred_log_top", "side": "wildycraft:block/charred_log" + look})
+            size = (assets / ("textures/block/charred_log%s.png" % look)).read_bytes()[16:24]
+            self.assertEqual(struct.unpack(">II", size), (16, 64 if look else 16))
+            if look:
+                self.assertEqual(load("textures/block/charred_log%s.png.mcmeta" % look),
+                                 {"animation": {"frametime": 14, "interpolate": True}})
+        self.assertEqual(load("models/item/charred_log.json"), {"parent": "wildycraft:block/charred_log"})
+        self.assertEqual(load("items/charred_log.json")["model"]["model"], "wildycraft:block/charred_log")
 
     def test_caves_cut_the_wilderness(self):
         """Or they would end below a crust of its ground."""

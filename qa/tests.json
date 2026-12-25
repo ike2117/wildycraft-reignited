@@ -516,6 +516,7 @@
       "screenshots": [
         "look-wilderness_overview.png",
         "look-wilderness_eye.png",
+        "look-wilderness_charred_tree.png",
         "look-wilderness_lava_river.png",
         "look-wilderness_volcano.png"
       ]
@@ -528,6 +529,7 @@
         "look-fossil_island_valley.png",
         "look-fossil_island_eye.png",
         "look-fossil_island_mushrooms.png",
+        "look-fossil_island_mushroom_underside.png",
         "look-fossil_island_mounds.png",
         "look-fossil_island_mounds_eye.png",
         "look-fossil_island_mounds_meadow.png",
@@ -538,6 +540,13 @@
       "id": "gielinor.look_bark",
       "screenshots": [
         "look-bark.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_charred",
+      "screenshots": [
+        "look-charred.png",
+        "look-charred_later.png"
       ]
     },
     {

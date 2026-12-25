@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -10,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
@@ -31,6 +34,8 @@ final class GielinorLookTests {
     private static final int FLOWS = 100;
     private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log");
     private static final int LAVA_DEPTH = 6;
+    private static final int CHARRED_REACH = 6;
+    private static final int CHARRED_HEIGHT = 6;
 
     /** A camera. A height that is relative counts from the ground as the generator plans it, without trees. */
     private record Shot(String name, int x, int y, boolean relative, int z, float yaw, float pitch) {
@@ -54,13 +59,15 @@ final class GielinorLookTests {
 
     static void wilderness(QaContext q) {
         shoot(q, "wilderness", Shot.over("overview", -1300, 14, 1164, 0, 22), Shot.over("eye", -1300, 2, 1180, 0, 4),
+                Shot.at("charred_tree", -1291, 75, 1168, -170, 0),
                 Shot.at("lava_river", -1135, 96, 1700, 0, 18), Shot.at("volcano", -1080, 120, 1860, 0, 8));
     }
 
     static void fossilIsland(QaContext q) {
         shoot(q, "fossil_island", Shot.at("overview", -1000, 170, 150, 0, 55), Shot.over("coast", -1100, 10, -100, 0, 12),
                 Shot.over("valley", -900, 18, 380, 0, 20), Shot.over("eye", -952, 4, 334, 25, 4),
-                Shot.over("mushrooms", -1010, 4, 262, 45, -3), Shot.at("mounds", -936, 88, 258, 45, 28),
+                Shot.over("mushrooms", -1010, 4, 262, 45, -3), Shot.at("mushroom_underside", -1032, 78, 256, -45, -48),
+                Shot.at("mounds", -936, 88, 258, 45, 28),
                 Shot.at("mounds_eye", -950, 71, 308, 135, 5), Shot.at("mounds_meadow", -1078, 71, 440, -135, 5),
                 Shot.at("mounds_grove", -1038, 70, 408, 45, 5));
     }
@@ -90,6 +97,38 @@ final class GielinorLookTests {
             }
             q.resetView();
             q.gameMode(GameType.CREATIVE);
+        }
+    }
+
+    /**
+     * Charred logs of every state: grown ones with bark all round on the left and cut ones on the right, each along X, Y and Z.
+     * Some of each smoulder, slowly, and none gives light. The one in the hotbar is cold.
+     */
+    static void charred(QaContext q) {
+        BlockPos from = new BlockPos(-CHARRED_REACH, QaSuite.FLOOR + 1, 4);
+        BlockPos to = new BlockPos(CHARRED_REACH, QaSuite.FLOOR + CHARRED_HEIGHT, 4);
+        try {
+            q.server(() -> {
+                for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+                    int column = pos.getX() + CHARRED_REACH;
+                    BlockState log = GielinorBlocks.CHARRED_LOG.get().defaultBlockState()
+                            .setValue(RotatedPillarBlock.AXIS, Direction.Axis.values()[column / 2 % 3])
+                            .setValue(GielinorLogBlock.BARK, column > CHARRED_REACH);
+                    if (column % 7 != 6) {
+                        QaContext.equal(log.getLightEmission(), 0, "light from " + log);
+                        q.level().setBlockAndUpdate(pos, log);
+                    }
+                }
+            });
+            q.cmd("item replace entity @s hotbar.4 with wildycraft:charred_log", "tp @s 0 " + (QaSuite.FLOOR + 1) + " -3.5 0 -6");
+            q.ticks(20);
+            q.screenshot("look-charred.png");
+            q.ticks(28);
+            q.screenshot("look-charred_later.png");
+        } finally {
+            q.server(() -> BlockPos.betweenClosed(from, to)
+                    .forEach(pos -> q.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
+            q.clearInventory();
         }
     }
 

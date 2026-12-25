@@ -48,7 +48,7 @@ from closer up.
 | On the maps | Region | What to expect |
 | --- | --- | --- |
 | Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
-| Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, with bleached dead trees, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
+| Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, with bleached dead trees, charred ones that still smoulder in places, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
 | White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
 | Pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
