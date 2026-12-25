@@ -38,6 +38,12 @@ MOD_BENIGN_ERRORS = (
     re.compile(r"^No data fixer registered for wildycraft:[a-z0-9_]+$"),
 )
 
+# Leaving a single-player world closes the connection while the server may still be sending, which vanilla logs with
+# this stack trace. Only that: any other exception, or one that passed through code outside Netty and Java, still counts.
+_CLOSED_MESSAGE = "Exception caught in connection"
+_CLOSED_CAUSE = re.compile(r"^java\.nio\.channels\.ClosedChannelException(: null)?$")
+_CLOSED_FRAME = re.compile(r"^at (\S+/)?(io\.netty|java)\.")
+
 # Wildycraft messages, by level, that a test may provoke between its markers. A stack trace is never expected.
 _SCYTHE_FILE = r"\S.*[/\\]config[/\\]wildycraft[/\\]scythe_targets\.json"
 _DAMAGE_FILE = r"\S.*[/\\]scythe\d+\.json"
@@ -99,6 +105,8 @@ def scan(lines):
             return
         if level == "ERROR" and not extra and any(p.search(message) for p in MOD_BENIGN_ERRORS):
             return
+        if level == "ERROR" and _is_closed_connection(message, extra):
+            return
         mod_message = mod_logger or _MOD.search(message)
         if level == "FATAL" or (level == "ERROR" and
                                 (mod_message or not any(p.search(message) for p in BENIGN_ERRORS))):
@@ -132,6 +140,12 @@ def scan(lines):
         issues.append("blocks atlas mipmap levels %s, expected x%s" % (
             ", ".join("x" + a for a in atlases), REQUIRED_MIPMAPS))
     return _dedupe(issues)
+
+
+def _is_closed_connection(message, extra):
+    trace = [x.strip() for x in extra if x.strip()]
+    return (message == _CLOSED_MESSAGE and len(trace) > 1 and _CLOSED_CAUSE.match(trace[0]) is not None
+            and all(_CLOSED_FRAME.match(x) for x in trace[1:]))
 
 
 def _short(text, limit=220):

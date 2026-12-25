@@ -245,6 +245,17 @@ class LogScan(unittest.TestCase):
         for log in logs:
             self.assertEqual(logscan.scan_file(log), [], log)
 
+    def test_connection_closed_on_leaving(self):
+        head = "[23:25:07] [Netty Server IO #1/ERROR] [minecraft/Connection]: Exception caught in connection\n"
+        closed = "java.nio.channels.ClosedChannelException: null\n"
+        netty = "\tat MC-BOOTSTRAP/io.netty.transport@4.1/io.netty.channel.local.LocalChannel.doWrite(L.java:368) ~[n.jar] {}\n"
+        java = "\tat java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}\n"
+        self.assertEqual(self.scan(head + closed + netty + java), [])
+        for bad in (head, head + closed, head + "java.io.IOException: null\n" + netty,
+                    head + closed + netty + "\tat net.minecraft.network.Connection.tick(C.java:1)\n",
+                    head + closed + netty + "Caused by: java.lang.IllegalStateException\n"):
+            self.assertTrue(self.scan(bad), bad)
+
     def test_flags_real_problems(self):
         cases = [
             "[Render thread/ERROR] (Minecraft) Real failure\n",
