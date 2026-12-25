@@ -30,6 +30,7 @@ final class GielinorAtlas {
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
+    private static final double HEART_EROSION = 0.36;
     /** Weirdness there: gentle ground, far from the rivers at zero. */
     private static final double HEART_RIDGES = 0.3;
     /** How quickly the land changes from one region to the next. Higher is more abrupt. */
@@ -237,12 +238,12 @@ final class GielinorAtlas {
             return noise;
         }
         double mapped = unshattered(regional(wx, wz, Channel.EROSION, noise));
-        return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), 0.4);
+        return Mth.lerp(heart(x, z), Mth.lerp(authority, noise, mapped), HEART_EROSION);
     }
 
     /**
-     * Vanilla breaks up the land where erosion is between about 0.4 and 0.6, into overhangs and floating rocks. This keeps it below or
-     * above, but for a narrow step between the two.
+     * Vanilla breaks up the land where erosion is between about 0.4 and 0.6, into overhangs and floating rocks. This
+     * keeps it below or above, but for a narrow step between the two.
      */
     private static double unshattered(double erosion) {
         double step = Mth.lerp(smoothstep(0.485, 0.515, erosion), 0.36, 0.6);
