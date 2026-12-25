@@ -2,7 +2,7 @@
 
 
 def block(name, **properties):
-    state = {"Name": "minecraft:" + name}
+    state = {"Name": name if ":" in name else "minecraft:" + name}
     if properties:
         state["Properties"] = properties
     return {"type": "minecraft:block", "result_state": state}
@@ -59,6 +59,7 @@ FILLED = water(-6, -1, True)
 STEEP = {"type": "minecraft:steep"}
 GRASS = first(when(DRY, block("grass_block", snowy="false")), block("dirt"))
 WATER = block("water", level="0")
+CINDER = block("wildycraft:forinthry_cinder")
 
 # Cliffs in the desert and the savannah show their layers from here up.
 CLIFF_FOOT = 66
@@ -82,10 +83,7 @@ def tops():
         when(biome("wilderness"),
              when(STEEP, block("basalt")),
              when(noise(0.5), block("coarse_dirt")),
-             when(noise(0.32), block("mud")),
-             when(noise(0.12), block("deepslate", axis="y")),
-             when(noise(-0.1), block("tuff")),
-             when(noise(-0.3), block("mud")),
+             when(noise(-0.3), CINDER),
              when(noise(-0.5), block("cyan_terracotta")),
              block("basalt")),
         when(biome("karamja_volcano"),
@@ -204,7 +202,7 @@ def savannah_strata():
 def fillers():
     """Below the top block, a few blocks deep."""
     return first(
-        when(biome("wilderness"), block("tuff")),
+        when(biome("wilderness"), CINDER),
         when(biome(*VOLCANIC), when(biome("karamja_volcano"), when(negate(above(84, 2)), block("dirt"))),
              block("basalt")),
         when(biome("morytania_swamp"), when(noise(0.2), block("mud")), block("dirt")),

@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.AABB;
@@ -31,7 +32,7 @@ final class GielinorTreeTests {
     private static final List<String> OTHERS = List.of("charred_snag", "bleached_snag", "charred_stump", "bleached_stump",
             "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep");
     /** What planks each log makes. */
-    private static final Map<String, String> PLANKS = Map.of("gielinor_oak_log", "oak", "willow_log", "spruce", "yew_log", "mangrove",
+    private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
             "charred_log", "dark_oak", "bleached_log", "birch");
     private static final int SEEDS = 12;
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
@@ -57,12 +58,12 @@ final class GielinorTreeTests {
         return BlockPos.betweenClosed(MIDDLE.offset(-AROUND, -12, -AROUND), MIDDLE.offset(AROUND, ABOVE, AROUND));
     }
 
-    /** Everything of the mod's in the box, by position. */
+    /** Everything in the box that is of the mod's or of a tree, by position. */
     private static Map<BlockPos, BlockState> grown(ServerLevel level) {
         Map<BlockPos, BlockState> found = new LinkedHashMap<>();
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
-            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID)) {
+            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
                 found.put(pos.immutable(), state);
             }
         }
@@ -167,6 +168,10 @@ final class GielinorTreeTests {
 
     private static void falls(ServerLevel level, String name) {
         List<BlockPos> leaves = leavesOf(level);
+        List<BlockPos> ends = grown(level).entrySet().stream()
+                .filter(log -> log.getValue().is(Blocks.OAK_LOG) && showsEnds(level, log.getKey(), log.getValue()))
+                .map(Map.Entry::getKey).toList();
+        QaContext.check(ends.isEmpty(), name + " shows the cut ends of logs at " + ends);
         QaContext.check(!leaves.isEmpty(), name + " has " + leaves.size() + " leaves");
         QaContext.check(leaves.stream().noneMatch(pos -> level.getBlockState(pos).getValue(LeavesBlock.PERSISTENT)),
                 name + " has leaves that never fall");
@@ -179,6 +184,17 @@ final class GielinorTreeTests {
         });
         age(level, leaves, 3 * LeavesBlock.DECAY_DISTANCE);
         QaContext.equal(grown(level).size(), 0, "leaves of " + name + " after it was felled");
+    }
+
+    private static boolean showsEnds(ServerLevel level, BlockPos pos, BlockState log) {
+        for (Direction side : Direction.values()) {
+            BlockState beside = level.getBlockState(pos.relative(side));
+            boolean closed = beside.is(BlockTags.LOGS) || beside.is(Blocks.GRASS_BLOCK) || beside.is(Blocks.DIRT);
+            if (side.getAxis() == log.getValue(RotatedPillarBlock.AXIS) && !closed) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<BlockPos> leavesOf(ServerLevel level) {
@@ -257,7 +273,7 @@ final class GielinorTreeTests {
             QaContext.check(QaItems.recipes(q).contains(wood + "_planks_from_" + log), "no recipe for " + log);
         }));
         q.server(() -> {
-            for (String leaves : List.of("gielinor_oak_leaves", "willow_leaves", "yew_leaves")) {
+            for (String leaves : List.of("willow_leaves", "yew_leaves")) {
                 QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves");
             }
         });

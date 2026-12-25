@@ -12,9 +12,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -45,6 +50,16 @@ final class GielinorGroundTests {
     private static final int EDGE_TO = 2800;
     private static final int EDGE_SEEDS = 10;
     private static final int EDGE_RAYS = 24;
+    private static final String CINDER = "forinthry_cinder";
+    /** A corner and the size of the land around the middle of Fossil Island, in the seed of the tests' world. */
+    private static final int ISLAND_X = -1250;
+    private static final int ISLAND_Z = -200;
+    private static final int ISLAND = 700;
+    private static final int BEACH = 66;
+    /** A mound ends within so many blocks of its top, and is so many blocks higher than all of the ground there. */
+    private static final int MOUND = 12;
+    private static final double LOWEST_MOUND = 1.5;
+    private static final double HIGHEST_MOUND = 8;
 
     private GielinorGroundTests() {
     }
@@ -94,6 +109,83 @@ final class GielinorGroundTests {
             return biomes.size();
         });
         QaContext.check(count > GielinorBiome.ALL.size() + 50, "only " + count + " biomes");
+    }
+
+    /** Cinder is what most of the Wilderness is made of, and no other land. A pickaxe gets it whole, with or without Silk Touch. */
+    static void cinder(QaContext q) {
+        q.server(() -> {
+            BlockState cinder = QaItems.block(CINDER).defaultBlockState();
+            ItemStack pickaxe = QaItems.stack("rune_pickaxe");
+            QaContext.check(pickaxe.isCorrectToolForDrops(cinder), "a pickaxe is no tool for cinder");
+            QaContext.check(cinder.requiresCorrectToolForDrops(), "cinder needs no tool");
+            ItemStack silk = QaItems.enchant(q, QaItems.stack("rune_pickaxe"), Enchantments.SILK_TOUCH, 1);
+            for (ItemStack tool : List.of(pickaxe, silk)) {
+                List<String> dropped = Block.getDrops(cinder, q.level(), BlockPos.ZERO, null, q.player(), tool).stream()
+                        .map(QaItems::label).toList();
+                QaContext.equal(dropped, List.of("1 wildycraft:" + CINDER), "drops of cinder");
+            }
+            BlockPos air = new BlockPos(0, 200, 0);
+            q.level().setBlock(air.below(), cinder, Block.UPDATE_CLIENTS);
+            boolean grows = Blocks.DEAD_BUSH.defaultBlockState().canSurvive(q.level(), air);
+            q.level().setBlock(air.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            QaContext.check(grows, "a dead bush cannot stand on cinder");
+        });
+        int wilderness = q.server(() -> cinderAround(q, -1300, 1180));
+        QaContext.check(wilderness > 40, "only " + wilderness + " of 100 columns in the Wilderness are cinder");
+        for (GielinorMap.Spot spot : List.of(new GielinorMap.Spot(0, 0), new GielinorMap.Spot(-952, 334))) {
+            QaContext.equal(q.server(() -> cinderAround(q, spot.x(), spot.z())), 0, "cinder around " + spot);
+        }
+        q.note(wilderness + " of 100 columns in the Wilderness are cinder");
+    }
+
+    /** How many of 100 columns in 5 by 5 chunks have cinder on top. */
+    private static int cinderAround(QaContext q, int x, int z) {
+        ServerLevel level = GielinorMap.level(q);
+        Block cinder = QaItems.block(CINDER);
+        int count = 0;
+        for (int i = 0; i < 25; i++) {
+            int minX = (x >> 4) + i % 5 - 2 << 4;
+            int minZ = (z >> 4) + i / 5 - 2 << 4;
+            level.getChunk(minX >> 4, minZ >> 4);
+            for (int column = 0; column < 256; column++) {
+                int blockX = minX + (column & 15);
+                int blockZ = minZ + (column >> 4);
+                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, blockX, blockZ) - 1;
+                count += level.getBlockState(new BlockPos(blockX, top, blockZ)).is(cinder) ? 1 : 0;
+            }
+        }
+        return count * 100 / (25 * 256);
+    }
+
+    /** Fossil Island has many small mounds behind its beaches, and none of them is a hill. */
+    static void mounds(QaContext q) {
+        Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
+        List<Double> found = new ArrayList<>();
+        for (int x = ISLAND_X; x < ISLAND_X + ISLAND; x += 4) {
+            for (int z = ISLAND_Z; z < ISLAND_Z + ISLAND; z += 4) {
+                double top = GielinorMap.height(x, z, sampler);
+                double rise = rise(x, z, top, sampler);
+                if (rise > LOWEST_MOUND && top > BEACH && GielinorMap.biome(x, z, sampler) == GielinorBiome.FOSSIL_MUSHROOM_FOREST) {
+                    QaContext.check(rise < HIGHEST_MOUND, "a mound of " + rise + " blocks at " + x + ", " + z);
+                    found.add(rise);
+                }
+            }
+            q.ticks(1);
+        }
+        double highest = found.stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        q.note(String.format(Locale.ROOT, "%d places on top of mounds, the highest %.1f blocks above all around it", found.size(), highest));
+        QaContext.check(found.size() > 60, "only " + found.size() + " places on top of mounds");
+    }
+
+    /** How much higher a place is than the highest of the ground on a circle around it. */
+    private static double rise(int x, int z, double top, Climate.Sampler sampler) {
+        double rise = Double.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            int besideX = x + (int) Math.round(MOUND * Math.cos(i * Math.PI / 4));
+            int besideZ = z + (int) Math.round(MOUND * Math.sin(i * Math.PI / 4));
+            rise = Math.min(rise, top - GielinorMap.height(besideX, besideZ, sampler));
+        }
+        return rise;
     }
 
     /** Caves are dug after the ground is made, and must not leave sand hanging over them. */
@@ -172,7 +264,7 @@ final class GielinorGroundTests {
         for (int above = y; above < y + DROP; above++) {
             BlockState state = level.getBlockState(new BlockPos(column.getX(), above, column.getZ()));
             if (!state.isAir()) {
-                return QaContext.id(state).endsWith("_log");
+                return state.is(BlockTags.LOGS);
             }
         }
         return true;

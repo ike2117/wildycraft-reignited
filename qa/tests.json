@@ -412,6 +412,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.cinder",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.mounds",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.arrival",
       "screenshots": []
     },
@@ -519,7 +527,17 @@
         "look-fossil_island_coast.png",
         "look-fossil_island_valley.png",
         "look-fossil_island_eye.png",
-        "look-fossil_island_mushrooms.png"
+        "look-fossil_island_mushrooms.png",
+        "look-fossil_island_mounds.png",
+        "look-fossil_island_mounds_eye.png",
+        "look-fossil_island_mounds_meadow.png",
+        "look-fossil_island_mounds_grove.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_bark",
+      "screenshots": [
+        "look-bark.png"
       ]
     },
     {

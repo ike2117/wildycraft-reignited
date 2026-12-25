@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -207,7 +208,7 @@ final class TreePlan {
         for (int index = 0; index < parts.length; index++) {
             byte part = parts[index];
             if (part >= WOOD) {
-                placed |= level.setBlock(at(pos, origin, index), wood(wood, part), Block.UPDATE_CLIENTS);
+                placed |= placeWood(level, origin, pos, index, wood);
             } else if (part == CROWN && distances[index] >= 0) {
                 placed |= level.setBlock(at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown, Block.UPDATE_CLIENTS);
             }
@@ -320,6 +321,31 @@ final class TreePlan {
             placed |= level.setBlock(pos, wood(wood, (byte) (CUT + fallen.getAxis().ordinal())), Block.UPDATE_CLIENTS);
         }
         return placed;
+    }
+
+    private boolean placeWood(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, int index, BlockState wood) {
+        BlockState state = wood(wood, parts[index]);
+        // Vanilla's logs have no bark on their ends. Where those would show, it is the block that has it all around.
+        if (wood.is(Blocks.OAK_LOG) && parts[index] < CUT && showsEnds(level, origin, pos, index)) {
+            state = wood(Blocks.OAK_WOOD.defaultBlockState(), parts[index]);
+        }
+        return level.setBlock(at(pos, origin, index), state, Block.UPDATE_CLIENTS);
+    }
+
+    /** Whether one end of a piece of wood is free, or has only leaves on it. What is below it has been placed before. */
+    private boolean showsEnds(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, int index) {
+        int step = switch (Direction.Axis.values()[parts[index] - WOOD]) {
+            case X -> 1;
+            case Y -> LAYER;
+            case Z -> WIDTH;
+        };
+        int before = neighbor(index, -step);
+        int after = neighbor(index, step);
+        if (after < 0 || parts[after] < WOOD) {
+            return true;
+        }
+        return (before < 0 || parts[before] < WOOD)
+                && (step != LAYER || !GroundBlocks.isEarth(level.getBlockState(at(pos, origin, index).move(0, -1, 0))));
     }
 
     /** Air and small plants, but neither water nor lava. */

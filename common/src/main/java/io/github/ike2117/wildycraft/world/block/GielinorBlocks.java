@@ -22,17 +22,14 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * What the trees and mushrooms of Gielinor are made of. {@code tools/gielinor/blocks.py} lists the same blocks and writes
- * their models, loot and tags. The ground is made of vanilla's blocks, so that nobody has to store a second kind of dirt.
+ * What the trees and mushrooms of Gielinor are made of where vanilla has nothing like it, and the burnt ground of the Wilderness. {@code tools/gielinor/blocks.py}
+ * lists the same blocks and writes their models, loot and tags. All other ground is made of vanilla's blocks, so that nobody
+ * has to store a second kind of dirt.
  */
 public final class GielinorBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BLOCK);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.ITEM);
 
-    public static final RegistrySupplier<Block> OAK_LOG = add("gielinor_oak_log", GielinorLogBlock::new,
-            log(MapColor.PODZOL, SoundType.WOOD, 2));
-    public static final RegistrySupplier<Block> OAK_LEAVES = add("gielinor_oak_leaves", GielinorLeavesBlock::new,
-            leaves(MapColor.PLANT));
     public static final RegistrySupplier<Block> WILLOW_LOG = add("willow_log", GielinorLogBlock::new,
             log(MapColor.COLOR_GRAY, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> WILLOW_LEAVES = add("willow_leaves", GielinorLeavesBlock::new,
@@ -56,6 +53,11 @@ public final class GielinorBlocks {
             log(MapColor.TERRACOTTA_RED, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TOADSTOOLS = addPlant("fossil_toadstools", FossilToadstoolsBlock::new,
             plant(MapColor.SAND));
+
+    /** The burnt ground of the Wilderness. It takes a pickaxe, as tuff does. */
+    public static final RegistrySupplier<Block> FORINTHRY_CINDER = add("forinthry_cinder", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).sound(SoundType.TUFF).strength(1.5F, 6)
+                    .requiresCorrectToolForDrops());
 
     private GielinorBlocks() {
     }

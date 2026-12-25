@@ -35,9 +35,9 @@ public final class WildycraftForgeClient {
         WildycraftClient.init();
         modEventBus.addListener(WildycraftForgeClient::onAddPacks);
         modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(LeafTint::block,
-                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+                GielinorBlocks.WILLOW_LEAVES.get()));
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,
-                GielinorBlocks.OAK_LEAVES.get(), GielinorBlocks.WILLOW_LEAVES.get()));
+                GielinorBlocks.WILLOW_LEAVES.get()));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
     }

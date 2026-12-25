@@ -38,10 +38,17 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         /** What dunes and tables of rock add to that offset. */
         DUNES,
         MESAS,
+        /** And what small mounds add to it. */
+        MOUNDS,
         /** 1 around the origin, 0 elsewhere. */
         HEART;
 
         private static final Codec<Channel> CODEC = StringRepresentable.fromEnum(Channel::values);
+
+        /** Whether this is something that the map adds to the land, so that there is none beyond the map. */
+        private boolean isAdded() {
+            return this == DUNES || this == MESAS || this == MOUNDS;
+        }
 
         @Override
         public String getSerializedName() {
@@ -62,7 +69,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         }
         GielinorAtlas atlas = source.get();
         if (atlas.offTheMap(x, z)) {
-            return channel == Channel.DUNES || channel == Channel.MESAS ? 0 : noise.compute(context);
+            return channel.isAdded() ? 0 : noise.compute(context);
         }
         double wx = atlas.warpX(x, z);
         double wz = atlas.warpZ(x, z);
@@ -75,6 +82,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             case OFFSET -> atlas.offset(wx, wz, value);
             case DUNES -> atlas.dunes(wx, wz, value);
             case MESAS -> atlas.mesas(wx, wz, value);
+            case MOUNDS -> atlas.mounds(wx, wz, value);
             case HEART -> throw new IllegalStateException("handled above");
         };
     }

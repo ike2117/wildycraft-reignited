@@ -30,7 +30,8 @@
       "minecraft:deepslate",
       "minecraft:andesite",
       "minecraft:mossy_cobblestone",
-      "minecraft:dirt_path"
+      "minecraft:dirt_path",
+      "wildycraft:forinthry_cinder"
     ]
   }
 }

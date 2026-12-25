@@ -3,6 +3,8 @@
 MIN_Y, HEIGHT, SEA_LEVEL = 0, 256, 63
 # The overworld subtracts this from its offset curve.
 BASE_OFFSET = -0.5037500262260437
+# Mounds stand on ground from this height, and are as high as they get on ground this much higher.
+MOUNDS_FROM, MOUNDS_RISE = 65.2, 0.7
 
 
 def add(a, b):
@@ -48,6 +50,20 @@ def cached(value):
     return wrap("flat_cache", wrap("cache_2d", value))
 
 
+def mounds():
+    """Fossil Island's mounds. None by the water or on a beach, where they would move the shore, and none in the tar."""
+    dry = add(-offset_of(MOUNDS_FROM), "wildycraft:gielinor/ground")
+    tar = {"type": "minecraft:max", "argument1": 0.0,
+           "argument2": add(-0.16, flat_noise("wildycraft:gielinor_fossil_swamp"))}
+    return mul(landform("mounds", add(flat_noise("wildycraft:gielinor_mounds"), mul(-4.0, tar))),
+               {"type": "minecraft:clamp", "input": mul(128.0 / MOUNDS_RISE, dry), "min": 0.0, "max": 1.0})
+
+
+def offset_of(y):
+    """The offset that puts the ground at a height."""
+    return y / 128 - 1
+
+
 def slide(density):
     """Solid at the bottom of the world and air at the top, as in the overworld."""
     top = add(-0.078125, mul(gradient(232, 256, 1.0, 0.0), add(0.078125, density)))
@@ -67,9 +83,10 @@ def density_functions():
         "ridges_folded": mul(-3.0, add(-0.3333333333333333,
                                        wrap("abs", add(-0.6666666666666666,
                                                        wrap("abs", "wildycraft:gielinor/ridges"))))),
-        "offset": cached(add(landform("offset", add(BASE_OFFSET, curve("offset"))),
+        "ground": cached(add(landform("offset", add(BASE_OFFSET, curve("offset"))),
                              add(landform("dunes", flat_noise("wildycraft:gielinor_dunes")),
                                  landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
+        "offset": cached(add("wildycraft:gielinor/ground", mounds())),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
@@ -100,6 +117,8 @@ def noises():
         "gielinor_layout": {"firstOctave": -3, "amplitudes": [1.0]},
         "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},
         "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
+        # Mounds are its peaks. The two small waves shape them, and the large one gathers them in groups.
+        "gielinor_mounds": {"firstOctave": -7, "amplitudes": [0.06, 0.0, 0.6, 1.4]},
         # Tracks through Misthalin and Fossil Island follow the lines on which this one is 0.
         "gielinor_tracks": {"firstOctave": -8, "amplitudes": [1.0, 0.4, 0.12]},
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
@@ -119,7 +138,7 @@ def carvers():
               "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
               "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta", "black_terracotta",
               "cyan_terracotta", "cobbled_deepslate", "deepslate", "andesite", "mossy_cobblestone", "dirt_path"]
-    replaceable = ["minecraft:" + block for block in blocks]
+    replaceable = ["minecraft:" + block for block in blocks] + ["wildycraft:forinthry_cinder"]
     return {
         "classic_cave": {"type": "wildycraft:classic_cave", "config": {"rarity": 15, "replaceable": replaceable}},
         "classic_ravine": {"type": "wildycraft:classic_ravine", "config": {"rarity": 50, "replaceable": replaceable}},

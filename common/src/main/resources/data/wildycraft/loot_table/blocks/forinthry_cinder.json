@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "wildycraft:gielinor_oak_log"
+          "name": "wildycraft:forinthry_cinder"
         }
       ],
       "rolls": 1.0,
@@ -17,5 +17,5 @@
       ]
     }
   ],
-  "random_sequence": "wildycraft:blocks/gielinor_oak_log"
+  "random_sequence": "wildycraft:blocks/forinthry_cinder"
 }

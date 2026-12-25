@@ -55,6 +55,8 @@ final class QaTests {
         tests.put("gielinor.crater_elsewhere", GielinorGroundTests::craterElsewhere);
         tests.put("gielinor.mixed_biomes", GielinorGroundTests::mixedBiomes);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
+        tests.put("gielinor.cinder", GielinorGroundTests::cinder);
+        tests.put("gielinor.mounds", GielinorGroundTests::mounds);
         tests.put("gielinor.arrival", GielinorGroundTests::arrival);
         tests.put("gielinor.seamless", GielinorGroundTests::seamless);
         tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
@@ -72,6 +74,7 @@ final class QaTests {
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
+        tests.put("gielinor.look_bark", GielinorLookTests::bark);
         tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
         return tests;
     }

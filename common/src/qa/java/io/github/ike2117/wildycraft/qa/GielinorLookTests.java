@@ -29,6 +29,7 @@ final class GielinorLookTests {
     private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1085, 1985);
     private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1290, 1200);
     private static final int FLOWS = 100;
+    private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log");
     private static final int LAVA_DEPTH = 6;
 
     /** A camera. A height that is relative counts from the ground as the generator plans it, without trees. */
@@ -59,7 +60,37 @@ final class GielinorLookTests {
     static void fossilIsland(QaContext q) {
         shoot(q, "fossil_island", Shot.at("overview", -1000, 170, 150, 0, 55), Shot.over("coast", -1100, 10, -100, 0, 12),
                 Shot.over("valley", -900, 18, 380, 0, 20), Shot.over("eye", -952, 4, 334, 25, 4),
-                Shot.over("mushrooms", -1010, 4, 262, 45, -3));
+                Shot.over("mushrooms", -1010, 4, 262, 45, -3), Shot.at("mounds", -936, 88, 258, 45, 28),
+                Shot.at("mounds_eye", -950, 71, 308, 135, 5), Shot.at("mounds_meadow", -1078, 71, 440, -135, 5),
+                Shot.at("mounds_grove", -1038, 70, 408, 45, 5));
+    }
+
+    /** Every log from close by: standing, with its end up, and lying behind that. */
+    static void bark(QaContext q) {
+        try {
+            for (int i = 0; i < LOGS.size(); i++) {
+                int x = 2 * i - LOGS.size() + 1;
+                String log = "wildycraft:" + LOGS.get(i);
+                for (int y = 0; y < 3; y++) {
+                    q.setblock(x, QaSuite.FLOOR + 1 + y, 3, log);
+                    q.setblock(x, QaSuite.FLOOR + 1 + y, 4, log);
+                }
+                q.setblock(x, QaSuite.FLOOR + 1, 2, log + "[axis=z]");
+            }
+            q.gameMode(GameType.SPECTATOR);
+            q.view(CameraType.FIRST_PERSON, true);
+            q.cmd("tp @s 0 " + (QaSuite.FLOOR + 1.6) + " -2.2 0 8");
+            q.ticks(20);
+            q.screenshot("look-bark.png");
+        } finally {
+            for (int x = -LOGS.size(); x <= LOGS.size(); x++) {
+                for (int y = 0; y < 9; y++) {
+                    q.setblock(x, QaSuite.FLOOR + 1 + y / 3, 2 + y % 3, "air");
+                }
+            }
+            q.resetView();
+            q.gameMode(GameType.CREATIVE);
+        }
     }
 
     private static void shoot(QaContext q, String area, Shot... shots) {

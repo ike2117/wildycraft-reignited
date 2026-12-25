@@ -41,6 +41,29 @@ class GielinorData(unittest.TestCase):
             for path in (assets / "textures/block").glob(kind):
                 self.assertIn("wildycraft:block/" + path.stem, used)
 
+    def test_caves_cut_the_wilderness(self):
+        """Or they would end below a crust of its ground."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import surface
+        import terrain
+        dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
+
+        def land(rule):
+            """The blocks that a rule can place."""
+            if rule["type"] == "minecraft:condition":
+                return land(rule["then_run"])
+            if rule["type"] == "minecraft:block":
+                return {rule["result_state"]["Name"]}
+            return {block for part in rule["sequence"] for block in land(part)}
+
+        wilderness = [rule for rule in surface.tops()["sequence"] + surface.fillers()["sequence"]
+                      if rule.get("if_true", {}).get("biome_is") == ["wildycraft:wilderness"]]
+        self.assertEqual(len(wilderness), 2)
+        blocks = {block for rule in wilderness for block in land(rule)}
+        self.assertIn("wildycraft:forinthry_cinder", blocks)
+        self.assertEqual(blocks - set(dug), set())
+
 
 if __name__ == "__main__":
     unittest.main()

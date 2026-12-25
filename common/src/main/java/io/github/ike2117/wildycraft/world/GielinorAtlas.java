@@ -130,6 +130,12 @@ final class GielinorAtlas {
     private static final double DUNE = 9;
     private static final double DESERT_CLIFF = 15;
     private static final double SAVANNAH_CLIFF = 13;
+    private static final double MOUND = 5;
+    /** The values of their noise between which mounds rise from nothing to that height. */
+    private static final double MOUND_FOOT = 0.035;
+    private static final double MOUND_TOP = 0.115;
+    /** Mounds begin this far from the sea. */
+    private static final double MOUND_SHORE = 40;
     /** Beyond this many radii from its middle a region's {@link #share} is nothing. It fades out before that. */
     private static final double REACH = 1.7;
     private static final double FADING = 1.4;
@@ -630,6 +636,17 @@ final class GielinorAtlas {
         }
         double steps = smoothstep(0.08, 0.12, noise) + 0.8 * smoothstep(0.32, 0.37, noise);
         return blocks * openLand(wx, wz) * steps / BLOCKS_PER_OFFSET;
+    }
+
+    /** What Fossil Island's mounds add to the offset. Each is a peak of the noise, so they differ in height and in shape. */
+    double mounds(double wx, double wz, double noise) {
+        if (noise <= MOUND_FOOT) {
+            return 0;
+        }
+        // None at its borders, where the land already belongs to another region.
+        double island = smoothstep(0.5, 0.9, share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz));
+        double open = authority(wx, wz) * smoothstep(0, MOUND_SHORE, parted(wx, wz)) * smoothstep(0.3, 0.55, acrossValley(wx, wz));
+        return island * open * MOUND * smoothstep(MOUND_FOOT, MOUND_TOP, noise) / BLOCKS_PER_OFFSET;
     }
 
     /** 0 at the sea, by a river, in a crater and off the map, 1 elsewhere. */

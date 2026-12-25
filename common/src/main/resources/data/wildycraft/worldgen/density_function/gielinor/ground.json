@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "wildycraft:landform",
+        "channel": "offset",
+        "noise": {
+          "type": "minecraft:add",
+          "argument1": -0.5037500262260437,
+          "argument2": {
+            "type": "wildycraft:terrain_curve",
+            "curve": "offset",
+            "continents": "wildycraft:gielinor/continents",
+            "erosion": "wildycraft:gielinor/erosion",
+            "ridges": "wildycraft:gielinor/crests",
+            "ridges_folded": "wildycraft:gielinor/ridges_folded"
+          }
+        },
+        "layout": "wildycraft:gielinor_layout",
+        "borders": "wildycraft:gielinor_borders"
+      },
+      "argument2": {
+        "type": "minecraft:add",
+        "argument1": {
+          "type": "wildycraft:landform",
+          "channel": "dunes",
+          "noise": {
+            "type": "minecraft:noise",
+            "noise": "wildycraft:gielinor_dunes",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
+        },
+        "argument2": {
+          "type": "wildycraft:landform",
+          "channel": "mesas",
+          "noise": {
+            "type": "minecraft:noise",
+            "noise": "wildycraft:gielinor_mesas",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
+        }
+      }
+    }
+  }
+}

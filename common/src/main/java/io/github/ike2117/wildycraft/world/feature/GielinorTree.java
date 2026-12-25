@@ -16,12 +16,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** The kinds of tree and giant mushroom in Gielinor. */
+/** The kinds of tree and giant mushroom in Gielinor. Oaks are shaped like none in vanilla, but made of its oak. */
 enum GielinorTree implements StringRepresentable {
-    COMMON(TreeShapes::common, GielinorBlocks.OAK_LOG, GielinorBlocks.OAK_LEAVES),
-    OAK(TreeShapes::oak, GielinorBlocks.OAK_LOG, GielinorBlocks.OAK_LEAVES),
-    GREAT_OAK(TreeShapes::greatOak, GielinorBlocks.OAK_LOG, GielinorBlocks.OAK_LEAVES),
-    SHRUB(TreeShapes::shrub, GielinorBlocks.OAK_LOG, GielinorBlocks.OAK_LEAVES),
+    COMMON(TreeShapes::common, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    OAK(TreeShapes::oak, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    GREAT_OAK(TreeShapes::greatOak, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    SHRUB(TreeShapes::shrub, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
     /** Only by the water. */
     WILLOW(TreeShapes::willow, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LEAVES),
     YEW(TreeShapes::yew, GielinorBlocks.YEW_LOG, GielinorBlocks.YEW_LEAVES),
@@ -29,8 +29,8 @@ enum GielinorTree implements StringRepresentable {
     BLEACHED_SNAG(TreeShapes::snag, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
     CHARRED_STUMP(TreeShapes::stump, GielinorBlocks.CHARRED_LOG, GielinorBlocks.CHARRED_LOG),
     BLEACHED_STUMP(TreeShapes::stump, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
-    TEAK(TreeShapes::teak, GielinorBlocks.OAK_LOG, GielinorBlocks.OAK_LEAVES),
-    PALM(TreeShapes::palm, GielinorBlocks.OAK_LOG, GielinorBlocks.WILLOW_LEAVES),
+    TEAK(TreeShapes::teak, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    PALM(TreeShapes::palm, () -> Blocks.OAK_LOG, GielinorBlocks.WILLOW_LEAVES),
     TALL_MUSHROOM(MushroomShapes::tall, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
     YELLOW_BELL(MushroomShapes::bell, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
     SLATE_BELL(MushroomShapes::bell, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.SLATE_CAP),

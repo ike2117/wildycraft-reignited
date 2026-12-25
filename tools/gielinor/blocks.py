@@ -1,13 +1,12 @@
-"""Gielinor's own woods and mushrooms: block states, models, loot, recipes and tags. Its ground is all vanilla blocks.
+"""Gielinor's own woods, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
 """
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
-# "cap" has gills below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item.
+# "cap" has gills below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
+# "ground" is turned and mirrored at random, as stone is.
 BLOCKS = {
-    "gielinor_oak_log": "column",
-    "gielinor_oak_leaves": "tinted_leaves",
     "willow_log": "column",
     "willow_leaves": "tinted_leaves",
     "yew_log": "column",
@@ -19,17 +18,20 @@ BLOCKS = {
     "slate_mushroom_cap": "cap",
     "terracotta_mushroom_cap": "cap",
     "fossil_toadstools": "plant",
+    "forinthry_cinder": "ground",
 }
 # The colour of leaves in the inventory: Misthalin's, as items have no biome. The Java class GielinorTints has it too.
 FOLIAGE = "#71962f"
 # What planks each wood makes: vanilla's closest, so that nobody has to store more kinds of them.
 PLANKS = {
-    "gielinor_oak_log": "oak_planks",
     "willow_log": "spruce_planks",
     "yew_log": "mangrove_planks",
     "charred_log": "dark_oak_planks",
     "bleached_log": "birch_planks",
 }
+
+# The tag of what dead bushes stand on, in each version.
+DRY_GROUND = {"1.20.1": "dead_bush_may_place_on", "1.21.1": "dead_bush_may_place_on", "26.1.2": "supports_dry_vegetation"}
 
 
 def ids(*names):
@@ -91,6 +93,9 @@ def states(name, look):
         lying = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 90}}
         return {"variants": {"axis=%s,bark=%s" % (axis, grown): {**(bark if grown == "true" else model), **turn}
                              for axis, turn in lying.items() for grown in ("false", "true")}}
+    if look == "ground":
+        mirrored = {"model": model["model"] + "_mirrored"}
+        return {"variants": {"": [model, mirrored, {**model, "y": 180}, {**mirrored, "y": 180}]}}
     return {"variants": {"": model}}
 
 
@@ -100,8 +105,15 @@ def bark(name):
     return {"parent": "minecraft:block/cube_column", "textures": {"end": side, "side": side}}
 
 
+def cube(name, mirrored=False):
+    return {"parent": "minecraft:block/cube_mirrored_all" if mirrored else "minecraft:block/cube_all",
+            "textures": {"all": "wildycraft:block/" + name}}
+
+
 def model(name, look):
     texture = "wildycraft:block/" + name
+    if look == "ground":
+        return cube(name)
     if look == "column":
         return {"parent": "minecraft:block/cube_column", "textures": {"end": texture + "_top", "side": texture}}
     if look == "cap":
@@ -162,6 +174,8 @@ def files(shared, versioned):
         result[assets + "models/block/%s.json" % name] = model(name, look)
         if look == "column":
             result[assets + "models/block/%s_bark.json" % name] = bark(name)
+        if look == "ground":
+            result[assets + "models/block/%s_mirrored.json" % name] = cube(name, mirrored=True)
         if look != "plant":
             # What an item looks like before 26.1 and since.
             result[assets + "models/item/%s.json" % name] = {"parent": "wildycraft:block/" + name}
@@ -171,6 +185,9 @@ def files(shared, versioned):
     for name, values in tags().items():
         result[shared + "/data/minecraft/tags/block/%s.json" % name] = {"values": values}
         result[old + "/data/minecraft/tags/blocks/%s.json" % name] = {"values": values}
+    for path, tag in DRY_GROUND.items():
+        result[versioned % path + "/data/minecraft/tags/block%s/%s.json" % ("s" if path == "1.20.1" else "", tag)] = {
+            "values": of("ground")}
     for name, values in item_tags().items():
         result[shared + "/data/minecraft/tags/item/%s.json" % name] = {"values": values}
         result[old + "/data/minecraft/tags/items/%s.json" % name] = {"values": values}
