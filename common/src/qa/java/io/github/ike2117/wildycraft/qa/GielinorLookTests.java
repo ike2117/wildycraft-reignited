@@ -43,7 +43,7 @@ final class GielinorLookTests {
     static void misthalin(QaContext q) {
         shoot(q, "misthalin", Shot.over("plains", 0, 14, -32, 0, 22), Shot.over("plains_eye", 6, 2, -30, -40, 4),
                 Shot.over("river_lum", -250, 12, 170, 45, 14), Shot.over("woods", 52, 26, -396, 0, 30),
-                Shot.over("woods_eye", 56, 3, -376, -20, 0));
+                Shot.over("woods_eye", 64, 2, -376, 0, 0));
     }
 
     static void wilderness(QaContext q) {
