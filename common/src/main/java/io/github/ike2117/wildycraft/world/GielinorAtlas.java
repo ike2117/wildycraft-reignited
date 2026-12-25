@@ -246,8 +246,9 @@ final class GielinorAtlas {
      * keeps it below or above, but for a narrow step between the two.
      */
     private static double unshattered(double erosion) {
-        double step = Mth.lerp(smoothstep(0.485, 0.515, erosion), 0.36, 0.6);
-        return erosion < 0.5 ? Math.min(erosion, step) : Math.max(erosion, step);
+        // The step is centred on 0.48, halfway from 0.36 to 0.6, so both branches meet there.
+        double step = Mth.lerp(smoothstep(0.465, 0.495, erosion), 0.36, 0.6);
+        return erosion < 0.48 ? Math.min(erosion, step) : Math.max(erosion, step);
     }
 
     /**
