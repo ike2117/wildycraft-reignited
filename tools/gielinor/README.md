@@ -24,6 +24,9 @@ Where the regions lie is not here but in Java, in `GielinorAtlas`, which both th
 
 - A new feature goes into `STEPS` once. If two biomes placed the same two features in opposite orders, the world would
   not load.
+- Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
+  data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
+- Name blocks, not `#minecraft:air`, in predicates: 1.20.1 does not have that tag.
 - The script does not remove files. After renaming something, delete the old file.
 - `dimension` lists the biomes in the order of the enum `GielinorBiome`. The game refuses any other.
 - Look at the result: `./qa/run --quick --suite gielinor` draws a map, a cut through the caves and every region.

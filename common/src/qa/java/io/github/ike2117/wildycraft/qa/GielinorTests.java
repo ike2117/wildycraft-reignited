@@ -354,8 +354,8 @@ final class GielinorTests {
             double wet = 100.0 * flooded / classicAir;
             q.note(String.format(Locale.ROOT, "%.2f%% of 1.6.4's cave air is air, %.2f%% water and %.2f%% lava", dry, wet,
                     100.0 * burning / classicAir));
-            QaContext.check(dry > 93, "only " + dry + "% of 1.6.4's caves for this seed are dry");
-            QaContext.check(wet < 4, wet + "% of the caves are flooded");
+            QaContext.check(dry > 97, "only " + dry + "% of 1.6.4's caves for this seed are dry");
+            QaContext.check(wet < 1, wet + "% of the caves are flooded");
             q.note(String.format(Locale.ROOT, "%.2f%% of 1.6.4's caves are there, and %.3f%% more of the rest is open; "
                     + "%.1f%% of the lava", open, extra, lava));
             QaContext.check(open > 97, "only " + open + "% of 1.6.4's caves for this seed are there");

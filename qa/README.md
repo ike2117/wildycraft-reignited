@@ -124,7 +124,7 @@ the biomes around the origin and `gielinor-terrain.png` the heights, water and
 borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
 version, or nearly so. In the tour, each region should be recognisable, without floating rocks or
-missing plants. The mobs of each biome's list are checked by the rules of the game,
+missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 
 If a chunk cannot be generated, the game hangs or crashes and the test runs
