@@ -125,8 +125,9 @@ borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.p
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
 version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
 six worlds of other seeds, about 7,200 and 24,000 blocks across. Near the middle, Misthalin
-should always be at the cross, the regions around it should lie differently in each world, and Karamja, Varlamore and
-Fossil Island should be islands. No ring of sea should surround the whole. Far out, the lands
+should always be at the cross with five lands around it, and those should not be the same ones in each world. Karamja
+and Fossil Island are islands wherever they do not border on Misthalin. The seas should be open and irregular: no ring
+of sea around an island or around the whole. Far out, the lands
 should be large, with temperate ones between snow and desert. That sheet leaves out
 rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,

@@ -28,29 +28,36 @@ You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 
 ## The map
 
-Misthalin is in the middle of every world. The regions around it are the same
-everywhere, too, but where they lie depends on the world's seed: which are
-neighbours, in which direction and how far away. Regions that belong together stay
-together, and the cold north never borders on the desert.
+Misthalin is in the middle of every world. What lies around it depends on the
+world's seed. Any five of ten lands border on Misthalin, in any order, and each
+land does so in about half of all worlds. The other five are farther out, within
+some 2,800 blocks of the middle: some across the sea as islands, some behind one of
+the neighbours. So the desert may begin beside Misthalin in one world and lie
+beyond the sea in the next.
+
+One rule holds everywhere: cold lands and hot ones are never side by side. Regions
+that belong together, such as the two halves of the Wilderness or of Morytania,
+stay together.
 
 ![Six worlds, each 7,200 blocks across, with Misthalin in the middle](images/gielinor-seeds-near.png)
 
-The first map shows one of those worlds in the colours that the table explains.
+The table explains the colours. The map below it shows the second of these worlds, seed 42,
+from closer up.
 
-| Where | Region | What to expect |
+| On the maps | Region | What to expect |
 | --- | --- | --- |
-| Middle, light and dark green | **Misthalin** | Plains and light woods along the River Lum. The world's middle is always dry land here, and no cave or lake opens within 8 blocks of it. |
-| Next to Misthalin, grey | **Wilderness** | Ash wastes of tuff, gravel and basalt with crooked dead trees, under a grey sky. No animals, and the richest Mithril, Adamantite and Runite. |
-| Behind the Wilderness, dark red | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
-| Next to Misthalin, white | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. A spur of them, White Wolf Mountain, reaches into Misthalin. |
-| Beside Troll Country, pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
-| Next to Misthalin, orange | **Kandarin** | Oak woods in autumn colours, with extra coal. |
-| Beside Kandarin, teal | **Tirannwn** | Tall, misty evergreens over moss, with amethyst geodes below. |
-| Over the River Salve, olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools, and a dark forest. |
-| Next to Misthalin, sand | **Kharidian Desert** | Dunes, banded sandstone cliffs and husks, extra gold, and green banks along the River Elid. |
-| An island off the desert, bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. The Lum flows into the sea before it. |
-| An island far from the snow, gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
-| An island, purple | **Fossil Island** | Mycelium and giant mushrooms. |
+| Light and dark green, in the middle | **Misthalin** | Plains and light woods along the River Lum. The world's middle is always dry land here, and no cave or lake opens within 8 blocks of it. |
+| Grey | **Wilderness** | Ash wastes of tuff, gravel and basalt with crooked dead trees, under a grey sky. No animals, and the richest Mithril, Adamantite and Runite. |
+| Dark red, at the far end of the Wilderness | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
+| White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, a spur of them, White Wolf Mountain, reaches into it. |
+| Pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
+| Orange | **Kandarin** | Oak woods in autumn colours, with extra coal. |
+| Teal | **Tirannwn** | Tall, misty evergreens over moss, with amethyst geodes below. |
+| Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools, and a dark forest. The River Salve is the border to Misthalin where the two meet. |
+| Sand | **Kharidian Desert** | Dunes, banded sandstone cliffs and husks, extra gold, and green banks along the River Elid. |
+| Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island, unless it borders on Misthalin. Where it is one, the Lum flows into the sea before it. |
+| Gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
+| Purple | **Fossil Island** | Mycelium and giant mushrooms. An island, unless it borders on Misthalin. |
 
 ![The world with seed 42 around the middle, 6,600 blocks across](images/gielinor-atlas.png)
 
@@ -58,10 +65,10 @@ The first map shows one of those worlds in the colours that the table explains.
 
 From some 2,000 blocks on, the wild lands begin, some across the sea and some
 joined to the mainland. The same biomes return there as lands of their own,
-usually 900 to 2,700 blocks wide. The climate groups them: ice and snow in one
-direction, desert, savannah and jungle in another, and woods, swamps and plains
-between the two. Close to the mainland the climate is that of the nearest region,
-so the snow usually goes on beyond the Fremennik Isles.
+typically some 850 blocks wide and often several thousand. The climate groups them:
+ice and snow in one direction, desert, savannah and jungle in another, and woods,
+swamps and plains between the two. Close to the mainland the climate is that of the
+nearest region, so the snow usually goes on beyond the Fremennik Isles.
 
 ![The same six worlds, 24,000 blocks across](images/gielinor-seeds-far.png)
 

@@ -31,6 +31,10 @@ final class GielinorGroundTests {
     /** The square around the origin that caves and lakes leave alone, and the depth to which caves do. */
     private static final int ARRIVAL = 8;
     private static final int ARRIVAL_DEPTH = 50;
+    private static final int CAVE_LAVA = 10;
+    /** How far a lake's lava can be from the air over it. */
+    private static final int LAKE = 4;
+    private static final int LAKE_DEPTH = 5;
     private static final int LINE = 6000;
     private static final int LINES = 30;
     private static final int LINE_Y = 100;
@@ -95,21 +99,22 @@ final class GielinorGroundTests {
     /** Caves are dug after the ground is made, and must not leave sand hanging over them. */
     static void sandLies(QaContext q) {
         GielinorMap.Spot spot = GielinorMap.sample(q).inside(GielinorBiome.KHARIDIAN_DESERT);
-        int[] counts = new int[3];
+        int[] counts = new int[2];
+        List<String> holes = new ArrayList<>();
         for (int dx = -DESERT_CHUNKS; dx <= DESERT_CHUNKS; dx++) {
             for (int dz = -DESERT_CHUNKS; dz <= DESERT_CHUNKS; dz++) {
                 int chunkX = (spot.x() >> 4) + dx;
                 int chunkZ = (spot.z() >> 4) + dz;
-                q.server(() -> countSand(GielinorMap.level(q), chunkX << 4, chunkZ << 4, counts));
+                q.server(() -> countSand(GielinorMap.level(q), chunkX << 4, chunkZ << 4, counts, holes));
             }
         }
         QaContext.check(counts[0] > 5000, "only " + counts[0] + " columns of sand in the desert");
-        QaContext.check(counts[2] > 100, "only " + counts[2] + " blocks of cave below the desert");
-        QaContext.equal(counts[1], 0, "columns of sand over a hole");
-        q.note(counts[0] + " columns of sand lie firmly above " + counts[2] + " blocks of cave");
+        QaContext.check(counts[1] > 100, "only " + counts[1] + " blocks of cave below the desert");
+        QaContext.check(holes.isEmpty(), holes.size() + " columns of sand over a hole: " + holes);
+        q.note(counts[0] + " columns of sand lie firmly above " + counts[1] + " blocks of cave");
     }
 
-    private static void countSand(ServerLevel level, int minX, int minZ, int[] counts) {
+    private static void countSand(ServerLevel level, int minX, int minZ, int[] counts, List<String> holes) {
         level.getChunk(minX >> 4, minZ >> 4);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int column = 0; column < 256; column++) {
@@ -120,11 +125,26 @@ final class GielinorGroundTests {
                 BlockState state = level.getBlockState(pos.setY(y));
                 boolean onTop = y == top && state.is(Blocks.SAND);
                 counts[0] += onTop ? 1 : 0;
-                counts[1] += state.isAir() && above.is(Blocks.SAND) ? 1 : 0;
-                counts[2] += state.isAir() && y < top - 8 ? 1 : 0;
+                if (state.isAir() && above.is(Blocks.SAND) && !overLake(level, pos.immutable())) {
+                    holes.add(pos.getX() + ", " + y + ", " + pos.getZ() + " below ground at " + top);
+                }
+                counts[1] += state.isAir() && y < top - 8 ? 1 : 0;
                 above = state;
             }
         }
+    }
+
+    /**
+     * Whether a hole belongs to one of the game's lakes, which leaves sand over itself in the overworld, too. Their lava
+     * lies above {@link #CAVE_LAVA}, where caves have none.
+     */
+    private static boolean overLake(ServerLevel level, BlockPos hole) {
+        for (BlockPos pos : BlockPos.betweenClosed(hole.offset(-LAKE, -LAKE_DEPTH, -LAKE), hole.offset(LAKE, 0, LAKE))) {
+            if (pos.getY() > CAVE_LAVA && level.getBlockState(pos).is(Blocks.LAVA)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Where people arrive there is dry ground without holes. */

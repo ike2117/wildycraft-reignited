@@ -90,7 +90,7 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 ## Gielinor
 
-A dimension with the caves of Minecraft 1.6.4 and 19 biomes after RuneScape's regions. Misthalin is always in the middle, and each seed arranges the regions around it differently. Beyond them lie wide lands grouped by climate. The [wiki](docs/wiki/Gielinor.md) has maps.
+A dimension with the caves of Minecraft 1.6.4 and 19 biomes after RuneScape's regions. Misthalin is always in the middle, and the seed decides which five of the ten other lands border on it. Beyond them lie wide lands grouped by climate. The [wiki](docs/wiki/Gielinor.md) has maps.
 
 - **Getting there.** There is no portal yet. Use `/execute in wildycraft:gielinor run tp @s 0 100 0`, and `/execute in minecraft:overworld run tp @s 0 100 0` to go back. Switch to Creative mode first: both drop you from Y 100, and the fall can kill.
 - **Regions.** Misthalin is at the origin in every world. Around it, the seed decides the order, direction and distance of the regions, as well as their borders, coasts and rivers. Regions that belong together stay together, and the cold north never borders on the desert. Karamja, Varlamore and Fossil Island are always islands. All 19 biomes are within about 2,800 blocks. Farther out the climate decides, in lands that are usually 900 to 2,700 blocks wide.
