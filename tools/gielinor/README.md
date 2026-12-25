@@ -31,8 +31,8 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   not load.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
-- Oaks are made of vanilla's oak and the ground of vanilla's blocks, but for the Wilderness's cinder. Add a block only where
-  vanilla has nothing that would do, as players have to store it.
+- Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
+  cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
 - `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.
 - Name blocks, not `#minecraft:air`, in predicates: 1.20.1 does not have that tag.
 - The script does not remove files. After renaming something, delete the old file.

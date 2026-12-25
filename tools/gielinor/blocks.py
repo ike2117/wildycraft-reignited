@@ -13,7 +13,6 @@ BLOCKS = {
     "yew_leaves": "leaves",
     "charred_log": "column",
     "bleached_log": "column",
-    "fossil_mushroom_stem": "column",
     "yellow_mushroom_cap": "cap",
     "slate_mushroom_cap": "cap",
     "terracotta_mushroom_cap": "cap",
@@ -43,7 +42,7 @@ def of(*looks):
 
 
 LEAVES = of("leaves", "tinted_leaves")
-LOGS = of("column")[:-1]
+LOGS = of("column")
 CAPS = of("cap")
 
 
@@ -77,7 +76,7 @@ def planks_from(log):
 def tags():
     """Block tags. The one for axes also holds the mod's other blocks, as a tag has one file."""
     return {
-        "mineable/axe": ids("oak_prayer_altar") + LOGS + ids("fossil_mushroom_stem") + CAPS,
+        "mineable/axe": ids("oak_prayer_altar") + LOGS + CAPS,
         "mineable/hoe": LEAVES,
         "leaves": LEAVES,
         "logs": LOGS,

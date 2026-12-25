@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "wildycraft:block/fossil_mushroom_stem_top",
-    "side": "wildycraft:block/fossil_mushroom_stem"
-  }
-}

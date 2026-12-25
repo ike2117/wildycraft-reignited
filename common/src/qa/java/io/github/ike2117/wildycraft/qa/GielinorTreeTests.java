@@ -63,7 +63,8 @@ final class GielinorTreeTests {
         Map<BlockPos, BlockState> found = new LinkedHashMap<>();
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
-            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
+            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM)
+                    || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
                 found.put(pos.immutable(), state);
             }
         }

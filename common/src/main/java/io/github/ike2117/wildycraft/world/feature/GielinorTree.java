@@ -16,7 +16,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** The kinds of tree and giant mushroom in Gielinor. Oaks are shaped like none in vanilla, but made of its oak. */
+/**
+ * The kinds of tree and giant mushroom in Gielinor. Oaks and mushrooms are shaped like none in vanilla, but made of its oak and
+ * on its stems.
+ */
 enum GielinorTree implements StringRepresentable {
     COMMON(TreeShapes::common, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
     OAK(TreeShapes::oak, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
@@ -31,12 +34,12 @@ enum GielinorTree implements StringRepresentable {
     BLEACHED_STUMP(TreeShapes::stump, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
     TEAK(TreeShapes::teak, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
     PALM(TreeShapes::palm, () -> Blocks.OAK_LOG, GielinorBlocks.WILLOW_LEAVES),
-    TALL_MUSHROOM(MushroomShapes::tall, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
-    YELLOW_BELL(MushroomShapes::bell, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
-    SLATE_BELL(MushroomShapes::bell, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.SLATE_CAP),
-    TERRACOTTA_BELL(MushroomShapes::bell, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
-    SMALL_MUSHROOM(MushroomShapes::small, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
-    MUSHTREE(MushroomShapes::mushtree, GielinorBlocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
+    TALL_MUSHROOM(MushroomShapes::tall, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
+    YELLOW_BELL(MushroomShapes::bell, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
+    SLATE_BELL(MushroomShapes::bell, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.SLATE_CAP),
+    TERRACOTTA_BELL(MushroomShapes::bell, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
+    SMALL_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
+    MUSHTREE(MushroomShapes::mushtree, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
     SULLIUSCEP(MushroomShapes::cluster, GielinorBlocks.TERRACOTTA_CAP, GielinorBlocks.TERRACOTTA_CAP);
 
     static final Codec<GielinorTree> CODEC = StringRepresentable.fromEnum(GielinorTree::values);

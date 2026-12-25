@@ -15,6 +15,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,8 +44,6 @@ public final class GielinorBlocks {
     public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", GielinorLogBlock::new,
             log(MapColor.SAND, SoundType.WOOD, 2));
 
-    public static final RegistrySupplier<Block> MUSHROOM_STEM = add("fossil_mushroom_stem", GielinorLogBlock::new,
-            log(MapColor.QUARTZ, SoundType.WOOD, 0.4F));
     public static final RegistrySupplier<Block> YELLOW_CAP = add("yellow_mushroom_cap", Block::new,
             log(MapColor.SAND, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> SLATE_CAP = add("slate_mushroom_cap", Block::new,
@@ -67,9 +66,9 @@ public final class GielinorBlocks {
         ITEMS.register();
     }
 
-    /** Whether a block is part of a giant mushroom. */
+    /** Whether a block is part of a giant mushroom. Their stems are vanilla's. */
     public static boolean isMushroom(BlockState state) {
-        return state.is(MUSHROOM_STEM.get()) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
+        return state.is(Blocks.MUSHROOM_STEM) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
                 || state.is(TERRACOTTA_CAP.get());
     }
 
