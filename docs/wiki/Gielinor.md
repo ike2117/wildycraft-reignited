@@ -30,7 +30,7 @@ You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 
 You always arrive in Misthalin. What lies around it depends on the world's seed.
 Two to five of ten lands border on it, some with a long border and some with a
-short one, and in about half of all worlds one side of Misthalin is open
+short one, and in about two of five worlds one side of Misthalin is open
 coast. The other lands lie behind the neighbours, within some 2,800 blocks of
 the arrival point, and beyond them the mainland goes on into the wild lands on
 several sides. So the desert may begin beside Misthalin in one world, and be a
@@ -50,13 +50,13 @@ from closer up.
 | Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
 | Grey | **Wilderness** | Ash wastes of tuff, gravel and basalt with crooked dead trees, under a grey sky. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt, blackstone, veins of magma and craters with lava. The same rich ores. |
-| White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, a spur of them, White Wolf Mountain, reaches into it. |
+| White | **Troll Country** | High, snowy mountains with extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
 | Pale blue | **Fremennik Icelands** | Snowy spruce coast and small islands. |
 | Orange | **Kandarin** | Oak woods in autumn colours, with extra coal. |
 | Teal | **Tirannwn** | Tall, misty evergreens over moss, with amethyst geodes below. |
-| Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools, and a dark forest. The River Salve is the border to Misthalin where the two meet. |
+| Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools, and a dark forest. Where the two meet, the River Salve runs all along the border to Misthalin. |
 | Sand | **Kharidian Desert** | Dunes, banded sandstone cliffs and husks, extra gold, and green banks along the River Elid. |
-| Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island, unless it borders on Misthalin. |
+| Bright green with a red dot | **Karamja** | Jungle around a volcano with a lake of lava in its crater. Extra gold. An island in open sea, unless it borders on Misthalin. |
 | Gold | **Varlamore** | Golden savannah with horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple | **Fossil Island** | Mycelium and giant mushrooms. An island, unless it borders on Misthalin. |
 
@@ -66,7 +66,7 @@ from closer up.
 
 The mapped lands pass into the wild lands without a border: on most sides you can
 walk there, and on others there is a sea to cross. The same biomes return there as lands of their own,
-typically some 850 blocks wide and often several thousand. The climate groups them:
+typically some 750 blocks wide and often several thousand. The climate groups them:
 ice and snow in one direction, desert, savannah and jungle in another, and woods,
 swamps and plains between the two. Close to the mapped lands the climate is that of the
 nearest region, so the snow usually goes on beyond Troll Country.
