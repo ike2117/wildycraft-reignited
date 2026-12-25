@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.LongStream;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -70,11 +71,11 @@ final class GielinorSeedTests {
      * What one seed gives, clockwise on a map from the east. On every version and with any other mods it has to stay this,
      * or the regions of existing worlds would move.
      */
-    private static final long KNOWN_SEED = 7;
+    private static final long KNOWN_SEED = 5;
     private static final List<GielinorBiome> KNOWN_ORDER =
-            List.of(MORYTANIA_SWAMP, FREMENNIK_ICELANDS, WILDERNESS, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH);
-    private static final double KNOWN_ANGLE = 17;
-    /** What the maps of some seeds follow from. If these change, see GielinorAtlas.of. */
+            List.of(FREMENNIK_ICELANDS, TIRANNWN_FOREST, KARAMJA_JUNGLE, KANDARIN_WOODLANDS, FOSSIL_MUSHROOM_FOREST);
+    private static final double KNOWN_ANGLE = 14;
+    /** What the maps of some seeds follow from. If these change, see GielinorAtlas.source. */
     private static final Map<Long, Long> FINGERPRINTS = Map.of(
             0L, -4677437881314361106L,
             7L, 2268185533693715252L,
@@ -92,6 +93,13 @@ final class GielinorSeedTests {
      * the desert's tablelands reached into it.
      */
     private static final long[] ONCE_WITHOUT_LAVA = {192, 4690, 149, 1, 87, 89};
+    /**
+     * With the first the Lum once ended inland, with the second six lands bordered on Misthalin, with the third Morytania did
+     * without the Salve between them, and the fourth had an island in a ring of sea. The others broke early versions of
+     * the rules that came of it. Whatever these worlds look like now, all have to keep them.
+     */
+    private static final long[] BORDERS = {10938, 3009, 929, 123, 46, 102, 115, 149, 207};
+    private static final int MORE_BORDERS = 12;
     /** Two in the Wilderness and Karamja's, at the least: where the land is much distorted, one may appear twice. */
     private static final int CRATERS = 3;
     /** A crater is wider than the first and narrower than the second, in blocks and quarts. */
@@ -178,6 +186,15 @@ final class GielinorSeedTests {
             int count = counts.getOrDefault(biome, 0);
             QaContext.check(count >= SEEDS / 8 && count <= SEEDS - SEEDS / 5, biome.path() + " borders on Misthalin in " + count);
             QaContext.check(quadrants.get(biome).size() >= 3, biome.path() + " is only ever in " + quadrants.get(biome));
+        }
+    }
+
+    /** The borders of Misthalin from up close: how many there are, and the rivers, mountains and islands that go with them. */
+    static void borders(QaContext q) {
+        for (long seed : LongStream.concat(LongStream.of(BORDERS), LongStream.range(0, MORE_BORDERS)).toArray()) {
+            List<String> flaws = GielinorBorders.flaws(state(q, seed).sampler());
+            QaContext.check(flaws.isEmpty(), "with seed " + seed + ": " + flaws);
+            q.ticks(1);
         }
     }
 

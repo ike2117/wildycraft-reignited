@@ -5,10 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where land for ten groups of regions lies around Misthalin, before anyone knows which group gets which. Two to five of the
- * sites border on Misthalin, each along a stretch of its own length, and in some worlds the sea has a stretch, too. The
+ * sites are put beside Misthalin, each along a stretch of its own length, and in some worlds the sea has a stretch, too. The
  * others are strewn over the land behind them.
  *
  * <p>Angles are in radians, distances in blocks from the origin.
@@ -16,21 +17,31 @@ import net.minecraft.util.Mth;
 final class GielinorSites {
     static final int SITES = 10;
     private static final double TURN = 2 * Math.PI;
-    /** How many sites are put beside Misthalin: one of these, each as likely as the others. */
-    private static final int[] NEAR = {2, 2, 2, 3, 3, 3, 4, 4, 5};
     /** How likely it is that Misthalin has a coast, by the number of its neighbours. */
-    private static final double[] COAST = {1, 1, 0.8, 0.6, 0.45, 0.2};
+    private static final double[] COAST = {1, 1, 0.9, 0.65, 0.5, 0.3};
     /** Tries to find a place for one site. */
     private static final int MAX_PLACES = 120;
     private static final int MAX_STEPS = 80;
     private static final double STEP = 25;
     /** The least distance to Misthalin of the sites that are not beside it. */
     private static final double BEHIND = 210;
+    /** Karamja and Fossil Island are no narrower than this when they are islands. */
+    private static final double ISLAND = 430;
+    /** An island's sea begins this far on its near side and is this much wider than the island on either side. */
+    private static final double STRAIT = 60;
+    private static final double SOUND = 480;
+    /** It goes on to this distance from the origin, or into Misthalin's sea if that is no farther from the island than this. */
+    private static final double OCEAN = 3700;
+    private static final double SAME_SEA = 2300;
+    /** The directions it may open in, from the one away from the origin. */
+    private static final double[] OPENINGS = {0, 0.35, -0.35, 0.7, -0.7};
+    /** The part of its narrower radius by which another site may reach into it. */
+    private static final double SHORE = 0.3;
     /** How far the middles of sites can be from the origin. */
     private static final double FARTHEST = 2350;
 
     /** One site: ellipses that lie over each other, of which the first is the main one. */
-    record Site(List<Oval> ovals, boolean near) {
+    record Site(List<Oval> ovals) {
         Site {
             ovals = List.copyOf(ovals);
         }
@@ -55,11 +66,11 @@ final class GielinorSites {
         this.random = random;
     }
 
-    /** New sites, or fewer than {@link #SITES} of them if the last ones found no room. */
-    static GielinorSites scatter(Random random) {
+    /** New sites with a number of them beside Misthalin, or fewer than {@link #SITES} of them if the last ones found no room. */
+    static GielinorSites scatter(Random random, int near) {
         GielinorSites sites = new GielinorSites(random);
         sites.settle();
-        sites.surround();
+        sites.surround(near);
         boolean room = true;
         for (int i = sites.sites.size(); i < SITES && room; i++) {
             room = sites.behind();
@@ -83,6 +94,63 @@ final class GielinorSites {
         return seaward;
     }
 
+    /** The main part of the island on a site. */
+    Oval shore(int site) {
+        Oval body = sites.get(site).body();
+        return new Oval(body.x(), body.z(), body.cos(), body.sin(), Math.max(body.along(), ISLAND), Math.max(body.across(), ISLAND));
+    }
+
+    /** The sea for an island on a site. It is open to the ocean on the far side, or null if there is other land all around. */
+    @Nullable Oval strait(int site) {
+        Oval shore = shore(site);
+        Oval bay = seas.get(1);
+        double towards = StrictMath.atan2(bay.z() - shore.z(), bay.x() - shore.x());
+        double away = Math.sqrt(Mth.square(bay.x() - shore.x()) + Mth.square(bay.z() - shore.z()));
+        if (away < SAME_SEA) {
+            Oval strait = strait(shore, towards, away);
+            if (isOpen(strait, site)) {
+                return strait;
+            }
+        }
+        double middle = Math.sqrt(Mth.square(shore.x()) + Mth.square(shore.z()));
+        double outward = StrictMath.atan2(shore.z(), shore.x());
+        for (double opening : OPENINGS) {
+            // To the circle of the ocean, along a line that does not start in its middle.
+            double beside = middle * StrictMath.sin(opening);
+            double length = Math.sqrt(OCEAN * OCEAN - beside * beside) - middle * StrictMath.cos(opening);
+            Oval strait = strait(shore, outward + opening, length);
+            if (isOpen(strait, site)) {
+                return strait;
+            }
+        }
+        return null;
+    }
+
+    private static Oval strait(Oval shore, double angle, double length) {
+        double cos = StrictMath.cos(angle);
+        double sin = StrictMath.sin(angle);
+        double behind = shore.reach(angle) + STRAIT;
+        double middle = (length - behind) / 2;
+        return new Oval(shore.x() + middle * cos, shore.z() + middle * sin, cos, sin, (length + behind) / 2,
+                shore.reach(angle + Math.PI / 2) + SOUND);
+    }
+
+    private boolean isOpen(Oval strait, int own) {
+        for (Oval part : home) {
+            if (gap(part, strait) < 0) {
+                return false;
+            }
+        }
+        for (int i = 0; i < sites.size(); i++) {
+            for (Oval part : sites.get(i).ovals()) {
+                if (i != own && gap(part, strait) < -SHORE * part.narrowest()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     static double distance(List<Oval> ovals, double x, double z) {
         double nearest = Double.MAX_VALUE;
         for (Oval oval : ovals) {
@@ -104,8 +172,7 @@ final class GielinorSites {
     }
 
     /** Deals out the circle around Misthalin to its neighbours and the sea. */
-    private void surround() {
-        int count = NEAR[random.nextInt(NEAR.length)];
+    private void surround(int count) {
         boolean coast = random.nextDouble() < COAST[count];
         double open = coast ? range(0.9, 1.6) + (count == 2 ? 0.6 : 0) : 0;
         double[] arcs = new double[count];
@@ -165,7 +232,7 @@ final class GielinorSites {
             }
         }
         lobe(ovals, angle, 1.2);
-        sites.add(new Site(ovals, true));
+        sites.add(new Site(ovals));
     }
 
     /** Sometimes a site has a part that sticks out, within an angle of a direction. */
@@ -192,7 +259,7 @@ final class GielinorSites {
             if (free(body)) {
                 List<Oval> ovals = new ArrayList<>(List.of(body));
                 lobe(ovals, angle, Math.PI / 2);
-                sites.add(new Site(ovals, false));
+                sites.add(new Site(ovals));
                 return true;
             }
         }

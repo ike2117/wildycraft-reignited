@@ -1,7 +1,9 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 import net.minecraft.world.level.biome.Climate;
 
 /** What the map of a world has in store, for those who want to check that the terrain agrees. Positions are in blocks. */
@@ -14,7 +16,10 @@ public final class GielinorChart {
 
     private GielinorChart(GielinorAtlas atlas) {
         this.atlas = atlas;
-        this.islands = atlas.islands();
+        // Its first ellipse is the main part of an island.
+        Map<Integer, GielinorLayout.Land> isles = new TreeMap<>();
+        atlas.islands().forEach(land -> isles.putIfAbsent(land.isle(), land));
+        this.islands = List.copyOf(isles.values());
     }
 
     /** The map behind Gielinor's terrain. Fails for any other dimension's. */
@@ -48,5 +53,31 @@ public final class GielinorChart {
             }
         }
         return -1;
+    }
+
+    /** Roughly how many blocks a position is from the course of the Lum. */
+    public double lum(int x, int z) {
+        return river(GielinorLayout.River.LUM, x, z);
+    }
+
+    /** The same for the Salve. Endless if Morytania does not border on Misthalin. */
+    public double salve(int x, int z) {
+        return river(GielinorLayout.River.SALVE, x, z);
+    }
+
+    private double river(GielinorLayout.River river, int x, int z) {
+        double wx = atlas.warpX(x, z);
+        double wz = atlas.warpZ(x, z);
+        double nearest = Double.POSITIVE_INFINITY;
+        for (GielinorLayout.Reach reach : atlas.rivers()) {
+            nearest = reach.river() == river ? Math.min(nearest, reach.distanceTo(wx, wz)) : nearest;
+        }
+        return nearest;
+    }
+
+    /** Whether a position is in the middle of White Wolf Mountain. */
+    public boolean whiteWolf(int x, int z) {
+        GielinorLayout.Oval mountain = atlas.whiteWolf();
+        return mountain != null && mountain.distanceTo(atlas.warpX(x, z), atlas.warpZ(x, z)) < MIDDLE;
     }
 }

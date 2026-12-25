@@ -60,7 +60,7 @@ final class GielinorAtlas {
     private static final double WARP = 480;
     /** The warp fades in between these distances, so the origin is in Misthalin in every world. */
     private static final double WARP_FROM = 100;
-    private static final double WARP_TO = 1000;
+    private static final double WARP_TO = 560;
     /**
      * The heights in the border noise at which it shifts Z, widens the seas and
      * ends its climate. It shifts X at 0.
@@ -144,6 +144,7 @@ final class GielinorAtlas {
     private final Cone[] cones;
     private final Reach[] rivers;
     private final Cone volcano;
+    private final @Nullable Oval whiteWolf;
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
@@ -159,6 +160,7 @@ final class GielinorAtlas {
         this.cones = layout.cones().toArray(Cone[]::new);
         this.rivers = layout.rivers().toArray(Reach[]::new);
         this.volcano = layout.volcano();
+        this.whiteWolf = layout.whiteWolf();
         this.end = farthest(RIM);
         this.climateEnd = farthest(CLIMATE_RIM);
     }
@@ -232,6 +234,14 @@ final class GielinorAtlas {
 
     List<Land> islands() {
         return List.of(islands);
+    }
+
+    List<Reach> rivers() {
+        return List.of(rivers);
+    }
+
+    @Nullable Oval whiteWolf() {
+        return whiteWolf;
     }
 
     @Override
@@ -362,14 +372,16 @@ final class GielinorAtlas {
         double mainland = Double.NEGATIVE_INFINITY;
         double nearest = Double.NEGATIVE_INFINITY;
         double second = Double.NEGATIVE_INFINITY;
+        int isle = Land.MAINLAND;
         for (Land land : lands) {
             double inland = land.inland(wx, wz);
             if (!land.island()) {
                 mainland = Math.max(mainland, inland);
             } else if (inland > nearest) {
-                second = nearest;
+                second = land.isle() == isle ? second : nearest;
                 nearest = inland;
-            } else {
+                isle = land.isle();
+            } else if (land.isle() != isle) {
                 second = Math.max(second, inland);
             }
         }

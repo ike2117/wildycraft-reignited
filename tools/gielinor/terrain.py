@@ -95,7 +95,7 @@ def noises():
         "gielinor_temperature": {"firstOctave": -11, "amplitudes": [1.5, 0.6, 0.35, 0.1, 0.08, 0.06, 0.04]},
         "gielinor_humidity": {"firstOctave": -10, "amplitudes": [1.5, 0.75, 0.35, 0.15, 0.1, 0.06]},
         # Bends the borders and coasts of the map.
-        "gielinor_borders": {"firstOctave": -10, "amplitudes": [1.0, 0.9, 0.7, 0.5, 0.35]},
+        "gielinor_borders": {"firstOctave": -10, "amplitudes": [1.0, 1.0, 1.4, 1.2, 0.5]},
         # Only gives the map its seed. Any change to it moves all regions of all worlds.
         "gielinor_layout": {"firstOctave": -3, "amplitudes": [1.0]},
         "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},

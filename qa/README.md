@@ -129,7 +129,7 @@ always be at the cross, with two to five lands around it that differ in size and
 the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
 mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
 and Fossil Island are islands wherever they do not border on Misthalin. The seas should be open and irregular: no ring
-of sea around an island or around the whole. Far out, the lands
+of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
 should be large, with temperate ones between snow and desert. That sheet leaves out
 rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,

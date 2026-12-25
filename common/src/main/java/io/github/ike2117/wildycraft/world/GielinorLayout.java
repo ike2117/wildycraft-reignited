@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where the regions of one world lie around the origin, and what land they lie on. {@link GielinorPlanner} makes one from
@@ -12,9 +13,11 @@ import net.minecraft.util.Mth;
  * @param seas ellipses that no land but an island rises from
  * @param wilds ellipses of land that is on no region's ground: what grows there follows from the climate
  * @param volcano the one on Karamja, which is also among the {@code cones}
+ * @param whiteWolf the spur of Troll Country into Misthalin, which is also among the {@code anchors}, or null if the two
+ *        have no border
  */
 record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> wilds, List<Anchor> anchors, List<Cone> cones,
-                      Cone volcano, List<Reach> rivers) {
+                      Cone volcano, @Nullable Oval whiteWolf, List<Reach> rivers) {
     /** The depth function has the ground at Y = 128 + 128 * offset. */
     private static final double BLOCKS_PER_OFFSET = 128;
     /** The part of a crater's radius that is flat. */
@@ -77,8 +80,17 @@ record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> w
         }
     }
 
-    /** An ellipse of dry land. The sea around an island has no other land in it. */
-    record Land(Oval oval, boolean island) {
+    /**
+     * An ellipse of dry land. {@code isle} is 0 on the mainland and the number of the island elsewhere, which can consist of
+     * several ellipses. The sea around an island has no other land in it.
+     */
+    record Land(Oval oval, int isle) {
+        static final int MAINLAND = 0;
+
+        boolean island() {
+            return isle != MAINLAND;
+        }
+
         /** Roughly how many blocks inside the shore a position is; negative at sea. */
         double inland(double wx, double wz) {
             return oval.inside(wx, wz);
@@ -127,8 +139,11 @@ record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> w
         }
     }
 
+    /** The rivers that every map has, but for the Salve. */
+    enum River { LUM, SALVE, ELID }
+
     /** A straight stretch of river. The warp bends it. */
-    record Reach(double fromX, double fromZ, double toX, double toZ) {
+    record Reach(River river, double fromX, double fromZ, double toX, double toZ) {
         double distanceTo(double wx, double wz) {
             double dx = toX - fromX;
             double dz = toZ - fromZ;

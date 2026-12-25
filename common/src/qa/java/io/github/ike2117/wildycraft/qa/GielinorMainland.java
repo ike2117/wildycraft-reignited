@@ -82,7 +82,7 @@ final class GielinorMainland {
     }
 
     /** The group of regions that a place belongs to, or the sea. */
-    private static GielinorBiome land(int x, int z, Climate.Sampler sampler) {
+    static GielinorBiome land(int x, int z, Climate.Sampler sampler) {
         if (GielinorMap.biome(x, z, sampler) == GielinorBiome.GIELINOR_OCEAN) {
             return GielinorBiome.GIELINOR_OCEAN;
         }
@@ -90,11 +90,11 @@ final class GielinorMainland {
         return PART_OF.getOrDefault(region, region);
     }
 
-    /** The place beside another one, or -1 off the grid. */
-    private static int beside(int place, int side) {
-        int column = place / SIZE + (side == 0 ? 1 : side == 1 ? -1 : 0);
-        int row = place % SIZE + (side == 2 ? 1 : side == 3 ? -1 : 0);
-        return column < 0 || row < 0 || column >= SIZE || row >= SIZE ? -1 : column * SIZE + row;
+    /** The place beside another one on a square grid, or -1 off the grid. */
+    static int beside(int place, int side, int size) {
+        int column = place / size + (side == 0 ? 1 : side == 1 ? -1 : 0);
+        int row = place % size + (side == 2 ? 1 : side == 3 ? -1 : 0);
+        return column < 0 || row < 0 || column >= size || row >= size ? -1 : column * size + row;
     }
 
     /** All places that hang together with one. */
@@ -106,7 +106,7 @@ final class GielinorMainland {
         seen[from] = true;
         for (int next = 0; next < end; next++) {
             for (int side = 0; side < 4; side++) {
-                int place = beside(queue[next], side);
+                int place = beside(queue[next], side, SIZE);
                 if (place >= 0 && !seen[place] && through.test(lands[place])) {
                     seen[place] = true;
                     queue[end++] = place;
@@ -121,7 +121,7 @@ final class GielinorMainland {
         boolean[] sea = new boolean[SIZE * SIZE];
         for (int place = 0; place < lands.length; place++) {
             for (int side = 0; side < 4 && misthalin[place]; side++) {
-                int other = beside(place, side);
+                int other = beside(place, side, SIZE);
                 if (other < 0 || misthalin[other]) {
                     continue;
                 }
