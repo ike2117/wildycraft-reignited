@@ -135,6 +135,10 @@ rivers and beaches, which would only be specks. In the tour, each region should 
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 
+The `look-…` pictures always show the same places in Misthalin, the Wilderness and on Fossil Island. Compare them with those of an
+earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
+cracks is enclosed and still.
+
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new
 chunk".

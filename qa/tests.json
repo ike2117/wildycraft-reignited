@@ -474,6 +474,39 @@
       ]
     },
     {
+      "id": "gielinor.wilderness_lava",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.look_misthalin",
+      "screenshots": [
+        "look-misthalin_plains.png",
+        "look-misthalin_plains_eye.png",
+        "look-misthalin_river_lum.png",
+        "look-misthalin_woods.png",
+        "look-misthalin_woods_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_wilderness",
+      "screenshots": [
+        "look-wilderness_overview.png",
+        "look-wilderness_eye.png",
+        "look-wilderness_lava_river.png",
+        "look-wilderness_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_fossil_island",
+      "screenshots": [
+        "look-fossil_island_overview.png",
+        "look-fossil_island_coast.png",
+        "look-fossil_island_valley.png",
+        "look-fossil_island_eye.png",
+        "look-fossil_island_mushrooms.png"
+      ]
+    },
+    {
       "id": "gielinor.reopened_world",
       "screenshots": []
     }
