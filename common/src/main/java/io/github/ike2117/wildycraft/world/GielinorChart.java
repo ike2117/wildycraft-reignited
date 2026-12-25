@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
+import java.util.OptionalInt;
 import net.minecraft.world.level.biome.Climate;
 
 /** What the map of a world has in store, for those who want to check that the terrain agrees. Positions are in blocks. */
@@ -24,6 +25,12 @@ public final class GielinorChart {
     /** The number that the whole map follows from. */
     public long seed() {
         return atlas.seed();
+    }
+
+    /** The Y of the highest lava in the volcano's crater a position is in, or nothing outside craters. */
+    public OptionalInt craterLava(int x, int z) {
+        int lava = atlas.craterLava(atlas.warpX(x, z), atlas.warpZ(x, z));
+        return lava == GielinorAtlas.NO_LAVA ? OptionalInt.empty() : OptionalInt.of(lava);
     }
 
     /** How many islands the map has, of any size. */

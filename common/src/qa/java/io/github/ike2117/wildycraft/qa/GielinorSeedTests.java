@@ -88,6 +88,23 @@ final class GielinorSeedTests {
 
     /** In these worlds Karamja was once joined to the mainland. */
     private static final long[] ONCE_JOINED = {4308, 23563, 23769, 26283};
+    /** In these an islet of the Fremennik was once under water. */
+    private static final long[] ONCE_DROWNED = {6080, 24576};
+    /**
+     * Worlds in which a crater of the Wilderness was once partly in another biome, which has no lava for it: on the
+     * mainland in the first three, in the last of those with the desert's tablelands in it, and farther out in the others.
+     */
+    private static final long[] ONCE_WITHOUT_LAVA = {192, 4690, 149, 1, 87, 89};
+    /** Two in the Wilderness and Karamja's, at the least: where the land is much distorted, one may appear twice. */
+    private static final int CRATERS = 3;
+    /** A crater is wider than the first and narrower than the second, in blocks and quarts. */
+    private static final int CRATER_STEP = 28;
+    private static final int CRATER = 40;
+    /** Lava comes with the biomes of a chunk and those around it, so this many quarts around a crater have to be its own. */
+    private static final int CRATER_MARGIN = 4;
+    /** In at least one in five columns of a crater the lava has to be this deep. */
+    private static final int LAVA_DEPTH = 10;
+    private static final int DEEP_SHARE = 5;
     /** An island reaches no farther than this from its middle, in quarts. */
     private static final int ISLAND = 325;
     /** All of the map's islands have their middles within this distance along each axis, in blocks. */
@@ -227,9 +244,11 @@ final class GielinorSeedTests {
             q.ticks(1);
         }
         q.writeImage("gielinor-seeds-near.png", sheet);
-        for (long seed : ONCE_JOINED) {
-            islands(state(q, seed).sampler(), seed);
-            q.ticks(1);
+        for (long[] seeds : List.of(ONCE_JOINED, ONCE_DROWNED)) {
+            for (long seed : seeds) {
+                islands(state(q, seed).sampler(), seed);
+                q.ticks(1);
+            }
         }
     }
 
@@ -320,6 +339,64 @@ final class GielinorSeedTests {
 
     private static boolean isDry(int quartX, int quartZ, Climate.Sampler sampler) {
         return !GielinorBiomeSource.isSea(quartX, quartZ, sampler);
+    }
+
+    // ---- Craters ----
+
+    /** Every crater is in the biome that fills it with lava, and deep enough for that, whatever region it is in. */
+    static void craters(QaContext q) {
+        for (long seed : ONCE_WITHOUT_LAVA) {
+            Climate.Sampler sampler = state(q, seed).sampler();
+            GielinorChart chart = GielinorChart.of(sampler);
+            Set<Long> seen = new HashSet<>();
+            int found = 0;
+            for (int x = -ISLANDS; x <= ISLANDS; x += CRATER_STEP) {
+                for (int z = -ISLANDS; z <= ISLANDS; z += CRATER_STEP) {
+                    int quartX = QuartPos.fromBlock(x);
+                    int quartZ = QuartPos.fromBlock(z);
+                    if (isCrater(quartX, quartZ, chart) && !seen.contains(quart(quartX, quartZ))) {
+                        crater(quartX, quartZ, chart, sampler, seed, seen);
+                        found++;
+                    }
+                }
+            }
+            QaContext.check(found >= CRATERS, "only " + found + " craters with seed " + seed);
+            q.ticks(1);
+        }
+    }
+
+    /** Looks at every quart of the crater around a place, and at those a chunk away from it. */
+    private static void crater(int quartX, int quartZ, GielinorChart chart, Climate.Sampler sampler, long seed, Set<Long> seen) {
+        GielinorBiome biome = GielinorBiomeSource.classify(quartX, quartZ, sampler);
+        String where = "the crater at " + quartX * QUART + ", " + quartZ * QUART + " with seed " + seed;
+        QaContext.check(biome == WILDERNESS_VOLCANIC || biome == KARAMJA_VOLCANO, where + " is in " + biome.path());
+        int lava = chart.craterLava(quartX * QUART, quartZ * QUART).orElseThrow();
+        int columns = 0;
+        int deep = 0;
+        for (int x = quartX - CRATER; x <= quartX + CRATER; x++) {
+            for (int z = quartZ - CRATER; z <= quartZ + CRATER; z++) {
+                if (!isCrater(x, z, chart)) {
+                    continue;
+                }
+                seen.add(quart(x, z));
+                columns++;
+                deep += GielinorMap.height(x * QUART, z * QUART, sampler) <= lava - LAVA_DEPTH ? 1 : 0;
+                for (int side = 0; side < 9; side++) {
+                    GielinorBiome near = GielinorBiomeSource.classify(x + (side % 3 - 1) * CRATER_MARGIN,
+                            z + (side / 3 - 1) * CRATER_MARGIN, sampler);
+                    QaContext.equal(near, biome, "the biome in or beside " + where);
+                }
+            }
+        }
+        QaContext.check(deep * DEEP_SHARE >= columns, where + " has deep lava in only " + deep + " of " + columns + " columns");
+    }
+
+    private static long quart(int quartX, int quartZ) {
+        return (long) quartX << Integer.SIZE | Integer.toUnsignedLong(quartZ);
+    }
+
+    private static boolean isCrater(int quartX, int quartZ, GielinorChart chart) {
+        return chart.craterLava(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)).isPresent();
     }
 
     // ---- The same six worlds from far above ----

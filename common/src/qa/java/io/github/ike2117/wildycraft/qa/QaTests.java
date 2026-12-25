@@ -47,6 +47,7 @@ final class QaTests {
         tests.put("gielinor.atlas", GielinorTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
+        tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);
         tests.put("gielinor.same_map", GielinorSeedTests::sameMap);
         tests.put("gielinor.lakes_sink", GielinorGroundTests::lakesSink);

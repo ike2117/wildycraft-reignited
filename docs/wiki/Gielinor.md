@@ -29,8 +29,9 @@ You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 ## The map
 
 Misthalin is in the middle of every world. What lies around it depends on the
-world's seed. Any five of ten lands border on Misthalin, in any order, and each
-land does so in about half of all worlds. The other five are farther out, within
+world's seed. It picks five of ten lands to border on Misthalin, and their order, from
+all the arrangements that keep cold lands away from hot ones (see below). Every land can be
+one of the five, and each is in about half of all worlds. The other five are farther out, within
 some 2,800 blocks of the middle: some across the sea as islands, some behind one of
 the neighbours. So the desert may begin beside Misthalin in one world and lie
 beyond the sea in the next.

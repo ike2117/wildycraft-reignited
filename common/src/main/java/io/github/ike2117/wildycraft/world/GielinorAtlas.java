@@ -96,6 +96,14 @@ final class GielinorAtlas {
     /** The part of a valley's half width over which the banks rise from the river's bed. */
     private static final double RIVER_BANK = 0.3;
     private static final double RIVER_BED = 56;
+    /** In radii of a volcano's crater: there is no river closer to its middle than the first, nor any trace of it. */
+    private static final double CRATER_WALL = 1.5;
+    private static final double CRATER_FOOT = 2.5;
+    /** Islands narrower than this from the middle to the shore are islets, which the noise's own hollows could drown. */
+    private static final double ISLET = 200;
+    /** So lower ground is raised towards this height, more and more from the shore to this many blocks inland. */
+    private static final double ISLET_GROUND = 68;
+    private static final double ISLET_SLOPE = 60;
     /** The narrowest range of weirdness over which {@link #crests} changes sign within the map. */
     private static final double MIN_CREST = 0.05;
     /** The bog's middle height: just above the water in some places and just below it in others. */
@@ -114,6 +122,11 @@ final class GielinorAtlas {
     private static final double BLOCKS_PER_OFFSET = 128;
     /** Where the slopes of Karamja's volcano are too high for the jungle, in blocks above its foot. */
     private static final double BARE_SLOPES = 34;
+    /**
+     * The same for the Wilderness's volcanoes, which may stand partly in another region. Low enough that the biome reaches
+     * more than a chunk past the crater on all sides, as it is the one that fills the crater with lava.
+     */
+    private static final double ASH_SLOPES = 12;
     /** {@link #craterLava} outside craters. */
     static final int NO_LAVA = Integer.MIN_VALUE;
 
@@ -420,13 +433,21 @@ final class GielinorAtlas {
         return Mth.lerp(authority, height, beside);
     }
 
-    /** 0 in the middle of a mapped river, 1 at the edge of its valley and beyond. */
+    /** 0 in the middle of a mapped river, 1 at the edge of its valley, beyond it and at a volcano's crater. */
     private double acrossValley(double wx, double wz) {
         double nearest = RIVER_VALLEY;
         for (Reach reach : rivers) {
             nearest = Math.min(nearest, reach.distanceTo(wx, wz));
         }
-        return nearest / RIVER_VALLEY;
+        double across = nearest / RIVER_VALLEY;
+        if (across < 1) {
+            // A river that comes upon a volcano ends at its slopes, or it would break through the crater's wall.
+            for (Cone cone : cones) {
+                double off = smoothstep(CRATER_WALL, CRATER_FOOT, cone.distanceTo(wx, wz) / cone.craterRadius());
+                across = Mth.lerp(off, 1, across);
+            }
+        }
+        return across;
     }
 
     /** The terrain's height offset, in units of 128 blocks, from the one the terrain parameters give. */
@@ -447,9 +468,24 @@ final class GielinorAtlas {
                 mapped = cone.shape(wx, wz, mapped);
             }
         }
+        mapped = aboveSea(wx, wz, mapped);
         // However high the land, a mapped river reaches the sea.
         double banks = Mth.lerp(smoothstep(0, RIVER_BANK, across), GielinorLayout.offsetOf(RIVER_BED), mapped);
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
+    }
+
+    /** Raises low ground on an islet out of the sea. The channel around it stays as deep as it is. */
+    private double aboveSea(double wx, double wz, double offset) {
+        double ground = GielinorLayout.offsetOf(ISLET_GROUND);
+        if (offset >= ground) {
+            return offset;
+        }
+        for (Land island : islands) {
+            if (island.oval().narrowest() < ISLET && island.inland(wx, wz) > 0) {
+                return Mth.lerp(smoothstep(0, ISLET_SLOPE, parted(wx, wz)), offset, ground);
+            }
+        }
+        return offset;
     }
 
     /** What the desert's dunes add to the offset. Their crests run where the noise is zero. */
@@ -473,9 +509,13 @@ final class GielinorAtlas {
         return blocks * openLand(wx, wz) * steps / BLOCKS_PER_OFFSET;
     }
 
-    /** 0 at the sea, by a river and off the map, 1 elsewhere. */
+    /** 0 at the sea, by a river, in a crater and off the map, 1 elsewhere. */
     private double openLand(double wx, double wz) {
-        return authority(wx, wz) * smoothstep(0, SHORE_STRIP, inland(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
+        double open = authority(wx, wz) * smoothstep(0, SHORE_STRIP, inland(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
+        for (Cone cone : cones) {
+            open *= smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz));
+        }
+        return open;
     }
 
     /** The Y of the highest lava in the crater a position is in, or {@link #NO_LAVA}. */
@@ -501,9 +541,12 @@ final class GielinorAtlas {
 
     /** The biome of the region a position is in. */
     private GielinorBiome region(double wx, double wz) {
-        double volcanic = volcano.distanceTo(wx, wz);
-        if (volcanic < volcano.craterRadius() || volcano.rise(volcanic) > BARE_SLOPES) {
-            return GielinorBiome.KARAMJA_VOLCANO;
+        for (Cone cone : cones) {
+            boolean karamja = cone.equals(volcano);
+            double distance = cone.distanceTo(wx, wz);
+            if (distance < cone.craterRadius() || cone.rise(distance) > (karamja ? BARE_SLOPES : ASH_SLOPES)) {
+                return karamja ? GielinorBiome.KARAMJA_VOLCANO : GielinorBiome.WILDERNESS_VOLCANIC;
+            }
         }
         GielinorBiome biome = GielinorBiome.MISTHALIN_PLAINS;
         double nearest = Double.MAX_VALUE;
