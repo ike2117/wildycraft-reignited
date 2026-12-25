@@ -98,6 +98,27 @@ person and disappears in the inventory portrait. The orb should clear the
 active effect card in the inventory, the right-side offhand shield in the
 left-handed view, and the hotbar attack indicator during cooldown.
 
+For `equipment.weapon_models`, compare the flat sprites with both hands in the
+first- and third-person screenshots. Check the hotbar stays flat, the blades
+clear the crosshair and the baby husk wears all four pieces of Dragon armor.
+For each scimitar, compare the left and right profiles with the pack off and
+on. The convex cutting edge should face down and the point should sweep up.
+Check that Mithril stays blue in first person and the grip meets each hand.
+Compare the front, side, back and both three-quarter Torva portraits, taken
+with a narrow field of view. The default has raised plates. The pack replaces
+them with layered plate: a low central crest, short blades beside the helm and
+on each shoulder, gems on the pauldrons and chest, waist lames, tassets, knee
+guards and stepped boots. The blades should stay below the crest and not read as
+horns, no plate should flicker, and left and right should mirror each other. Check both hands hang near the bottom of the first-person
+view at rest and both abyssal weapons lift, extend and settle in each view.
+The test also loads the old 3D Scythe selection before toggling the pack.
+
+For `equipment.winged_armor`, check that both Neitiznot helms have a small white
+wing on each side and the Primordial boots one on each outer ankle, mirrored and
+attached to the armor. The glint should be on the helm only in `wings-mixed.png`
+and on both in `wings-enchanted.png`, wings included. The baby and the small
+armor stand should have no raised wings.
+
 ## Multiplayer
 
 ```sh

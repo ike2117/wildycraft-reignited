@@ -51,6 +51,10 @@ public final class PrayerData {
     private int critScopes;
     private int critBlocks;
     private DamageSource retributionSource;
+    private double mirroredArmorCrit;
+    private final MainHandDamage mainHandDamage = new MainHandDamage();
+    private final CritModifier prayerCrit = new CritModifier(PrayerCombat.APOTHIC_CRIT_MODIFIER);
+    private final CritModifier armorCrit = new CritModifier(PrayerCombat.ARMOR_CRIT_MODIFIER);
 
     public PrayerData() {
         for (int i = 0; i < PRESETS; i++) {
@@ -232,8 +236,8 @@ public final class PrayerData {
 
     /**
      * Enters a damage event caused by this player (see PrayerCombat#beginCritScope). Damage can cause more damage, so
-     * these are stacks with one bit per nested event, the innermost lowest: suspended means no prayer crit bonus,
-     * blocked means no crit at all.
+     * these are stacks with one bit per nested event, the innermost lowest: suspended means no prayer or
+     * armor crit bonus, blocked means no crit at all.
      */
     public void pushCritScope(boolean suspended, boolean blocked) {
         critScopes = critScopes << 1 | (suspended ? 1 : 0);
@@ -245,7 +249,7 @@ public final class PrayerData {
         critBlocks >>>= 1;
     }
 
-    /** Whether the damage being resolved right now must not get the prayer crit bonus. */
+    /** Whether the damage being resolved right now must not get the prayer and armor crit bonus. */
     public boolean critSuspended() {
         return (critScopes & 1) != 0;
     }
@@ -262,6 +266,27 @@ public final class PrayerData {
 
     public void setRetributionSource(DamageSource source) {
         retributionSource = source;
+    }
+
+    /** The melee crit chance from armor that is on Apothic's crit chance right now. */
+    public double mirroredArmorCrit() {
+        return mirroredArmorCrit;
+    }
+
+    public void setMirroredArmorCrit(double value) {
+        mirroredArmorCrit = value;
+    }
+
+    MainHandDamage mainHandDamage() {
+        return mainHandDamage;
+    }
+
+    CritModifier prayerCrit() {
+        return prayerCrit;
+    }
+
+    CritModifier armorCrit() {
+        return armorCrit;
     }
 
     /** Drops scopes left behind by a damage event that never finished; returns whether there were any. */

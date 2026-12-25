@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.mixin.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
+import io.github.ike2117.wildycraft.client.equipment.RelicModels;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwitch;
 import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
@@ -39,6 +40,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 abstract class ItemInHandRendererMixin {
     @Unique
+    private final RelicModels wildycraft$links = new RelicModels();
+    @Unique
     private final AltarPose wildycraft$hand = new AltarPose();
     @Unique
     private final ScytheSwingPose wildycraft$scythe = new ScytheSwingPose();
@@ -54,6 +57,33 @@ abstract class ItemInHandRendererMixin {
             /*float swing, ItemStack item, float equip, PoseStack stack, MultiBufferSource buffers, int light, CallbackInfo ci) {
             *///?}
         if (hand == InteractionHand.OFF_HAND && ScytheOfViturItem.isScythe(player.getMainHandItem())) {
+            ci.cancel();
+            return;
+        }
+        if (RelicModels.whip(item)) {
+            int side = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1 : -1;
+            stack.pushPose();
+            // The fist goes up and back, then snaps down and forward ahead of the lash.
+            float fist = RelicModels.fist(swing);
+            stack.translate(side * RelicModels.flick(fist, .48F, .5F, .42F), RelicModels.flick(fist, -.495F, 0, -.36F),
+                    RelicModels.flick(fist, -.91F, -.78F, -1));
+            if (!player.isInvisible()) {
+                //? if >=26.1 {
+                wildycraft$arms(player, stack, collector, light, side, fist);
+                //?} else {
+                /*wildycraft$arms(player, stack, buffers, light, side, fist);
+                *///?}
+            }
+            stack.translate(-side * .1F, 0, -.035F);
+            stack.scale(-1, -1, 1);
+            // Hanging straight at rest, the lash is thrown towards the crosshair, so that its length shows during the strike.
+            stack.mulPose(wildycraft$rotation.rotationY(-side * RelicModels.flick(fist, 0, 0, .39F)));
+            //? if >=26.1 {
+            wildycraft$links.lash(item, stack, collector, light, swing, player.tickCount + partial, true);
+            //?} else {
+            /*wildycraft$links.lash(item, stack, buffers, light, swing, player.tickCount + partial, true);
+            *///?}
+            stack.popPose();
             ci.cancel();
         }
     }
@@ -112,9 +142,9 @@ abstract class ItemInHandRendererMixin {
             ScytheAnimations.INSTANCE.sampleHand(player, item, partial, wildycraft$scythe);
             if (!player.isInvisible()) {
                 //? if >=26.1 {
-                wildycraft$arms(player, stack, collector, light);
+                wildycraft$arms(player, stack, collector, light, 0, 0);
                 //?} else {
-                /*wildycraft$arms(player, stack, buffers, light);
+                /*wildycraft$arms(player, stack, buffers, light, 0, 0);
                 *///?}
             }
             wildycraft$scythe.applyFirstPerson(stack);
@@ -124,22 +154,29 @@ abstract class ItemInHandRendererMixin {
     @Unique
     private void wildycraft$arms(AbstractClientPlayer player, PoseStack stack,
             //? if >=26.1 {
-            SubmitNodeCollector buffers, int light) {
+            SubmitNodeCollector buffers, int light, int whipSide, float fist) {
         Minecraft mc = Minecraft.getInstance();
         var renderer = mc.getEntityRenderDispatcher().getPlayerRenderer(player);
         var skin = player.getSkin().body();
         //?} else {
-        /*MultiBufferSource buffers, int light) {
+        /*MultiBufferSource buffers, int light, int whipSide, float fist) {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
             return;
         }
         *///?}
-        int count = wildycraft$scythe.reaching() ? 2 : 1;
+        int count = whipSide == 0 && wildycraft$scythe.reaching() ? 2 : 1;
         for (int i = 0; i < count; i++) {
             stack.pushPose();
-            wildycraft$scythe.arm(stack, i == 1);
-            if ((player.getMainArm() == HumanoidArm.RIGHT) == (i == 0)) {
+            if (whipSide == 0) {
+                wildycraft$scythe.arm(stack, i == 1);
+            } else {
+                // From elbow to fist: upright and tipped back for the wind-up, pointing ahead for the strike.
+                stack.mulPose(wildycraft$rotation.rotationTo(0, 1, 0, -whipSide * RelicModels.flick(fist, .65F, .3F, .5F),
+                        RelicModels.flick(fist, .9F, 1, .5F), RelicModels.flick(fist, -.58F, .12F, -1)));
+                stack.translate(whipSide * .375F, -.595F, 0);
+            }
+            if (whipSide == 0 ? (player.getMainArm() == HumanoidArm.RIGHT) == (i == 0) : whipSide > 0) {
                 //? if >=26.1 {
                 renderer.renderRightHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
                 //?} else {

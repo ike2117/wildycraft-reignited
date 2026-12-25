@@ -3,7 +3,7 @@ package io.github.ike2117.wildycraft.forge.client;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
-import io.github.ike2117.wildycraft.client.equipment.ScythePack;
+import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import java.nio.file.Path;
@@ -49,11 +49,11 @@ public final class WildycraftForgeClient {
         ModList mods = ModList.get();
         IModFileInfo info = Objects.requireNonNull(mods.getModFileById(WildycraftMod.MOD_ID), "the mod's own file");
         IModFile jar = info.getFile();
-        Path folder = jar.findResource("resourcepacks", ScythePack.NAME);
-        Pack pack = Pack.readMetaAndCreate("mod/" + WildycraftMod.id(ScythePack.FOLDER), ScythePack.title(), false,
+        Path folder = jar.findResource("resourcepacks", WeaponModelPack.NAME);
+        Pack pack = Pack.readMetaAndCreate("mod/" + WildycraftMod.id(WeaponModelPack.FOLDER), WeaponModelPack.title(), false,
                 id -> new PathPackResources(id, true, folder), PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
         if (pack == null) {
-            WildycraftMod.LOGGER.error("The mod has no usable {} folder", ScythePack.FOLDER);
+            WildycraftMod.LOGGER.error("The mod has no usable {} folder", WeaponModelPack.FOLDER);
             return;
         }
         event.addRepositorySource(packs -> packs.accept(pack));

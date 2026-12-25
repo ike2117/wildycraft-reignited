@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.8,
+  "group": "mithril_bar",
+  "ingredient": "wildycraft:raw_mithril",
+  "result": {
+    "id": "wildycraft:mithril_bar"
+  }
+}

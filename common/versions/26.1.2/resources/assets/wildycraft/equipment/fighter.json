@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:fighter"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:fighter"
+      }
+    ]
+  }
+}

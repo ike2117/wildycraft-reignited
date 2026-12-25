@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "adamant_bar",
+  "ingredients": [
+    "wildycraft:adamant_block"
+  ],
+  "result": {
+    "id": "wildycraft:adamant_bar",
+    "count": 9
+  }
+}

@@ -1,6 +1,7 @@
 {
-  "replace": false,
   "values": [
-    "wildycraft:scythe_of_vitur"
+    "wildycraft:scythe_of_vitur",
+    "wildycraft:abyssal_whip",
+    "wildycraft:abyssal_tentacle"
   ]
 }

@@ -1,9 +1,19 @@
 package io.github.ike2117.wildycraft.mixin;
 
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
+//? if <1.21 {
+/*import io.github.ike2117.wildycraft.equipment.WhipPoison;
+*///?}
+import io.github.ike2117.wildycraft.prayer.PrayerCombat;
+import io.github.ike2117.wildycraft.prayer.PrayerService;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+//? if <1.21 {
+/*import net.minecraft.world.damagesource.DamageSource;
+*///?}
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,6 +41,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * current item. It is compared with a copy from the last tick to remove and add attribute modifiers and enchantment
  * effects and to tell other players, so hiding the off-hand item there acts like unequipping it, and showing it again
  * like equipping it. The slot is not changed.
+ *
+ * <p>Invariant (all versions): {@code collectEquipmentChanges} returns null if nothing changed, and otherwise a map, after
+ * the modifiers of the old items are gone and those of the new ones are in place. The loaders' equipment change event comes
+ * before both, so it would read the old melee crit chance.
+ *
+ * <p>Invariant (1.20.1): the only call of {@code setHealth} in {@code LivingEntity#actuallyHurt} is where health drops,
+ * after the last damage event, which any listener may still have changed or canceled. A player has their own version of
+ * the method, which the PlayerMixin covers. NeoForge has an event for this.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -126,4 +144,29 @@ abstract class LivingEntityMixin {
         }
         return visible;
     }
+
+    @Inject(method = "collectEquipmentChanges", at = @At("RETURN"))
+    private void wildycraft$mirrorArmorCrit(CallbackInfoReturnable<Map<EquipmentSlot, ItemStack>> cir) {
+        if (cir.getReturnValue() != null && (Object) this instanceof ServerPlayer player) {
+            PrayerCombat.refreshArmorCrit(player, PrayerService.data(player));
+        }
+    }
+    //? if <1.21 {
+
+    /*@Unique
+    private float wildycraft$healthBeforeHurt;
+
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
+    private void wildycraft$beforeHealthDrops(DamageSource source, float amount, CallbackInfo ci) {
+        wildycraft$healthBeforeHurt = ((LivingEntity) (Object) this).getHealth();
+    }
+
+    @Inject(method = "actuallyHurt", require = 1, allow = 1, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
+    private void wildycraft$afterHealthDropped(DamageSource source, float amount, CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        WhipPoison.afterDamage(self, source, wildycraft$healthBeforeHurt - self.getHealth());
+    }
+    *///?}
 }

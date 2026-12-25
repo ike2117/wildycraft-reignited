@@ -35,7 +35,14 @@ final class QaTests {
         tests.put("equipment.scythe_click", ScytheImpactTests::click);
         tests.put("equipment.scythe_switch", ScytheSwitchTests::switching);
         tests.put("equipment.scythe_swap", ScytheSwapTests::swapping);
+        tests.put("equipment.weapon_models", WeaponModelPackTests::weapons);
+        tests.put("equipment.winged_armor", WingedArmorTests::wings);
         tests.put("equipment.scythe_visuals", EquipmentTests::scytheVisuals);
+        tests.put("equipment.scythe_unbreakable", ScytheDurabilityTests::unbreakable);
+        tests.put("equipment.progression_mining_and_recipes", ProgressionTests::miningAndRecipes);
+        tests.put("equipment.progression_scimitars_and_tools", ProgressionTests::scimitarsAndTools);
+        tests.put("equipment.progression_armor_and_crit", ProgressionArmorTests::armorAndCrit);
+        tests.put("equipment.progression_whips", WhipTests::whips);
         return tests;
     }
 }

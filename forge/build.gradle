@@ -53,6 +53,8 @@ dependencies {
     add(project.modImplementation, "dev.architectury:architectury-forge:$project.architectury_api_version")
     add(project.modCompileOnly, "top.theillusivec4.curios:curios-forge:${project.curios_version}:api")
     add(project.modRuntimeOnly, "top.theillusivec4.curios:curios-forge:${project.curios_version}")
+    // Also compiled against, for its percentage attribute, which Forge 1.20.1 has no equivalent of.
+    add(project.modCompileOnly, "maven.modrinth:apothic-attributes:${project.apothic_version}")
     add(project.modRuntimeOnly, "maven.modrinth:apothic-attributes:${project.apothic_version}")
     add(project.modRuntimeOnly, "maven.modrinth:placebo:${project.placebo_version}")
 

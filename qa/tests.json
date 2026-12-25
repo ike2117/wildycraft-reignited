@@ -127,6 +127,111 @@
       "screenshots": []
     },
     {
+      "id": "equipment.weapon_models",
+      "screenshots": [
+        "mithril_scimitar-flat-right.png",
+        "mithril_scimitar-flat-left.png",
+        "adamant_scimitar-flat-right.png",
+        "adamant_scimitar-flat-left.png",
+        "rune_scimitar-flat-right.png",
+        "rune_scimitar-flat-left.png",
+        "dragon_scimitar-flat-right.png",
+        "dragon_scimitar-flat-left.png",
+        "mithril_scimitar-pack-right.png",
+        "mithril_scimitar-pack-left.png",
+        "adamant_scimitar-pack-right.png",
+        "adamant_scimitar-pack-left.png",
+        "rune_scimitar-pack-right.png",
+        "rune_scimitar-pack-left.png",
+        "dragon_scimitar-pack-right.png",
+        "dragon_scimitar-pack-left.png",
+        "torva-default-angle.png",
+        "torva-ornate-angle.png",
+        "mithril_scimitar-flat.png",
+        "adamant_scimitar-flat.png",
+        "rune_scimitar-flat.png",
+        "dragon_scimitar-flat.png",
+        "abyssal_whip-flat.png",
+        "abyssal_tentacle-flat.png",
+        "mithril_scimitar-first.png",
+        "mithril_scimitar-third.png",
+        "adamant_scimitar-first.png",
+        "adamant_scimitar-third.png",
+        "rune_scimitar-first.png",
+        "rune_scimitar-third.png",
+        "dragon_scimitar-first.png",
+        "dragon_scimitar-third.png",
+        "abyssal_whip-first.png",
+        "abyssal_whip-third.png",
+        "abyssal_tentacle-first.png",
+        "abyssal_tentacle-third.png",
+        "torva-default-front.png",
+        "torva-default-side.png",
+        "torva-default-back.png",
+        "torva-default-back-angle.png",
+        "torva-ornate-front.png",
+        "torva-ornate-side.png",
+        "torva-ornate-back.png",
+        "torva-ornate-back-angle.png",
+        "enchanted-default-third.png",
+        "enchanted-default-mixed.png",
+        "enchanted-default-first.png",
+        "enchanted-ornate-third.png",
+        "enchanted-ornate-mixed.png",
+        "enchanted-ornate-first.png",
+        "small-default.png",
+        "small-ornate.png",
+        "dragon-scimitar-solo.png",
+        "abyssal_whip-lash-third-0.png",
+        "abyssal_whip-lash-third-1.png",
+        "abyssal_whip-lash-third-2.png",
+        "abyssal_whip-lash-third-3.png",
+        "abyssal_whip-lash-third-4.png",
+        "abyssal_whip-lash-third-5.png",
+        "abyssal_whip-lash-third-6.png",
+        "abyssal_whip-lash-third-7.png",
+        "abyssal_whip-lash-first-0.png",
+        "abyssal_whip-lash-first-1.png",
+        "abyssal_whip-lash-first-2.png",
+        "abyssal_whip-lash-first-3.png",
+        "abyssal_whip-lash-first-4.png",
+        "abyssal_whip-lash-first-5.png",
+        "abyssal_whip-lash-first-6.png",
+        "abyssal_whip-lash-first-7.png",
+        "abyssal_tentacle-lash-third-0.png",
+        "abyssal_tentacle-lash-third-1.png",
+        "abyssal_tentacle-lash-third-2.png",
+        "abyssal_tentacle-lash-third-3.png",
+        "abyssal_tentacle-lash-third-4.png",
+        "abyssal_tentacle-lash-third-5.png",
+        "abyssal_tentacle-lash-third-6.png",
+        "abyssal_tentacle-lash-third-7.png",
+        "abyssal_tentacle-lash-first-0.png",
+        "abyssal_tentacle-lash-first-1.png",
+        "abyssal_tentacle-lash-first-2.png",
+        "abyssal_tentacle-lash-first-3.png",
+        "abyssal_tentacle-lash-first-4.png",
+        "abyssal_tentacle-lash-first-5.png",
+        "abyssal_tentacle-lash-first-6.png",
+        "abyssal_tentacle-lash-first-7.png",
+        "baby-armor.png"
+      ]
+    },
+    {
+      "id": "equipment.winged_armor",
+      "screenshots": [
+        "wings-helm-front.png",
+        "wings-helm-angle.png",
+        "wings-helm-back.png",
+        "wings-faceguard-front.png",
+        "wings-faceguard-angle.png",
+        "wings-faceguard-back.png",
+        "wings-mixed.png",
+        "wings-enchanted.png",
+        "small-wings.png"
+      ]
+    },
+    {
       "id": "equipment.scythe_visuals",
       "screenshots": [
         "scythe-drops-distance.png",
@@ -216,6 +321,39 @@
         "scythe-swing-third-23.png",
         "scythe-swing-third-25.png",
         "scythe-swing-third-28.png"
+      ]
+    },
+    {
+      "id": "equipment.scythe_unbreakable",
+      "screenshots": []
+    },
+    {
+      "id": "equipment.progression_mining_and_recipes",
+      "screenshots": [
+        "progression-blocks.png"
+      ]
+    },
+    {
+      "id": "equipment.progression_scimitars_and_tools",
+      "screenshots": []
+    },
+    {
+      "id": "equipment.progression_armor_and_crit",
+      "screenshots": [
+        "progression-armor-mithril.png",
+        "progression-armor-adamant.png",
+        "progression-armor-rune.png",
+        "progression-armor-dragon.png",
+        "progression-armor-fighter.png",
+        "progression-armor-bandos.png",
+        "progression-armor-torva.png"
+      ]
+    },
+    {
+      "id": "equipment.progression_whips",
+      "screenshots": [
+        "progression-whip.png",
+        "progression-tentacle.png"
       ]
     }
   ]

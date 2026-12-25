@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:obsidian"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:obsidian"
+      }
+    ]
+  }
+}

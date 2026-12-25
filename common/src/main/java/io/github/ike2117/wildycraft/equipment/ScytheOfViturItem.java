@@ -18,14 +18,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 //?}
 //? if >=26.1 {
-import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Unit;
 //?}
 //? if >=1.21 {
 import net.minecraft.world.entity.EquipmentSlotGroup;
 //?}
 //? if >=1.21 && <26.1 {
-/*import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
+/*import net.minecraft.world.entity.LivingEntity;
 *///?}
 //? if >=1.21 {
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -36,9 +35,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 *///?}
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if <26.1 {
-/*import net.minecraft.world.item.Items;
-*///?}
 import net.minecraft.world.item.Rarity;
 //? if <1.21 {
 /*import net.minecraft.world.item.SwordItem;
@@ -49,6 +45,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
 //?}
+//? if >=1.21 && <26.1 {
+/*import net.minecraft.world.item.component.Unbreakable;
+*///?}
 //? if >=26.1 {
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.Weapon;
@@ -78,6 +77,9 @@ import net.minecraft.world.level.block.Blocks;
  * <p>It is not a vanilla sword from 1.21 on, so vanilla's sweep attack never runs next to the scythe's own. On 1.20.1
  * only sword items accept weapon enchantments, so it extends {@code SwordItem} there and {@code PlayerMixin} turns the
  * vanilla sweep off.
+ *
+ * <p>It never wears out, whatever damage a stack was saved with. It keeps a durability all the same, because that is what
+ * makes vanilla and Devotion take an item for enchantable.
  */
 //? if >=1.21 {
 public final class ScytheOfViturItem extends Item {
@@ -86,6 +88,7 @@ public final class ScytheOfViturItem extends Item {
 *///?}
     /** Added to the player's base attack speed of 4, for 0.5: one full swing every two seconds. */
     public static final float ATTACK_SPEED_BONUS = -3.5F;
+    /** Never used up; see above. */
     public static final int DURABILITY = 2031;
     public static final int ENCHANTABILITY = 15;
 
@@ -112,10 +115,10 @@ public final class ScytheOfViturItem extends Item {
         Item.Properties weapon = properties.durability(DURABILITY).rarity(Rarity.EPIC).fireResistant()
                 .attributes(attributes()).component(DataComponents.TOOL, bladeTool());
         //? if >=26.1 {
-        return weapon.enchantable(ENCHANTABILITY).repairable(ItemTags.NETHERITE_TOOL_MATERIALS)
-                .component(DataComponents.WEAPON, new Weapon(1));
+        return weapon.component(DataComponents.UNBREAKABLE, Unit.INSTANCE).enchantable(ENCHANTABILITY)
+                .component(DataComponents.WEAPON, new Weapon(0));
         //?} else {
-        /*return weapon;
+        /*return weapon.component(DataComponents.UNBREAKABLE, new Unbreakable(true));
         *///?}
     }
 
@@ -128,8 +131,8 @@ public final class ScytheOfViturItem extends Item {
                 .build();
     }
 
-    /** Cuts what a vanilla sword cuts, for the same 2 durability per block. */
-    private static Tool bladeTool() {
+    /** Cuts what a vanilla sword cuts, for the same 2 durability per block (none if the item cannot wear out). */
+    static Tool bladeTool() {
         //? if >=26.1 {
         HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
         return new Tool(List.of(
@@ -150,24 +153,14 @@ public final class ScytheOfViturItem extends Item {
     }
 
     @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(Items.NETHERITE_INGOT);
-    }
-
-    @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return !player.isCreative();
     }
 
+    /^* Counts as using the weapon, for the statistics. ^/
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         return true;
-    }
-
-    /^* Vanilla calls this once per swing, for the first hit only, so extra hits cost no durability. ^/
-    @Override
-    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
     }
     *///?}
 
@@ -187,6 +180,24 @@ public final class ScytheOfViturItem extends Item {
     /*@Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         tooltip(lines::add);
+        // Vanilla already writes the line for a stack tagged Unbreakable.
+        if (stack.getTag() == null || !stack.getTag().getBoolean("Unbreakable")) {
+            lines.add(Component.translatable("item.unbreakable").withStyle(ChatFormatting.BLUE));
+        }
+    }
+
+    /^*
+     * Forge's say in whether a stack can take damage, which it asks before damaging, breaking or repairing it or drawing
+     * its bar. Forge adds the method to Item, and common code is not compiled against that, so there is no @Override.
+     ^/
+    public boolean isDamageable(ItemStack stack) {
+        return false;
+    }
+
+    /^* Vanilla only enchants items that can take damage. ^/
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return stack.getCount() == 1;
     }
     *///?}
 
@@ -196,7 +207,7 @@ public final class ScytheOfViturItem extends Item {
     }
 
     //? if <1.21 {
-    /*/^* Netherite-level stats, except that the item itself carries all of the attack damage. ^/
+    /*/^* Netherite-level stats, except that the item itself carries all of the attack damage and nothing repairs it. ^/
     private enum ScytheTier implements Tier {
         INSTANCE;
 
@@ -227,7 +238,7 @@ public final class ScytheOfViturItem extends Item {
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(Items.NETHERITE_INGOT);
+            return Ingredient.EMPTY;
         }
     }
     *///?}

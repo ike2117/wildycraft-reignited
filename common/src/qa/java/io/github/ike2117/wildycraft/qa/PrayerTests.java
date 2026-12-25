@@ -20,6 +20,7 @@ import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -66,9 +67,9 @@ final class PrayerTests {
 
     /** The loader's event for damage about to be dealt, after armor and the like. */
     //? if >=1.21 {
-    private static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
+    static final String DAMAGE_EVENT = "net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Pre";
     //?} else {
-    /*private static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
+    /*static final String DAMAGE_EVENT = "net.minecraftforge.event.entity.living.LivingDamageEvent";
     *///?}
 
     private PrayerTests() {
@@ -378,7 +379,7 @@ final class PrayerTests {
     *///?}
 
     /** A new, unspawned entity of a type, as /summon makes it; null if the type cannot be created. */
-    private static <T extends Entity> T create(QaContext q, EntityType<T> type) {
+    static <T extends Entity> T create(QaContext q, EntityType<T> type) {
         //? if >=26.1 {
         return type.create(q.level(), EntitySpawnReason.COMMAND);
         //?} else {
@@ -634,6 +635,10 @@ final class PrayerTests {
         q.server(() -> {
             ServerPlayer player = q.player();
             ServerPlayer attacker = new ScytheRuleTests.Stranger(q);
+            // Every player starts with a 5% crit chance, and a crit would change the damage.
+            AttributeInstance crit = apothicInstance(attacker, "crit_chance");
+            crit.setBaseValue(0.0);
+            QaContext.near(crit.getValue(), 0.0, 1.0E-9, "crit chance of an attacker without armor");
             PrayerData smiting = PrayerService.data(attacker);
             smiting.setXp(PrayerXp.xpForLevel(99));
             smiting.setPreset(0, "", PrayerSlot.SMITE.bit());
@@ -703,10 +708,10 @@ final class PrayerTests {
     private static void meleeWeapons(QaContext q) {
         q.server(() -> {
             for (Item item : List.of(Items.AIR, Items.IRON_SWORD, Items.STONE_AXE, Items.IRON_PICKAXE, Items.TRIDENT)) {
-                QaContext.check(PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should be a melee weapon");
+                QaContext.check(PrayerCombat.isMeleeWeapon(q.player(), new ItemStack(item)), item + " should be a melee weapon");
             }
             for (Item item : List.of(Items.BOW, Items.CROSSBOW, Items.STICK, Items.SHIELD)) {
-                QaContext.check(!PrayerCombat.isMeleeWeapon(new ItemStack(item)), item + " should not be a melee weapon");
+                QaContext.check(!PrayerCombat.isMeleeWeapon(q.player(), new ItemStack(item)), item + " should not be a melee weapon");
             }
         });
     }
@@ -728,11 +733,11 @@ final class PrayerTests {
             try {
                 String report = critCases(q, player, target);
                 critNesting(q, player);
-                Set<Integer> plain = damageDealt(q, target, () -> PrayerCombat.retribution(player, 99));
+                Set<Integer> plain = damageDealt(target, () -> PrayerCombat.retribution(player, 99));
                 QaContext.check(plain.size() == 1, "Retribution without crit chance should never vary, dealt " + plain);
                 crit.setBaseValue(1.0);
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
-                Set<Integer> gear = damageDealt(q, target, () -> PrayerCombat.retribution(player, 99));
+                Set<Integer> gear = damageDealt(target, () -> PrayerCombat.retribution(player, 99));
                 QaContext.check(gear.equals(plain), "Retribution must never crit, even with 100% crit chance, dealt " + gear + " instead of " + plain);
                 return report + ", Retribution with 100% gear crit " + gear;
             } finally {
@@ -769,15 +774,28 @@ final class PrayerTests {
 
     /** A crit shows as a second damage value; the prayer's modifier must be back on the attribute afterwards. */
     private static void critCase(QaContext q, Zombie target, StringBuilder report, String name, boolean crits, Runnable hit) {
-        Set<Integer> dealt = damageDealt(q, target, hit);
+        Set<Integer> dealt = damageDealt(target, hit);
         QaContext.check(!dealt.contains(0), name + " did no damage: " + dealt);
-        QaContext.check(dealt.size() > 1 == crits, name + (crits ? " should" : " must not") + " crit with Piety, dealt " + dealt);
+        if (crits) {
+            critsBy(q, dealt, name + " with Piety");
+        } else {
+            QaContext.equal(dealt.size(), 1, "damage values, as it must not crit, of " + name + " with Piety, dealt " + dealt);
+        }
         QaContext.near(apothicCritInstance(q).getValue(), 0.25, 0.001, "crit chance on the attribute after " + name);
         report.append(report.isEmpty() ? "" : ", ").append(name).append(' ').append(dealt);
     }
 
+    /** Exactly two values, the higher one the lower times Apothic's crit damage. Returns the lower one, in hundredths. */
+    static int critsBy(QaContext q, Set<Integer> dealt, String name) {
+        QaContext.equal(dealt.size(), 2, "damage values, normal and crit, of " + name + ", dealt " + dealt);
+        int normal = Collections.min(dealt);
+        // Both are rounded to a hundredth.
+        QaContext.near(Collections.max(dealt), normal * apothicInstance(q, "crit_damage").getValue(), 1.5, name + " crit in hundredths");
+        return normal;
+    }
+
     /** The distinct damage of 80 hits, in hundredths. At 25% the odds of no crit at all are about 1 in 10 billion. */
-    private static Set<Integer> damageDealt(QaContext q, Zombie target, Runnable hit) {
+    static Set<Integer> damageDealt(LivingEntity target, Runnable hit) {
         Set<Integer> dealt = new TreeSet<>();
         for (int i = 0; i < 80; i++) {
             target.setHealth(100.0F);
@@ -808,8 +826,12 @@ final class PrayerTests {
         return apothicInstance(q, "crit_chance");
     }
 
-    /** One of Apothic's attributes on the player. */
     static AttributeInstance apothicInstance(QaContext q, String path) {
+        return apothicInstance(q.player(), path);
+    }
+
+    /** One of Apothic's attributes on a player. */
+    private static AttributeInstance apothicInstance(ServerPlayer player, String path) {
         //? if >=26.1 {
         Holder.Reference<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(
                 Identifier.fromNamespaceAndPath(PrayerCombat.APOTHIC_ID, path)).orElse(null);
@@ -820,7 +842,7 @@ final class PrayerTests {
         /*Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation(PrayerCombat.APOTHIC_ID, path));
         *///?}
         QaContext.check(attribute != null, PrayerCombat.APOTHIC_ID + ":" + path + " is not registered");
-        AttributeInstance instance = q.player().getAttribute(attribute);
+        AttributeInstance instance = player.getAttribute(attribute);
         QaContext.check(instance != null, "player has no Apothic " + path + " attribute");
         return instance;
     }

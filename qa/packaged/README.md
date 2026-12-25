@@ -45,7 +45,7 @@ only, on a free port.
 - The loader says it is a production dedicated server. WildyCraft and its
   classes load from the release jar, with the right version, and all four
   required mods load.
-- The jar holds the 3D scythe pack for its Minecraft version, byte for byte
+- The jar holds the 3D weapon pack for its Minecraft version, byte for byte
   as in the sources.
 - Every common and server mixin is applied to its target class, and the mixin
   configs do not tolerate a target that is missing.

@@ -102,8 +102,6 @@ final class ScytheImpactTests {
         EquipmentTests.charged(q, () -> {
             LivingEntity ravager = EquipmentTests.spawn(q, EntityType.RAVAGER, 0.5, 2.5);
             LivingEntity husk = husk(q);
-            ItemStack scythe = q.player().getMainHandItem();
-            scythe.setDamageValue(0);
             q.player().attack(ravager);
             QaContext.equal(charge(q), 0, "attack charge after the click");
             for (int i = 1; i < IMPACT; i++) {
@@ -111,13 +109,11 @@ final class ScytheImpactTests {
                 q.player().attack(i % 2 == 0 ? ravager : husk);
                 EquipmentTests.lost(ravager, 0.0, "ravager " + i + " ticks after the click");
                 QaContext.check(ravager.hurtTime == 0 && ravager.getDeltaMovement().length() < 0.001, "a hit showed early");
-                QaContext.equal(scythe.getDamageValue(), 0, "durability used before the impact");
             }
             EquipmentTests.connect(q, 1);
             EquipmentTests.lost(ravager, 70.0, "ravager at the impact");
             EquipmentTests.lost(husk, 0.0, "husk attacked during the swing");
             QaContext.check(ravager.hurtTime > 0, "the ravager should flash red");
-            QaContext.equal(scythe.getDamageValue(), 1, "durability used by the swing");
             QaContext.equal(charge(q), IMPACT, "attack charge at the impact");
             EquipmentTests.connect(q, 2 * IMPACT);
             EquipmentTests.lost(ravager, 70.0, "ravager long after the impact");

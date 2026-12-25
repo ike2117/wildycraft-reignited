@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 1.0,
+  "group": "adamant_bar",
+  "ingredient": {
+    "item": "wildycraft:raw_adamantite"
+  },
+  "result": {
+    "id": "wildycraft:adamant_bar"
+  }
+}

@@ -2,6 +2,9 @@ package io.github.ike2117.wildycraft.mixin;
 
 import io.github.ike2117.wildycraft.equipment.ScytheOfViturItem;
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
+//? if <1.21 {
+/*import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
+*///?}
 //? if >=1.21 {
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -37,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
 /**
- * On 1.20.1, keeps Sweeping Edge off the scythe in the enchanting table; {@link EnchantmentMixin} covers the table later.
+ * On 1.20.1, keeps Sweeping Edge off the scythe and the whips in the enchanting table; {@link EnchantmentMixin} covers the table later.
  * On every version, silences the enchantments of a disabled off hand and of a scythe held in the off hand (see
  * {@code TwoHanded}); on 1.20.1 {@link EnchantmentMixin} and {@code PrayerBonus} do the rest of that.
  *
@@ -88,9 +91,9 @@ abstract class EnchantmentHelperMixin {
     }
     //?} else {
     /*@Inject(method = "getAvailableEnchantmentResults", at = @At("RETURN"))
-    private static void wildycraft$noSweepingScythe(int cost, ItemStack stack, boolean treasure,
+    private static void wildycraft$noSweepingEdge(int cost, ItemStack stack, boolean treasure,
             CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
-        if (ScytheOfViturItem.isScythe(stack)) {
+        if (ScytheOfViturItem.isScythe(stack) || WildyWhipItem.isWhip(stack)) {
             cir.getReturnValue().removeIf(result -> result.enchantment == Enchantments.SWEEPING_EDGE);
         }
     }

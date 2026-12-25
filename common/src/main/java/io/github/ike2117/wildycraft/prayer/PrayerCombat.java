@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.prayer;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
+import io.github.ike2117.wildycraft.equipment.MeleeCrit;
 import java.util.ArrayList;
 import java.util.List;
 //? if >=1.21 {
@@ -24,7 +25,6 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -50,18 +50,32 @@ public final class PrayerCombat {
     /** The modifier on Apothic's crit_chance while a Strength-type prayer is in effect. */
     //? if >=26.1 {
     public static final Identifier APOTHIC_CRIT_MODIFIER = WildycraftMod.id("prayer_crit_chance");
+    /** The copy of {@link MeleeCrit} on Apothic's crit_chance. */
+    public static final Identifier ARMOR_CRIT_MODIFIER = WildycraftMod.id("armor_crit_chance");
     private static final Identifier NO_CRIT_MODIFIER = WildycraftMod.id("retribution_no_crit");
     private static final Identifier APOTHIC_CRIT_CHANCE = Identifier.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
     //?} elif >=1.21 {
     /*public static final ResourceLocation APOTHIC_CRIT_MODIFIER = WildycraftMod.id("prayer_crit_chance");
+    public static final ResourceLocation ARMOR_CRIT_MODIFIER = WildycraftMod.id("armor_crit_chance");
     private static final ResourceLocation NO_CRIT_MODIFIER = WildycraftMod.id("retribution_no_crit");
     private static final ResourceLocation APOTHIC_CRIT_CHANCE = ResourceLocation.fromNamespaceAndPath(APOTHIC_ID, "crit_chance");
     *///?} else {
     /*public static final UUID APOTHIC_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
             "wildycraft:prayer_crit_chance".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    public static final UUID ARMOR_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
+            "wildycraft:armor_crit_chance".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final UUID NO_CRIT_MODIFIER = UUID.nameUUIDFromBytes(
             "wildycraft:retribution_no_crit".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final ResourceLocation APOTHIC_CRIT_CHANCE = new ResourceLocation(APOTHIC_ID, "crit_chance");
+    *///?}
+
+    /** A -100% total multiplier. */
+    //? if >=1.21 {
+    private static final AttributeModifier NO_CRIT = new AttributeModifier(NO_CRIT_MODIFIER, -1.0,
+            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    //?} else {
+    /*private static final AttributeModifier NO_CRIT = new AttributeModifier(NO_CRIT_MODIFIER, "Retribution cannot crit", -1.0,
+            AttributeModifier.Operation.MULTIPLY_TOTAL);
     *///?}
 
     public static final float SMITE_FRACTION = 0.25F;
@@ -277,9 +291,10 @@ public final class PrayerCombat {
     // ---- Critical hits ----
 
     /**
-     * Whether a player's damage may use the prayer crit bonus: a direct hit of a melee damage type, dealt with a melee
-     * weapon. Sweeps count, as they reuse the swing's source. Projectiles, spells, thorns, Retribution and other mods'
-     * bonus damage types do not. Judged by the damage source, so damage caused in the middle of a swing gets its own answer.
+     * Whether a player's damage may use the prayer and armor crit bonuses: a direct hit of a melee damage type, dealt
+     * with a melee weapon. Sweeps count, as they reuse the swing's source. Projectiles, spells, thorns, Retribution and
+     * other mods' bonus damage types do not. Judged by the damage source, so damage caused in the middle of a swing gets
+     * its own answer.
      */
     public static boolean isMeleeWeaponHit(ServerPlayer attacker, DamageSource source) {
         if (source.getEntity() != attacker || source.getDirectEntity() != attacker
@@ -287,40 +302,23 @@ public final class PrayerCombat {
             return false;
         }
         // Other melee types come from the weapon itself, and a charged spear may be in the offhand.
-        return !source.is(DamageTypes.PLAYER_ATTACK) || isMeleeWeapon(attacker.getMainHandItem());
+        return !source.is(DamageTypes.PLAYER_ATTACK) || isMeleeWeapon(attacker, attacker.getMainHandItem());
     }
 
     /**
      * Fists count, as does anything that adds attack damage in the main hand: swords, axes, tools, tridents, modded
      * weapons. Other held items, such as a bow or a stick, do not.
      */
-    public static boolean isMeleeWeapon(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return true;
-        }
-        double[] damage = new double[1];
-        //? if >=1.21 {
-        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.equals(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
-                damage[0] += modifier.amount();
-            }
-        });
-        //?} else {
-        /*for (AttributeModifier modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
-            if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
-                damage[0] += modifier.getAmount();
-            }
-        }
-        *///?}
-        return damage[0] > 0.0;
+    public static boolean isMeleeWeapon(ServerPlayer player, ItemStack stack) {
+        return stack.isEmpty() || PrayerService.data(player).mainHandDamage().of(stack) > 0.0;
     }
 
     /**
-     * The Strength-type prayers' crit chance is a flat modifier on Apothic's crit chance while they are in effect, so
-     * it shows on the attribute. Apothic rolls that attribute for all of a player's damage, so the loaders call this
-     * before its roll and {@link #endCritScope} after it: anything but a melee weapon hit loses the prayer bonus, and
-     * Retribution gets no crit chance at all. Only this mod's modifiers are added or removed. Both calls happen within
-     * one damage event, so clients never see a change.
+     * The Strength-type prayers' crit chance is a flat modifier on Apothic's crit chance while they are in effect, and so
+     * is the melee crit chance of worn armor, so both show on the attribute. Apothic rolls that attribute for all of a
+     * player's damage, so the loaders call this before its roll and {@link #endCritScope} after it: anything but a melee
+     * weapon hit loses both bonuses, and Retribution gets no crit chance at all. Only this mod's modifiers are added or
+     * removed. Both calls happen within one damage event, so clients never see a change.
      */
     public static void beginCritScope(DamageSource source) {
         if (!(source.getEntity() instanceof ServerPlayer attacker)) {
@@ -330,12 +328,16 @@ public final class PrayerCombat {
         boolean suspended = data.critSuspended();
         boolean blocked = data.critBlocked();
         boolean retribution = source == data.retributionSource();
-        if (!suspended && !retribution && PrayerRules.critChance(data.effectiveMask(), data.level()) <= 0.0F) {
+        double armorCrit = MeleeCrit.value(attacker);
+        // Something may have changed the armor's crit chance earlier in this tick.
+        boolean staleArmor = !suspended && armorCrit != data.mirroredArmorCrit();
+        boolean meleeCrit = armorCrit > 0.0 || PrayerRules.critChance(data.effectiveMask(), data.level()) > 0.0F;
+        if (!suspended && !retribution && !meleeCrit) {
             data.pushCritScope(false, false); // Nothing to withhold; the scope still has to balance endCritScope.
         } else {
             data.pushCritScope(!isMeleeWeaponHit(attacker, source), retribution);
         }
-        if (suspended != data.critSuspended() || blocked != data.critBlocked()) {
+        if (staleArmor || suspended != data.critSuspended() || blocked != data.critBlocked()) {
             refreshCritScope(attacker, data);
         }
     }
@@ -355,62 +357,51 @@ public final class PrayerCombat {
     }
 
     /**
-     * Brings this mod's modifiers on Apothic's crit chance in line with the prayers in effect and the current crit scope.
-     * Every player has that attribute, as Apothic is required, so a missing one is reported.
+     * Brings this mod's modifiers on Apothic's crit chance in line with the prayers in effect, the worn armor and the
+     * current crit scope. Every player has that attribute, as Apothic is required, so a missing one is reported.
      */
     static void refreshApothicCrit(ServerPlayer player, PrayerData data) {
         AttributeInstance critChance = apothicCritChance(player);
         if (critChance == null) {
-            WildycraftMod.LOGGER.error("Player {} has no {} attribute, so prayers cannot add crit chance",
+            WildycraftMod.LOGGER.error("Player {} has no {} attribute, so prayers and armor cannot add crit chance",
                     player.getScoreboardName(), APOTHIC_CRIT_CHANCE);
             return;
         }
-        refreshCrit(critChance, data);
+        refreshCrit(critChance, player, data);
     }
 
-    /** The same in the middle of damage, which is too frequent to report a missing attribute again: joining did that. */
+    /** The same whenever it may be needed, which is too often to report a missing attribute again: joining did that. */
     private static void refreshCritScope(ServerPlayer player, PrayerData data) {
         AttributeInstance critChance = apothicCritChance(player);
         if (critChance != null) {
-            refreshCrit(critChance, data);
+            refreshCrit(critChance, player, data);
         }
     }
 
-    private static void refreshCrit(AttributeInstance critChance, PrayerData data) {
+    /** Copies the player's melee crit chance onto Apothic's crit chance if it changed. Allocation-free if it did not. */
+    public static void refreshArmorCrit(ServerPlayer player, PrayerData data) {
+        if (!data.critSuspended() && MeleeCrit.value(player) != data.mirroredArmorCrit()) {
+            refreshCritScope(player, data);
+        }
+    }
+
+    private static void refreshCrit(AttributeInstance critChance, ServerPlayer player, PrayerData data) {
         refreshNoCrit(critChance, data.critBlocked());
-        float chance = data.critSuspended() ? 0.0F : PrayerRules.critChance(data.effectiveMask(), data.level());
-        if (chance <= 0.0F) {
-            critChance.removeModifier(APOTHIC_CRIT_MODIFIER);
-            return;
-        }
-        //? if >=1.21 {
-        critChance.addOrUpdateTransientModifier(new AttributeModifier(APOTHIC_CRIT_MODIFIER, chance,
-                AttributeModifier.Operation.ADD_VALUE));
-        //?} else {
-        /*// 1.20.1 has no addOrUpdate, and adding a modifier whose UUID is already present throws.
-        AttributeModifier current = critChance.getModifier(APOTHIC_CRIT_MODIFIER);
-        if (current != null && current.getAmount() == chance) {
-            return;
-        }
-        critChance.removeModifier(APOTHIC_CRIT_MODIFIER);
-        critChance.addTransientModifier(new AttributeModifier(APOTHIC_CRIT_MODIFIER, "Prayer crit chance", chance,
-                AttributeModifier.Operation.ADDITION));
-        *///?}
+        boolean suspended = data.critSuspended();
+        double prayerCrit = suspended ? 0.0 : PrayerRules.critChance(data.effectiveMask(), data.level());
+        double armorCrit = suspended ? 0.0 : MeleeCrit.value(player);
+        data.prayerCrit().apply(critChance, prayerCrit);
+        data.armorCrit().apply(critChance, armorCrit);
+        data.setMirroredArmorCrit(armorCrit);
     }
 
-    /** A -100% total multiplier, so no crit chance from any source applies to the damage being resolved. */
+    /** Puts {@link #NO_CRIT} on while no crit chance from any source may apply to the damage being resolved. */
     private static void refreshNoCrit(AttributeInstance critChance, boolean blocked) {
-        critChance.removeModifier(NO_CRIT_MODIFIER);
         if (!blocked) {
-            return;
+            critChance.removeModifier(NO_CRIT_MODIFIER);
+        } else if (critChance.getModifier(NO_CRIT_MODIFIER) == null) {
+            critChance.addTransientModifier(NO_CRIT);
         }
-        //? if >=1.21 {
-        critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, -1.0,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        //?} else {
-        /*critChance.addTransientModifier(new AttributeModifier(NO_CRIT_MODIFIER, "Retribution cannot crit", -1.0,
-                AttributeModifier.Operation.MULTIPLY_TOTAL));
-        *///?}
     }
 
     /** Apothic's crit chance on the player; null only if Apothic no longer registers it or gives it to players. */

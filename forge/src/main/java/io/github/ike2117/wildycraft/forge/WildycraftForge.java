@@ -18,6 +18,7 @@ public final class WildycraftForge {
         // Architectury's deferred registers need the mod bus before WildycraftMod.init registers anything.
         EventBuses.registerModEventBus(WildycraftMod.MOD_ID, modEventBus);
         WildycraftMod.init();
+        ForgeToolTiers.register();
         ForgePrayer.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             WildycraftForgeClient.init(modEventBus);

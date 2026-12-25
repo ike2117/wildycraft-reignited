@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "raw_mithril",
+  "ingredients": [
+    {
+      "item": "wildycraft:raw_mithril_block"
+    }
+  ],
+  "result": {
+    "id": "wildycraft:raw_mithril",
+    "count": 9
+  }
+}

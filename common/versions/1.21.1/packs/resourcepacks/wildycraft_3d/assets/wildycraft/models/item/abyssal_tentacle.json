@@ -1,0 +1,30 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "wildycraft:item/abyssal_tentacle"
+  },
+  "base": {
+    "parent": "wildycraft:item/abyssal_tentacle_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/abyssal_tentacle"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/abyssal_tentacle"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/abyssal_tentacle"
+      }
+    }
+  }
+}

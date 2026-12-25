@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:incorrect_for_netherite_tool",
+    {
+      "id": "#neoforge:needs_netherite_tool",
+      "required": false
+    }
+  ]
+}

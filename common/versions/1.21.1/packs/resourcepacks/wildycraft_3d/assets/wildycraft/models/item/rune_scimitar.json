@@ -1,0 +1,30 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "wildycraft:item/rune_scimitar"
+  },
+  "base": {
+    "parent": "wildycraft:item/rune_scimitar_in_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/rune_scimitar"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/rune_scimitar"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "wildycraft:item/rune_scimitar"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wildycraft:rune"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wildycraft:rune"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wildycraft:rune"
+      }
+    ]
+  }
+}

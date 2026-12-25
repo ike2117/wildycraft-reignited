@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "wildycraft:rune_bar"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "BB",
+    " S",
+    " S"
+  ],
+  "result": {
+    "id": "wildycraft:rune_hoe",
+    "count": 1
+  }
+}

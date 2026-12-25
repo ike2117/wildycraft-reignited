@@ -295,7 +295,7 @@ File outputDir(Project p, String slug) {
     out
 }
 
-/** The jar's 3D scythe pack has to be the shared files and those of its own Minecraft version, byte for byte. */
+/** The jar's 3D weapon pack has to be the shared files and those of its own Minecraft version, byte for byte. */
 void resourcePackMatches(Project p, File jar, Closure check) {
     List<String> wrong = []
     int files = 0
@@ -312,7 +312,7 @@ void resourcePackMatches(Project p, File jar, Closure check) {
             }
         }
     }
-    check('3D scythe pack is the one for this Minecraft version', files > 0 && wrong.isEmpty(), "${files} files, missing or different: ${wrong}")
+    check('3D weapon pack is the one for this Minecraft version', files > 0 && wrong.isEmpty(), "${files} files, missing or different: ${wrong}")
 }
 
 /** Adds the probe's own checks; a missing, stale, truncated or empty result file fails. */
