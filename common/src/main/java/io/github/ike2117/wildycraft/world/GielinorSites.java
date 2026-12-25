@@ -154,9 +154,9 @@ final class GielinorSites {
     static double distance(List<Oval> ovals, double x, double z) {
         double nearest = Double.MAX_VALUE;
         for (Oval oval : ovals) {
-            nearest = Math.min(nearest, oval.distanceTo(x, z));
+            nearest = Math.min(nearest, oval.squareTo(x, z));
         }
-        return nearest;
+        return Math.sqrt(nearest);
     }
 
     /** Misthalin. The origin can be anywhere in it, except near a border. */

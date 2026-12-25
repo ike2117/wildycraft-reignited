@@ -7,6 +7,8 @@ import io.github.ike2117.wildycraft.world.GielinorLayout.Oval;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -55,6 +57,10 @@ final class GielinorAtlas {
     /** How much sooner than that it ends in places, or the climates between the two would lie in arcs around the map. */
     private static final double CLIMATE_VARIETY = 0.5;
     private static final double CLIMATE_SHARPNESS = 3;
+    /** Land this far off the map still belongs to the closest region. */
+    private static final double OWN_SHORE = 200;
+    /** Volcanoes beyond the map begin farther off it, or one could stand against any other land where the regions end. */
+    private static final double NO_VOLCANO = 500;
 
     /** How far one unit of the border noise moves a border. */
     private static final double WARP = 480;
@@ -70,8 +76,11 @@ final class GielinorAtlas {
     private static final double CLIMATE_AT = 120_000;
     /** Closer to a volcano the warp weakens by this much, or it would pull the cone out of shape. */
     private static final double CALM = 0.9;
-    private static final double CALM_TO = 1;
-    private static final double CALM_FROM = 2.3;
+    /**
+     * It has its full strength again this far from the foot of the cone. That is as far as the warp can shift anything, or
+     * a place out there would be shifted onto the volcano, and the world would have a second one, or a shred of it.
+     */
+    private static final double CALM_REACH = 700;
 
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
@@ -90,12 +99,16 @@ final class GielinorAtlas {
     private static final double SHORE_BEND = 0.08;
     private static final double LAND_BEND = 0.14;
     private static final double INTERIOR = 260;
+    /** Noise that is farther than this from zero, as it is in one place out of ten, bends the map's coasts no more than this. */
+    private static final double BENDING = 0.6;
     /** How quickly the land changes from one region to the next. Higher is more abrupt. */
     private static final double REGION_SHARPNESS = 14;
-    /** Half the width of an authored river valley. */
-    private static final double RIVER_VALLEY = 150;
+    /** Half the width of an authored river valley. All of it is on the map, however far it is from the map's own land. */
+    static final double RIVER_VALLEY = 150;
     /** The part of a valley's half width over which the banks rise from the river's bed. */
     private static final double RIVER_BANK = 0.3;
+    /** The part of it that is as deep as the bed, or a river would be a thread between high banks and break off. */
+    static final double RIVER_CHANNEL = 0.08;
     private static final double RIVER_BED = 56;
     /** In radii of a volcano's crater: there is no river closer to its middle than the first, nor any trace of it. */
     private static final double CRATER_WALL = 1.5;
@@ -145,6 +158,7 @@ final class GielinorAtlas {
     private final Reach[] rivers;
     private final Cone volcano;
     private final @Nullable Oval whiteWolf;
+    private final Set<GielinorBiome> regions;
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
@@ -161,6 +175,7 @@ final class GielinorAtlas {
         this.rivers = layout.rivers().toArray(Reach[]::new);
         this.volcano = layout.volcano();
         this.whiteWolf = layout.whiteWolf();
+        this.regions = layout.anchors().stream().map(Anchor::biome).collect(Collectors.toUnmodifiableSet());
         this.end = farthest(RIM);
         this.climateEnd = farthest(CLIMATE_RIM);
     }
@@ -240,6 +255,11 @@ final class GielinorAtlas {
         return List.of(rivers);
     }
 
+    /** The biomes that have a region on the map. */
+    Set<GielinorBiome> regions() {
+        return regions;
+    }
+
     @Nullable Oval whiteWolf() {
         return whiteWolf;
     }
@@ -255,22 +275,35 @@ final class GielinorAtlas {
     }
 
     double warpX(double x, double z) {
-        return x + warp(x, 0, z);
+        double most = most(x, z);
+        return most <= 0 ? x : x + most * bendX(borders, x, z);
     }
 
     double warpZ(double x, double z) {
-        return z + warp(x, WARP_Z_AT, z);
+        double most = most(x, z);
+        return most <= 0 ? z : z + most * bendZ(borders, x, z);
     }
 
-    private double warp(double x, double at, double z) {
+    /** The warp at a position, from -1 to 1. It is the same for every map with the same borders. */
+    static double bendX(NormalNoise borders, double x, double z) {
+        return Mth.clamp(borders.getValue(x, 0, z), -1, 1);
+    }
+
+    static double bendZ(NormalNoise borders, double x, double z) {
+        return Mth.clamp(borders.getValue(x, WARP_Z_AT, z), -1, 1);
+    }
+
+    /** How many blocks the warp shifts a position at the most, along each axis. */
+    double most(double x, double z) {
         double strength = smoothstep(WARP_FROM, WARP_TO, Math.sqrt(x * x + z * z));
         if (strength <= 0) {
             return 0;
         }
         for (Cone cone : cones) {
-            strength *= 1 - CALM * (1 - smoothstep(CALM_TO, CALM_FROM, cone.distanceTo(x, z) / cone.radius()));
+            double off = smoothstep(cone.radius(), cone.radius() + CALM_REACH, cone.distanceTo(x, z));
+            strength *= 1 - CALM * (1 - off);
         }
-        return WARP * strength * Mth.clamp(borders.getValue(x, at, z), -1, 1);
+        return WARP * strength;
     }
 
     /** Whether a position is so far out that no warp can bring it back to where the map counts. */
@@ -280,7 +313,9 @@ final class GielinorAtlas {
 
     /** How far past the end of the map a position is; negative on the map. */
     private double beyond(double wx, double wz) {
-        return Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_LANDS, -inland(wx, wz) - COASTAL_SEA);
+        double beyond = Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_LANDS, -inland(wx, wz) - COASTAL_SEA);
+        // A river goes on through whatever lies between the map's land and the sea.
+        return beyond <= 0 ? beyond : Math.min(beyond, toRiver(wx, wz) - RIVER_VALLEY);
     }
 
     /** 1 where the map decides, 0 where the noise does. */
@@ -296,7 +331,7 @@ final class GielinorAtlas {
         double wx = warpX(x, z);
         double wz = warpZ(x, z);
         double beyond = beyond(wx, wz);
-        if (beyond < BLEND / 2) {
+        if (beyond < OWN_SHORE) {
             return region(wx, wz);
         }
         double sooner = 1 + CLIMATE_VARIETY * smoothstep(-0.6, 0.6, borders.getValue(x, CLIMATE_AT, z));
@@ -314,8 +349,18 @@ final class GielinorAtlas {
             warmth += weight * GielinorClimate.warmth(anchor.biome());
             wetness += weight * GielinorClimate.wetness(anchor.biome());
         }
-        return GielinorClimate.land(Mth.lerp(felt, temperature, warmth / weights),
+        GielinorBiome land = GielinorClimate.land(Mth.lerp(felt, temperature, warmth / weights),
                 Mth.lerp(felt, humidity, wetness / weights), erosion);
+        return beyond < NO_VOLCANO ? extinct(land) : land;
+    }
+
+    /** The land around a volcano instead of the volcano. */
+    private static GielinorBiome extinct(GielinorBiome land) {
+        return switch (land) {
+            case KARAMJA_VOLCANO -> GielinorBiome.KARAMJA_JUNGLE;
+            case WILDERNESS_VOLCANIC -> GielinorBiome.WILDERNESS;
+            default -> land;
+        };
     }
 
     /** 1 around the origin, 0 outside the heartland. */
@@ -339,6 +384,25 @@ final class GielinorAtlas {
         return Mth.lerp(smoothstep(RIM - BLEND, RIM, offshore), Math.max(mapped, wild), noise);
     }
 
+    /**
+     * Whether a position is land, or a river or lake on it, and never the sea, whatever the noise is there. This does not
+     * ask for the noise, as other mods and data packs may change it, and that must not move a region.
+     */
+    boolean isInland(double x, double z, double wx, double wz) {
+        double low = Mth.lerp(heart(x, z), mappedContinents(wx, wz, -BENDING), 0.2);
+        return !GielinorClimate.isOffshore(low);
+    }
+
+    /** Whether a position on the map may be land, if the noise is high there. */
+    boolean isShoal(double x, double z, double wx, double wz) {
+        return heart(x, z) > 0 || !GielinorClimate.isOffshore(mappedContinents(wx, wz, BENDING));
+    }
+
+    /** Whether a position is offshore, whatever the noise is there. */
+    boolean isSea(double x, double z, double wx, double wz) {
+        return GielinorClimate.isOffshore(continents(x, z, wx, wz, HIGHLANDS));
+    }
+
     /** How far inside the ellipses a position is; negative outside. */
     private static double inside(Oval[] ovals, double wx, double wz) {
         double inside = Double.NEGATIVE_INFINITY;
@@ -348,9 +412,9 @@ final class GielinorAtlas {
         return inside;
     }
 
-    /** The noise bends the coasts only so little that no strait closes. */
+    /** The noise bends the coasts only so little that no strait closes, and no border that was planned on land is at sea. */
     private double mappedContinents(double wx, double wz, double noise) {
-        return rise(parted(wx, wz), noise);
+        return rise(parted(wx, wz), Mth.clamp(noise, -BENDING, BENDING));
     }
 
     /** The continentalness of land that is so many blocks from the shore; negative at sea. */
@@ -464,11 +528,7 @@ final class GielinorAtlas {
 
     /** 0 in the middle of a mapped river, 1 at the edge of its valley, beyond it and at a volcano's crater. */
     private double acrossValley(double wx, double wz) {
-        double nearest = RIVER_VALLEY;
-        for (Reach reach : rivers) {
-            nearest = Math.min(nearest, reach.distanceTo(wx, wz));
-        }
-        double across = nearest / RIVER_VALLEY;
+        double across = Math.min(1, toRiver(wx, wz) / RIVER_VALLEY);
         if (across < 1) {
             // A river that comes upon a volcano ends at its slopes, or it would break through the crater's wall.
             for (Cone cone : cones) {
@@ -477,6 +537,15 @@ final class GielinorAtlas {
             }
         }
         return across;
+    }
+
+    /** The distance to the closest river. */
+    private double toRiver(double wx, double wz) {
+        double nearest = Double.MAX_VALUE;
+        for (Reach reach : rivers) {
+            nearest = Math.min(nearest, reach.distanceTo(wx, wz));
+        }
+        return nearest;
     }
 
     /** The terrain's height offset, in units of 128 blocks, from the one the terrain parameters give. */
@@ -499,7 +568,7 @@ final class GielinorAtlas {
         }
         mapped = aboveSea(wx, wz, mapped);
         // However high the land, a mapped river reaches the sea.
-        double banks = Mth.lerp(smoothstep(0, RIVER_BANK, across), GielinorLayout.offsetOf(RIVER_BED), mapped);
+        double banks = Mth.lerp(smoothstep(RIVER_CHANNEL, RIVER_BANK, across), GielinorLayout.offsetOf(RIVER_BED), mapped);
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
     }
 
@@ -569,7 +638,7 @@ final class GielinorAtlas {
     }
 
     /** The biome of the region a position is in. */
-    private GielinorBiome region(double wx, double wz) {
+    GielinorBiome region(double wx, double wz) {
         for (Cone cone : cones) {
             boolean karamja = cone.equals(volcano);
             double distance = cone.distanceTo(wx, wz);
@@ -580,7 +649,7 @@ final class GielinorAtlas {
         GielinorBiome biome = GielinorBiome.MISTHALIN_PLAINS;
         double nearest = Double.MAX_VALUE;
         for (Anchor anchor : anchors) {
-            double distance = anchor.distanceTo(wx, wz);
+            double distance = anchor.oval().squareTo(wx, wz);
             if (distance < nearest) {
                 nearest = distance;
                 biome = anchor.biome();

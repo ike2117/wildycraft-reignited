@@ -19,7 +19,9 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 
 Where the regions lie is not here but in Java. `GielinorPlanner` arranges them for a seed, and `GielinorAtlas` is the
 resulting map, which both the biome source and the terrain (`wildycraft:landform`) use. It gets its seed from the noise
-`gielinor_layout`, so a change to that one moves the regions of every world. The lands beyond the map follow the noises
+`gielinor_layout`, so a change to that one moves the regions of every world. `GielinorSurvey` then looks at the map as the
+noise `gielinor_borders` bends it, and has it drawn anew if a border, a river or a region would be lost in the sea. So a
+change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves the regions of some worlds, too. The lands beyond the map follow the noises
 `gielinor_temperature` and `gielinor_humidity`, by the rules in `GielinorClimate`. The caves are in the `world.carver` package.
 
 ## Rules to keep

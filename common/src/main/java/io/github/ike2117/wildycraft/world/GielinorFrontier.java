@@ -19,8 +19,12 @@ final class GielinorFrontier {
     private static final int CELLS = 2 * REACH / GRID + 1;
     /** No place is farther than this from the closest point of the grid, with a little to spare for the warp. */
     private static final double BETWEEN = GRID * 0.71 + 8;
-    /** A border has at least as many cells of dry land on either side of it. */
+    /** So many times that is a little more than one step on the grid. */
+    private static final double AROUND = 1.15;
+    /** A border has at least as many cells of land that is {@link #ASHORE} on either side of it. */
     private static final int BORDER = 7;
+    /** Closer to the shore than this the noise may put land under water, so it does not make a border. */
+    private static final double ASHORE = 95;
     /** This far inside a sea there is never any land, and beyond the inner lands none this far off the coasts. */
     private static final double DEEP = 60;
     private static final double SHOALS = -260;
@@ -33,12 +37,14 @@ final class GielinorFrontier {
     private static final int HALVINGS = 9;
     /** For slopes. */
     private static final double NUDGE = 4;
-    /** A traced border goes on until it is this far off the coast. */
-    private static final double MOUTH = -120;
+    /** A traced border goes on until it is {@link #DEEP} in a sea, or this far off a coast where the noise may add land. */
+    private static final double OFFSHORE = -300;
     /** What is closer than this to a traced border is part of it. */
     private static final double TRACED = 100;
     private static final int NO_LAND = -2;
     private static final int HOME = -1;
+    /** Added to the number of the owner, or {@link #HOME}, of dry land that is closer to the sea than {@link #ASHORE}. */
+    private static final int SHORE = 100;
 
     /** A place on the border, and the direction in which Misthalin lies from there. */
     record Post(double x, double z, double homeX, double homeZ) {
@@ -123,42 +129,72 @@ final class GielinorFrontier {
         }
     }
 
-    /** Whose dry land a place is, and notes who may meet Misthalin around it. */
+    /**
+     * Whose dry land a place is, and notes who may meet Misthalin around it. Well away from the middle between Misthalin and
+     * the others the answer is always {@link #NO_LAND}, as nobody needs it there.
+     */
     private int look(int x, int z) {
-        double inland = inland(x, z);
         double sea = sea(x, z);
-        boolean near = Math.sqrt((double) x * x + (double) z * z) < INNER_LANDS || inland > SHOALS;
-        if (sea > DEEP || !near) {
+        if (sea > DEEP) {
             return NO_LAND;
         }
         double toHome = GielinorSites.distance(home, x, z);
-        double nearest = toHome;
+        double nearest = Double.MAX_VALUE;
         double limit = toHome + homeSlack;
+        double close = Double.MAX_VALUE;
         int owner = HOME;
         for (int i = 0; i < distances.length; i++) {
             distances[i] = GielinorSites.distance(others.get(i), x, z);
             limit = Math.min(limit, distances[i] + slacks[i]);
+            close = Math.min(close, distances[i] - AROUND * slacks[i]);
+            if (distances[i] + AROUND * slacks[i] < toHome - AROUND * homeSlack) {
+                return NO_LAND;
+            }
             if (distances[i] < nearest) {
                 nearest = distances[i];
                 owner = i;
             }
+        }
+        if (close > toHome + AROUND * homeSlack) {
+            return NO_LAND;
+        }
+        double inland = inland(x, z);
+        if (Math.sqrt((double) x * x + (double) z * z) >= INNER_LANDS && inland <= SHOALS) {
+            return NO_LAND;
         }
         if (toHome - homeSlack <= limit) {
             for (int i = 0; i < distances.length; i++) {
                 meets[i] |= distances[i] - slacks[i] <= limit;
             }
         }
-        return Math.min(inland, -sea) > 0 ? owner : NO_LAND;
+        double dry = Math.min(inland, -sea);
+        if (dry <= 0) {
+            return NO_LAND;
+        }
+        return (nearest < toHome ? owner : HOME) + (dry > ASHORE ? 0 : SHORE);
     }
 
+    /** Notes a border between two cells, and counts it if both are {@link #ASHORE}. */
     private void cross(int one, int x, int z, int other, int otherX, int otherZ) {
-        if (one == HOME && other >= 0) {
-            lengths[other]++;
-            crossings.get(other).add(new int[]{x, z, otherX, otherZ});
-        } else if (other == HOME && one >= 0) {
-            lengths[one]++;
-            crossings.get(one).add(new int[]{otherX, otherZ, x, z});
+        if (one == NO_LAND || other == NO_LAND) {
+            return;
         }
+        int land = owner(one);
+        int otherLand = owner(other);
+        if ((land == HOME) == (otherLand == HOME)) {
+            return;
+        }
+        int neighbour = Math.max(land, otherLand);
+        lengths[neighbour] += isAshore(one) && isAshore(other) ? 1 : 0;
+        crossings.get(neighbour).add(land == HOME ? new int[]{x, z, otherX, otherZ} : new int[]{otherX, otherZ, x, z});
+    }
+
+    private static int owner(int cell) {
+        return isAshore(cell) ? cell : cell - SHORE;
+    }
+
+    private static boolean isAshore(int cell) {
+        return cell < HOME + SHORE;
     }
 
     private static double narrowest(List<Oval> ovals) {
@@ -167,6 +203,11 @@ final class GielinorFrontier {
             narrowest = Math.min(narrowest, oval.narrowest());
         }
         return narrowest;
+    }
+
+    /** How far a place is from the sea or a lake between two lands, or how far out in it; negative there. */
+    double dry(double x, double z) {
+        return Math.min(inland(x, z), -sea(x, z));
     }
 
     private double inland(double x, double z) {
@@ -221,7 +262,7 @@ final class GielinorFrontier {
                 return line;
             }
             line.add(next);
-            if (Math.min(inland(next.x(), next.z()), -sea(next.x(), next.z())) < MOUTH) {
+            if (sea(next.x(), next.z()) > DEEP || inland(next.x(), next.z()) < OFFSHORE) {
                 return line;
             }
             post = next;

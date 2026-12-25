@@ -30,6 +30,8 @@ final class GielinorBorders {
     /** The part of the border that has to have the Salve, and of the Salve that has to be on the border. */
     private static final double MOST = 0.85;
     private static final double HALF = 0.5;
+    /** The part of the Salve that may be in the sea. Both of its ends can be. */
+    private static final double MOUTHS = 0.8;
     /** This many quarts of sea are more than a pond at the end of the river. */
     private static final int SEA = 4000;
     /** The Lum passes the origin within this distance. */
@@ -151,16 +153,22 @@ final class GielinorBorders {
         }
         int river = 0;
         int stray = 0;
+        int sunken = 0;
         for (int place = 0; place < SIZE * SIZE; place += 3) {
             if (chart.salve(block(place / SIZE), block(place % SIZE)) < BED) {
                 GielinorBiome land = land(place);
                 river++;
+                sunken += land == GielinorBiome.GIELINOR_OCEAN ? 1 : 0;
                 stray += land == GielinorBiome.MISTHALIN_PLAINS || land == GielinorBiome.MORYTANIA_SWAMP
                         || land == GielinorBiome.GIELINOR_OCEAN ? 0 : 1;
             }
         }
         if (river > 0 && border.isEmpty() || stray > (1 - MOST) * river) {
-            flaws.add("the Salve is in other lands at " + stray + " of " + river + " places");
+            flaws.add("the Salve is in other lands at " + stray + " of " + river + " places, and " + border.size()
+                    + " places in Morytania are beside Misthalin");
+        }
+        if (sunken > MOUTHS * river) {
+            flaws.add("the Salve is in the sea at " + sunken + " of " + river + " places");
         }
     }
 

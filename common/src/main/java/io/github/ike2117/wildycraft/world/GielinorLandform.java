@@ -96,9 +96,40 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         // The game seeds the noises once per world and copies the functions for every chunk, so the seed is read once.
         GielinorAtlasSource map = source;
         if (map == null && seeds.noise() != null && bends.noise() != null) {
-            map = GielinorAtlas.source(seeds.noise(), bends.noise());
+            map = shared(visitor, GielinorAtlas.source(seeds.noise(), bends.noise()));
         }
         return visitor.apply(new GielinorLandform(channel, noise.mapAll(visitor), seeds, bends, map));
+    }
+
+    /**
+     * The first map for the same seed that this visitor saw. The game's own keeps one of each kind of equal functions, so all
+     * of a dimension's functions get the same map and it is only drawn once. With any other visitor each draws its own.
+     */
+    private static GielinorAtlasSource shared(Visitor visitor, GielinorAtlasSource source) {
+        return visitor.apply(new Sheet(source)) instanceof Sheet sheet ? sheet.source() : source;
+    }
+
+    /** Carries a map past a visitor, and is part of no terrain. */
+    private record Sheet(GielinorAtlasSource source) implements SimpleFunction {
+        @Override
+        public double compute(FunctionContext context) {
+            return 0;
+        }
+
+        @Override
+        public double minValue() {
+            return 0;
+        }
+
+        @Override
+        public double maxValue() {
+            return 0;
+        }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+            throw new UnsupportedOperationException("a map of Gielinor is never saved");
+        }
     }
 
     @Override

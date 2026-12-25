@@ -73,8 +73,8 @@ final class GielinorSeedTests {
      */
     private static final long KNOWN_SEED = 5;
     private static final List<GielinorBiome> KNOWN_ORDER =
-            List.of(FREMENNIK_ICELANDS, TIRANNWN_FOREST, KARAMJA_JUNGLE, KANDARIN_WOODLANDS, FOSSIL_MUSHROOM_FOREST);
-    private static final double KNOWN_ANGLE = 14;
+            List.of(FREMENNIK_ICELANDS, MORYTANIA_SWAMP, KARAMJA_JUNGLE, FOSSIL_MUSHROOM_FOREST, TIRANNWN_FOREST);
+    private static final double KNOWN_ANGLE = 2;
     /** What the maps of some seeds follow from. If these change, see GielinorAtlas.source. */
     private static final Map<Long, Long> FINGERPRINTS = Map.of(
             0L, -4677437881314361106L,
@@ -86,19 +86,22 @@ final class GielinorSeedTests {
 
     /** Seeds that broke an earlier layout, and are now as good as any. With these Karamja was once joined to the mainland. */
     private static final long[] ONCE_JOINED = {4308, 23563, 23769, 26283};
-    /** With these an islet of the Fremennik was once under water. */
-    private static final long[] ONCE_DROWNED = {6080, 24576};
+    /** With these an islet of the Fremennik was once under water, or nearly nothing. */
+    private static final long[] ONCE_DROWNED = {6080, 24576, 3822};
     /**
      * With these a crater of the Wilderness was once partly in another biome, which has no lava for it, and in one of them
-     * the desert's tablelands reached into it.
+     * the desert's tablelands reached into it. In the last three the borders' bends tore a crater apart or made a second
+     * one, too shallow for lava.
      */
-    private static final long[] ONCE_WITHOUT_LAVA = {192, 4690, 149, 1, 87, 89};
+    private static final long[] ONCE_WITHOUT_LAVA = {192, 4690, 149, 1, 87, 89, 2, 72, 73};
     /**
      * With the first the Lum once ended inland, with the second six lands bordered on Misthalin, with the third Morytania did
      * without the Salve between them, and the fourth had an island in a ring of sea. The others broke early versions of
-     * the rules that came of it. Whatever these worlds look like now, all have to keep them.
+     * the rules that came of it. In the last six the plan had been right and the terrain was not: the Lum ended before it
+     * reached the sea, the Salve and the border it is on were at sea, twice, and in three a part of the border had no Salve. Whatever
+     * these worlds look like now, all have to keep the rules.
      */
-    private static final long[] BORDERS = {10938, 3009, 929, 123, 46, 102, 115, 149, 207};
+    private static final long[] BORDERS = {10938, 3009, 929, 123, 46, 102, 115, 149, 207, 6662, 1754, 534, 32, 3106, 4793};
     private static final int MORE_BORDERS = 12;
     /** Two in the Wilderness and Karamja's, at the least: where the land is much distorted, one may appear twice. */
     private static final int CRATERS = 3;

@@ -10,16 +10,20 @@ import io.github.ike2117.wildycraft.world.GielinorLayout.River;
 import io.github.ike2117.wildycraft.world.GielinorSites.Site;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Arranges the regions, differently for each seed. There are ten groups of regions that belong together, and
  * {@link GielinorSites} for them around Misthalin and farther out. Any group may get any site, but a cold and a hot one
- * never get two that meet. {@link GielinorProof} looks at the result, and if it finds a flaw the next arrangement is tried.
+ * never get two that meet. {@link GielinorProof} looks at the plan and {@link GielinorSurvey} at the world that would come
+ * of it, and if either finds a flaw the next arrangement is tried.
  */
 final class GielinorPlanner {
     /** About one in twenty arrangements will do, so this many fail for no seed that anyone will ever see. */
@@ -27,8 +31,8 @@ final class GielinorPlanner {
     private static final int MAX_ORDERS = 400;
     /** With the same sites, so many orders of the groups are drawn before others are tried. */
     private static final int MAX_DRAFTS = 6;
-    /** An arrangement that will do, for the seed that none is found for. */
-    private static final long PROVEN = 1;
+    /** Arrangements that nearly always do, for the seed that none is found for. Its borders may still spoil one of them. */
+    private static final long[] PROVEN = {1, 2, 3, 4};
     /** How many lands border on Misthalin: one of these, each as likely as the others. */
     private static final int[] NEIGHBOURS = {2, 3, 3, 4, 4, 5};
     /** How much farther than its regions a site's land reaches, so that neighbours share a border and not a strait. */
@@ -49,6 +53,10 @@ final class GielinorPlanner {
     private static final int LUM_STEPS = 60;
     /** So many posts of a traced border make one stretch of the Salve. */
     private static final int SALVE_POSTS = 2;
+    /** Every so many posts, the river has a circle of ground of this radius, unless that would be too close to the sea. */
+    private static final int SALVE_GROUND = 4;
+    private static final double SALVE_BANKS = 260;
+    private static final double SALVE_SHORE = 40;
     /** The Elid goes on to the sea if that is no farther than this from an end of the desert. */
     private static final int ELID_STEPS = 12;
     /**
@@ -133,32 +141,34 @@ final class GielinorPlanner {
         this.groups = groups;
     }
 
-    static GielinorLayout plan(long seed) {
-        GielinorLayout layout = search(seed, seed);
-        if (layout == null) {
-            layout = search(seed, PROVEN);
+    /** The map for a seed. {@code borders} is the noise that bends it, which has to be the world's own. */
+    static GielinorAtlas plan(long seed, NormalNoise borders) {
+        GielinorSurvey survey = new GielinorSurvey(borders);
+        GielinorAtlas atlas = search(seed, seed, survey);
+        for (int i = 0; i < PROVEN.length && atlas == null; i++) {
+            atlas = search(seed, PROVEN[i], survey);
         }
-        if (layout == null) {
-            throw new IllegalStateException("no arrangement of Gielinor will do, not even the proven one");
+        if (atlas == null) {
+            throw new IllegalStateException("no arrangement of Gielinor will do for the map " + seed);
         }
-        return layout;
+        return atlas;
     }
 
-    private static @Nullable GielinorLayout search(long seed, long arrangement) {
+    private static @Nullable GielinorAtlas search(long seed, long arrangement, GielinorSurvey survey) {
         // Not a RandomSource, whose algorithms may change. This one's is part of the Java specification.
         Random random = new Random(arrangement);
         // Chosen only once, as arrangements with few of them fail more often.
         int neighbours = NEIGHBOURS[random.nextInt(NEIGHBOURS.length)];
         for (int i = 0; i < MAX_PLANS; i++) {
-            GielinorLayout layout = attempt(seed, random, neighbours);
-            if (layout != null) {
-                return layout;
+            GielinorAtlas atlas = attempt(seed, random, neighbours, survey);
+            if (atlas != null) {
+                return atlas;
             }
         }
         return null;
     }
 
-    private static @Nullable GielinorLayout attempt(long seed, Random random, int neighbours) {
+    private static @Nullable GielinorAtlas attempt(long seed, Random random, int neighbours, GielinorSurvey survey) {
         GielinorSites sites = GielinorSites.scatter(random, neighbours);
         if (sites.sites().size() < GielinorSites.SITES) {
             return null;
@@ -178,13 +188,25 @@ final class GielinorPlanner {
             Collections.shuffle(groups, random);
             if (fits(groups, meet) && afloat(groups, frontier, island) && wanted(groups, frontier, random)) {
                 GielinorLayout layout = new GielinorPlanner(seed, random, sites, frontier, List.copyOf(groups)).layout();
-                if (layout != null && GielinorProof.holds(layout)) {
-                    return layout;
+                GielinorAtlas atlas = layout == null || !GielinorProof.holds(layout) ? null : survey.map(layout);
+                if (atlas != null && survey.holds(atlas, neighbours(groups, frontier))) {
+                    return atlas;
                 }
                 drafts++;
             }
         }
         return null;
+    }
+
+    /** The main biomes of the groups that border on Misthalin. */
+    private static Set<GielinorBiome> neighbours(List<Group> groups, GielinorFrontier frontier) {
+        Set<GielinorBiome> neighbours = EnumSet.noneOf(GielinorBiome.class);
+        for (int i = 0; i < groups.size(); i++) {
+            if (frontier.borders(i)) {
+                neighbours.add(groups.get(i).biome);
+            }
+        }
+        return neighbours;
     }
 
     private static GielinorFrontier frontier(GielinorSites sites) {
@@ -339,6 +361,8 @@ final class GielinorPlanner {
         whiteWolf = new Oval(post.x() + SPUR * post.homeX(), post.z() + SPUR * post.homeZ(), StrictMath.cos(turn),
                 StrictMath.sin(turn), 230, 150);
         anchors.add(new Anchor(GielinorBiome.TROLL_COUNTRY, whiteWolf, -0.6, 0.15, 0.12, 0.1));
+        // Borders often run where the ground of both lands ends, and there may be little of it.
+        lands.add(mainland(whiteWolf.scaled(GROUND)));
         return true;
     }
 
@@ -426,17 +450,23 @@ final class GielinorPlanner {
                 Post to = line.get(Math.min(i + SALVE_POSTS, line.size() - 1));
                 rivers.add(new Reach(River.SALVE, from.x(), from.z(), to.x(), to.z()));
             }
+            banks(last, line);
         }
         return true;
     }
 
+    /** Ground under the Salve, which often runs where that of both lands ends. Without it the river would be a strait. */
+    private void banks(GielinorFrontier last, List<Post> line) {
+        List<Post> ashore = line.stream().filter(post -> last.dry(post.x(), post.z()) > SALVE_SHORE).toList();
+        for (int i = 0; i < ashore.size(); i += SALVE_GROUND) {
+            Post post = ashore.get(Math.min(i + SALVE_GROUND / 2, ashore.size() - 1));
+            lands.add(mainland(new Oval(post.x(), post.z(), -post.homeZ(), post.homeX(), SALVE_BANKS, SALVE_BANKS)));
+        }
+    }
+
     /** The number of the site that a biome is on, or -1 for Misthalin. */
     private int siteOf(GielinorBiome biome) {
-        GielinorBiome main = switch (biome) {
-            case WILDERNESS_VOLCANIC -> GielinorBiome.WILDERNESS;
-            case MORYTANIA_FOREST -> GielinorBiome.MORYTANIA_SWAMP;
-            default -> biome;
-        };
+        GielinorBiome main = GielinorSurvey.whole(biome);
         for (int i = 0; i < groups.size(); i++) {
             if (groups.get(i).biome == main) {
                 return i;

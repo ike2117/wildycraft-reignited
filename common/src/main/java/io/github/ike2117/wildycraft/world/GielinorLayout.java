@@ -48,9 +48,14 @@ record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> w
     record Oval(double x, double z, double cos, double sin, double along, double across) {
         /** 0 in the middle, 1 on the edge. */
         double distanceTo(double wx, double wz) {
+            return Math.sqrt(squareTo(wx, wz));
+        }
+
+        /** The square of that, which is quicker and will do to compare two distances. */
+        double squareTo(double wx, double wz) {
             double dx = wx - x;
             double dz = wz - z;
-            return Math.sqrt(Mth.square((dx * cos + dz * sin) / along) + Mth.square((dz * cos - dx * sin) / across));
+            return Mth.square((dx * cos + dz * sin) / along) + Mth.square((dz * cos - dx * sin) / across);
         }
 
         double narrowest() {
