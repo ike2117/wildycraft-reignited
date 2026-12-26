@@ -14,6 +14,7 @@ import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
 import io.github.ike2117.wildycraft.client.world.GielinorFog;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
+import io.github.ike2117.wildycraft.client.world.MireParticle;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import net.minecraft.client.Camera;
@@ -73,6 +74,8 @@ public final class WildycraftNeoForgeClient {
         modEventBus.addListener((RegisterParticleProvidersEvent event) -> {
             event.registerSpriteSet(GielinorWorld.ARCTIC_WIND.get(), ArcticWindParticle::provider);
             event.registerSpriteSet(GielinorWorld.MAGIC_STAR.get(), MagicStarParticle::provider);
+            event.registerSpriteSet(GielinorWorld.MIRE_MIST.get(), MireParticle::mist);
+            event.registerSpriteSet(GielinorWorld.SWAMP_BUBBLE.get(), MireParticle::bubble);
         });
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(

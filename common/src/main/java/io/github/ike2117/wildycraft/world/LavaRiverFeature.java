@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.world;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -11,6 +10,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /**
  * Makes the part of a river of lava that lies in one chunk. What a column gets depends on its place beside the river and on
@@ -22,11 +22,17 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     private static final int CHUNK = 16;
     /** The chunk and one column to each side. */
     private static final int WIDTH = CHUNK + 2;
-    /** Columns this far from the lava are blackened, and cut back where they would hang over it. */
-    private static final double BLACKENED = 13;
+    /** Columns this far from the lava are cut back where they would hang over it, and raised where it would run out. */
+    private static final double SHAPED = 13;
+    /** The burnt ground along the lava is this wide, and wider or narrower by the other. */
+    private static final double BLACKENED = 5;
+    private static final double RAGGED = 2.5;
+    private static final double GLOWING = 1.1;
     private static final double BANK = 2.6;
     /** How far a bank stands over the lava at its edge. */
     private static final int BRIM = 2;
+    /** How many blocks below the top of burnt ground are burnt as well. */
+    private static final int SIDE = 3;
     private static final int BED = 3;
     private static final int DEEPEST = 3;
     /** The most that is cut away over a river. */
@@ -72,6 +78,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
         int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
         int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getZ()));
         LavaRivers.Place[] places = places(atlas, minX - 1, minZ - 1);
+        NormalNoise bends = LavaCracks.of(level).bends();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean placed = false;
         for (int i = 0; i < CHUNK * CHUNK; i++) {
@@ -81,7 +88,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
                 pos.set(minX + i % CHUNK, 0, minZ + i / CHUNK);
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
                 Column column = Column.of(places, place, index);
-                placed |= place.edge() < 0 ? channel(level, pos, column, top) : bank(level, context.random(), pos, column, top);
+                placed |= place.edge() < 0 ? channel(level, pos, column, top) : bank(level, bends, pos, column, top);
             }
         }
         return placed;
@@ -94,7 +101,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
             int x = minX + i % WIDTH;
             int z = minZ + i / WIDTH;
             LavaRivers.Place place = atlas.lavaRivers().near(atlas.warpX(x, z), atlas.warpZ(x, z));
-            places[i] = place != null && place.edge() < BLACKENED ? place : null;
+            places[i] = place != null && place.edge() < SHAPED ? place : null;
         }
         return places;
     }
@@ -111,7 +118,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
         return placed;
     }
 
-    private static boolean bank(WorldGenLevel level, RandomSource random, BlockPos.MutableBlockPos pos, Column column, int top) {
+    private static boolean bank(WorldGenLevel level, NormalNoise bends, BlockPos.MutableBlockPos pos, Column column, int top) {
         double edge = column.place().edge();
         int brim = column.place().surface() + BRIM;
         // Farther out than the bank, a dam falls off where the land is lower and a gorge climbs where it is higher.
@@ -127,11 +134,21 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
         if (!GroundBlocks.isEarth(level.getBlockState(pos.setY(height)))) {
             return placed;
         }
-        double burnt = 1 - (edge - BANK) / (BLACKENED - BANK);
-        if (edge < 1.1 && random.nextInt(100) < 72 || edge < 2.2 && random.nextInt(100) < 22) {
-            placed |= level.setBlock(pos, Blocks.MAGMA_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-        } else if (random.nextDouble() < burnt) {
-            placed |= level.setBlock(pos, GroundBlocks.scorched(random).defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (edge < BLACKENED + RAGGED * bends.getValue(pos.getX(), 0, pos.getZ())) {
+            Block burnt = edge < GLOWING ? Blocks.MAGMA_BLOCK : GroundBlocks.SCORCHED;
+            placed |= level.setBlock(pos, burnt.defaultBlockState(), Block.UPDATE_CLIENTS);
+            placed |= blackenSide(level, pos, height);
+        }
+        return placed;
+    }
+
+    /** Blackens the rock below the top of a bank too, as its side can be seen from the river. */
+    private static boolean blackenSide(WorldGenLevel level, BlockPos.MutableBlockPos pos, int height) {
+        boolean placed = false;
+        for (int y = height - SIDE; y < height; y++) {
+            if (GroundBlocks.isEarth(level.getBlockState(pos.setY(y)))) {
+                placed |= level.setBlock(pos, GroundBlocks.SCORCHED.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
         }
         return placed;
     }

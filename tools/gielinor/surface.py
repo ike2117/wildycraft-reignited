@@ -76,6 +76,8 @@ VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
 TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
 # Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
 TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
+# The Wilderness's broad areas. MagmaVents in Java has the lower number, too.
+WASTELAND = "wildycraft:gielinor_wasteland"
 # The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorAtlas has the numbers of the water.
 TAR_RIM, TAR_POOL = 0.105, 0.47
 # Nothing of the sea's or a beach's sand is higher than this.
@@ -92,20 +94,26 @@ def tops():
     """The top block, on land and under at most one block of water."""
     return first(
         when(biome("wilderness"),
-             when(STEEP, block("basalt")),
-             when(noise(0.5), block("coarse_dirt")),
-             when(noise(-0.3), CINDER),
-             when(noise(-0.5), block("cyan_terracotta")),
-             block("basalt")),
+             when(STEEP, block("smooth_basalt")),
+             when(noise(0.42, name=WASTELAND), block("coarse_dirt")),
+             when(noise(-0.3, name=WASTELAND), CINDER),
+             block("blackstone")),
         when(biome("karamja_volcano"),
              when(negate(above(84, 2)), when(negate(STEEP), GRASS)),
              volcanic()),
-        when(biome("wilderness_volcanic"), volcanic()),
+        when(biome("wilderness_volcanic"),
+             when(STEEP, block("basalt")),
+             when(noise(0.22, name=WASTELAND), block("smooth_basalt")),
+             when(noise(-0.3, name=WASTELAND), block("blackstone")),
+             block("black_terracotta")),
         when(biome("morytania_swamp"),
-             when(DRY, track("coarse_dirt", "mud"), when(noise(0.45), block("mud")), GRASS),
+             when(DRY, track("coarse_dirt", "mud"), when(noise(0.15), block("mud")),
+                  # By the water, where the ground is about to give way.
+                  when(negate(above(65)), when(noise(-0.15), block("mud"))), GRASS),
              block("mud")),
         when(biome("morytania_forest"),
-             when(DRY, track(), when(noise(0.45), block("coarse_dirt")), when(noise(-10, -0.5), block("podzol")), GRASS),
+             when(STEEP, first(when(noise(0.1), block("tuff")), block("cobbled_deepslate"))),
+             when(DRY, track(), when(noise(0.32), block("coarse_dirt")), when(noise(-10, -0.28), block("podzol")), GRASS),
              block("mud")),
         when(biome("kharidian_desert"),
              when(STEEP, when(above(CLIFF_FOOT), desert_strata())),

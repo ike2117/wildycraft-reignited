@@ -76,6 +76,7 @@ final class QaTests {
         tests.put("gielinor.steady_seeds", GielinorGroundTests::steadySeeds);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
+        tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);
         tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
         tests.put("gielinor.troll_bands", GielinorShoreTests::trollBands);
@@ -91,6 +92,7 @@ final class QaTests {
         tests.put("gielinor.summit", GielinorHeightTests::summit);
         tests.put("gielinor.fremennik_peaks", GielinorPeaksTests::everywhere);
         tests.put("gielinor.arctic_wind", GielinorPeaksTests::wind);
+        tests.put("gielinor.mire_air", GielinorPeaksTests::mire);
         tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);

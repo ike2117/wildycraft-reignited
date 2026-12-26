@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
@@ -26,6 +27,9 @@ final class Thicket {
     private static final int BAMBOO = 62;
     private static final int UNDERGROWTH = 46;
     private static final int LEAFY = 3;
+    private static final int ROOTS = 88;
+    private static final int FERNS = 24;
+    private static final int BRAMBLE = 50;
 
     private Thicket() {
     }
@@ -100,6 +104,75 @@ final class Thicket {
             return size == 0 ? stack(level, pos, leaf) : size == 1 ? stack(level, pos, stem, leaf) : stack(level, pos, stem, stem, leaf);
         }
         return stack(level, pos, (kind < 97 ? Blocks.AZALEA : Blocks.FLOWERING_AZALEA).defaultBlockState());
+    }
+
+    /** Two roots that cross, with ferns beside them. They are never higher than two blocks, and one can walk around them. */
+    static boolean roots(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
+        double angle = random.nextDouble() * Math.PI;
+        double fork = random.nextDouble() * 2 - 1;
+        boolean placed = false;
+        for (int i = 0; i < COLUMNS; i++) {
+            int dx = i % SIDE - Outcrop.REACH;
+            int dz = i / SIDE - Outcrop.REACH;
+            double along = dx * Math.cos(angle) + dz * Math.sin(angle);
+            double across = dz * Math.cos(angle) - dx * Math.sin(angle);
+            boolean root = Math.abs(across) < 0.6 && Math.abs(along) < 2.8 || Math.abs(along - fork) < 0.6 && across > 0 && across < 2.4;
+            int chance = random.nextInt(100);
+            boolean muddy = random.nextInt(3) == 0;
+            if (root && chance < ROOTS) {
+                placed |= knuckle(ground, x + dx, z + dz, Math.abs(along) < 1.5 && chance % 2 == 0 ? 2 : 1, muddy);
+            } else if (!root && chance < FERNS) {
+                placed |= plant(level, ground, new BlockPos(x + dx, 0, z + dz), 0, 0, Direction.NORTH);
+            }
+        }
+        return placed;
+    }
+
+    static boolean bramble(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
+        boolean placed = false;
+        for (int i = 0; i < COLUMNS; i++) {
+            int dx = i % SIDE - Outcrop.REACH;
+            int dz = i / SIDE - Outcrop.REACH;
+            int kind = random.nextInt(100);
+            boolean grows = dx * dx + dz * dz < 12 && random.nextInt(100) < BRAMBLE;
+            if (!grows) {
+                continue;
+            }
+            BlockPos column = new BlockPos(x + dx, 0, z + dz);
+            if (kind < 24) {
+                placed |= knuckle(ground, column.getX(), column.getZ(), kind < 9 ? 2 : 1, false);
+            } else if (kind < 48) {
+                int floor = ground.earth(column.getX(), column.getZ());
+                placed |= floor != Ground.WET && stack(level, column.atY(floor + 1), Blocks.DEAD_BUSH.defaultBlockState());
+            } else {
+                // A low fern or a high one.
+                placed |= plant(level, ground, column, kind < 72 ? 0 : 26, 0, Direction.NORTH);
+            }
+        }
+        return placed;
+    }
+
+    /**
+     * Roots of so many blocks above the ground or in water that is one block deep. Each only needs air for itself, so what a tree
+     * takes the place of does not depend on which was there first.
+     */
+    private static boolean knuckle(Ground ground, int x, int z, int height, boolean muddy) {
+        int floor = ground.earth(x, z);
+        BlockState roots = Blocks.MANGROVE_ROOTS.defaultBlockState();
+        int water = floor == Ground.WET ? ground.shallows(x, z) : Ground.WET;
+        if (water != Ground.WET) {
+            // One of them is under water, and only the other one shows.
+            return ground.set(x, water, z, roots.setValue(BlockStateProperties.WATERLOGGED, true)) | above(ground, x, water, z, height - 1, roots, roots);
+        }
+        return floor != Ground.WET && above(ground, x, floor, z, height, muddy ? Blocks.MUDDY_MANGROVE_ROOTS.defaultBlockState() : roots, roots);
+    }
+
+    private static boolean above(Ground ground, int x, int floor, int z, int height, BlockState lowest, BlockState others) {
+        boolean placed = false;
+        for (int up = 1; up <= height; up++) {
+            placed |= ground.get(x, floor + up, z).isAir() && ground.set(x, floor + up, z, up == 1 ? lowest : others);
+        }
+        return placed;
     }
 
     /** A plant of one or more blocks, from the bottom up: all of it, or nothing. */

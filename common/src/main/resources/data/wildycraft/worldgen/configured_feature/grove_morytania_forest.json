@@ -2,32 +2,56 @@
   "type": "wildycraft:grove",
   "config": {
     "biome": "wildycraft:morytania_forest",
-    "cell": 15,
+    "cell": 11,
     "chance": 92,
-    "clearings": 0.42,
-    "apart": 11,
+    "clearings": 0.34,
+    "apart": 8,
+    "solitary": {
+      "tree": "haunted_patriarch",
+      "cell": 96,
+      "chance": 65
+    },
     "trees": [
       {
         "tree": "haunted_tree",
-        "weight": 62
+        "weight": 44
+      },
+      {
+        "tree": "gloom_tree",
+        "weight": 26
+      },
+      {
+        "tree": "deadfall",
+        "weight": 14
       },
       {
         "tree": "bottle_tree",
-        "weight": 20
+        "weight": 6
       },
       {
         "tree": "shrub",
-        "weight": 7
+        "weight": 4
       },
       {
         "tree": "mire_mushroom",
-        "weight": 5
+        "weight": 4
       },
       {
         "tree": "mire_log",
-        "weight": 6
+        "weight": 4
       }
     ],
-    "rocks": []
+    "rocks": [
+      {
+        "kind": "haunted_stone",
+        "cell": 18,
+        "chance": 58
+      },
+      {
+        "kind": "bramble",
+        "cell": 9,
+        "chance": 80
+      }
+    ]
   }
 }

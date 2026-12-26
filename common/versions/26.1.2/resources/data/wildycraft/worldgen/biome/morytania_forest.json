@@ -3,31 +3,42 @@
   "temperature": 0.5,
   "downfall": 0.85,
   "attributes": {
-    "minecraft:visual/fog_color": "#78836f",
-    "minecraft:visual/sky_color": "#4f5c57",
-    "minecraft:visual/water_fog_color": "#1a271f",
-    "minecraft:visual/cloud_color": "#55485248",
+    "minecraft:visual/fog_color": "#2b342d",
+    "minecraft:visual/sky_color": "#1b221e",
+    "minecraft:visual/water_fog_color": "#0d1712",
+    "minecraft:visual/cloud_color": "#66222924",
+    "minecraft:visual/fog_start_distance": 8,
+    "minecraft:visual/fog_end_distance": 64,
+    "minecraft:visual/sky_fog_end_distance": 64,
+    "minecraft:visual/water_fog_end_distance": 14,
+    "minecraft:visual/sky_light_color": "#9aa38e",
+    "minecraft:visual/sky_light_factor": 0.68,
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
           "type": "minecraft:ash"
         },
-        "probability": 0.012
+        "probability": 0.032
       }
     ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.soul_sand_valley.mood",
-        "tick_delay": 6000,
+        "tick_delay": 3600,
         "block_search_extent": 8,
         "offset": 2.0
+      },
+      "loop": "minecraft:ambient.soul_sand_valley.loop",
+      "additions": {
+        "sound": "minecraft:ambient.soul_sand_valley.additions",
+        "tick_chance": 0.011
       }
     }
   },
   "effects": {
-    "water_color": "#4d6e5b",
-    "grass_color": "#93994d",
-    "foliage_color": "#77873f",
+    "water_color": "#31473d",
+    "grass_color": "#566142",
+    "foliage_color": "#3d4a31",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [

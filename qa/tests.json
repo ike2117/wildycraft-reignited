@@ -518,6 +518,10 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.wasteland",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.mounds",
       "screenshots": []
     },
@@ -580,6 +584,13 @@
       "id": "gielinor.arctic_wind",
       "screenshots": [
         "look-arctic_wind.png"
+      ]
+    },
+    {
+      "id": "gielinor.mire_air",
+      "screenshots": [
+        "look-bubble.png",
+        "look-mist.png"
       ]
     },
     {

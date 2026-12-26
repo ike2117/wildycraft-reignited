@@ -17,6 +17,7 @@ import io.github.ike2117.wildycraft.world.feature.PlantedTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
 import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
 import io.github.ike2117.wildycraft.world.feature.TrollRockFeature;
+import io.github.ike2117.wildycraft.world.feature.VolcanicSpiresFeature;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
 import java.util.List;
@@ -62,6 +63,11 @@ public final class GielinorWorld {
     /** What falls from magic trees. */
     public static final RegistrySupplier<SimpleParticleType> MAGIC_STAR =
             PARTICLES.register("magic_star", () -> new SimpleParticleType(false) { });
+    /** What creeps over the ground of Morytania, and what rises from the water of its swamp. */
+    public static final RegistrySupplier<SimpleParticleType> MIRE_MIST =
+            PARTICLES.register("mire_mist", () -> new SimpleParticleType(false) { });
+    public static final RegistrySupplier<SimpleParticleType> SWAMP_BUBBLE =
+            PARTICLES.register("swamp_bubble", () -> new SimpleParticleType(false) { });
 
     /** Snow that a storm drives along the ground in the Fremennik lands. */
     public static final RegistrySupplier<SimpleParticleType> ARCTIC_WIND =
@@ -82,6 +88,7 @@ public final class GielinorWorld {
         FEATURES.register("lava_crack", LavaCrackFeature::new);
         FEATURES.register("war_craters", WarCratersFeature::new);
         FEATURES.register("warzone", WarzoneFeature::new);
+        FEATURES.register("volcanic_spires", VolcanicSpiresFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
         FEATURES.register("planted_tree", PlantedTreeFeature::new);

@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * and after the chunks there are finished. The pools of lava that chance spreads are not in it.
  */
 public final class WildernessLava {
+    private static final int STEP = 4;
     private final LavaCracks cracks;
     private final @Nullable GielinorAtlas atlas;
 
@@ -34,11 +35,11 @@ public final class WildernessLava {
         return river != null && river.edge() < distance || atlas.isByCrater(wx, wz);
     }
 
-    /** The same for a square of columns, every second of which is looked at. */
+    /** The same for a square of columns, every fourth of which is looked at in both directions. */
     public boolean isNear(int middleX, int middleZ, int radius, double distance) {
-        for (int x = middleX - radius; x <= middleX + radius; x += 2) {
-            for (int z = middleZ - radius; z <= middleZ + radius; z += 2) {
-                if (isNear(x, z, distance + 1)) {
+        for (int x = middleX - radius; x <= middleX + radius; x += STEP) {
+            for (int z = middleZ - radius; z <= middleZ + radius; z += STEP) {
+                if (isNear(x, z, distance + STEP / 2.0)) {
                     return true;
                 }
             }

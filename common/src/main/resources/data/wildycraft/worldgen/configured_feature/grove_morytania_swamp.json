@@ -3,23 +3,32 @@
   "config": {
     "biome": "wildycraft:morytania_swamp",
     "cell": 9,
-    "chance": 72,
+    "chance": 78,
+    "solitary": {
+      "tree": "mire_patriarch",
+      "cell": 96,
+      "chance": 60
+    },
     "trees": [
       {
         "tree": "mire_log",
-        "weight": 48
+        "weight": 42
       },
       {
         "tree": "mire_root",
-        "weight": 10
+        "weight": 14
       },
       {
-        "tree": "mire_snag",
+        "tree": "bog_snag",
         "weight": 24
       },
       {
+        "tree": "mire_willow",
+        "weight": 14
+      },
+      {
         "tree": "haunted_tree",
-        "weight": 6
+        "weight": 4
       },
       {
         "tree": "mire_mushroom",
@@ -28,9 +37,19 @@
     ],
     "rocks": [
       {
+        "kind": "mire_stone",
+        "cell": 20,
+        "chance": 55
+      },
+      {
+        "kind": "mire_roots",
+        "cell": 9,
+        "chance": 82
+      },
+      {
         "kind": "reeds",
-        "cell": 14,
-        "chance": 80
+        "cell": 24,
+        "chance": 35
       }
     ]
   }

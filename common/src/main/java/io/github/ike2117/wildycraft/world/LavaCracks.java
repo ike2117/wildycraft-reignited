@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * and a noise decides where the ground is broken at all. So where they are depends on the world's seed and the position
  * alone, and they go on from chunk to chunk.
  */
-record LavaCracks(long seed, NormalNoise scars, NormalNoise bends, @Nullable GielinorAtlas atlas) {
+record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable GielinorAtlas atlas) {
     /** The ground is burnt this far from a crack. */
     static final double SCORCHED = 5;
     private static final int CELL = 30;
@@ -30,11 +30,11 @@ record LavaCracks(long seed, NormalNoise scars, NormalNoise bends, @Nullable Gie
     private static final double NARROW = 0.9;
     private static final double WIDE = 2.1;
     private static final double FROM_RIVER = 9;
-    private static final int NEVER = 100;
+    private static final int NEVER = Seams.NONE;
 
     static LavaCracks of(WorldGenLevel level) {
         RandomState state = level.getLevel().getChunkSource().randomState();
-        return new LavaCracks(level.getSeed(), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"),
+        return new LavaCracks(new Seams(level.getSeed() ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"),
                 GielinorAtlas.find(state.sampler()));
     }
 
@@ -50,7 +50,7 @@ record LavaCracks(long seed, NormalNoise scars, NormalNoise bends, @Nullable Gie
         }
         double bentX = x + BEND * bends.getValue(x, 0, z);
         double bentZ = z + BEND * bends.getValue(x, BEND_Z, z);
-        double edge = seam(bentX, bentZ) - Mth.lerp(broken, NARROW, WIDE);
+        double edge = seams.at(bentX, bentZ) - Mth.lerp(broken, NARROW, WIDE);
         return edge < SCORCHED && isKeptClear(x, z) ? NEVER : edge;
     }
 
@@ -62,49 +62,5 @@ record LavaCracks(long seed, NormalNoise scars, NormalNoise bends, @Nullable Gie
         double wz = atlas.warpZ(x, z);
         LavaRivers.Place river = atlas.lavaRivers().near(wx, wz);
         return river != null && river.edge() < FROM_RIVER || atlas.isByCrater(wx, wz);
-    }
-
-    /** The distance to the line between the two closest cells' points. */
-    private double seam(double x, double z) {
-        int column = Mth.floor(x / CELL);
-        int row = Mth.floor(z / CELL);
-        double nearest = Double.MAX_VALUE;
-        double second = Double.MAX_VALUE;
-        double nearX = 0;
-        double nearZ = 0;
-        double otherX = 0;
-        double otherZ = 0;
-        long pair = 0;
-        for (int i = 0; i < 9; i++) {
-            long hash = hash(column + i % 3 - 1, row + i / 3 - 1);
-            double pointX = (column + i % 3 - 1 + (hash & 0xFFFF) / 65536.0) * CELL;
-            double pointZ = (row + i / 3 - 1 + (hash >>> 16 & 0xFFFF) / 65536.0) * CELL;
-            double distance = Mth.square(pointX - x) + Mth.square(pointZ - z);
-            if (distance < nearest) {
-                second = nearest;
-                otherX = nearX;
-                otherZ = nearZ;
-                pair = pair >>> 32 | hash & 0xFFFFFFFF00000000L;
-                nearest = distance;
-                nearX = pointX;
-                nearZ = pointZ;
-            } else if (distance < second) {
-                second = distance;
-                otherX = pointX;
-                otherZ = pointZ;
-                pair = pair & 0xFFFFFFFF00000000L | hash >>> 32;
-            }
-        }
-        // The same from both sides.
-        long both = (pair >>> 32) + (pair & 0xFFFFFFFFL);
-        double apart = Math.sqrt(Mth.square(otherX - nearX) + Mth.square(otherZ - nearZ));
-        return Math.floorMod(both, 100) < SHUT ? NEVER : (second - nearest) / (2 * Math.max(apart, 1));
-    }
-
-    private long hash(int column, int row) {
-        long hash = seed ^ SALT ^ column * 0x9E3779B97F4A7C15L ^ row * 0xC2B2AE3D27D4EB4FL;
-        hash = (hash ^ hash >>> 30) * 0xBF58476D1CE4E5B9L;
-        hash = (hash ^ hash >>> 27) * 0x94D049BB133111EBL;
-        return hash ^ hash >>> 31;
     }
 }

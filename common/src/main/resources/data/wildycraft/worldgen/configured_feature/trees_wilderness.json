@@ -3,36 +3,36 @@
   "config": {
     "features": [
       {
-        "chance": 0.22,
-        "feature": {
-          "feature": {
-            "type": "wildycraft:gielinor_tree",
-            "config": {
-              "kind": "charred_snag"
-            }
-          },
-          "placement": []
-        }
-      },
-      {
-        "chance": 0.14,
-        "feature": {
-          "feature": {
-            "type": "wildycraft:gielinor_tree",
-            "config": {
-              "kind": "bleached_stump"
-            }
-          },
-          "placement": []
-        }
-      },
-      {
-        "chance": 0.08,
+        "chance": 0.15,
         "feature": {
           "feature": {
             "type": "wildycraft:gielinor_tree",
             "config": {
               "kind": "charred_stump"
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.26,
+        "feature": {
+          "feature": {
+            "type": "wildycraft:gielinor_tree",
+            "config": {
+              "kind": "bleached_snag"
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.13,
+        "feature": {
+          "feature": {
+            "type": "wildycraft:gielinor_tree",
+            "config": {
+              "kind": "bleached_stump"
             }
           },
           "placement": []
@@ -43,7 +43,7 @@
       "feature": {
         "type": "wildycraft:gielinor_tree",
         "config": {
-          "kind": "bleached_snag"
+          "kind": "charred_snag"
         }
       },
       "placement": []

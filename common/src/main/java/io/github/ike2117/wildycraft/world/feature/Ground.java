@@ -123,6 +123,18 @@ final class Ground {
         return WET;
     }
 
+    /** The Y of the surface of water that is one block deep, below trees and plants, or {@link #WET} if there is none. */
+    int shallows(int x, int z) {
+        int top = top(x, z);
+        for (int y = top; y > top - TALLEST; y--) {
+            BlockState state = get(x, y, z);
+            if (!state.getFluidState().isEmpty() || GroundBlocks.isEarth(state)) {
+                return state.is(Blocks.WATER) && isEarth(x, y - 1, z) ? y : WET;
+            }
+        }
+        return WET;
+    }
+
     /** Whether a column has water or lava on top, below trees and plants, no more than so many blocks from a height. */
     boolean isWetNear(int x, int z, int height, int most) {
         int top = top(x, z);

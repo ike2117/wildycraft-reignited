@@ -21,7 +21,7 @@
     ],
     "rocks": [
       {
-        "kind": "sunlit",
+        "kind": "weathered",
         "cell": 32,
         "chance": 40
       }

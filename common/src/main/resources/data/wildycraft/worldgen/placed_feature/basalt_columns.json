@@ -1,5 +1,5 @@
 {
-  "feature": "minecraft:small_basalt_columns",
+  "feature": "wildycraft:volcanic_spires",
   "placement": [
     {
       "type": "minecraft:rarity_filter",

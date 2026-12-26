@@ -128,13 +128,15 @@ GROVES = {
         # Rare: about one for each 150 by 150 blocks, and it has a glade to itself.
         (("pale", 24, 60),), clearings=0.54, solitary={"tree": "magic_tree", "cell": 112, "chance": 55},
         screen="elven_wall"),
-    "grove_morytania_swamp": grove("morytania_swamp", 9, 72, (
-        ("mire_log", 48), ("mire_root", 10), ("mire_snag", 24), ("haunted_tree", 6), ("mire_mushroom", 2)),
-        (("reeds", 14, 80),)),
-    # So far apart that each tree stands out against the sky.
-    "grove_morytania_forest": grove("morytania_forest", 15, 92, (
-        ("haunted_tree", 62), ("bottle_tree", 20), ("shrub", 7), ("mire_mushroom", 5), ("mire_log", 6)),
-        clearings=0.42, apart=11),
+    "grove_morytania_swamp": grove("morytania_swamp", 9, 78, (
+        ("mire_log", 42), ("mire_root", 14), ("bog_snag", 24), ("mire_willow", 14), ("haunted_tree", 4), ("mire_mushroom", 2)),
+        (("mire_stone", 20, 55), ("mire_roots", 9, 82), ("reeds", 24, 35)),
+        solitary={"tree": "mire_patriarch", "cell": 96, "chance": 60}),
+    # Between the trees that shut out the light, the dead ones still stand out against the sky.
+    "grove_morytania_forest": grove("morytania_forest", 11, 92, (
+        ("haunted_tree", 44), ("gloom_tree", 26), ("deadfall", 14), ("bottle_tree", 6), ("shrub", 4), ("mire_mushroom", 4),
+        ("mire_log", 4)), (("haunted_stone", 18, 58), ("bramble", 9, 80)), clearings=0.34, apart=8,
+        solitary={"tree": "haunted_patriarch", "cell": 96, "chance": 65}),
     "grove_kharidian_desert": grove("kharidian_desert", 13, 17, (
         ("date_palm", 22), ("palm_shrub", 78)), (
         ("cacti", 18, 75),)),
@@ -162,7 +164,7 @@ GROVES = {
         # The crags stand on the ledges, and not in the valleys below them.
         (("crag", 25, 62, {"from": 74}), ("trollish", 18, 75)), bare=60),
     "grove_varlamore": grove("varlamore_savannah", 13, 70, (
-        ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.35),
+        ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("weathered", 32, 40),), clearings=0.35),
     "grove_beach": grove("gielinor_beach", 9, 80, (
         ("driftwood", 5), ("coast_palm", 90, {"beside": "wildycraft:karamja_jungle"})), (("shore", 28, 35),), bare=95),
 }
@@ -195,13 +197,14 @@ def configured():
         "lava_crack": {"type": "wildycraft:lava_crack", "config": {}},
         "war_craters": {"type": "wildycraft:war_craters", "config": {}},
         "warzone": {"type": "wildycraft:warzone", "config": {}},
+        "volcanic_spires": {"type": "wildycraft:volcanic_spires", "config": {}},
         "fossil_island": {"type": "wildycraft:fossil_island", "config": {}},
         "trees_misthalin_plains": kinds("common", (0.34, "oak"), (0.3, "great_oak"), (0.05, "yew")),
         "trees_misthalin_woods": kinds("oak", (0.3, "great_oak"), (0.09, "yew"), (0.5, "common")),
         "shrub": tree("shrub"),
         "willow": tree("willow"),
-        "trees_wilderness": kinds("bleached_snag", (0.22, "charred_snag"), (0.14, "bleached_stump"),
-                                  (0.08, "charred_stump")),
+        # Tried in this order, so that 55 of 100 are charred snags, 15 charred stumps, 22 bleached snags and 8 bleached stumps.
+        "trees_wilderness": kinds("charred_snag", (0.15, "charred_stump"), (0.26, "bleached_snag"), (0.13, "bleached_stump")),
         "trees_wilderness_volcanic": kinds("charred_snag", (0.25, "charred_stump")),
         "flowers_misthalin": scatter(40, 6, "cornflower", "azure_bluet", "oxeye_daisy", "dandelion"),
         "fossil_toadstools": scatter(36, 5, "wildycraft:fossil_toadstools"),
@@ -213,7 +216,7 @@ def configured():
         "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
         "lilies_oasis": scatter(10, 6, "lily_pad"),
         "flowers_fremennik": scatter(12, 5, "allium"),
-        "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
+        "flowers_varlamore": scatter(18, 5, "orange_tulip", "red_tulip", "poppy", "orange_tulip", "dandelion"),
         "sunflowers": scatter(6, 3, "sunflower"),
         # No biome has these. Saplings grow into them: see the Java class GielinorSaplingBlock.
         "planted_willow": planted(("willow", 1)),
@@ -326,12 +329,13 @@ def placed():
         # 1.6.4's springs, which trickle into caves.
         "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
-        "basalt_columns": feature("minecraft:small_basalt_columns", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
+        # Its name is older than what it places. Another would change its place in STEPS.
+        "basalt_columns": feature("volcanic_spires", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
         "lava_river": feature("lava_river"),
         "lava_crack": feature("lava_crack"),
         # Like rivers and cracks, once for each chunk.
         "war_craters": feature("war_craters"),
-        "warzone": feature("warzone", weighted((1, 3), (2, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
+        "warzone": feature("warzone"),
         "trees_misthalin_plains": wood("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
         "trees_misthalin_woods": wood("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
         # They look for water themselves, and most find none.
@@ -340,7 +344,7 @@ def placed():
         "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
         "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
         "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),
-        "trees_wilderness": wood("trees_wilderness", (0, 6), (1, 4)),
+        "trees_wilderness": wood("trees_wilderness", (0, 9), (1, 2)),
         "trees_wilderness_volcanic": wood("trees_wilderness_volcanic", (0, 4), (1, 1)),
     }
 

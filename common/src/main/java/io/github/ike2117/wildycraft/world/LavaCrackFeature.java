@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.world;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -16,7 +15,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /** Opens the {@link LavaCracks} of the Wilderness that lie in one chunk, with lava at the bottom. */
 final class LavaCrackFeature extends Feature<NoneFeatureConfiguration> {
     private static final int CHUNK = 16;
-    private static final double LIP = 1.5;
+    /** The burnt ground beside a crack is this wide, and wider or narrower by the other. */
+    private static final double LIP = 1.8;
+    private static final double RAGGED = 1.4;
+    /** In places there is glowing rock at the very edge: where the noise that bends the cracks is higher than this. */
+    private static final double GLOWS = 0.22;
+    private static final double GLOWING = 1;
     /** The lava is this far below the ground. */
     private static final int DEPTH = 2;
     /** Any height does, as Gielinor's biomes do not depend on it. */
@@ -39,7 +43,7 @@ final class LavaCrackFeature extends Feature<NoneFeatureConfiguration> {
             for (int z = minZ; z < minZ + CHUNK; z++) {
                 double edge = cracks.edge(x, z);
                 if (edge < LavaCracks.SCORCHED && isWilderness(level, pos.set(x, SEA, z))) {
-                    placed |= edge < 0 ? open(level, cracks, pos, x, z) : scorch(level, context.random(), pos, edge);
+                    placed |= edge < 0 ? open(level, cracks, pos, x, z) : scorch(level, cracks, pos, edge);
                 }
             }
         }
@@ -104,18 +108,15 @@ final class LavaCrackFeature extends Feature<NoneFeatureConfiguration> {
         return open ? top + DEPTH : top;
     }
 
-    private static boolean scorch(WorldGenLevel level, RandomSource random, BlockPos.MutableBlockPos pos, double edge) {
-        pos.setY(level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1);
-        if (!isSolid(level, pos)) {
+    /** A lip of one dark rock, whose width follows a noise. */
+    private static boolean scorch(WorldGenLevel level, LavaCracks cracks, BlockPos.MutableBlockPos pos, double edge) {
+        double bend = cracks.bends().getValue(pos.getX(), 0, pos.getZ());
+        if (edge >= LIP + RAGGED * bend) {
             return false;
         }
-        Block block = null;
-        if (edge < LIP && random.nextInt(100) < 14) {
-            block = Blocks.MAGMA_BLOCK;
-        } else if (random.nextDouble() > edge / LavaCracks.SCORCHED) {
-            block = GroundBlocks.scorched(random);
-        }
-        return block != null && level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+        pos.setY(level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1);
+        Block block = edge < GLOWING && bend > GLOWS ? Blocks.MAGMA_BLOCK : GroundBlocks.SCORCHED;
+        return isSolid(level, pos) && level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 
     private static boolean isSolid(WorldGenLevel level, BlockPos pos) {

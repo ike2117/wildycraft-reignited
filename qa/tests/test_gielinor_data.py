@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks that Gielinor's data files are the ones tools/gielinor/generate.py writes."""
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -104,6 +105,17 @@ class GielinorData(unittest.TestCase):
                                  {"animation": {"frametime": 14, "interpolate": True}})
         self.assertEqual(load("models/item/charred_log.json"), {"parent": "wildycraft:block/charred_log"})
         self.assertEqual(load("items/charred_log.json")["model"]["model"], "wildycraft:block/charred_log")
+
+    def test_fog_is_the_same_in_old_versions(self):
+        """Only 26.1 and later read it from the biomes. The others have it in Java."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import biomes
+        java = (ROOT / "common/src/main/java/io/github/ike2117/wildycraft/client/world/GielinorFog.java").read_text(encoding="utf-8")
+        found = {name.lower(): tuple(number.strip() for number in numbers.split(","))
+                 for name, numbers in re.findall(r"new Mist\(GielinorBiome\.(\w+), ([^)]*)\)", java)}
+        self.assertEqual(found, {name: tuple(str(number) for number in data["mist"]) + (str(data.get("murk", "ANY")),)
+                                 for name, data in biomes.BIOMES.items() if "mist" in data})
 
     def test_caves_cut_the_wilderness(self):
         """Or they would end below a crust of its ground."""

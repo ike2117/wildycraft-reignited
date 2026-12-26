@@ -172,7 +172,7 @@ and with `planks` they all make the oak one. The test lists the woods of Biomes 
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
-`gielinor.cinder` checks where Forinthry Cinder lies and what it drops, and `gielinor.mounds` that Fossil Island has mounds and that they stay small.
+`gielinor.cinder` checks where Forinthry Cinder lies and what it drops, `gielinor.wasteland` that the ground of the Wilderness is calm, has obstacles and never traps anyone, and `gielinor.mounds` that Fossil Island has mounds and that they stay small.
 `gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
 It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
@@ -192,7 +192,8 @@ lands of every world have changed: give the feature a place where it moves no ot
 `gielinor.height` checks the bounds of the dimension and its clouds, `gielinor.peaks` that the mountains of several seeds are high and fit
 below the top, and `gielinor.summit` one real peak, and that the lowlands kept the heights they had before the mountains grew.
 `gielinor.fremennik_peaks` checks in a dozen worlds that the Fremennik have high mountains and that a pass leads through them, and
-`gielinor.arctic_wind` that the game finds the sounds and the snow of their storm.
+`gielinor.arctic_wind` that the game finds the sounds and the snow of their storm. `gielinor.mire_air` does the same for Morytania's
+mist and bubbles.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.

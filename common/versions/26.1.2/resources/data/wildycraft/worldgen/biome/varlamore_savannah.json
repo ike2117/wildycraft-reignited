@@ -3,8 +3,8 @@
   "temperature": 1.2,
   "downfall": 0.15,
   "attributes": {
-    "minecraft:visual/fog_color": "#eadbb8",
-    "minecraft:visual/sky_color": "#82b8ed",
+    "minecraft:visual/fog_color": "#efd9aa",
+    "minecraft:visual/sky_color": "#8bb7e4",
     "minecraft:visual/water_fog_color": "#10394d",
     "minecraft:audio/ambient_sounds": {
       "mood": {
@@ -17,8 +17,8 @@
   },
   "effects": {
     "water_color": "#4c94b8",
-    "grass_color": "#c0ae48",
-    "foliage_color": "#6f8f30",
+    "grass_color": "#c9ae45",
+    "foliage_color": "#7f9031",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [

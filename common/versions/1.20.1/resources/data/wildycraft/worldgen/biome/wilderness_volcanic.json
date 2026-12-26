@@ -3,8 +3,8 @@
   "temperature": 2.0,
   "downfall": 0.0,
   "effects": {
-    "fog_color": 3087128,
-    "sky_color": 2035728,
+    "fog_color": 4661785,
+    "sky_color": 1444875,
     "water_color": 8002836,
     "water_fog_color": 2492165,
     "grass_color": 3549476,
@@ -20,12 +20,12 @@
       "options": {
         "type": "minecraft:white_ash"
       },
-      "probability": 0.06
+      "probability": 0.055
     },
     "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
     "additions_sound": {
       "sound": "minecraft:ambient.basalt_deltas.additions",
-      "tick_chance": 0.008
+      "tick_chance": 0.011
     }
   },
   "carvers": {

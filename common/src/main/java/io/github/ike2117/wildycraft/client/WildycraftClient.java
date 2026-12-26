@@ -18,7 +18,9 @@ import io.github.ike2117.wildycraft.client.prayer.PrayerKeybinds;
 import io.github.ike2117.wildycraft.client.world.GielinorBoatRenderers;
 //?}
 import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
+import io.github.ike2117.wildycraft.client.world.GielinorAmbience;
 import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
+import io.github.ike2117.wildycraft.client.world.MireParticle;
 
 /** Client-only setup, called by each loader's client entry point. */
 public final class WildycraftClient {
@@ -31,6 +33,7 @@ public final class WildycraftClient {
         //? if <1.21 || >=26.1 {
         ArcticWindParticle.register();
         MagicStarParticle.register();
+        MireParticle.register();
         //?}
         //? if >=26.1
         GielinorBoatRenderers.register();
@@ -41,7 +44,9 @@ public final class WildycraftClient {
         PrayerKeybinds keys = new PrayerKeybinds(hud);
         keys.register();
         InventoryPrayerOrb orb = new InventoryPrayerOrb(hud);
+        GielinorAmbience ambience = new GielinorAmbience();
         ClientTickEvent.CLIENT_POST.register(mc -> {
+            ambience.clientTick(mc);
             AltarAnimations.INSTANCE.tick(mc);
             ScytheAnimations.INSTANCE.tick(mc);
             ScytheSwitch.INSTANCE.tick(mc);
