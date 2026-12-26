@@ -73,22 +73,26 @@ BIOMES = {
         clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(12, 68, 68), cloud_end=112,
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
-        (0.7, 0.9, True), ("#456f55", "#47603a", "#4f7a72", "#162926", "#46554d", "#29332f"),
+        (0.7, 0.9, True), ("#385343", "#334530", "#2b453e", "#091411", "#24312b", "#161e1b"),
         ("grove_morytania_swamp", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
          "minecraft:patch_waterlily", "minecraft:brown_mushroom_swamp", "minecraft:patch_sugar_cane_swamp",
          "minecraft:seagrass_swamp"),
         (("frog", 10, 2, 5),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 90, 4, 4), ("slime", 80, 4, 4),
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
-        particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood", clouds="#55323d38"),
+        particle=("ash", 0.035), mood="ambient.crimson_forest.mood", mood_delay=3600,
+        loop="ambient.crimson_forest.loop", additions=("ambient.crimson_forest.additions", 0.008), clouds="#771c2622",
+        mist=(4, 48, 48), murk=10, daylight=("#8ea89c", 0.62)),
     "morytania_forest": land(
-        (0.5, 0.85, True), ("#93994d", "#77873f", "#4d6e5b", "#1a271f", "#78836f", "#4f5c57"),
+        (0.5, 0.85, True), ("#566142", "#3d4a31", "#31473d", "#0d1712", "#2b342d", "#1b221e"),
         ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
          "minecraft:brown_mushroom_taiga", "minecraft:patch_pumpkin"),
         (("wolf", 10, 4, 4),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 100, 4, 4), ("witch", 20, 1, 1),
          ("enderman", 15, 1, 4)),
-        particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood", clouds="#55485248"),
+        particle=("ash", 0.032), mood="ambient.soul_sand_valley.mood", mood_delay=3600,
+        loop="ambient.soul_sand_valley.loop", additions=("ambient.soul_sand_valley.additions", 0.011), clouds="#66222924",
+        mist=(8, 64, 64), murk=14, daylight=("#9aa38e", 0.68)),
     "kharidian_desert": land(
         (2.0, 0.0, False), ("#c4b452", "#8f9c3a", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
         ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
@@ -181,7 +185,7 @@ def number(colour):
 
 
 def mood(data):
-    return {"sound": "minecraft:" + data.get("mood", "ambient.cave"), "tick_delay": 6000, "block_search_extent": 8,
+    return {"sound": "minecraft:" + data.get("mood", "ambient.cave"), "tick_delay": data.get("mood_delay", 6000), "block_search_extent": 8,
             "offset": 2.0}
 
 

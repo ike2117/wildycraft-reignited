@@ -3,16 +3,16 @@
   "temperature": 0.5,
   "downfall": 0.85,
   "effects": {
-    "fog_color": 7897967,
-    "sky_color": 5200983,
-    "water_color": 5074523,
-    "water_fog_color": 1713951,
-    "grass_color": 9673037,
-    "foliage_color": 7833407,
+    "fog_color": 2831405,
+    "sky_color": 1778206,
+    "water_color": 3229501,
+    "water_fog_color": 857874,
+    "grass_color": 5660994,
+    "foliage_color": 4016689,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.soul_sand_valley.mood",
-      "tick_delay": 6000,
+      "tick_delay": 3600,
       "block_search_extent": 8,
       "offset": 2.0
     },
@@ -20,7 +20,12 @@
       "options": {
         "type": "minecraft:ash"
       },
-      "probability": 0.012
+      "probability": 0.032
+    },
+    "ambient_sound": "minecraft:ambient.soul_sand_valley.loop",
+    "additions_sound": {
+      "sound": "minecraft:ambient.soul_sand_valley.additions",
+      "tick_chance": 0.011
     }
   },
   "carvers": {

@@ -183,20 +183,9 @@ final class RegionShapes {
 
     // ---- Morytania ----
 
-    /** A log that lies in the mire. */
-    static void mireLog(TreePlan plan, RandomSource random) {
+    /** A log that lies on the beach. */
+    static void driftLog(TreePlan plan, RandomSource random) {
         plan.lying(Direction.from2DDataValue(random.nextInt(4)), 1 + random.nextInt(3));
-    }
-
-    /** A root that comes out of the mire and goes back in two steps farther on. */
-    static void mireRoot(TreePlan plan, RandomSource random) {
-        Direction side = Direction.from2DDataValue(random.nextInt(4));
-        int x = side.getStepX();
-        int z = side.getStepZ();
-        plan.post(0, 0, 1, 0);
-        plan.wood(x, 1, z, side.getAxis());
-        plan.root(x * 2, random.nextInt(2), z * 2);
-        plan.wood(x * 2, 1, z * 2, side.getAxis());
     }
 
     /** A small dead tree: a slim trunk that forks into a few bare twigs, all of which point up. */

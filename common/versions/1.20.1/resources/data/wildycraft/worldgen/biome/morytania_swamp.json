@@ -3,24 +3,29 @@
   "temperature": 0.7,
   "downfall": 0.9,
   "effects": {
-    "fog_color": 4609357,
-    "sky_color": 2700079,
-    "water_color": 5208690,
-    "water_fog_color": 1452326,
-    "grass_color": 4550485,
-    "foliage_color": 4677690,
+    "fog_color": 2371883,
+    "sky_color": 1449499,
+    "water_color": 2835774,
+    "water_fog_color": 594961,
+    "grass_color": 3691331,
+    "foliage_color": 3360048,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.crimson_forest.mood",
-      "tick_delay": 6000,
+      "tick_delay": 3600,
       "block_search_extent": 8,
       "offset": 2.0
     },
     "particle": {
       "options": {
-        "type": "minecraft:mycelium"
+        "type": "minecraft:ash"
       },
-      "probability": 0.015
+      "probability": 0.035
+    },
+    "ambient_sound": "minecraft:ambient.crimson_forest.loop",
+    "additions_sound": {
+      "sound": "minecraft:ambient.crimson_forest.additions",
+      "tick_chance": 0.008
     }
   },
   "carvers": {

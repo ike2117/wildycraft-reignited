@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 /**
  * Which block remains where two trees of a {@link GroveFeature grove} meet. That depends on the two blocks only and not on
  * which was there first, as chunks are finished in any order. Wood wins over leaves, and leaves over mushrooms, so nothing cuts
- * leaves off from their wood. A vine is a part of its tree too, and wins over the plants of the {@link Thicket undergrowth} only.
+ * leaves off from their wood. What hangs in a tree is a part of it too, and wins over the plants of the {@link Thicket undergrowth} only.
  */
 final class TreeMerge {
     /** More than the height of any plant. */
@@ -81,6 +81,11 @@ final class TreeMerge {
         if (state.is(BlockTags.LOGS)) {
             return 4;
         }
-        return state.is(BlockTags.LEAVES) ? 3 : GielinorBlocks.isMushroom(state) ? 2 : state.is(Blocks.VINE) ? 1 : 0;
+        return state.is(BlockTags.LEAVES) ? 3 : GielinorBlocks.isMushroom(state) ? 2 : hangs(state) ? 1 : 0;
+    }
+
+    /** Whether this is a vine or something else that only hangs in a tree. Nothing that stands on the ground takes its place. */
+    static boolean hangs(BlockState state) {
+        return state.is(Blocks.VINE) || state.is(Blocks.HANGING_ROOTS) || state.is(Blocks.COBWEB);
     }
 }

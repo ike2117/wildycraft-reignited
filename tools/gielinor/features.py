@@ -128,13 +128,15 @@ GROVES = {
         # Rare: about one for each 150 by 150 blocks, and it has a glade to itself.
         (("pale", 24, 60),), clearings=0.54, solitary={"tree": "magic_tree", "cell": 112, "chance": 55},
         screen="elven_wall"),
-    "grove_morytania_swamp": grove("morytania_swamp", 9, 72, (
-        ("mire_log", 48), ("mire_root", 10), ("mire_snag", 24), ("haunted_tree", 6), ("mire_mushroom", 2)),
-        (("reeds", 14, 80),)),
-    # So far apart that each tree stands out against the sky.
-    "grove_morytania_forest": grove("morytania_forest", 15, 92, (
-        ("haunted_tree", 62), ("bottle_tree", 20), ("shrub", 7), ("mire_mushroom", 5), ("mire_log", 6)),
-        clearings=0.42, apart=11),
+    "grove_morytania_swamp": grove("morytania_swamp", 9, 78, (
+        ("mire_log", 42), ("mire_root", 14), ("bog_snag", 24), ("mire_willow", 14), ("haunted_tree", 4), ("mire_mushroom", 2)),
+        (("mire_stone", 20, 55), ("mire_roots", 9, 82), ("reeds", 24, 35)),
+        solitary={"tree": "mire_patriarch", "cell": 96, "chance": 60}),
+    # Between the trees that shut out the light, the dead ones still stand out against the sky.
+    "grove_morytania_forest": grove("morytania_forest", 11, 92, (
+        ("haunted_tree", 44), ("gloom_tree", 26), ("deadfall", 14), ("bottle_tree", 6), ("shrub", 4), ("mire_mushroom", 4),
+        ("mire_log", 4)), (("haunted_stone", 18, 58), ("bramble", 9, 80)), clearings=0.34, apart=8,
+        solitary={"tree": "haunted_patriarch", "cell": 96, "chance": 65}),
     "grove_kharidian_desert": grove("kharidian_desert", 13, 17, (
         ("date_palm", 22), ("palm_shrub", 78)), (
         ("cacti", 18, 75),)),

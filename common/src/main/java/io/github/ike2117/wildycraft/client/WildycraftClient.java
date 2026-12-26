@@ -19,6 +19,7 @@ import io.github.ike2117.wildycraft.client.world.GielinorBoatRenderers;
 //?}
 import io.github.ike2117.wildycraft.client.world.GielinorAmbience;
 import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
+import io.github.ike2117.wildycraft.client.world.MireParticle;
 
 /** Client-only setup, called by each loader's client entry point. */
 public final class WildycraftClient {
@@ -29,6 +30,7 @@ public final class WildycraftClient {
         PrayerClientNetwork.register();
         ScytheClient.init();
         MagicStarParticle.register();
+        MireParticle.register();
         //? if >=26.1
         GielinorBoatRenderers.register();
         //? if >=1.21 {

@@ -48,6 +48,10 @@ final class TreePlan {
     private static final byte WOOD = 3;
     private static final byte UPRIGHT = (byte) (WOOD + Direction.Axis.Y.ordinal());
 
+    /** In place of a vine: roots that hang below wood, and a cobweb between two pieces of it. */
+    private static final byte SHRED = 5;
+    private static final byte WEB = 6;
+
     private static final byte ROOT = 1;
     private static final byte TRUNK = 2;
     /** A stem of its own beside the trunk, as a small mushroom has beside a large one. It is left out if it has no ground. */
@@ -56,7 +60,7 @@ final class TreePlan {
     private final byte[] parts = new byte[LAYER * HEIGHT];
     /** The columns that have to reach the ground: a {@link #TRUNK}, or else the tree falls, a {@link #ROOT} or a {@link #SPROUT}. */
     private final byte[] feet = new byte[LAYER];
-    /** Where a vine grows on the wood beside it: 1 plus the number of the side on which that is, or 0. */
+    /** Where a vine grows on the wood beside it: 1 plus the number of the side on which that is, or a {@link #SHRED}, a {@link #WEB} or 0. */
     private final byte[] vines = new byte[LAYER * HEIGHT];
     private final RandomSource random;
     private Direction fallen = Direction.UP;
@@ -190,6 +194,38 @@ final class TreePlan {
                 vines[beside] = (byte) (1 + side.getOpposite().get2DDataValue());
             }
         }
+    }
+
+    /** Roots that hang down from the wood above a height, below so many of 100 pieces of it. */
+    void shreds(int from, int chance) {
+        for (int index = (from + BELOW) * LAYER; index < parts.length - LAYER; index++) {
+            if (parts[index] == NONE && vines[index] == 0 && parts[index + LAYER] >= WOOD && random.nextInt(100) < chance) {
+                vines[index] = SHRED;
+            }
+        }
+    }
+
+    /** One cobweb in a fork between two heights, if there is any. */
+    void web(int from, int to) {
+        int forks = 0;
+        int chosen = -1;
+        for (int index = (from + BELOW) * LAYER; index < (to + BELOW + 1) * LAYER; index++) {
+            if (parts[index] == NONE && vines[index] == 0 && woodAround(index) > 1 && random.nextInt(++forks) == 0) {
+                chosen = index;
+            }
+        }
+        if (chosen >= 0) {
+            vines[chosen] = WEB;
+        }
+    }
+
+    private int woodAround(int index) {
+        int count = 0;
+        for (int step : STEPS) {
+            int beside = neighbor(index, step);
+            count += beside >= 0 && parts[beside] >= WOOD ? 1 : 0;
+        }
+        return count;
     }
 
     /** Wood in a straight line, which lies along the axis it covers the most of. */
@@ -332,22 +368,34 @@ final class TreePlan {
         return placed | layFallen(level, origin, pos, wood, laid) | placeVines(level, origin, pos);
     }
 
-    /** Vines come last, as they need the wood they hold on to. */
+    /** Vines and the like come last, as they need the wood they hold on to. */
     private boolean placeVines(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos) {
         boolean placed = false;
         for (int index = 0; index < vines.length; index++) {
             if (vines[index] == 0 || parts[index] != NONE) {
                 continue;
             }
-            Direction side = Direction.from2DDataValue(vines[index] - 1);
-            int wood = neighbor(index, side.getStepX() + side.getStepZ() * WIDTH);
-            boolean held = wood >= 0 && parts[wood] >= WOOD;
+            BlockState hanging = hanging(index);
             BlockState old = level.getBlockState(at(pos, origin, index));
-            if (held && (inGrove ? TreeMerge.isOpen(old) : old.isAir())) {
-                placed |= put(level, pos, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side), true));
+            if (hanging != null && (inGrove ? TreeMerge.isOpen(old) : old.isAir())) {
+                placed |= put(level, pos, hanging);
             }
         }
         return placed;
+    }
+
+    /** What hangs at a place, or null if the wood that held it was left out. */
+    @Nullable
+    private BlockState hanging(int index) {
+        if (vines[index] == SHRED) {
+            return parts[index + LAYER] >= WOOD ? Blocks.HANGING_ROOTS.defaultBlockState() : null;
+        }
+        if (vines[index] == WEB) {
+            return woodAround(index) > 0 ? Blocks.COBWEB.defaultBlockState() : null;
+        }
+        Direction side = Direction.from2DDataValue(vines[index] - 1);
+        int wood = neighbor(index, side.getStepX() + side.getStepZ() * WIDTH);
+        return wood >= 0 && parts[wood] >= WOOD ? Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side), true) : null;
     }
 
     private static BlockPos.MutableBlockPos at(BlockPos.MutableBlockPos pos, BlockPos origin, int index) {

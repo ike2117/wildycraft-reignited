@@ -27,9 +27,9 @@ public final class GroundBlocks {
                 && !state.is(Blocks.BONE_BLOCK) && !isThicket(state);
     }
 
-    /** The undergrowth of a jungle that the game takes for something solid. */
+    /** What the game takes for something solid of a jungle's undergrowth and Morytania's knotted roots. */
     private static boolean isThicket(BlockState state) {
         return state.is(Blocks.BAMBOO) || state.is(Blocks.BIG_DRIPLEAF) || state.is(Blocks.BIG_DRIPLEAF_STEM) || state.is(Blocks.AZALEA)
-                || state.is(Blocks.FLOWERING_AZALEA);
+                || state.is(Blocks.FLOWERING_AZALEA) || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUDDY_MANGROVE_ROOTS);
     }
 }

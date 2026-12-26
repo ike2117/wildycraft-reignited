@@ -49,10 +49,16 @@ enum GielinorTree implements StringRepresentable {
     MAGIC_TREE(RegionShapes::magicTree, GielinorBlocks.MAGIC_LOG, GielinorBlocks.MAGIC_LEAVES),
     ISAFDAR_MUSHROOMS(RegionShapes::isafdarMushrooms, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TEAL_CAP),
     MIRE_SNAG(RegionShapes::deadwood, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
-    MIRE_LOG(RegionShapes::mireLog, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
-    MIRE_ROOT(RegionShapes::mireRoot, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    BOG_SNAG(MireShapes::snag, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_LOG(MireShapes::log, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_WILLOW(MireShapes::willow, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LEAVES),
+    MIRE_PATRIARCH(MireShapes::patriarch, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LEAVES),
+    MIRE_ROOT(MireShapes::root, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
     MIRE_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, () -> Blocks.BROWN_MUSHROOM_BLOCK),
     HAUNTED_TREE(HauntedShapes::tree, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    HAUNTED_PATRIARCH(HauntedShapes::patriarch, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    GLOOM_TREE(HauntedShapes::gloomTree, GielinorBlocks.WILLOW_LOG, () -> Blocks.DARK_OAK_LEAVES),
+    DEADFALL(HauntedShapes::deadfall, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
     BOTTLE_TREE(RegionShapes::bottleTree, GielinorBlocks.WILLOW_LOG, () -> Blocks.OAK_LEAVES),
     JUNGLE_PALM(JungleShapes::palm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
     DATE_PALM(RegionShapes::datePalm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
@@ -63,7 +69,7 @@ enum GielinorTree implements StringRepresentable {
     MAHOGANY(RegionShapes::mahogany, () -> Blocks.MANGROVE_LOG, () -> Blocks.JUNGLE_LEAVES),
     ARCTIC_PINE(RegionShapes::arcticPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
     WIND_PINE(RegionShapes::windPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
-    DRIFTWOOD(RegionShapes::mireLog, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
+    DRIFTWOOD(RegionShapes::driftLog, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
     UMBRELLA(RegionShapes::umbrella, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
     CYPRESS(RegionShapes::cypress, () -> Blocks.SPRUCE_LOG, GielinorBlocks.YEW_LEAVES);
 
@@ -159,7 +165,7 @@ enum GielinorTree implements StringRepresentable {
         boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT)
                 || ground.is(Blocks.PODZOL) || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.MUD);
         return switch (this) {
-            case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP, MIRE_SNAG ->
+            case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP, MIRE_SNAG, BOG_SNAG ->
                     GroundBlocks.isEarth(ground);
             case PALM, JUNGLE_PALM, DATE_PALM, COAST_PALM, PALM_SHRUB -> soil || ground.is(Blocks.SAND);
             case DRIFTWOOD -> ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL);

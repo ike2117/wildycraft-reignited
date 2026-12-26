@@ -60,6 +60,11 @@ public final class GielinorWorld {
     /** What falls from magic trees. */
     public static final RegistrySupplier<SimpleParticleType> MAGIC_STAR =
             PARTICLES.register("magic_star", () -> new SimpleParticleType(false) { });
+    /** What creeps over the ground of Morytania, and what rises from the water of its swamp. */
+    public static final RegistrySupplier<SimpleParticleType> MIRE_MIST =
+            PARTICLES.register("mire_mist", () -> new SimpleParticleType(false) { });
+    public static final RegistrySupplier<SimpleParticleType> SWAMP_BUBBLE =
+            PARTICLES.register("swamp_bubble", () -> new SimpleParticleType(false) { });
 
     private GielinorWorld() {
     }

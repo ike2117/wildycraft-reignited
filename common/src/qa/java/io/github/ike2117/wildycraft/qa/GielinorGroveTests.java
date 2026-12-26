@@ -172,6 +172,9 @@ final class GielinorGroveTests {
         } else if (field.grove().equals("morytania_forest")) {
             slim(first);
         }
+        if (field.grove().startsWith("morytania")) {
+            q.server(() -> walk(q.level(), field));
+        }
         q.note(field.grove() + ": " + first.size() + " blocks");
     }
 
@@ -326,6 +329,11 @@ final class GielinorGroveTests {
             QaContext.check(plants.getOrDefault(plant, 0) >= 20, "only " + plants.get(plant) + " of " + plant + " in " + field);
         }
         QaContext.check(plants.get(Blocks.BAMBOO) < 4 * plants.get(Blocks.VINE) + 2000, "more bamboo than jungle: " + plants);
+        walk(level, field);
+    }
+
+    /** A player gets through a field and to nearly every place in it. */
+    private static void walk(ServerLevel level, Field field) {
         Map<BlockPos, Integer> feet = new HashMap<>();
         for (int i = 0; i < WALK * WALK; i++) {
             BlockPos column = new BlockPos((field.chunkX() << 4) + 16 + i % WALK, 0, (field.chunkZ() << 4) + 16 + i / WALK);

@@ -3,31 +3,42 @@
   "temperature": 0.7,
   "downfall": 0.9,
   "attributes": {
-    "minecraft:visual/fog_color": "#46554d",
-    "minecraft:visual/sky_color": "#29332f",
-    "minecraft:visual/water_fog_color": "#162926",
-    "minecraft:visual/cloud_color": "#55323d38",
+    "minecraft:visual/fog_color": "#24312b",
+    "minecraft:visual/sky_color": "#161e1b",
+    "minecraft:visual/water_fog_color": "#091411",
+    "minecraft:visual/cloud_color": "#771c2622",
+    "minecraft:visual/fog_start_distance": 4,
+    "minecraft:visual/fog_end_distance": 48,
+    "minecraft:visual/sky_fog_end_distance": 48,
+    "minecraft:visual/water_fog_end_distance": 10,
+    "minecraft:visual/sky_light_color": "#8ea89c",
+    "minecraft:visual/sky_light_factor": 0.62,
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
-          "type": "minecraft:mycelium"
+          "type": "minecraft:ash"
         },
-        "probability": 0.015
+        "probability": 0.035
       }
     ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.crimson_forest.mood",
-        "tick_delay": 6000,
+        "tick_delay": 3600,
         "block_search_extent": 8,
         "offset": 2.0
+      },
+      "loop": "minecraft:ambient.crimson_forest.loop",
+      "additions": {
+        "sound": "minecraft:ambient.crimson_forest.additions",
+        "tick_chance": 0.008
       }
     }
   },
   "effects": {
-    "water_color": "#4f7a72",
-    "grass_color": "#456f55",
-    "foliage_color": "#47603a",
+    "water_color": "#2b453e",
+    "grass_color": "#385343",
+    "foliage_color": "#334530",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [

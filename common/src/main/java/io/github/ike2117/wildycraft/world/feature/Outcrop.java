@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Groups of rocks and of tall plants that stand between the trees of a {@link GroveFeature grove}. All are vanilla's blocks. */
@@ -33,7 +35,15 @@ enum Outcrop implements StringRepresentable {
     /** A thicket of bamboo, highest in the middle. */
     BAMBOO(false),
     /** Ferns, broad leaves and low bushes in the shade of a jungle. */
-    UNDERGROWTH(false);
+    UNDERGROWTH(false),
+    /** Knotted roots, one or two blocks high, that come up out of Mort Myre and also out of its shallow water. */
+    MIRE_ROOTS(false),
+    /** The dark stones of Mort Myre, with vines down their sides. */
+    MIRE_STONE(false, Blocks.TUFF, Blocks.COBBLED_DEEPSLATE, Blocks.COBBLED_DEEPSLATE, Blocks.MOSSY_COBBLESTONE),
+    /** Ferns as high as a person, dead bushes and knuckles of root in the Haunted Woods. */
+    BRAMBLE(false),
+    /** The Haunted Woods' stones, darker than those of the swamp. */
+    HAUNTED_STONE(false, Blocks.COBBLED_DEEPSLATE, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF, Blocks.MOSSY_COBBLESTONE);
 
     static final Codec<Outcrop> CODEC = StringRepresentable.fromEnum(Outcrop::values);
     /** No part is farther from the middle than this along X or Z. */
@@ -41,6 +51,8 @@ enum Outcrop implements StringRepresentable {
     /** The most that the ground below rocks may be uneven. */
     private static final int UNEVEN = 2;
     private static final int STEMS = 14;
+    /** In percent: how many places beside a dark stone may have a vine. */
+    private static final int VINES = 32;
     /** Where the stems of a group of cacti stand. No two are side by side, as they would break each other. */
     private static final int[][] CACTUS = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {2, 0}, {-1, -1}, {0, 2}, {-2, 0}, {0, -2}};
 
@@ -59,7 +71,7 @@ enum Outcrop implements StringRepresentable {
 
     /** Whether trees keep away from it. A cactus breaks when leaves touch it. */
     boolean isApart() {
-        return this != REEDS && this != BAMBOO && this != UNDERGROWTH;
+        return this != REEDS && this != BAMBOO && this != UNDERGROWTH && this != MIRE_ROOTS && this != BRAMBLE;
     }
 
     /** Places a group around a column whose ground is at {@code y}. */
@@ -70,6 +82,9 @@ enum Outcrop implements StringRepresentable {
             case CRAG -> crag(ground, random, x, y, z);
             case BAMBOO -> Thicket.bamboo(level, ground, random, x, z);
             case UNDERGROWTH -> Thicket.undergrowth(level, ground, random, x, z);
+            case MIRE_ROOTS -> Thicket.roots(level, ground, random, x, z);
+            case BRAMBLE -> Thicket.bramble(level, ground, random, x, z);
+            case MIRE_STONE, HAUNTED_STONE -> stones(ground, random, x, y, z) | drape(ground, random, x, y, z);
             default -> stones(ground, random, x, y, z);
         };
     }
@@ -89,6 +104,25 @@ enum Outcrop implements StringRepresentable {
                     height = Math.max(height, dome(dx - 2.5 * Math.cos(turned), dz - 2.5 * Math.sin(turned), 0.8, 1));
                 }
                 placed |= height > 0 && column(ground, random, x + dx, y, z + dz, Mth.floor(height + 0.5));
+            }
+        }
+        return placed;
+    }
+
+    /** Vines on some sides of the stones. */
+    private boolean drape(Ground ground, RandomSource random, int middleX, int y, int middleZ) {
+        boolean placed = false;
+        for (int i = 0; i < (2 * REACH + 1) * (2 * REACH + 1); i++) {
+            int x = middleX + i % (2 * REACH + 1) - REACH;
+            int z = middleZ + i / (2 * REACH + 1) - REACH;
+            Direction side = Direction.from2DDataValue(random.nextInt(4));
+            if (random.nextInt(100) >= VINES) {
+                continue;
+            }
+            BlockState vine = Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side), true);
+            for (int up = 1; up <= REACH; up++) {
+                Block beside = ground.get(x + side.getStepX(), y + up, z + side.getStepZ()).getBlock();
+                placed |= rocks.contains(beside) && ground.get(x, y + up, z).isAir() && ground.set(x, y + up, z, vine);
             }
         }
         return placed;
@@ -182,7 +216,7 @@ enum Outcrop implements StringRepresentable {
         boolean placed = false;
         for (int y = floor + 1; floor != Ground.WET && y <= floor + height; y++) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!plant.canSurvive(level, pos) || !ground.fill(x, y, z, plant)) {
+            if (!plant.canSurvive(level, pos) || TreeMerge.hangs(ground.get(x, y, z)) || !ground.fill(x, y, z, plant)) {
                 break;
             }
             placed = true;

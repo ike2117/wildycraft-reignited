@@ -20,6 +20,8 @@ public final class GielinorFog {
     private static final int AROUND = 4;
     private static final List<Mist> LANDS = List.of(
             new Mist(GielinorBiome.TIRANNWN_FOREST, 18, 88, 128, ANY),
+            new Mist(GielinorBiome.MORYTANIA_SWAMP, 4, 48, 48, 10),
+            new Mist(GielinorBiome.MORYTANIA_FOREST, 8, 64, 64, 14),
             new Mist(GielinorBiome.WILDERNESS, 18, 88, 88, ANY),
             new Mist(GielinorBiome.WILDERNESS_VOLCANIC, 12, 68, 68, ANY));
 
