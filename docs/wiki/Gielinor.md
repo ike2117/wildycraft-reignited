@@ -80,7 +80,8 @@ Willow, yew, maple, palm and magic leaves drop saplings, and sticks, as often as
 helps, and shears or Silk Touch bring the leaves instead. The saplings need the same ground, light and bone meal as
 Minecraft's, grow into the trees you see in Gielinor, and grow in any dimension with enough light. A single sapling is
 enough, even for the thick trunks, but it needs room for the whole tree. Where there is none, it stays a sapling and tries
-again later. A thick trunk takes the place of saplings of its own kind beside it, but never of others. Palms also grow on sand, where some become the leaning palms of the coast. Saplings can be composted, burnt as fuel and put in flower pots.
+again later. A thick trunk takes the place of saplings of its own kind beside it, but never of others. Palms also grow on
+sand, where some become the leaning palms of the coast. Saplings can be composted, burnt as fuel and put in flower pots.
 
 A magic sapling is another matter. Its leaves drop one in 100 instead of one in 20, and it grows ten times as slowly:
 some 44 bone meal on average instead of 4 or 5, or some 2 hours 40 minutes of waiting instead of a quarter of an hour.
@@ -88,8 +89,8 @@ some 44 bone meal on average instead of 4 or 5, or some 2 hours 40 minutes of wa
 ### Magic trees
 
 A magic tree stands alone in a glade of Tirannwn. They are rare: some 150 blocks of forest lie between one and the next. Its
-round crown is full of small stars that twinkle and fall. They shine at night, too, but give no light, so monsters can
-still appear below them. Shears or Silk Touch bring the leaves home, and they go on twinkling there.
+round crown is full of small stars that twinkle, and some sink from it and fade. They shine at night, too, but give no
+light, so monsters can still appear below them. Shears or Silk Touch bring the leaves home, and they go on twinkling there.
 
 ![A magic tree in Tirannwn](images/gielinor-magic-tree.jpg)
 
