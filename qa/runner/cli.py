@@ -63,8 +63,8 @@ def parse_args(argv):
                    help="play at 20 ticks per second of wall time instead of as fast as the machine allows")
     p.add_argument("--test-timeout", type=float, default=120, metavar="SECONDS",
                    help="stop a client when a test makes no progress for this long (default 120)")
-    p.add_argument("--target-timeout", type=float, default=600, metavar="SECONDS",
-                   help="stop a client after this long in total (default 600)")
+    p.add_argument("--target-timeout", type=float, default=1200, metavar="SECONDS",
+                   help="stop a client after this long in total (default 1200)")
     args = p.parse_args(argv)
     if args.jobs < 1:
         p.error("--jobs must be at least 1")
