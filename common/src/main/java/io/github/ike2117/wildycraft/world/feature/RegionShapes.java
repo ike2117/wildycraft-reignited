@@ -218,9 +218,9 @@ final class RegionShapes {
     static void leaningPalm(TreePlan plan, RandomSource random, int height, double lean, double angle) {
         double x = lean * Math.cos(angle);
         double z = lean * Math.sin(angle);
-        plan.twig(0, 0, 0, x * 0.2, height * 0.4, z * 0.2);
-        plan.twig(x * 0.2, height * 0.4, z * 0.2, x * 0.6, height * 0.75, z * 0.6);
-        plan.twig(x * 0.6, height * 0.75, z * 0.6, x, height, z);
+        plan.limb(0, 0, 0, x * 0.2, height * 0.4, z * 0.2);
+        plan.limb(x * 0.2, height * 0.4, z * 0.2, x * 0.6, height * 0.75, z * 0.6);
+        plan.limb(x * 0.6, height * 0.75, z * 0.6, x, height, z);
         int middleX = Mth.floor(x + 0.5);
         int middleZ = Mth.floor(z + 0.5);
         plan.crown(middleX, height + 1, middleZ);

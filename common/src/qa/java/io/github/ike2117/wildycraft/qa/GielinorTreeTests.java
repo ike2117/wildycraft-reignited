@@ -42,8 +42,7 @@ final class GielinorTreeTests {
             "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep",
             "elven_snag", "isafdar_mushrooms", "mire_snag", "mire_log", "mire_root", "mire_mushroom", "haunted_tree");
     /** Thin ones, whose blocks may touch at an edge only. */
-    private static final Set<String> SLENDER = Set.of("elven_snag", "mire_snag", "haunted_tree", "jungle_palm", "date_palm",
-            "coast_palm", "jungle_sapling", "wind_pine", "umbrella");
+    private static final Set<String> SLENDER = Set.of("elven_snag", "mire_snag", "haunted_tree", "jungle_sapling", "wind_pine", "umbrella");
     /** What planks each log makes. */
     private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
             "charred_log", "dark_oak", "bleached_log", "birch", "maple_log", "jungle", "palm_log", "acacia", "magic_log", "birch");
