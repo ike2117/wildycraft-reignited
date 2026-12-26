@@ -148,6 +148,24 @@ rivers and beaches, which would only be specks. In the tour, each region should 
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 
+The `woods` suite covers everything that Gielinor's woods are made into. `woods.like_vanilla` compares each part with vanilla's of spruce,
+and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
+parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
+
+`woods.other_mods` looks at planks of other mods, of which a normal run has none. To run it with Biomes O' Plenty, with or without
+Every Compat, and to try the release jars with both of them on production servers:
+
+```sh
+ORG_GRADLE_PROJECT_qaOtherWoods=compat ./qa/run --quick --test woods.other_mods
+ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedOtherWoods=true --continue :forge:1.20.1:qaPackaged \
+    :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
+```
+
+Do this after a change to the altars or to the version of Every Compat. The other mods log errors of their own, so `./qa/run` can
+report a failure although the test has passed. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
+and with `planks` they all make the oak one.
+
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
@@ -170,7 +188,7 @@ trees of the Haunted Woods do not grow into thick pillars.
 `gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree or vine floats or grows into water or a cave, that its
 leaves live as long as it stands, and that all of them fall once it is felled, vines included.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
-groves with too many kinds of tree. `gielinor.stripping`, `gielinor.compost` and `gielinor.fire` go through every log and leaf.
+groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
 
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new

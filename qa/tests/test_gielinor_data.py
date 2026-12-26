@@ -49,7 +49,16 @@ class GielinorData(unittest.TestCase):
                 used |= {"wildycraft:block/" + kind for kind in blocks.barks(name)}
         for texture in used:
             self.assertTrue((assets / "textures/block" / (texture.split("/")[-1] + ".png")).is_file(), texture)
-        for kind in ("*_log*.png", "*_leaves.png", "*_mushroom_*.png"):
+        import woods
+        for wood in woods.WOODS:
+            self.assertIn("block.wildycraft.%s_planks" % wood, names)
+        for path in (assets / "models").rglob("*.json"):
+            if path.stem.endswith("_prayer_altar") or any(wood + "_" in path.stem for wood in woods.WOODS):
+                textures = json.loads(path.read_text(encoding="utf-8")).get("textures", {}).values()
+                for texture in (t.split(":")[1] for t in textures if t.startswith("wildycraft:")):
+                    self.assertTrue((assets / "textures" / (texture + ".png")).is_file(), "%s in %s" % (texture, path))
+                    used.add("wildycraft:" + texture)
+        for kind in ("*_log*.png", "*_leaves.png", "*_mushroom_*.png", "*_planks.png", "*door*.png", "*_shelf.png", "*_prayer_altar.png"):
             for path in (assets / "textures/block").glob(kind):
                 self.assertIn("wildycraft:block/" + path.stem, used)
 

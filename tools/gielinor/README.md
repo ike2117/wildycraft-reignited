@@ -13,7 +13,8 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | File | What it holds |
 | --- | --- |
 | `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
-| `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot, tags, and recipes for planks. `GielinorBlocks` in Java registers them |
+| `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot and tags. `GielinorBlocks` in Java registers them |
+| `woods.py` | What each wood is made into, from planks to boats, and the prayer altars of all woods. `GielinorWood`, `GielinorBoats` and `WoodenAltars` in Java register them |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
@@ -52,8 +53,10 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   very first feature, and also does the edges of the chunks beside its own, or veins of ore would depend on their order.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
   `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
-- A new log needs a stripped one in `stripped()` in `blocks.py`, for NeoForge's data maps, and in `ForgeWoods` for 1.20.1. New
-  leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
+- A new wood goes into `WOODS` in `woods.py` and `GielinorWood.ALL`, which gives it its whole set and an altar. It needs its textures and
+  names. New leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
+- `woods.py` can write vanilla's own files, with `minecraft` as the namespace. Compare them with those in Minecraft's jar after a change.
+- A new wood of vanilla's needs an altar in `woods.py` and `WoodenAltars`. Until then its planks make the oak one.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
   a biome more than 12 blocks outside its chunk.
 - Magic leaves have a second layer that is drawn at full brightness. Each version has its own word for that, so their model

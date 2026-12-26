@@ -55,14 +55,20 @@ Mobs only drop special bones when a player kills them.
 | --- | --- | --- |
 | Dark | ×3.5 | Creative only |
 | Gilded | ×2.5 to ×3.5 | Creative only |
-| Oak | ×2 | Craft it using the recipe below |
+| Oak, or any other wood | ×2 | Craft it using the recipe below |
 
 - **Dark Prayer Altar.** Each offering has a 50% chance to be saved.
 - **Gilded Prayer Altar.** Each lit Candle beside it adds 0.5 to the multiplier,
   up to ×3.5.
 
 **Oak Prayer Altar recipe:** two Gold Ingots, White Wool, a Bone Block and five
-Oak Planks.
+Oak Planks. Five planks of another wood make an altar of that wood. There is one
+for each of Minecraft's woods and each of
+[Gielinor's](Gielinor.md#woods-to-build-with), and they all work the same.
+
+Planks of other mods and mixed planks make the Oak Prayer Altar. If
+[Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of
+other mods get an altar of their own, too. You don't need it otherwise.
 
 ![Crafting the Oak Prayer Altar](images/craft-oak-altar.png)
 

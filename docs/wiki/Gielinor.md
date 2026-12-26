@@ -60,10 +60,19 @@ from closer up.
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses and sunflowers, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple | **Fossil Island** | Beaches with palms, green valleys full of small mounds, forests of giant mushrooms, and dark swamps with bones in them. An island, unless it borders on Misthalin. |
 
-Oaks here have shapes of their own, but are made of Minecraft's oak. Gielinor's other woods are as useful. A log makes four
-planks: willow makes spruce, yew makes mangrove, charred wood makes dark oak, bleached wood makes birch,
-maple makes jungle, palm makes acacia and magic wood makes birch. An axe strips each log to Minecraft's stripped log of the
-same planks. All leaves can be composted, and logs and leaves burn like Minecraft's, except for charred logs.
+Oaks here have shapes of their own, but are made of Minecraft's oak. All leaves can be composted.
+
+### Woods to build with
+
+Willow, yew, maple, palm, magic, bleached and charred wood each have a full set of their own: planks, stairs, slabs, fences,
+fence gates, doors, trapdoors, signs, hanging signs, boats, boats with chests, stripped logs, wood and stripped wood. On
+Minecraft 26.1.2 there are shelves, too. There are no buttons or pressure plates of them.
+
+The recipes are Minecraft's, starting with four planks from a log, and an axe strips the logs. The planks and logs also work in any
+recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) of its own.
+
+Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
+woods.
 
 ### Saplings
 
