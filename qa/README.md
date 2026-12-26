@@ -38,8 +38,11 @@ first run.
 
 Each client gets its own virtual display. Set `XVFB_BIN` to override the
 search for `Xvfb` on `PATH`. The number of clients that run at a time
-follows from the machine: one per two CPUs and 2.5 GiB of available RAM.
-Use `--jobs` to set it yourself, and do not start two runs at once.
+follows from the machine: one per two CPUs and 3.5 GiB of available RAM, plus
+1 GiB for everything else, so all three need 11.5 GiB. A client was measured to use up
+to 3.5 GiB. `--jobs` sets the number, but never to more than the memory holds. Do not start
+two runs at once. Gradle daemons left over from other builds can take several GiB:
+`./gradlew --stop` ends them.
 
 ## Speed
 
@@ -49,19 +52,29 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 6 cores without a GPU, a full run takes about 20
-minutes, half of it for the `gielinor` suite.
+counts the same ticks. On 12 virtual CPUs without a GPU, a full run takes about 10
+minutes (9:37 measured), most of it for the `gielinor` suite. The CPUs are the limit
+there: two clients for each version, with the tests divided between them, took no less time and more
+memory than the machine had.
 
 Two things differ from a game at normal speed:
 
 - While a test only lets time pass, one frame per tick is due, and one in
-  four of those is drawn. Around every action, check and screenshot all
-  frames are drawn, 30 per second of game time.
+  four of those is drawn. The same goes for the whole wait for the land
+  after a teleport in Gielinor. Around every other action, check and
+  screenshot all frames are drawn, 30 per second of game time.
 - Races that depend on the wall clock are less likely to show up.
 
 A slow frame, garbage collection or server tick costs no game time: the
 other threads wait for it, for up to 10 seconds. `smoke.lockstep` checks
 that by hanging each of them in turn.
+
+Work that needs no game, such as checking the maps of many seeds, is spread
+over four threads
+([QaWork](../common/src/qa/java/io/github/ike2117/wildycraft/qa/QaWork.java)).
+Its results are still checked one by one in a fixed order. The test world is
+mapped once per client; only `gielinor.same_map` and `gielinor.reopened_world`, which are about that,
+map it again.
 
 `--realtime` plays at normal speed and draws every frame. Use it when a
 result may depend on that. The multiplayer runner always does, as it
@@ -152,11 +165,13 @@ If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new
 chunk".
 
-On 1.21.1, `client.log` can say that the clock went on without the server while
-a Gielinor test enters or leaves the dimension. The game unloads chunks until
-its time for the tick is up, and in lockstep that time does not pass until the
-clock gives up waiting. It costs 10 seconds and does not happen in a normal game. While a test waits for a task of the server that
-does not begin, time moves on after a second. `smoke.lockstep` checks that.
+Some of the server's work only ends once time passes, such as unloading chunks on 1.21.1, while in lockstep everyone
+waits for the server. So a server that does nothing but read the clock is told that its tick has taken as long as it may,
+and while a test waits for a task that the server does not begin, time moves on after a second. `smoke.lockstep` checks
+the second. If the clock still goes on without the server or the test thread, `client.log` shows where the server was.
+
+A picture of Gielinor is only taken once the game has drawn everything it can find from there. The trees in it can differ
+a little from run to run, as they depend on the order in which the chunks were generated.
 
 ## Multiplayer
 

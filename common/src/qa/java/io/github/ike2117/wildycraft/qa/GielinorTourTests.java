@@ -54,7 +54,7 @@ final class GielinorTourTests {
 
     /** Before the highest step in a region's ground. */
     private static void cliffs(QaContext q, GielinorBiome biome) {
-        GielinorMap.Spot foot = GielinorMap.sample(q).step(biome);
+        GielinorMap.Spot foot = GielinorMap.known(q).step(biome);
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
@@ -67,7 +67,7 @@ final class GielinorTourTests {
 
     /** Over the crater of Karamja's volcano, which holds a lake of lava. */
     static void volcano(QaContext q) {
-        GielinorMap.Spot spot = GielinorMap.sample(q).crater();
+        GielinorMap.Spot spot = GielinorMap.known(q).crater();
         try (GielinorVisit visit = new GielinorVisit(q, 10)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
@@ -89,7 +89,7 @@ final class GielinorTourTests {
     }
 
     private static void tour(QaContext q, GielinorBiome... stops) {
-        GielinorMap map = GielinorMap.sample(q);
+        GielinorMap map = GielinorMap.known(q);
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.cmd("difficulty easy");

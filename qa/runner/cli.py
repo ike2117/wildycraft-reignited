@@ -19,19 +19,19 @@ from .manifest import TARGETS, ManifestError, load_manifest, normalize_target, s
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_INTERRUPTED = 0, 1, 2, 130
 MIN_FREE_BYTES = 2 * 1024 ** 3
-# What one client uses at its peak, and what is left for everything else.
-CLIENT_BYTES, RESERVED_BYTES = 5 * 1024 ** 3 // 2, 1024 ** 3 // 2
+MEMINFO = "/proc/meminfo"
+# What one client and its display use at their peak, and what is left for everything else.
+CLIENT_BYTES, RESERVED_BYTES = 7 * 1024 ** 3 // 2, 1024 ** 3
 
 
-def default_jobs(meminfo="/proc/meminfo"):
-    """As many clients as fit: two CPUs and CLIENT_BYTES of available memory each, leaving some for Gradle."""
+def fitting_jobs():
+    """As many clients as the available memory holds, at least one. Two if that is unknown."""
     try:
-        with open(meminfo, encoding="ascii") as f:
+        with open(MEMINFO, encoding="ascii") as f:
             available = next(int(line.split()[1]) * 1024 for line in f if line.startswith("MemAvailable:"))
     except (OSError, ValueError, IndexError, StopIteration):
         return 2
-    fitting = min((available - RESERVED_BYTES) // CLIENT_BYTES, (os.cpu_count() or 2) // 2)
-    return max(1, min(len(TARGETS), fitting))
+    return max(1, (available - RESERVED_BYTES) // CLIENT_BYTES)
 
 
 def parse_args(argv):
@@ -50,8 +50,8 @@ def parse_args(argv):
                    help="run only this suite, e.g. smoke (repeatable)")
     p.add_argument("--test", action="append", default=[], metavar="ID",
                    help="run only this test, e.g. smoke.world (repeatable)")
-    p.add_argument("--jobs", type=int, default=default_jobs(), metavar="N",
-                   help="clients running at once (default %(default)s here, from the free memory and the CPUs)")
+    p.add_argument("--jobs", type=int, metavar="N",
+                   help="clients running at once, if the free memory holds them (default: as many as fit, two CPUs each)")
     p.add_argument("--list-tests", action="store_true", help="print the selected tests and exit")
     pk = p.add_mutually_exclusive_group()
     pk.add_argument("--packaged", action="store_true",
@@ -66,7 +66,7 @@ def parse_args(argv):
     p.add_argument("--target-timeout", type=float, default=1200, metavar="SECONDS",
                    help="stop a client after this long in total (default 1200)")
     args = p.parse_args(argv)
-    if args.jobs < 1:
+    if args.jobs is not None and args.jobs < 1:
         p.error("--jobs must be at least 1")
     if not all(math.isfinite(t) and t > 0 for t in (args.test_timeout, args.target_timeout)):
         p.error("timeouts must be finite and positive")
@@ -129,12 +129,12 @@ def main(argv=None, root=None):
         "started_at": started_at, "finished_at": None, "duration_s": None,
         "command": ["qa/run"] + list(sys.argv[1:] if argv is None else argv),
         "selection": {"full": full, "targets": targets, "tests": [t["id"] for t in tests],
-                      "packaged": packaged, "static_checks": full, "jobs": args.jobs,
+                      "packaged": packaged, "static_checks": full, "jobs": args.jobs or 0,
                       "inject_failure": args.inject_failure, "realtime": args.realtime, "test_timeout_s": args.test_timeout,
                       "target_timeout_s": args.target_timeout},
         "gradle": None, "packaged": [], "targets": [], "issues": []}
-    say("Wildycraft QA %s: %d target(s) x %d test(s), %d job(s)%s%s" % (
-        run_id, len(targets), len(tests), args.jobs, ", packaged jars" if packaged else "",
+    say("Wildycraft QA %s: %d target(s) x %d test(s)%s%s" % (
+        run_id, len(targets), len(tests), ", packaged jars" if packaged else "",
         ", static checks" if full else ""))
     say("  run folder: %s" % _rel(run_dir, root))
 
@@ -152,7 +152,8 @@ def main(argv=None, root=None):
 
 
 def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, summary, say):
-    argv = gradle.command(root, run_dir, targets, static=full, packaged=packaged)
+    # A full run needs all the memory for its clients, so its Gradle process must not stay around.
+    argv = gradle.command(root, run_dir, targets, static=full, packaged=packaged, daemon=not full)
     say("[gradle] %s" % " ".join(a.replace(str(root) + os.sep, "") for a in argv))
     say("[gradle] log: %s" % _rel(run_dir / "gradle.log", root))
     t0 = time.monotonic()
@@ -180,17 +181,14 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
     cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, args.realtime, xvfb,
                           stop_event, say)
 
+    jobs, short = _jobs(len(targets), args.jobs)
+    summary["selection"]["jobs"] = jobs
+    say("[clients] %d at a time%s" % (jobs, ", as the free memory does not hold more" if short else ""))
+
     def one(target):
         if stop_event.is_set():
-            return None
-        spec = run_dir / "specs" / ("%s.json" % target_slug(target))
-        try:
-            rec = client.run_target(target, tests, run_dir, spec, cfg)
-        except Exception as e:  # infrastructure bug: report it, keep the other targets going
-            rec = {"target": target, "dir": target_slug(target), "status": "error", "passed": False,
-                   "exit_code": None, "duration_s": None, "startup_s": None,
-                   "log": "%s/client.log" % target_slug(target),
-                   "issues": ["runner error: %s: %s" % (type(e).__name__, e)], "tests": []}
+            return _not_run(target, tests, "interrupted", "not started")
+        rec = client.run_target(target, tests, run_dir, run_dir / "specs" / ("%s.json" % target_slug(target)), cfg)
         n = sum(1 for t in rec["tests"] if t["passed"])
         say("[%s] %s %d/%d tests in %s%s" % (
             target_slug(target), rec["status"].upper(), n, len(tests), report.fmt_secs(rec["duration_s"]),
@@ -198,7 +196,7 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
                                                        [_first_failure(rec)])))
         return rec
 
-    pool = ThreadPoolExecutor(max_workers=min(args.jobs, len(targets)))
+    pool = ThreadPoolExecutor(max_workers=jobs)
     futures = [pool.submit(one, t) for t in targets]
     interrupted = False
     try:
@@ -210,10 +208,32 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
         say("qa/run: interrupted, stopping clients (Ctrl-C again to force)...")
     # Workers notice stop_event, stop their own client and Xvfb, and report what they saw.
     pool.shutdown(wait=True)
-    summary["targets"] = [f.result() for f in futures
-                          if not f.cancelled() and f.exception() is None and f.result() is not None]
+    summary["targets"] = [_record(t, tests, f) for t, f in zip(targets, futures)]
     if interrupted:
         raise KeyboardInterrupt()
+
+
+def _jobs(clients, wanted=None):
+    """How many clients run at a time, and whether the memory allows fewer than asked for or than the CPUs do."""
+    wanted = min(clients, wanted or max(1, (os.cpu_count() or 2) // 2))
+    jobs = min(wanted, fitting_jobs())
+    return jobs, jobs < wanted
+
+
+def _record(target, tests, future):
+    """What a client reported or, if its worker broke, a failed record that lists its tests as not run."""
+    error = future.exception()
+    if error is None:
+        return future.result()
+    return _not_run(target, tests, "error", "runner error: %s: %s" % (type(error).__name__, error))
+
+
+def _not_run(target, tests, status, issue):
+    slug = target_slug(target)
+    return {"target": target, "dir": slug, "status": status, "passed": False, "exit_code": None,
+            "duration_s": None, "startup_s": None, "log": "%s/client.log" % slug, "issues": [issue],
+            "tests": [{"id": t["id"], "status": "not run", "passed": False, "detail": "", "duration_ms": None,
+                       "observed_s": None, "screenshots": []} for t in tests]}
 
 
 def _first_failure(rec):
@@ -229,10 +249,7 @@ def _conclude(root, run_dir, summary, started, say):
         summary["issues"] += ["%s: %s %s%s" % (t["target"], x["id"], x["status"],
                                                " - " + x["detail"] if x["detail"] not in [""] + t["issues"] else "")
                               for x in t["tests"] if not x["passed"] and x["status"] != "not run"]
-    ran = {t["target"] for t in summary["targets"]}
-    missing = [t for t in summary["selection"]["targets"] if t not in ran]
-    if missing:
-        summary["issues"].append("not run: %s" % ", ".join(missing))
+    summary["issues"] += _incomplete(summary)
     if summary["status"] != "interrupted":
         # Diagnostics explain the outcome. Require explicit passes even if a failed step had no diagnostic.
         ok = (not summary["issues"] and summary["gradle"] is not None and summary["gradle"]["passed"]
@@ -253,6 +270,20 @@ def _conclude(root, run_dir, summary, started, say):
     if summary["status"] == "interrupted":
         return EXIT_INTERRUPTED
     return EXIT_OK if summary["passed"] else EXIT_FAILED
+
+
+def _incomplete(summary):
+    """Every selected target has to come with a result for every selected test, once and in order."""
+    issues, results = [], {t["target"]: [x["id"] for x in t["tests"]] for t in summary["targets"]}
+    selected = summary["selection"]["tests"]
+    for target in summary["selection"]["targets"]:
+        if target not in results:
+            issues.append("not run: %s" % target)
+        elif results[target] != selected:
+            missing = [i for i in selected if i not in results[target]]
+            issues.append("%s: results do not match the selected tests%s" % (
+                target, "; missing: " + ", ".join(missing) if missing else ""))
+    return issues
 
 
 def _preflight(root):

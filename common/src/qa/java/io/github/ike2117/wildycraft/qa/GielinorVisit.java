@@ -29,8 +29,15 @@ final class GielinorVisit implements AutoCloseable {
         });
     }
 
-    /** Goes to a place and waits until all that can be seen from it is drawn. */
+    /**
+     * Goes to a place and waits until all that can be seen from it is drawn. Of the frames until then only some are drawn,
+     * enough of them between two checks for the game to find what there is to draw.
+     */
     void go(double x, double y, double z, float yaw, float pitch) {
+        q.unseen(() -> move(x, y, z, yaw, pitch));
+    }
+
+    private void move(double x, double y, double z, float yaw, float pitch) {
         q.cmd(String.format(Locale.ROOT, "execute in %s run tp @s %.2f %.2f %.2f %.1f %.1f", "wildycraft:gielinor", x, y, z, yaw, pitch));
         q.waitClient("Gielinor on the client", 400, () -> q.mc.screen == null && q.mc.level != null && q.mc.player != null
                 && q.mc.level.dimension() == GielinorWorld.GIELINOR && q.mc.player.position().distanceToSqr(x, y, z) < 4);
@@ -43,9 +50,14 @@ final class GielinorVisit implements AutoCloseable {
         int chunkZ = (int) Math.floor(z) >> 4;
         q.waitClient("the land around " + (int) x + ", " + (int) z, PATIENCE, () -> loaded(chunkX, chunkZ));
         // Between two checks the game may find more to draw, as each part shows the way to the next.
-        for (int i = 0; i < SETTLED; i++) {
+        // After a search, all of the checks start again, until the test's deadline.
+        for (int settled = 0; settled < SETTLED; settled++) {
             q.ticks(10);
             q.waitClient("the land to be drawn", PATIENCE, () -> QaCompat.allSectionsRendered(q.mc));
+            if (!q.client(() -> QaCompat.allSectionsFound(q.mc))) {
+                q.waitClient("the land in view to be found", PATIENCE, () -> QaCompat.allSectionsFound(q.mc));
+                settled = -1;
+            }
         }
     }
 
@@ -76,8 +88,8 @@ final class GielinorVisit implements AutoCloseable {
             return;
         }
         q.cmd("execute in minecraft:overworld run tp @s 0.5 -60 0.5 0 0");
-        q.waitClient("the Overworld on the client", 400, () -> q.mc.screen == null && q.mc.level != null
+        q.unseen(() -> q.waitClient("the Overworld on the client", 400, () -> q.mc.screen == null && q.mc.level != null
                 && q.mc.level.dimension() == Level.OVERWORLD && q.mc.player != null
-                && q.mc.level.getChunkSource().hasChunk(0, 0));
+                && q.mc.level.getChunkSource().hasChunk(0, 0)));
     }
 }

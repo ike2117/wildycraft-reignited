@@ -127,6 +127,19 @@ final class QaContext {
         }
     }
 
+    /**
+     * Runs steps of a test during which nobody looks at the screen. One frame per tick is due then, and one in four of
+     * those is drawn, as while {@link #ticks} pass. Frames that come after this are all drawn again.
+     */
+    void unseen(Runnable steps) {
+        runtime.clock.unseen(true);
+        try {
+            steps.run();
+        } finally {
+            runtime.clock.unseen(false);
+        }
+    }
+
     /** Waits, checking once per client tick on the server thread, until {@code check} holds. */
     void waitServer(String what, int maxTicks, BooleanSupplier check) {
         long until = runtime.ticks() + maxTicks;

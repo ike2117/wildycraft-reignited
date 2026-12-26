@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.IntStream;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Climate;
@@ -21,7 +22,8 @@ final class GielinorMap {
     static final int SIZE = 256;
     private static final int STEP = 26;
     private static final int SCALE = 2;
-    private static final int ROWS_PER_TICK = 32;
+    /** Rows that one thread samples at a time. */
+    private static final int ROWS = 32;
     private static final int LOWLANDS = 6;
     private static final double LOWLANDS_APART = 200;
     /** Within this distance of the origin, every world has every biome. */
@@ -53,25 +55,45 @@ final class GielinorMap {
         return Objects.requireNonNull(q.mc.getSingleplayerServer().getLevel(GielinorWorld.GIELINOR), "no Gielinor dimension");
     }
 
+    /** The map of the world that is open, worked out afresh. */
     static GielinorMap sample(QaContext q) {
-        return sample(q, q.server(() -> level(q).getChunkSource().randomState().sampler()), STEP);
+        return sample(q, sampler(q), STEP);
+    }
+
+    /**
+     * The same, but only worked out once for each world that is opened. For tests that look for a place, not for those that
+     * check whether the map stays the same.
+     */
+    static GielinorMap known(QaContext q) {
+        Climate.Sampler sampler = sampler(q);
+        return q.runtime.maps.computeIfAbsent(sampler, any -> sample(q, sampler, STEP));
+    }
+
+    private static Climate.Sampler sampler(QaContext q) {
+        return q.server(() -> level(q).getChunkSource().randomState().sampler());
     }
 
     /** The map of any world, with one sample every {@code step} blocks. */
     static GielinorMap sample(QaContext q, Climate.Sampler sampler, int step) {
         GielinorMap map = new GielinorMap(step);
-        for (int row = 0; row < SIZE; row++) {
+        List<Integer> parts = IntStream.range(0, SIZE / ROWS).boxed().toList();
+        QaWork.inOrder(q, parts, part -> map.fill(sampler, part * ROWS, (part + 1) * ROWS), any -> { });
+        return map;
+    }
+
+    /** The same, all on this thread. */
+    static GielinorMap sample(Climate.Sampler sampler, int step) {
+        return new GielinorMap(step).fill(sampler, 0, SIZE);
+    }
+
+    private GielinorMap fill(Climate.Sampler sampler, int fromRow, int toRow) {
+        for (int row = fromRow; row < toRow; row++) {
             for (int column = 0; column < SIZE; column++) {
-                int x = map.block(column);
-                int z = map.block(row);
-                map.biomes[column][row] = biome(x, z, sampler);
-                map.heights[column][row] = height(x, z, sampler);
-            }
-            if (row % ROWS_PER_TICK == 0) {
-                q.ticks(1);
+                biomes[column][row] = biome(block(column), block(row), sampler);
+                heights[column][row] = height(block(column), block(row), sampler);
             }
         }
-        return map;
+        return this;
     }
 
     static GielinorBiome biome(int x, int z, Climate.Sampler sampler) {

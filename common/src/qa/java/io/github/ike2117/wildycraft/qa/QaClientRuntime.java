@@ -1,8 +1,10 @@
 package io.github.ike2117.wildycraft.qa;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
@@ -13,6 +15,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.biome.Climate;
 
 /**
  * Entry point of the test-only gameplay harness, called by the QA agent's bridge before and after every client tick,
@@ -28,6 +31,8 @@ public final class QaClientRuntime {
     final QaSpec spec;
     final QaReporter reporter;
     final QaClock clock;
+    /** Maps of the worlds opened so far, by their noise. Only for the test thread; see {@link GielinorMap#known}. */
+    final Map<Climate.Sampler, GielinorMap> maps = new IdentityHashMap<>();
     private final ConcurrentLinkedQueue<FutureTask<?>> tickTasks = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<FrameTask> frameTasks = new ConcurrentLinkedQueue<>();
     private final Object tickLock = new Object();
@@ -185,7 +190,11 @@ public final class QaClientRuntime {
 
     /** Waits for a task of the server. Should the server not even begin it for a second, game time moves on. */
     <T> T awaitServer(Future<T> future, BooleanSupplier begun) {
-        return await(future, "server task", begun);
+        try {
+            return await(future, "server task", begun);
+        } finally {
+            clock.taskAwaited(false);
+        }
     }
 
     private <T> T await(Future<T> future, String what, BooleanSupplier begun) {
@@ -196,6 +205,7 @@ public final class QaClientRuntime {
                 return future.get(250, TimeUnit.MILLISECONDS);
             } catch (TimeoutException ignored) {
                 // Keep checking the deadline.
+                clock.taskAwaited(!begun.getAsBoolean());
                 if (++polls >= STUCK_POLLS && !begun.getAsBoolean()) {
                     clock.testStuck();
                 }

@@ -245,7 +245,7 @@ final class GielinorTests {
     // ---- The map ----
 
     static void atlas(QaContext q) throws Exception {
-        GielinorMap map = GielinorMap.sample(q);
+        GielinorMap map = GielinorMap.known(q);
         q.writeImage("gielinor-atlas.png", map.biomeImage());
         q.writeImage("gielinor-terrain.png", map.terrainImage());
         Map<GielinorBiome, double[]> centres = map.centres(GielinorMap.NEAR);

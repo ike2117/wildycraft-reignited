@@ -5,6 +5,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -43,6 +44,9 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.GameRules;
+*///?}
+//? if <1.21 {
+/*import java.util.concurrent.atomic.AtomicLong;
 *///?}
 //? if <1.21 {
 /*import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
@@ -188,13 +192,36 @@ final class QaCompat {
         *///?}
     }
 
-    /** Whether every part of the world in view that has blocks is ready to be drawn. */
+    /** Whether every part of the world in view that has blocks is ready to be drawn, as far as the game has found them. */
     static boolean allSectionsRendered(Minecraft mc) {
         //? if >=1.21 {
         return mc.levelRenderer.hasRenderedAllSections();
         //?} else {
         /*return mc.levelRenderer.hasRenderedAllChunks();
         *///?}
+    }
+
+    /**
+     * Whether no search for the parts of the world in view is due or going on. The game does that on another thread. Where
+     * a chunk's neighbours are missing, 1.20.1 gives up and searches again after half a second of real time, in which a
+     * test can let hundreds of ticks pass.
+     */
+    static boolean allSectionsFound(Minecraft mc) {
+        try {
+            //? if >=1.21 {
+            Object search = QaReflect.get(mc.levelRenderer, "sectionOcclusionGraph");
+            boolean due = (boolean) QaReflect.get(search, "needsFullUpdate");
+            Object task = QaReflect.get(search, "fullUpdateTask");
+            //?} else {
+            /*Object search = mc.levelRenderer;
+            boolean due = (boolean) QaReflect.get(search, "needsFullRenderChunkUpdate")
+                    || ((AtomicLong) QaReflect.get(search, "nextFullUpdateMillis")).get() != 0;
+            Object task = QaReflect.get(search, "lastFullRenderChunkUpdate");
+            *///?}
+            return !due && (task == null || ((Future<?>) task).isDone());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The kinds of mob that a biome lists. */
@@ -245,6 +272,21 @@ final class QaCompat {
         }
         //? if <26.1 {
         /*mc.noRender = skip;
+        *///?}
+        if (skip && mc.level != null) {
+            uploadSections(mc);
+        }
+    }
+
+    /**
+     * Does what a drawn frame does first: hands the finished parts of the world to the graphics driver. Before 26.1, a few of
+     * them wait for that at a time and hold up all others.
+     */
+    private static void uploadSections(Minecraft mc) {
+        //? if <1.21 {
+        /*mc.levelRenderer.getChunkRenderDispatcher().uploadAllPendingUploads();
+        *///?} elif <26.1 {
+        /*mc.levelRenderer.getSectionRenderDispatcher().uploadAllPendingUploads();
         *///?}
     }
 

@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.LongFunction;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -25,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -36,6 +39,8 @@ final class GielinorGroundTests {
     /** The square around the origin that caves and lakes leave alone, and the depth to which caves do. */
     private static final int ARRIVAL = 8;
     private static final int ARRIVAL_DEPTH = 50;
+    /** The ground at the origin is above this. */
+    private static final int SEA = 63;
     private static final int CAVE_LAVA = 10;
     /** How far a lake's lava can be from the air over it. */
     private static final int LAKE = 4;
@@ -58,6 +63,9 @@ final class GielinorGroundTests {
     private static final int BEACH = 66;
     /** A mound ends within so many blocks of its top, and is so many blocks higher than all of the ground there. */
     private static final int MOUND = 12;
+    /** Blocks between two places where the ground is looked at. */
+    private static final int GRID = 4;
+    private static final int PARTS = 8;
     private static final double LOWEST_MOUND = 1.5;
     private static final double HIGHEST_MOUND = 8;
 
@@ -160,37 +168,58 @@ final class GielinorGroundTests {
     /** Fossil Island has many small mounds behind its beaches, and none of them is a hill. */
     static void mounds(QaContext q) {
         Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
+        double[][] heights = heights(q, sampler);
         List<Double> found = new ArrayList<>();
-        for (int x = ISLAND_X; x < ISLAND_X + ISLAND; x += 4) {
-            for (int z = ISLAND_Z; z < ISLAND_Z + ISLAND; z += 4) {
-                double top = GielinorMap.height(x, z, sampler);
-                double rise = rise(x, z, top, sampler);
+        for (int x = ISLAND_X; x < ISLAND_X + ISLAND; x += GRID) {
+            for (int z = ISLAND_Z; z < ISLAND_Z + ISLAND; z += GRID) {
+                double top = height(heights, x, z);
+                double rise = rise(x, z, top, heights);
                 if (rise > LOWEST_MOUND && top > BEACH && GielinorMap.biome(x, z, sampler) == GielinorBiome.FOSSIL_MUSHROOM_FOREST) {
                     QaContext.check(rise < HIGHEST_MOUND, "a mound of " + rise + " blocks at " + x + ", " + z);
                     found.add(rise);
                 }
             }
-            q.ticks(1);
         }
         double highest = found.stream().mapToDouble(Double::doubleValue).max().orElse(0);
         q.note(String.format(Locale.ROOT, "%d places on top of mounds, the highest %.1f blocks above all around it", found.size(), highest));
         QaContext.check(found.size() > 60, "only " + found.size() + " places on top of mounds");
     }
 
+    /** The ground in and around that part of the island, on the grid that all the places to compare are on. */
+    private static double[][] heights(QaContext q, Climate.Sampler sampler) {
+        double[][] heights = new double[(ISLAND + 2 * MOUND) / GRID + 1][(ISLAND + 2 * MOUND) / GRID + 1];
+        QaWork.inOrder(q, IntStream.range(0, PARTS).boxed().toList(), part -> {
+            for (int column = part; column < heights.length; column += PARTS) {
+                for (int row = 0; row < heights.length; row++) {
+                    heights[column][row] = GielinorMap.height(ISLAND_X - MOUND + column * GRID, ISLAND_Z - MOUND + row * GRID, sampler);
+                }
+            }
+            return part;
+        }, part -> { });
+        return heights;
+    }
+
+    private static double height(double[][] heights, int x, int z) {
+        int column = x - ISLAND_X + MOUND;
+        int row = z - ISLAND_Z + MOUND;
+        QaContext.check(column % GRID == 0 && row % GRID == 0, x + ", " + z + " is not on the grid");
+        return heights[column / GRID][row / GRID];
+    }
+
     /** How much higher a place is than the highest of the ground on a circle around it. */
-    private static double rise(int x, int z, double top, Climate.Sampler sampler) {
+    private static double rise(int x, int z, double top, double[][] heights) {
         double rise = Double.MAX_VALUE;
         for (int i = 0; i < 8; i++) {
             int besideX = x + (int) Math.round(MOUND * Math.cos(i * Math.PI / 4));
             int besideZ = z + (int) Math.round(MOUND * Math.sin(i * Math.PI / 4));
-            rise = Math.min(rise, top - GielinorMap.height(besideX, besideZ, sampler));
+            rise = Math.min(rise, top - height(heights, besideX, besideZ));
         }
         return rise;
     }
 
     /** Caves are dug after the ground is made, and must not leave sand hanging over them. */
     static void sandLies(QaContext q) {
-        GielinorMap.Spot spot = GielinorMap.sample(q).inside(GielinorBiome.KHARIDIAN_DESERT);
+        GielinorMap.Spot spot = GielinorMap.known(q).inside(GielinorBiome.KHARIDIAN_DESERT);
         int[] counts = new int[2];
         List<String> holes = new ArrayList<>();
         for (int dx = -DESERT_CHUNKS; dx <= DESERT_CHUNKS; dx++) {
@@ -241,14 +270,18 @@ final class GielinorGroundTests {
 
     /** Where people arrive there is dry ground without holes. */
     static void arrival(QaContext q) {
+        int[] checked = new int[1];
         List<String> wrong = q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             List<String> found = new ArrayList<>();
             for (BlockPos column : BlockPos.betweenClosed(-ARRIVAL, 0, -ARRIVAL, ARRIVAL, 0, ARRIVAL)) {
-                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, column.getX(), column.getZ());
+                // Where no chunk is loaded, the game says that the ground is at the bottom of the world.
+                level.getChunk(column.getX() >> 4, column.getZ() >> 4);
+                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ());
                 int solid = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()) - 1;
                 for (int y = ARRIVAL_DEPTH; y <= Math.min(top, solid); y++) {
                     BlockState state = level.getBlockState(new BlockPos(column.getX(), y, column.getZ()));
+                    checked[0]++;
                     if (state.isAir() && y < solid - 1 && !underTree(level, column, y) || !state.getFluidState().isEmpty()) {
                         found.add(QaContext.id(state) + " at " + column.getX() + ", " + y + ", " + column.getZ());
                     }
@@ -257,6 +290,9 @@ final class GielinorGroundTests {
             return found;
         });
         QaContext.check(wrong.isEmpty(), "in the ground at the origin: " + wrong);
+        int columns = (2 * ARRIVAL + 1) * (2 * ARRIVAL + 1);
+        QaContext.check(checked[0] >= columns * (SEA - ARRIVAL_DEPTH), "looked at only " + checked[0] + " blocks in " + columns + " columns");
+        q.note(checked[0] + " blocks in the ground at the origin");
     }
 
     /** Air above the ground, below the limb of a tree. */
@@ -275,38 +311,41 @@ final class GielinorGroundTests {
      * each block to the next and never at once. In worlds of several seeds, in several directions.
      */
     static void noSteps(QaContext q) {
-        double continents = 0;
-        double weirdness = 0;
-        for (int ray = 0; ray < RAYS; ray++) {
-            NoiseRouter router = GielinorSeedTests.state(q, ray / 3).router();
-            double angle = 2.4 * ray;
-            double lastContinents = Double.NaN;
-            double lastWeirdness = Double.NaN;
-            for (int r = 0; r < RAY; r++) {
-                DensityFunction.SinglePointContext place = new DensityFunction.SinglePointContext(
-                        (int) (r * Math.cos(angle)), LINE_Y, (int) (r * Math.sin(angle)));
-                double nextContinents = router.continents().compute(place);
-                // Its sign may flip.
-                double nextWeirdness = Math.abs(router.ridges().compute(place));
-                if (r > 0) {
-                    continents = Math.max(continents, Math.abs(nextContinents - lastContinents));
-                    weirdness = Math.max(weirdness, Math.abs(nextWeirdness - lastWeirdness));
-                }
-                lastContinents = nextContinents;
-                lastWeirdness = nextWeirdness;
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        // Of continentalness and of weirdness.
+        double[] most = new double[2];
+        QaWork.inOrder(q, IntStream.range(0, RAYS).boxed().toList(), ray -> steps(worlds.apply(ray / 3).router(), 2.4 * ray), steps -> {
+            most[0] = Math.max(most[0], steps[0]);
+            most[1] = Math.max(most[1], steps[1]);
+        });
+        QaWork.inOrder(q, IntStream.range(0, EDGE_SEEDS).boxed().toList(), seed -> {
+            DensityFunction function = worlds.apply(seed).router().continents();
+            return IntStream.range(0, EDGE_RAYS).mapToDouble(ray -> step(function, 2 * Math.PI * ray / EDGE_RAYS)).max().orElseThrow();
+        }, step -> most[0] = Math.max(most[0], step));
+        String result = String.format(Locale.ROOT, "%.4f of continentalness and %.4f of weirdness", most[0], most[1]);
+        q.note("the most that changes from one block to the next is " + result);
+        QaContext.check(most[0] < 0.08 && most[1] < 0.08, "a step in the land: " + result);
+    }
+
+    /** The most that the shape of the land changes from one block to the next on a line from the origin. */
+    private static double[] steps(NoiseRouter router, double angle) {
+        double[] most = new double[2];
+        double lastContinents = Double.NaN;
+        double lastWeirdness = Double.NaN;
+        for (int r = 0; r < RAY; r++) {
+            DensityFunction.SinglePointContext place = new DensityFunction.SinglePointContext(
+                    (int) (r * Math.cos(angle)), LINE_Y, (int) (r * Math.sin(angle)));
+            double nextContinents = router.continents().compute(place);
+            // Its sign may flip.
+            double nextWeirdness = Math.abs(router.ridges().compute(place));
+            if (r > 0) {
+                most[0] = Math.max(most[0], Math.abs(nextContinents - lastContinents));
+                most[1] = Math.max(most[1], Math.abs(nextWeirdness - lastWeirdness));
             }
-            q.ticks(1);
+            lastContinents = nextContinents;
+            lastWeirdness = nextWeirdness;
         }
-        for (int seed = 0; seed < EDGE_SEEDS; seed++) {
-            DensityFunction function = GielinorSeedTests.state(q, seed).router().continents();
-            for (int ray = 0; ray < EDGE_RAYS; ray++) {
-                continents = Math.max(continents, step(function, 2 * Math.PI * ray / EDGE_RAYS));
-            }
-            q.ticks(1);
-        }
-        String most = String.format(Locale.ROOT, "%.4f of continentalness and %.4f of weirdness", continents, weirdness);
-        q.note("the most that changes from one block to the next is " + most);
-        QaContext.check(continents < 0.08 && weirdness < 0.08, "a step in the land: " + most);
+        return most;
     }
 
     /** The most that a function changes from one block to the next around the edge of the map, in one direction. */
@@ -329,31 +368,41 @@ final class GielinorGroundTests {
      */
     static void seamless(QaContext q) {
         NoiseRouter router = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().router());
+        // How much the density changes and at how many places: where weirdness flips, and elsewhere.
         double[] flips = new double[2];
         double[] others = new double[2];
-        for (int z = -LINE / 2; z < LINE / 2; z += LINE / LINES) {
-            double density = 0;
-            double weirdness = 0;
-            for (int x = -LINE / 2; x < LINE / 2; x++) {
-                DensityFunction.SinglePointContext place = new DensityFunction.SinglePointContext(x, LINE_Y, z);
-                double nextDensity = router.finalDensity().compute(place);
-                double nextWeirdness = router.ridges().compute(place);
-                boolean flip = weirdness * nextWeirdness < 0 && Math.abs(weirdness - nextWeirdness) > 0.15;
-                if (x > -LINE / 2) {
-                    double[] sum = flip ? flips : others;
-                    sum[0] += Math.abs(nextDensity - density);
-                    sum[1]++;
-                }
-                density = nextDensity;
-                weirdness = nextWeirdness;
+        QaWork.inOrder(q, IntStream.range(0, LINES).boxed().toList(), line -> changes(router, -LINE / 2 + line * (LINE / LINES)), line -> {
+            for (int i = 0; i < 2; i++) {
+                flips[i] += line[0][i];
+                others[i] += line[1][i];
             }
-            q.ticks(1);
-        }
+        });
         double atFlips = flips[0] / flips[1];
         double elsewhere = others[0] / others[1];
         q.note(String.format(Locale.ROOT, "density changes by %.5f per block where weirdness flips, at %.0f places, and by %.5f elsewhere",
                 atFlips, flips[1], elsewhere));
         QaContext.check(flips[1] > 40, "only " + flips[1] + " places where weirdness flips");
         QaContext.check(atFlips < 3 * elsewhere, "seams in the terrain: density changes by " + atFlips + " where weirdness flips");
+    }
+
+    /** The same two sums along one line. */
+    private static double[][] changes(NoiseRouter router, int z) {
+        double[][] sums = new double[2][2];
+        double density = 0;
+        double weirdness = 0;
+        for (int x = -LINE / 2; x < LINE / 2; x++) {
+            DensityFunction.SinglePointContext place = new DensityFunction.SinglePointContext(x, LINE_Y, z);
+            double nextDensity = router.finalDensity().compute(place);
+            double nextWeirdness = router.ridges().compute(place);
+            boolean flip = weirdness * nextWeirdness < 0 && Math.abs(weirdness - nextWeirdness) > 0.15;
+            if (x > -LINE / 2) {
+                double[] sum = sums[flip ? 0 : 1];
+                sum[0] += Math.abs(nextDensity - density);
+                sum[1]++;
+            }
+            density = nextDensity;
+            weirdness = nextWeirdness;
+        }
+        return sums;
     }
 }
