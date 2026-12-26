@@ -145,6 +145,8 @@ In `look-charred.png`, about two in five charred logs should smoulder, whichever
 checks that the result is the same each time, that every plant can stay, that leaves live and that nothing gives light.
 `gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree floats or grows into water or a cave, that its
 leaves live as long as it stands, and that all of them fall once it is felled.
+`gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
+groves with too many kinds of tree. `gielinor.stripping`, `gielinor.compost` and `gielinor.fire` go through every log and leaf.
 
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new

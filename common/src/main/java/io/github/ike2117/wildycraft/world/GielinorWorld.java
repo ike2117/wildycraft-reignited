@@ -14,6 +14,7 @@ import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
 import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.GroveFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
+import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
 import net.minecraft.core.particles.ParticleType;
@@ -75,6 +76,7 @@ public final class GielinorWorld {
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
         FEATURES.register("scatter", ScatterFeature::new);
         FEATURES.register("grove", GroveFeature::new);
+        FEATURES.register("snow_drift", SnowDriftFeature::new);
         PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         BIOME_SOURCES.register();

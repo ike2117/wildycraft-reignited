@@ -50,19 +50,20 @@ from closer up.
 | Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
 | Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, with bleached dead trees, charred ones that still smoulder in places, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
-| White | **Troll Country** | High, bare mountains of drab rock, with snow on the upper slopes, dead trees, and extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
-| Pale blue | **Fremennik Icelands** | Snowy coast and small islands with old, wide-shelved pines, some of them bent by the wind. |
+| White | **Troll Country** | High, bare mountains of drab rock, with snow on the upper slopes, boulders, hardly a dead tree, and extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
+| Pale blue | **Fremennik Icelands** | Snowy coast and small islands with pines under heavy snow, some of them bent by the wind, and bare grey rock between the drifts. |
 | Orange | **Kandarin** | Green oak woods with copper-red maples among them, mossy rocks, grey roads and patches of blue flowers. Extra coal. |
 | Teal | **Tirannwn** | Tall, misty evergreens around olive and teal glades, with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools with fallen logs and reeds, and the Haunted Woods, whose dead trees claw at the sky. Where the two meet, the River Salve runs all along the border to Misthalin. |
 | Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, extra gold, and green banks with date palms along the River Elid. |
-| Bright green with a red dot | **Karamja** | A jungle of tall palms around a volcano with a lake of lava in its crater. Extra gold. An island in open sea, unless it borders on Misthalin. |
+| Bright green with a red dot | **Karamja** | A jungle of tall palms around an almost bare volcano with a lake of lava in its crater. Extra gold. An island in open sea, unless it borders on Misthalin. |
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses and sunflowers, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple | **Fossil Island** | Beaches with palms, green valleys full of small mounds, forests of giant mushrooms, and dark swamps with bones in them. An island, unless it borders on Misthalin. |
 
 Oaks here have shapes of their own, but are made of Minecraft's oak. Gielinor's other woods are as useful. A log makes four
 planks: willow makes spruce, yew makes mangrove, charred wood makes dark oak, bleached wood makes birch,
-maple makes jungle, palm makes acacia and magic wood makes birch.
+maple makes jungle, palm makes acacia and magic wood makes birch. An axe strips each log to Minecraft's stripped log of the
+same planks. All leaves can be composted, and logs and leaves burn like Minecraft's, except for charred logs.
 
 ### Magic trees
 

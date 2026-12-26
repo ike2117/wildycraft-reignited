@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,14 +18,20 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Gielinor's trees and giant mushrooms: how they stand, what becomes of their leaves, and what their wood is good for. */
 final class GielinorTreeTests {
@@ -34,9 +41,13 @@ final class GielinorTreeTests {
     private static final List<String> OTHERS = List.of("charred_snag", "bleached_snag", "charred_stump", "bleached_stump",
             "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep",
             "elven_snag", "isafdar_mushrooms", "mire_snag", "mire_log", "mire_root", "mire_mushroom", "haunted_tree");
+    /** Thin ones, whose blocks may touch at an edge only. */
+    private static final Set<String> SLENDER = Set.of("elven_snag", "mire_snag", "haunted_tree", "jungle_palm", "date_palm",
+            "coast_palm", "wind_pine", "umbrella");
     /** What planks each log makes. */
     private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
             "charred_log", "dark_oak", "bleached_log", "birch", "maple_log", "jungle", "palm_log", "acacia", "magic_log", "birch");
+    private static final List<String> LEAVES = List.of("willow_leaves", "yew_leaves", "maple_leaves", "palm_leaves", "magic_leaves");
     private static final int SEEDS = 12;
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
     private static final BlockPos MIDDLE = new BlockPos(200, -30, 0);
@@ -70,7 +81,7 @@ final class GielinorTreeTests {
         Map<BlockPos, BlockState> found = new LinkedHashMap<>();
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
-            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM)
+            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
                     || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
                 found.put(pos.immutable(), state);
             }
@@ -118,7 +129,7 @@ final class GielinorTreeTests {
                 int ground = MIDDLE.getY() - 1 + Math.floorDiv(pos.getX() - MIDDLE.getX(), run);
                 QaContext.check(pos.getY() > ground, name + " is in the ground, a stream or the cave at " + pos.toShortString());
             }
-            List<BlockPos> floating = floating(level, tree);
+            List<BlockPos> floating = floating(level, tree, SLENDER.contains(kind));
             QaContext.check(floating.isEmpty(), floating.size() + " blocks of " + name + " float: " + floating.stream().limit(5).toList());
             tree.keySet().forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
             count += grew ? 1 : 0;
@@ -127,15 +138,48 @@ final class GielinorTreeTests {
     }
 
     /** What does not hang together with a block that stands on the ground. */
-    private static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> tree) {
+    private static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> tree, boolean slender) {
         Map<BlockPos, Integer> held = new HashMap<>();
         for (BlockPos pos : tree.keySet()) {
             if (level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
                 held.put(pos, 0);
             }
         }
-        spread(held, tree, Integer.MAX_VALUE);
+        for (int i = 0; i < ABOVE; i++) {
+            spread(held, tree, Integer.MAX_VALUE);
+            // The wood beyond one more bend.
+            List<BlockPos> next = !slender ? List.of() : tree.entrySet().stream().filter(block -> !held.containsKey(block.getKey())
+                    && block.getValue().is(BlockTags.LOGS) && isAtEdge(held, tree, block.getKey())).map(Map.Entry::getKey).toList();
+            if (next.isEmpty()) {
+                break;
+            }
+            next.forEach(pos -> held.put(pos, 0));
+        }
         return tree.keySet().stream().filter(pos -> !held.containsKey(pos)).toList();
+    }
+
+    private static boolean isAtEdge(Map<BlockPos, Integer> held, Map<BlockPos, BlockState> tree, BlockPos pos) {
+        return BlockPos.betweenClosedStream(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))
+                .anyMatch(near -> near.distManhattan(pos) == 2 && held.containsKey(near) && tree.get(near).is(BlockTags.LOGS));
+    }
+
+    /** Small mushrooms stand around a large one of Isafdar, each on a stem of its own. */
+    static void families(QaContext q) {
+        q.server(() -> {
+            lay(q.level(), 40);
+            int whole = 0;
+            for (int seed = 0; seed < SEEDS; seed++) {
+                boolean grew = grow(q.level(), "isafdar_mushrooms", seed);
+                Map<BlockPos, BlockState> family = grown(q.level());
+                long stems = family.entrySet().stream().filter(part -> part.getValue().is(Blocks.MUSHROOM_STEM)
+                        && q.level().getBlockState(part.getKey().below()).is(Blocks.GRASS_BLOCK)).count();
+                whole += grew && stems > 1 ? 1 : 0;
+                family.keySet().forEach(pos -> q.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+            }
+            box().forEach(pos -> q.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+            // Some small ones would stand in the streams beside.
+            QaContext.check(whole >= SEEDS * 2 / 3, "only " + whole + " of " + SEEDS + " families have small mushrooms");
+        });
     }
 
     /** Adds what can be reached from the positions in the first map by way of those in the second, with the steps it takes. */
@@ -282,10 +326,74 @@ final class GielinorTreeTests {
             QaContext.check(QaItems.recipes(q).contains(wood + "_planks_from_" + log), "no recipe for " + log);
         }));
         q.server(() -> {
-            for (String leaves : List.of("willow_leaves", "yew_leaves", "maple_leaves", "palm_leaves", "magic_leaves")) {
+            for (String leaves : LEAVES) {
                 QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves");
             }
         });
         q.note("planks, sticks and a crafting table from each of " + PLANKS.size() + " woods");
+    }
+
+    private static final BlockPos BENCH = new BlockPos(0, QaSuite.FLOOR + 1, 4);
+    private static final int BURNING = 6000;
+
+    /** An axe strips each log to vanilla's wood of the same planks, and it goes on lying as it did. */
+    static void stripping(QaContext q) {
+        q.server(() -> PLANKS.forEach((log, wood) -> {
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                BlockState state = QaItems.block(log).defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+                q.level().setBlockAndUpdate(BENCH, state);
+                q.player().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+                BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(BENCH), Direction.UP, BENCH, false);
+                q.player().getMainHandItem().useOn(new UseOnContext(q.player(), InteractionHand.MAIN_HAND, hit));
+                BlockState stripped = q.level().getBlockState(BENCH);
+                QaContext.equal(QaContext.id(stripped), "minecraft:stripped_" + wood + "_log", "stripped from " + log);
+                QaContext.equal(stripped.getValue(RotatedPillarBlock.AXIS), axis, "how stripped " + log + " lies");
+            }
+        }));
+    }
+
+    /** A composter takes all leaves. The first of them always counts. */
+    static void compost(QaContext q) {
+        q.server(() -> LEAVES.forEach(leaves -> {
+            BlockState empty = Blocks.COMPOSTER.defaultBlockState();
+            q.level().setBlockAndUpdate(BENCH, empty);
+            BlockState filled = ComposterBlock.insertItem(q.player(), empty, q.level(), QaItems.stack(leaves), BENCH);
+            QaContext.equal(filled.getValue(ComposterBlock.LEVEL), 1, "how full a composter is with " + leaves);
+        }));
+    }
+
+    /** Fire eats logs and leaves as it eats vanilla's, but not charred logs or leaves full of water. */
+    static void fire(QaContext q) {
+        q.server(() -> {
+            List<String> burnt = new ArrayList<>(LEAVES);
+            burnt.addAll(PLANKS.keySet());
+            burnt.remove("charred_log");
+            for (String block : burnt) {
+                QaContext.check(burns(q.level(), QaItems.block(block).defaultBlockState()), block + " does not burn");
+            }
+            QaContext.check(!burns(q.level(), QaItems.block("charred_log").defaultBlockState()), "charred logs burn again");
+            for (String leaves : LEAVES) {
+                BlockState wet = QaItems.block(leaves).defaultBlockState().setValue(LeavesBlock.WATERLOGGED, true);
+                QaContext.check(!burns(q.level(), wet), leaves + " burn under water");
+            }
+        });
+    }
+
+    /** Whether something beside a lasting fire is gone after a while. */
+    private static boolean burns(ServerLevel level, BlockState fuel) {
+        BlockPos fire = BENCH.above();
+        BlockState flame = Blocks.FIRE.defaultBlockState();
+        level.setBlock(BENCH, Blocks.NETHERRACK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(fire.east(), fuel, Block.UPDATE_CLIENTS);
+        RandomSource random = RandomSource.create(1);
+        boolean gone = false;
+        for (int i = 0; i < BURNING && !gone; i++) {
+            level.setBlock(fire, flame, Block.UPDATE_CLIENTS);
+            flame.tick(level, fire, random);
+            gone = !level.getBlockState(fire.east()).is(fuel.getBlock());
+        }
+        BlockPos.betweenClosed(fire.offset(-3, -1, -3), fire.offset(3, 6, 3))
+                .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        return gone;
     }
 }

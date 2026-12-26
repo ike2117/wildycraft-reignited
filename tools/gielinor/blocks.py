@@ -43,6 +43,9 @@ PLANKS = {
     "magic_log": "birch_planks",
 }
 
+# Vanilla's leaves have the same.
+COMPOST = 0.3
+
 # The tag of what dead bushes stand on, in each version.
 DRY_GROUND = {"1.20.1": "dead_bush_may_place_on", "1.21.1": "dead_bush_may_place_on", "26.1.2": "supports_dry_vegetation"}
 
@@ -85,6 +88,11 @@ def unlock(log, plural):
 
 def planks_from(log):
     return "%s_from_%s" % (PLANKS[log], log)
+
+
+def stripped(log):
+    """Vanilla's stripped log of the same wood as the planks, so that nobody has to store another kind."""
+    return "minecraft:stripped_" + PLANKS[log].replace("_planks", "_log")
 
 
 def tags():
@@ -257,6 +265,12 @@ def files(shared, versioned):
         data = versioned % version + "/data/wildycraft/"
         for log in PLANKS:
             result[data + "recipe%s/%s.json" % (s, planks_from(log))] = recipe(log, version)
+    # On Forge, the Java class ForgeWoods does the same.
+    for version in ("1.21.1", "26.1.2"):
+        maps = versioned % version + "/data/neoforge/data_maps/"
+        result[maps + "item/compostables.json"] = {"values": {leaf: {"chance": COMPOST} for leaf in LEAVES}}
+        result[maps + "block/strippables.json"] = {"values": {
+            "wildycraft:" + log: {"stripped_block": stripped(log)} for log in PLANKS}}
     for log in PLANKS:
         path = "/data/wildycraft/advancement%s/recipes/building_blocks/" + planks_from(log) + ".json"
         result[shared + path % ""] = unlock(log, False)

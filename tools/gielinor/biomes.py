@@ -49,7 +49,7 @@ BIOMES = {
         (0.65, 0.75, True), ("#8eb844", "#619933", "#4d82b8", "#13233b", "#d6e0ce", "#88b4de"),
         ("grove_kandarin", "flax_kandarin", "flowers_kandarin", "minecraft:patch_tall_grass_2",
          "minecraft:patch_grass_forest", "minecraft:patch_berry_rare", "minecraft:patch_sugar_cane",
-         "minecraft:patch_pumpkin", "ore_coal_rich") + TREELESS + SHORES,
+         "ore_coal_rich") + TREELESS + SHORES,
         (("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("horse", 4, 2, 6), ("fox", 6, 2, 4), ("wolf", 5, 4, 4),
          ("rabbit", 6, 2, 3))),
     "wilderness": land(
@@ -67,14 +67,14 @@ BIOMES = {
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.008),
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
-        (0.7, 0.9, True), ("#4a6a48", "#47603a", "#4f7a72", "#162926", "#46554d", "#29332f"),
+        (0.7, 0.9, True), ("#456f55", "#47603a", "#4f7a72", "#162926", "#46554d", "#29332f"),
         ("grove_morytania_swamp", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
          "minecraft:patch_waterlily", "minecraft:brown_mushroom_swamp", "minecraft:patch_sugar_cane_swamp",
          "minecraft:seagrass_swamp"),
         (("frog", 10, 2, 5),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 90, 4, 4), ("slime", 80, 4, 4),
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
-        particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood", clouds="#55323d38", grass=MYSTIC),
+        particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood", clouds="#55323d38"),
     "morytania_forest": land(
         (0.5, 0.85, True), ("#7d8040", "#5f6c33", "#415e4e", "#121c16", "#454d42", "#2a3134"),
         ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
@@ -111,13 +111,13 @@ BIOMES = {
         particle=("ash", 0.025), mood="ambient.basalt_deltas.mood", clouds="#664f4542", lakes=("lake_lava", "lake_lava_high")),
     "fremennik_icelands": land(
         (-0.5, 0.8, True), ("#6d8a62", "#58774f", "#466c96", "#0d1d33", "#bccde0", "#7da2cc"),
-        ("grove_fremennik", "flowers_fremennik", "minecraft:patch_grass_taiga_2", "minecraft:patch_berry_common"),
+        ("grove_fremennik", "snow_drift", "flowers_fremennik", "minecraft:patch_grass_taiga_2", "minecraft:patch_berry_common"),
         (("wolf", 8, 4, 4), ("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("goat", 5, 1, 3), ("polar_bear", 4, 1, 2)),
         (("stray", 80, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
          ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("snowflake", 0.004), clouds="#b8d4e0ed"),
     "troll_country": land(
         (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
-        ("grove_troll_country", "ore_coal_rich", "ore_iron_rich"),
+        ("grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
         (("goat", 10, 1, 3), ("polar_bear", 3, 1, 2)),
         (("stray", 90, 4, 4), ("zombie", 80, 4, 4), ("spider", 70, 4, 4), ("skeleton", 60, 4, 4),
          ("creeper", 60, 4, 4), ("enderman", 10, 1, 4)),

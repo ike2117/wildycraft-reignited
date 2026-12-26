@@ -2,8 +2,8 @@
   "type": "wildycraft:grove",
   "config": {
     "biome": "wildycraft:morytania_swamp",
-    "cell": 8,
-    "chance": 80,
+    "cell": 9,
+    "chance": 72,
     "trees": [
       {
         "tree": "mire_log",
@@ -11,22 +11,26 @@
       },
       {
         "tree": "mire_root",
-        "weight": 20
+        "weight": 10
       },
       {
         "tree": "mire_snag",
-        "weight": 28
+        "weight": 24
+      },
+      {
+        "tree": "haunted_tree",
+        "weight": 6
       },
       {
         "tree": "mire_mushroom",
-        "weight": 4
+        "weight": 2
       }
     ],
     "rocks": [
       {
         "kind": "reeds",
-        "cell": 12,
-        "chance": 85
+        "cell": 14,
+        "chance": 80
       }
     ]
   }

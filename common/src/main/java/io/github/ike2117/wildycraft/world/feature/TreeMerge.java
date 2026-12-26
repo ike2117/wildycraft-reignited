@@ -2,10 +2,16 @@ package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
  * Which block remains where two trees of a {@link GroveFeature grove} meet. That depends on the two blocks only and not on
@@ -13,6 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * leaves off from their wood.
  */
 final class TreeMerge {
+    /** More than the height of any plant. */
+    private static final int TALLEST = 16;
+
     private TreeMerge() {
     }
 
@@ -32,6 +41,29 @@ final class TreeMerge {
             return closer > 0 || closer == 0 && Block.getId(part) > Block.getId(there);
         }
         return Block.getId(part) > Block.getId(there);
+    }
+
+    /**
+     * Takes out what a part of a tree has cut off by taking the place of a plant: the rest of a tall one, and all above it that
+     * cannot stay. Had the tree been there first, none of that would have grown.
+     */
+    static void uproot(WorldGenLevel level, BlockPos pos, BlockState old) {
+        if (old.isAir() || rank(old) > 0) {
+            return;
+        }
+        BlockPos.MutableBlockPos other = pos.mutable();
+        if (old.getBlock() instanceof DoublePlantBlock && old.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER
+                && level.getBlockState(other.move(Direction.DOWN)).is(old.getBlock())) {
+            level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        other.set(pos);
+        for (int i = 0; i < TALLEST; i++) {
+            BlockState above = level.getBlockState(other.move(Direction.UP));
+            if (above.isAir() || rank(above) > 0 || above.canSurvive(level, other)) {
+                return;
+            }
+            level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     private static int rank(BlockState state) {

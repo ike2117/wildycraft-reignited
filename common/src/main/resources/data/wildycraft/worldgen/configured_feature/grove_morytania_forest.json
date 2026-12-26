@@ -2,17 +2,17 @@
   "type": "wildycraft:grove",
   "config": {
     "biome": "wildycraft:morytania_forest",
-    "cell": 9,
-    "chance": 78,
-    "clearings": 0.45,
+    "cell": 11,
+    "chance": 84,
+    "clearings": 0.38,
     "trees": [
       {
         "tree": "haunted_tree",
-        "weight": 58
+        "weight": 50
       },
       {
         "tree": "bottle_tree",
-        "weight": 16
+        "weight": 24
       },
       {
         "tree": "mire_snag",
@@ -24,11 +24,11 @@
       },
       {
         "tree": "mire_mushroom",
-        "weight": 6
+        "weight": 3
       },
       {
         "tree": "mire_log",
-        "weight": 4
+        "weight": 5
       }
     ],
     "rocks": []

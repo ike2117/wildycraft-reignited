@@ -4,6 +4,7 @@ import dev.architectury.registry.CreativeTabRegistry;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.registries.Registries;
 //? if >=26.1 {
@@ -72,6 +73,9 @@ public final class GielinorBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).sound(SoundType.TUFF).strength(1.5F, 6)
                     .requiresCorrectToolForDrops());
 
+    public static final List<RegistrySupplier<Block>> LEAVES =
+            List.of(WILLOW_LEAVES, YEW_LEAVES, MAPLE_LEAVES, PALM_LEAVES, MAGIC_LEAVES);
+
     private GielinorBlocks() {
     }
 
@@ -80,9 +84,9 @@ public final class GielinorBlocks {
         ITEMS.register();
     }
 
-    /** Whether a block is part of a giant mushroom. Their stems are vanilla's. */
+    /** Whether a block is part of a giant mushroom. Their stems and one of the caps are vanilla's. */
     public static boolean isMushroom(BlockState state) {
-        return state.is(Blocks.MUSHROOM_STEM) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
+        return state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.BROWN_MUSHROOM_BLOCK) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
                 || state.is(TERRACOTTA_CAP.get()) || state.is(TEAL_CAP.get());
     }
 

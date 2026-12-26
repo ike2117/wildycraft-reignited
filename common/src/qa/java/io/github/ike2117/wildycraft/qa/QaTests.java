@@ -67,6 +67,12 @@ final class QaTests {
         tests.put("gielinor.timber", GielinorTreeTests::timber);
         tests.put("gielinor.groves", GielinorGroveTests::sameInAnyOrder);
         tests.put("gielinor.sunflowers", GielinorGroveTests::sunflowers);
+        tests.put("gielinor.lonely_trees", GielinorGroveTests::lonelyTrees);
+        tests.put("gielinor.bounded_groves", GielinorGroveTests::boundedLists);
+        tests.put("gielinor.mushroom_families", GielinorTreeTests::families);
+        tests.put("gielinor.stripping", GielinorTreeTests::stripping);
+        tests.put("gielinor.compost", GielinorTreeTests::compost);
+        tests.put("gielinor.fire", GielinorTreeTests::fire);
         tests.put("gielinor.tour_heartland", GielinorTourTests::heartland);
         tests.put("gielinor.tour_north", GielinorTourTests::north);
         tests.put("gielinor.tour_east", GielinorTourTests::east);

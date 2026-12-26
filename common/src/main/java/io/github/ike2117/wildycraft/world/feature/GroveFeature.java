@@ -1,10 +1,12 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +28,10 @@ import org.jetbrains.annotations.Nullable;
 public final class GroveFeature extends Feature<GroveFeature.Config> {
     /** Two trees are at least this far apart. */
     private static final int APART = 4;
+    /** Two groups of rocks or reeds are at least this far apart, so that no column belongs to both. */
+    private static final int ROCKS_APART = 2 * Outcrop.REACH + 1;
+    private static final int MOST_TREES = 16;
+    private static final int MOST_ROCKS = 4;
     /** No tree is closer to the middle of an outcrop: neither its roots nor a fallen log reach the rocks then. */
     private static final int OFF_ROCKS = 8;
     /** How far from a biome's border rocks are, as the trees behind it do not know of them. */
@@ -85,9 +91,17 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                 Codec.intRange(0, 100).fieldOf("chance").forGetter(Config::chance),
                 Codec.DOUBLE.optionalFieldOf("clearings", 9.0).forGetter(Config::clearings),
                 Codec.intRange(0, 1000).optionalFieldOf("bare", 0).forGetter(Config::bare),
-                Kind.CODEC.listOf().fieldOf("trees").forGetter(Config::trees),
-                Rocks.CODEC.listOf().optionalFieldOf("rocks", List.of()).forGetter(Config::rocks),
+                atMost(MOST_TREES, Kind.CODEC).fieldOf("trees").forGetter(Config::trees),
+                // Not optional, as 1.20.1 takes a wrong list for a missing one.
+                atMost(MOST_ROCKS, Rocks.CODEC).fieldOf("rocks").forGetter(Config::rocks),
                 Solitary.CODEC.optionalFieldOf("solitary").forGetter(Config::solitary)).apply(instance, Config::new));
+    }
+
+    /** A list with a limited length, as all of it is gone through for each cell. */
+    private static <T> Codec<List<T>> atMost(int most, Codec<T> codec) {
+        Function<List<T>, DataResult<List<T>>> check = list -> list.size() <= most ? DataResult.success(list)
+                : DataResult.error(() -> "A list of " + list.size() + " is longer than " + most);
+        return codec.listOf().flatXmap(check, check);
     }
 
     /** A tree that is rare, and stands alone in a glade. The chance is in percent. */
@@ -100,11 +114,16 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
 
     /** A place in a cell, with what decides on all else there. */
     private record Seedling(int x, int z, RandomSource random) {
-        static Seedling in(long seed, int salt, int cell, int cellX, int cellZ) {
+        /** @param apart how far it is from those in all other cells, at least */
+        static Seedling in(long seed, int salt, int cell, int apart, int cellX, int cellZ) {
             long mixed = seed ^ cellX * 0x9E3779B97F4A7C15L ^ cellZ * 0xC2B2AE3D27D4EB4FL ^ salt * 0x165667B19E3779F9L;
             RandomSource random = RandomSource.create(mixed ^ mixed >>> 29);
-            int room = Math.max(1, cell - APART + 1);
+            int room = Math.max(1, cell - apart + 1);
             return new Seedling(cellX * cell + random.nextInt(room), cellZ * cell + random.nextInt(room), random);
+        }
+
+        boolean isWithin(int distance, Seedling other) {
+            return Math.max(Math.abs(x - other.x), Math.abs(z - other.z)) < distance;
         }
 
         boolean isIn(BlockPos corner) {
@@ -138,7 +157,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         boolean placed = false;
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
-                Seedling seedling = Seedling.in(level.getSeed(), cell, cell, cellX, cellZ);
+                Seedling seedling = Seedling.in(level.getSeed(), cell, cell, APART, cellX, cellZ);
                 if (seedling.isIn(corner) && seedling.random().nextInt(100) < config.chance()
                         && groves.getValue(seedling.x(), 0, seedling.z()) < config.clearings()
                         && !isByRocks(level, config, seedling) && !isBySolitary(level, config, seedling)) {
@@ -159,10 +178,11 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int i = 0; i < 4; i++) {
             int cellX = Math.floorDiv(corner.getX() + 15 * (i & 1), solitary.cell());
             int cellZ = Math.floorDiv(corner.getZ() + 15 * (i >> 1), solitary.cell());
-            Seedling place = Seedling.in(level.getSeed(), SOLITARY, solitary.cell(), cellX, cellZ);
+            Seedling place = lonely(level, solitary, cellX, cellZ);
             boolean again = (i & 1) == 1 && cellX == Math.floorDiv(corner.getX(), solitary.cell())
                     || i > 1 && cellZ == Math.floorDiv(corner.getZ(), solitary.cell());
-            if (again || !place.isIn(corner) || place.random().nextInt(100) >= solitary.chance()) {
+            if (again || !place.isIn(corner) || place.random().nextInt(100) >= solitary.chance()
+                    || yields(level, solitary, place, cellX, cellZ)) {
                 continue;
             }
             BlockPos pos = new BlockPos(place.x(), ground.earth(place.x(), place.z()) + 1, place.z());
@@ -170,6 +190,21 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                     && solitary.tree().growInGrove(level, place.random(), pos);
         }
         return placed;
+    }
+
+    private static Seedling lonely(WorldGenLevel level, Solitary solitary, int cellX, int cellZ) {
+        return Seedling.in(level.getSeed(), SOLITARY, solitary.cell(), APART, cellX, cellZ);
+    }
+
+    /** Whether another one may stand too close in one of the cells before its own: the one to the north or west goes first. */
+    private static boolean yields(WorldGenLevel level, Solitary solitary, Seedling tree, int cellX, int cellZ) {
+        for (int i = 0; i < 4; i++) {
+            Seedling other = lonely(level, solitary, cellX + i % 3 - 1, cellZ + i / 3 - 1);
+            if (tree.isWithin(GLADE, other) && other.random().nextInt(100) < solitary.chance()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean tree(WorldGenLevel level, Ground ground, Config config, Seedling seedling) {
@@ -230,7 +265,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
 
     private static Seedling outcrop(WorldGenLevel level, Config config, int index, int cellX, int cellZ) {
         Rocks rocks = config.rocks().get(index);
-        return Seedling.in(level.getSeed(), 1000 + index, rocks.cell(), cellX, cellZ);
+        return Seedling.in(level.getSeed(), 1000 + index, rocks.cell(), ROCKS_APART, cellX, cellZ);
     }
 
     private static boolean rocks(WorldGenLevel level, Ground ground, Config config, int index, BlockPos corner) {
@@ -240,12 +275,15 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling place = outcrop(level, config, index, cellX, cellZ);
-                if (!place.isIn(corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)) {
+                if (!place.isIn(corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)
+                        || isByOthers(level, config, index, place)) {
                     continue;
                 }
                 int y = ground.earth(place.x(), place.z());
                 if (y != Ground.WET && isWellIn(level, config, new BlockPos(place.x(), y + 1, place.z()))) {
+                    SnowCover snow = new SnowCover(level, place.x(), place.z(), Outcrop.REACH);
                     placed |= rocks.kind().place(level, ground, place.random(), place.x(), y, place.z());
+                    snow.renew();
                 }
             }
         }
@@ -264,10 +302,9 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         }
         Solitary solitary = config.solitary().get();
         for (int i = 0; i < 9; i++) {
-            Seedling place = Seedling.in(level.getSeed(), SOLITARY, solitary.cell(),
-                    Math.floorDiv(other.x(), solitary.cell()) + i % 3 - 1, Math.floorDiv(other.z(), solitary.cell()) + i / 3 - 1);
-            if (Math.max(Math.abs(place.x() - other.x()), Math.abs(place.z() - other.z())) < GLADE
-                    && place.random().nextInt(100) < solitary.chance()) {
+            Seedling place = lonely(level, solitary, Math.floorDiv(other.x(), solitary.cell()) + i % 3 - 1,
+                    Math.floorDiv(other.z(), solitary.cell()) + i / 3 - 1);
+            if (other.isWithin(GLADE, place) && place.random().nextInt(100) < solitary.chance()) {
                 return true;
             }
         }
@@ -277,14 +314,30 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     /** Whether there may be rocks close by. It does not look at them, as those of the next chunk may still be missing. */
     private static boolean isByRocks(WorldGenLevel level, Config config, Seedling tree) {
         for (int index = 0; index < config.rocks().size(); index++) {
-            Rocks rocks = config.rocks().get(index);
-            for (int i = 0; rocks.kind().isApart() && i < 9; i++) {
-                Seedling place = outcrop(level, config, index, Math.floorDiv(tree.x(), rocks.cell()) + i % 3 - 1,
-                        Math.floorDiv(tree.z(), rocks.cell()) + i / 3 - 1);
-                if (Math.max(Math.abs(place.x() - tree.x()), Math.abs(place.z() - tree.z())) < OFF_ROCKS
-                        && place.random().nextInt(100) < rocks.chance()) {
-                    return true;
-                }
+            if (config.rocks().get(index).kind().isApart() && isBy(level, config, index, OFF_ROCKS, tree)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The same for a group of rocks and those of the kinds that are listed before its own. */
+    private static boolean isByOthers(WorldGenLevel level, Config config, int index, Seedling place) {
+        for (int before = 0; before < index; before++) {
+            if (isBy(level, config, before, ROCKS_APART, place)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isBy(WorldGenLevel level, Config config, int index, int distance, Seedling place) {
+        Rocks rocks = config.rocks().get(index);
+        for (int i = 0; i < 9; i++) {
+            Seedling other = outcrop(level, config, index, Math.floorDiv(place.x(), rocks.cell()) + i % 3 - 1,
+                    Math.floorDiv(place.z(), rocks.cell()) + i / 3 - 1);
+            if (place.isWithin(distance, other) && other.random().nextInt(100) < rocks.chance()) {
+                return true;
             }
         }
         return false;

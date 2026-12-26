@@ -2,7 +2,7 @@
   "type": "wildycraft:grove",
   "config": {
     "biome": "wildycraft:kharidian_oasis",
-    "cell": 6,
+    "cell": 7,
     "chance": 75,
     "trees": [
       {

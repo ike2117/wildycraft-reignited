@@ -71,7 +71,8 @@
       "minecraft:patch_berry_common"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:snow_drift"
     ]
   ],
   "spawners": {

@@ -1,0 +1,19 @@
+{
+  "values": {
+    "wildycraft:willow_leaves": {
+      "chance": 0.3
+    },
+    "wildycraft:yew_leaves": {
+      "chance": 0.3
+    },
+    "wildycraft:maple_leaves": {
+      "chance": 0.3
+    },
+    "wildycraft:palm_leaves": {
+      "chance": 0.3
+    },
+    "wildycraft:magic_leaves": {
+      "chance": 0.3
+    }
+  }
+}

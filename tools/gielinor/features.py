@@ -114,32 +114,34 @@ GROVES = {
         ("maple", 22), ("oak", 26), ("common", 24), ("great_oak", 8), ("yew", 4), ("shrub", 16), ("willow", 70)),
         (("mossy", 28, 45),), clearings=0.3),
     "grove_tirannwn": grove("tirannwn_forest", 7, 92, (
-        ("elven_pine", 70, {"teal": False}), ("elven_pine", 34, {"teal": True}), ("elven_snag", 12), ("shrub", 6),
+        ("elven_pine", 70, {"teal": False}), ("elven_pine", 34, {"teal": True}), ("elven_snag", 8), ("shrub", 6),
         ("isafdar_mushrooms", 40, {"teal": True})),
         # Rare: about one for each 150 by 150 blocks, and it has a glade to itself.
         (("pale", 24, 60),), clearings=0.22, solitary={"tree": "magic_tree", "cell": 112, "chance": 55}),
-    "grove_morytania_swamp": grove("morytania_swamp", 8, 80, (
-        ("mire_log", 48), ("mire_root", 20), ("mire_snag", 28), ("mire_mushroom", 4)), (("reeds", 12, 85),)),
-    "grove_morytania_forest": grove("morytania_forest", 9, 78, (
-        ("haunted_tree", 58), ("bottle_tree", 16), ("mire_snag", 10), ("shrub", 6), ("mire_mushroom", 6), ("mire_log", 4)),
-        clearings=0.45),
+    "grove_morytania_swamp": grove("morytania_swamp", 9, 72, (
+        ("mire_log", 48), ("mire_root", 10), ("mire_snag", 24), ("haunted_tree", 6), ("mire_mushroom", 2)),
+        (("reeds", 14, 80),)),
+    "grove_morytania_forest": grove("morytania_forest", 11, 84, (
+        ("haunted_tree", 50), ("bottle_tree", 24), ("mire_snag", 10), ("shrub", 6), ("mire_mushroom", 3), ("mire_log", 5)),
+        clearings=0.38),
     "grove_kharidian_desert": grove("kharidian_desert", 13, 34, (("date_palm", 22), ("palm_shrub", 78)), (
-        ("cacti", 17, 75),)),
-    "grove_kharidian_oasis": grove("kharidian_oasis", 6, 75, (("date_palm", 68), ("palm_shrub", 32))),
-    "grove_karamja_jungle": grove("karamja_jungle", 6, 92, (
-        ("jungle_palm", 64), ("palm_shrub", 24), ("mahogany", 3), ("teak", 4), ("coast_palm", 60, {"below": 66})),
+        ("cacti", 18, 75),)),
+    "grove_kharidian_oasis": grove("kharidian_oasis", 7, 75, (("date_palm", 68), ("palm_shrub", 32))),
+    "grove_karamja_jungle": grove("karamja_jungle", 7, 90, (
+        ("jungle_palm", 60), ("palm_shrub", 26), ("mahogany", 5), ("teak", 7), ("coast_palm", 60, {"below": 66})),
         clearings=0.45),
+    # Its upper slopes are bare but for a dead tree here and there.
     "grove_karamja_volcano": grove("karamja_volcano", 13, 70, (
-        ("jungle_palm", 60, {"below": 84}), ("palm_shrub", 40, {"below": 84}), ("charred_snag", 1, {"from": 84}))),
-    "grove_fremennik": grove("fremennik_icelands", 8, 78, (
-        ("arctic_pine", 56), ("wind_pine", 34), ("wind_pine", 50, {"below": 68}), ("driftwood", 50, {"below": 65})),
-        (("dark", 22, 55),), clearings=0.16),
+        ("jungle_palm", 240, {"below": 84}), ("palm_shrub", 160, {"below": 84}), ("mire_snag", 6, {"from": 84})), bare=30),
+    "grove_fremennik": grove("fremennik_icelands", 9, 66, (
+        ("arctic_pine", 72), ("wind_pine", 14), ("wind_pine", 30, {"below": 68}), ("driftwood", 50, {"below": 65})),
+        (("dark", 20, 60),), clearings=0.12),
     "grove_troll_country": grove("troll_country", 11, 60, (
-        ("mire_snag", 40), ("arctic_pine", 45, {"below": 108})), (("trollish", 18, 75),), bare=40),
-    "grove_varlamore": grove("varlamore_savannah", 11, 78, (
-        ("umbrella", 64), ("cypress", 12), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.4),
+        ("mire_snag", 12), ("arctic_pine", 45, {"below": 108})), (("trollish", 18, 75),), bare=60),
+    "grove_varlamore": grove("varlamore_savannah", 13, 70, (
+        ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.35),
     "grove_beach": grove("gielinor_beach", 9, 80, (
-        ("driftwood", 5), ("coast_palm", 160, {"beside": "wildycraft:karamja_jungle"})), (("shore", 28, 35),), bare=95),
+        ("driftwood", 5), ("coast_palm", 90, {"beside": "wildycraft:karamja_jungle"})), (("shore", 28, 35),), bare=95),
 }
 
 
@@ -186,7 +188,8 @@ def configured():
         "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
         "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
         "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
-        "sunflowers": scatter(4, 3, "sunflower"),
+        "sunflowers": scatter(6, 3, "sunflower"),
+        "snow_drift": {"type": "wildycraft:snow_drift", "config": {}},
         **GROVES,
     }
     return features
@@ -249,7 +252,8 @@ def placed():
         "flax_kandarin": flowers("flax_kandarin", 11),
         **{"flowers_" + land: flowers("flowers_" + land, chance) for land, chance in (
             ("kandarin", 4), ("tirannwn", 3), ("karamja", 7), ("oasis", 3), ("fremennik", 6), ("varlamore", 5))},
-        "sunflowers": flowers("sunflowers", 4),
+        "sunflowers": flowers("sunflowers", 3),
+        "snow_drift": feature("snow_drift"),
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
         # where nine of ten above the sea were dropped.
         "lake_water": classic_lake("lake_water", 4, heights("uniform", 0, HILLTOP)),
@@ -342,7 +346,7 @@ STEPS = (
      "minecraft:patch_cactus_desert", "minecraft:seagrass_swamp",
      "minecraft:patch_berry_common", "minecraft:patch_berry_rare", "minecraft:vines", "minecraft:patch_melon",
      "minecraft:seagrass_normal", "minecraft:seagrass_river", "minecraft:kelp_cold"),
-    ("minecraft:freeze_top_layer",),
+    ("minecraft:freeze_top_layer", "snow_drift"),
 )
 
 

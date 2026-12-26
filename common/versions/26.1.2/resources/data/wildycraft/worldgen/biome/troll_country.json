@@ -69,7 +69,8 @@
       "wildycraft:grove_troll_country"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:snow_drift"
     ]
   ],
   "spawners": {

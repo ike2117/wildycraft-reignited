@@ -92,7 +92,7 @@ def tops():
              volcanic()),
         when(biome("wilderness_volcanic"), volcanic()),
         when(biome("morytania_swamp"),
-             when(DRY, track("coarse_dirt", "mud"), when(noise(0.25), block("mud")), GRASS),
+             when(DRY, track("coarse_dirt", "mud"), when(noise(0.45), block("mud")), GRASS),
              block("mud")),
         when(biome("morytania_forest"),
              when(DRY, track(), when(noise(0.45), block("coarse_dirt")), when(noise(-10, -0.5), block("podzol")), GRASS),
@@ -110,6 +110,8 @@ def tops():
              # Snow does not stay on a trodden path.
              when(DRY, track()),
              when(noise(0.3), block("snow_block")),
+             # The wind keeps most of the snow off it: see the Java class SnowCover.
+             when(noise(-10, -0.22), slate()),
              GRASS),
         when(biome("troll_country"),
              when(STEEP, troll_rock()),
@@ -221,7 +223,7 @@ def fillers():
         when(biome("wilderness"), CINDER),
         when(biome(*VOLCANIC), when(biome("karamja_volcano"), when(negate(above(84, 2)), block("dirt"))),
              block("basalt")),
-        when(biome("morytania_swamp"), when(noise(0.2), block("mud")), block("dirt")),
+        when(biome("morytania_swamp"), when(noise(0.4), block("mud")), block("dirt")),
         when(biome("morytania_forest"), when(negate(DRY), block("mud")), block("dirt")),
         when(biome("kharidian_desert"), when(STEEP, when(above(CLIFF_FOOT), desert_strata())), sand()),
         when(biome("gielinor_beach"), sand()),

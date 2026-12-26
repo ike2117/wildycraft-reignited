@@ -12,7 +12,9 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 //? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.inventory.ContainerInput;
@@ -35,6 +38,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import org.lwjgl.glfw.GLFW;
 //?} else {
 /*import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.ClickType;
@@ -241,6 +245,17 @@ final class QaCompat {
         }
         //? if <26.1 {
         /*mc.noRender = skip;
+        *///?}
+    }
+
+    /** The key of something in a registry. */
+    static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, String namespace, String name) {
+        //? if >=26.1 {
+        return ResourceKey.create(registry, Identifier.fromNamespaceAndPath(namespace, name));
+        //?} elif >=1.21 {
+        /*return ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(namespace, name));
+        *///?} else {
+        /*return ResourceKey.create(registry, new ResourceLocation(namespace, name));
         *///?}
     }
 

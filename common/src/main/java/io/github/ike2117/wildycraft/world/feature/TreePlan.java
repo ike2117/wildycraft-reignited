@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
@@ -50,9 +51,11 @@ final class TreePlan {
 
     private static final byte ROOT = 1;
     private static final byte TRUNK = 2;
+    /** A stem of its own beside the trunk, as a small mushroom has beside a large one. It is left out if it has no ground. */
+    private static final byte SPROUT = 3;
 
     private final byte[] parts = new byte[LAYER * HEIGHT];
-    /** The columns that have to reach the ground: a {@link #TRUNK}, or else the tree falls, or a {@link #ROOT}. */
+    /** The columns that have to reach the ground: a {@link #TRUNK}, or else the tree falls, a {@link #ROOT} or a {@link #SPROUT}. */
     private final byte[] feet = new byte[LAYER];
     private final RandomSource random;
     private Direction fallen = Direction.UP;
@@ -60,6 +63,8 @@ final class TreePlan {
     private int fallenLength;
     /** Whether this tree is one of a {@link GroveFeature grove}. See {@link #plant}. */
     private boolean inGrove;
+    /** Whether pieces of wood that only touch at an edge hang together, as in vanilla's acacias. */
+    private boolean slender;
 
     TreePlan(RandomSource random) {
         this.random = random;
@@ -136,6 +141,15 @@ final class TreePlan {
         }
     }
 
+    /** A small stem that stands on the ground by itself, up to a height of no more than 1. */
+    void sprout(int x, int top, int z) {
+        int foot = foot(x, z);
+        if (foot >= 0 && feet[foot] == NONE) {
+            post(x, 0, top, z);
+            feet[foot] = SPROUT;
+        }
+    }
+
     /** Roots to all four sides of a trunk that is so many blocks wide, some of them higher than others. */
     void roots(int width, int chance) {
         for (int side = 0; side < 4; side++) {
@@ -190,6 +204,31 @@ final class TreePlan {
         }
     }
 
+    /** The same one block thin: where the line bends, two blocks may touch at an edge only, but never at a corner. */
+    void twig(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
+        slender = true;
+        double wide = Math.max(Math.abs(toX - fromX), Math.abs(toZ - fromZ));
+        int steps = Mth.clamp(Mth.ceil(Math.max(Math.abs(toY - fromY), wide)), 1, LIMB_STEPS);
+        Direction.Axis axis = Math.abs(toY - fromY) >= wide ? Direction.Axis.Y
+                : Math.abs(toX - fromX) >= wide ? Direction.Axis.X : Direction.Axis.Z;
+        int lastX = Mth.floor(fromX + 0.5);
+        int lastY = Mth.floor(fromY + 0.5);
+        int lastZ = Mth.floor(fromZ + 0.5);
+        for (int i = 0; i <= steps; i++) {
+            double part = (double) i / steps;
+            int x = Mth.floor(Mth.lerp(part, fromX, toX) + 0.5);
+            int y = Mth.floor(Mth.lerp(part, fromY, toY) + 0.5);
+            int z = Mth.floor(Mth.lerp(part, fromZ, toZ) + 0.5);
+            if (x != lastX && y != lastY && z != lastZ) {
+                wood(x, lastY, z, axis);
+            }
+            wood(x, y, z, axis);
+            lastX = x;
+            lastY = y;
+            lastZ = z;
+        }
+    }
+
     /** A level disc of crown with a hole of the inner radius. In the last half block, some of it is missing by chance. */
     void ring(double middleX, int y, double middleZ, double inner, double outer, double ragged) {
         for (int x = -REACH; x <= REACH; x++) {
@@ -218,7 +257,17 @@ final class TreePlan {
     }
 
     private boolean put(WorldGenLevel level, BlockPos pos, BlockState state) {
-        return (!inGrove || TreeMerge.wins(state, level.getBlockState(pos))) && level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        if (!inGrove) {
+            return level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        }
+        BlockState old = level.getBlockState(pos);
+        // Large mushrooms lose the sides at which another block of theirs is put later, which would tell the order.
+        int flags = GielinorBlocks.isMushroom(state) ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_CLIENTS;
+        if (!TreeMerge.wins(state, old) || !level.setBlock(pos, state, flags)) {
+            return false;
+        }
+        TreeMerge.uproot(level, pos, old);
+        return true;
     }
 
     /** Places the tree, or does nothing and returns false if it has no room or not enough ground under it. */
@@ -232,7 +281,8 @@ final class TreePlan {
             }
         }
         boolean leaves = crown.hasProperty(LeavesBlock.DISTANCE);
-        if (!fitWood(level, origin, pos, throughLeaves)) {
+        int laid = roomToLie(level, origin, pos);
+        if (fallenFrom == 1 && laid == 0 || !fitWood(level, origin, pos, throughLeaves)) {
             return false;
         }
         fitCrown(level, origin, pos, leaves);
@@ -246,7 +296,7 @@ final class TreePlan {
                 placed |= put(level, at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown);
             }
         }
-        return placed | layFallen(level, origin, pos, wood);
+        return placed | layFallen(level, origin, pos, wood, laid);
     }
 
     private static BlockPos.MutableBlockPos at(BlockPos.MutableBlockPos pos, BlockPos origin, int index) {
@@ -264,7 +314,8 @@ final class TreePlan {
         while (bottom > -BELOW - 1 && isFree(level.getBlockState(pos.setWithOffset(origin, x, bottom, z)), throughLeaves)) {
             bottom--;
         }
-        if (!GroundBlocks.isEarth(level.getBlockState(pos.setWithOffset(origin, x, bottom, z)))) {
+        if (!bears(level.getBlockState(pos.setWithOffset(origin, x, bottom, z))) || feet[foot] == SPROUT && bottom == 0) {
+            feet[foot] = feet[foot] == SPROUT ? NONE : feet[foot];
             clearRoot(x, z);
             return false;
         }
@@ -274,7 +325,12 @@ final class TreePlan {
         if (feet[foot] == ROOT && bottom == 0) {
             parts[index(x, 0, z)] = NONE;
         }
-        return feet[foot] == ROOT || hasRoom(level, origin, pos, foot, throughLeaves);
+        return feet[foot] != TRUNK || hasRoom(level, origin, pos, foot, throughLeaves);
+    }
+
+    /** Whether a trunk can stand on a block. Ice may still be water, if the chunk there is not finished. */
+    private boolean bears(BlockState state) {
+        return GroundBlocks.isEarth(state) && !(inGrove && state.is(Blocks.ICE));
     }
 
     private void clearRoot(int x, int z) {
@@ -303,28 +359,53 @@ final class TreePlan {
                 }
             }
         }
-        boolean[] held = new boolean[parts.length];
-        int[] queue = new int[parts.length];
-        int first = index(0, 0, 0);
-        if (parts[first] < WOOD) {
+        if (parts[index(0, 0, 0)] < WOOD) {
             return false;
         }
-        held[first] = true;
-        queue[0] = first;
-        int count = 1;
-        for (int next = 0; next < count; next++) {
-            for (int step : STEPS) {
-                int beside = neighbor(queue[next], step);
-                if (beside >= 0 && parts[beside] >= WOOD && !held[beside]) {
-                    held[beside] = true;
-                    queue[count++] = beside;
-                }
-            }
-        }
+        boolean[] held = new boolean[parts.length];
+        int count = hold(held);
         for (int index = 0; index < parts.length; index++) {
             parts[index] = parts[index] >= WOOD && !held[index] ? NONE : parts[index];
         }
         return count * 100 >= drawn * WHOLE;
+    }
+
+    /** Finds the wood that hangs together with the trunk or a stem of its own, and returns how much that is. */
+    private int hold(boolean[] held) {
+        int[] queue = new int[parts.length];
+        int count = hold(index(0, 0, 0), held, queue, 0);
+        for (int foot = 0; foot < LAYER; foot++) {
+            // It has been lengthened down to the ground, and all of it is one column.
+            count = feet[foot] == SPROUT ? hold(foot + BELOW * LAYER, held, queue, count) : count;
+        }
+        for (int next = 0; next < count; next++) {
+            for (int step : STEPS) {
+                int beside = neighbor(queue[next], step);
+                count = hold(beside, held, queue, count);
+                count = slender && beside >= 0 ? holdAround(beside, step, held, queue, count) : count;
+            }
+        }
+        return count;
+    }
+
+    /** The wood that touches a block at an edge: one step to a side, and one more that is not along the same axis. */
+    private int holdAround(int beside, int step, boolean[] held, int[] queue, int start) {
+        int count = start;
+        for (int turn : STEPS) {
+            if (Math.abs(turn) != Math.abs(step)) {
+                count = hold(neighbor(beside, turn), held, queue, count);
+            }
+        }
+        return count;
+    }
+
+    private int hold(int index, boolean[] held, int[] queue, int count) {
+        if (index < 0 || parts[index] < WOOD || held[index]) {
+            return count;
+        }
+        held[index] = true;
+        queue[count] = index;
+        return count + 1;
     }
 
     /** Leaves out what of the crown has no room. */
@@ -338,18 +419,22 @@ final class TreePlan {
         }
     }
 
-    /** Lays the fallen trunk down as far as there is room and ground right below it. */
-    private boolean layFallen(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, BlockState wood) {
-        int length = 0;
-        for (int i = fallenFrom; i < fallenFrom + fallenLength; i++) {
-            pos.setWithOffset(origin, fallen.getStepX() * i, 0, fallen.getStepZ() * i);
-            if (!isFree(level.getBlockState(pos), false) || !GroundBlocks.isEarth(level.getBlockState(pos.move(0, -1, 0)))) {
-                break;
+    /** For how many blocks there is room for the fallen trunk, and ground right below it. */
+    private int roomToLie(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos) {
+        for (int i = 0; i < fallenLength; i++) {
+            int out = fallenFrom + i;
+            pos.setWithOffset(origin, fallen.getStepX() * out, 0, fallen.getStepZ() * out);
+            if (!isFree(level.getBlockState(pos), false) || !bears(level.getBlockState(pos.move(0, -1, 0)))) {
+                return i;
             }
-            length++;
         }
+        return fallenLength;
+    }
+
+    /** Lays the fallen trunk down. It is never a single block. */
+    private boolean layFallen(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, BlockState wood, int length) {
         boolean placed = false;
-        for (int i = fallenFrom; length > 1 && i < fallenFrom + length; i++) {
+        for (int i = fallenFrom; (length > 1 || fallenFrom == 1) && i < fallenFrom + length; i++) {
             pos.setWithOffset(origin, fallen.getStepX() * i, 0, fallen.getStepZ() * i);
             placed |= put(level, pos, wood(wood, (byte) (CUT + fallen.getAxis().ordinal())));
         }

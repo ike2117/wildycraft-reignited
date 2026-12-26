@@ -4,20 +4,21 @@
     "biome": "wildycraft:karamja_volcano",
     "cell": 13,
     "chance": 70,
+    "bare": 30,
     "trees": [
       {
         "tree": "jungle_palm",
-        "weight": 60,
+        "weight": 240,
         "below": 84
       },
       {
         "tree": "palm_shrub",
-        "weight": 40,
+        "weight": 160,
         "below": 84
       },
       {
-        "tree": "charred_snag",
-        "weight": 1,
+        "tree": "mire_snag",
+        "weight": 6,
         "from": 84
       }
     ],

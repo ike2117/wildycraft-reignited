@@ -1,0 +1,25 @@
+{
+  "values": {
+    "wildycraft:willow_log": {
+      "stripped_block": "minecraft:stripped_spruce_log"
+    },
+    "wildycraft:yew_log": {
+      "stripped_block": "minecraft:stripped_mangrove_log"
+    },
+    "wildycraft:charred_log": {
+      "stripped_block": "minecraft:stripped_dark_oak_log"
+    },
+    "wildycraft:bleached_log": {
+      "stripped_block": "minecraft:stripped_birch_log"
+    },
+    "wildycraft:maple_log": {
+      "stripped_block": "minecraft:stripped_jungle_log"
+    },
+    "wildycraft:palm_log": {
+      "stripped_block": "minecraft:stripped_acacia_log"
+    },
+    "wildycraft:magic_log": {
+      "stripped_block": "minecraft:stripped_birch_log"
+    }
+  }
+}

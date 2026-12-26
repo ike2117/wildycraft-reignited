@@ -13,32 +13,31 @@ final class RegionShapes {
 
     /** How wide the layers of a magic tree's crown are, from the bottom up. */
     private static final double[] DOME = {0.93, 1, 1, 0.94, 0.83, 0.66, 0.4};
+    /** The same for a maple: two rounded tiers. */
+    private static final double[] MAPLE = {3.4, 4.3, 4.6, 4.2, 3.3, 3.5, 2.7, 1.5};
 
     private RegionShapes() {
     }
 
     // ---- Kandarin ----
 
-    /** A maple: three ragged skirts of leaves one over the other, the lowest the widest, on a short stout trunk. */
+    /** A maple: a broad round crown in two ragged tiers, on a short stout trunk. */
     static void maple(TreePlan plan, RandomSource random) {
         int bare = 3 + random.nextInt(2);
-        double size = 0.88 + random.nextDouble() * 0.2;
-        plan.post(0, 0, bare + 7, 0);
+        double size = 0.86 + random.nextDouble() * 0.2;
+        plan.post(0, 0, bare + 6, 0);
         plan.roots(1, 90);
         for (Direction side : Direction.Plane.HORIZONTAL) {
             plan.limb(0, bare, 0, side.getStepX() * 2, bare + 1, side.getStepZ() * 2);
         }
-        for (int tier = 0; tier < 3; tier++) {
-            double wide = (4.4 - 0.95 * tier) * size;
-            double x = random.nextDouble() - 0.5;
-            double z = random.nextDouble() - 0.5;
-            int y = bare + 1 + 3 * tier;
-            plan.ring(x, y - 1, z, wide - 1.1, wide + 0.3, 0.5);
-            plan.disc(x, y, z, wide, 0.15);
-            plan.disc(x, y + 1, z, wide - 0.9, 0.15);
-            plan.disc(x, y + 2, z, wide - 1.9, 0);
+        double x = random.nextDouble() - 0.5;
+        double z = random.nextDouble() - 0.5;
+        for (int i = 0; i < MAPLE.length; i++) {
+            // The upper tier leans to the other side than the lower.
+            double aside = i < 4 ? 1 : -0.8;
+            plan.disc(x * aside, bare + i, z * aside, MAPLE[i] * size, 0.25);
         }
-        plan.disc(0, bare + 10, 0, 1.1, 0);
+        plan.ring(x, bare, z, 3.2 * size, 4.4 * size, 0.6);
     }
 
     // ---- Tirannwn ----
@@ -66,21 +65,21 @@ final class RegionShapes {
         plan.crown(0, top + 1, 0);
     }
 
-    /** Dead wood of Isafdar: a flared foot, and two or three long prongs that stand up from it like fingers. */
+    /** Dead wood of Isafdar: two or three slim spires that rise from one foot, bend outwards and then stand up like fingers. */
     static void elvenSnag(TreePlan plan, RandomSource random) {
-        int fork = 3 + random.nextInt(3);
+        int fork = 1 + random.nextInt(2);
         double angle = random.nextDouble() * TURN;
         plan.post(0, 0, fork, 0);
-        plan.foot(1);
-        int prongs = 2 + random.nextInt(2);
-        for (int i = 0; i < prongs; i++) {
-            double out = 1.2 + 0.7 * random.nextDouble();
-            double x = out * Math.cos(angle);
-            double z = out * Math.sin(angle);
-            int height = fork + 4 + random.nextInt(4) - i;
-            plan.limb(0, fork, 0, x, fork + 2, z);
-            plan.limb(x, fork + 2, z, x * 1.25, height, z * 1.25);
-            angle += TURN / prongs + (random.nextDouble() - 0.5) * 0.6;
+        plan.roots(1, 60);
+        int spires = 2 + random.nextInt(2);
+        for (int i = 0; i < spires; i++) {
+            double x = (1.5 + 0.6 * random.nextDouble()) * Math.cos(angle);
+            double z = (1.5 + 0.6 * random.nextDouble()) * Math.sin(angle);
+            int bend = fork + 4 + random.nextInt(2);
+            int top = bend + 5 - 2 * i + random.nextInt(3);
+            plan.twig(0, fork, 0, x, bend, z);
+            plan.twig(x, bend, z, x, top, z);
+            angle += TURN / spires + (random.nextDouble() - 0.5) * 0.6;
         }
     }
 
@@ -99,7 +98,7 @@ final class RegionShapes {
             int x = Mth.floor(out * Math.cos(angle) + 0.5);
             int z = Mth.floor(out * Math.sin(angle) + 0.5);
             int stem = random.nextInt(2);
-            plan.root(x, stem, z);
+            plan.sprout(x, stem, z);
             plan.disc(x, stem + 1, z, i == 0 ? 1.1 : 0.5, 0);
             angle += TURN * 0.3;
         }
@@ -133,60 +132,73 @@ final class RegionShapes {
 
     // ---- Morytania ----
 
-    /** A log that lies in the mire, mostly with the stub of a branch. */
+    /** A log that lies in the mire. */
     static void mireLog(TreePlan plan, RandomSource random) {
-        plan.lying(Direction.from2DDataValue(random.nextInt(4)), 2 + random.nextInt(3));
-        if (random.nextInt(3) > 0) {
-            plan.wood(0, 1, 0, Direction.Axis.Y);
-        }
+        plan.lying(Direction.from2DDataValue(random.nextInt(4)), 1 + random.nextInt(3));
     }
 
-    /** A root that comes out of the mire, bends over and goes back in, with a thorn on its back. */
+    /** A root that comes out of the mire and goes back in two steps farther on. */
     static void mireRoot(TreePlan plan, RandomSource random) {
         Direction side = Direction.from2DDataValue(random.nextInt(4));
-        int high = 1 + random.nextInt(2);
-        int wide = 2 + random.nextInt(2);
         int x = side.getStepX();
         int z = side.getStepZ();
-        plan.post(0, 0, high, 0);
-        plan.limb(0, high, 0, x * wide, high, z * wide);
-        plan.root(x * wide, high, z * wide);
-        plan.wood(x, high + 1, z, Direction.Axis.Y);
-        if (random.nextInt(2) == 0) {
-            plan.limb(x * wide, high, z * wide, x * (wide + 1) + z, high + 1, z * (wide + 1) + x);
+        plan.post(0, 0, 1, 0);
+        plan.wood(x, 1, z, side.getAxis());
+        plan.root(x * 2, random.nextInt(2), z * 2);
+        plan.wood(x * 2, 1, z * 2, side.getAxis());
+    }
+
+    /** A small dead tree: a slim trunk that forks into a few bare twigs, all of which point up. */
+    static void deadwood(TreePlan plan, RandomSource random) {
+        int height = 2 + random.nextInt(3);
+        double angle = random.nextDouble() * TURN;
+        double topX = 0.8 * Math.cos(angle);
+        double topZ = 0.8 * Math.sin(angle);
+        plan.roots(1, 25);
+        plan.twig(0, 0, 0, topX, height, topZ);
+        int forks = 2 + random.nextInt(2);
+        for (int i = 0; i < forks; i++) {
+            double part = i == 0 ? 1 : 0.5 + 0.5 * random.nextDouble();
+            double out = 1.2 + 0.8 * random.nextDouble();
+            double x = topX * part + out * Math.cos(angle);
+            double z = topZ * part + out * Math.sin(angle);
+            double y = height * part + 1;
+            plan.twig(topX * part, height * part, topZ * part, x, y, z);
+            plan.twig(x, y, z, x + 0.6 * Math.cos(angle), y + 1 + 2 * random.nextDouble(), z + 0.6 * Math.sin(angle));
+            angle += TURN / forks + (random.nextDouble() - 0.5);
         }
     }
 
-    /** A dead tree of the Haunted Woods: tall, with boughs that reach out and then claw at the sky. */
+    /** A dead tree of the Haunted Woods: tall and slim, with a few boughs that reach out and then claw at the sky. */
     static void hauntedTree(TreePlan plan, RandomSource random) {
         int height = 7 + random.nextInt(4);
         double lean = random.nextDouble() * 1.2;
         double angle = random.nextDouble() * TURN;
         double topX = lean * Math.cos(angle);
         double topZ = lean * Math.sin(angle);
-        plan.limb(0, 0, 0, topX, height, topZ);
-        plan.foot(1 + random.nextInt(2));
-        int boughs = 4 + random.nextInt(3);
+        plan.twig(0, 0, 0, topX, height, topZ);
+        plan.foot(1);
+        int boughs = 3 + random.nextInt(2);
         for (int i = 0; i < boughs; i++) {
-            double part = 0.5 + 0.5 * i / (boughs - 1);
-            claw(plan, random, topX * part, height * part, topZ * part, angle, 2.6 - part);
+            double part = 0.6 + 0.4 * i / (boughs - 1);
+            claw(plan, random, topX * part, height * part, topZ * part, angle, 3.2 - part);
             angle += TURN * (0.29 + 0.12 * random.nextDouble());
         }
-        plan.limb(topX, height, topZ, topX, height + 2 + random.nextInt(3), topZ);
+        plan.twig(topX, height, topZ, topX, height + 2 + random.nextInt(3), topZ);
     }
 
-    /** Outwards, then up, with a twig at the bend. */
+    /** Outwards, then up, and now and then with a twig at the bend. */
     private static void claw(TreePlan plan, RandomSource random, double x, double y, double z, double angle, double reach) {
-        double elbowX = x + (reach + 0.6) * Math.cos(angle);
-        double elbowY = y + 0.6 + random.nextDouble();
-        double elbowZ = z + (reach + 0.6) * Math.sin(angle);
-        plan.limb(x, y, z, elbowX, elbowY, elbowZ);
+        double elbowX = x + reach * Math.cos(angle);
+        double elbowY = y + 1 + random.nextDouble();
+        double elbowZ = z + reach * Math.sin(angle);
+        plan.twig(x, y, z, elbowX, elbowY, elbowZ);
         double tipX = elbowX + 0.9 * Math.cos(angle);
         double tipZ = elbowZ + 0.9 * Math.sin(angle);
-        plan.limb(elbowX, elbowY, elbowZ, tipX, elbowY + 2.5 + 2 * random.nextDouble(), tipZ);
-        if (random.nextInt(3) > 0) {
+        plan.twig(elbowX, elbowY, elbowZ, tipX, elbowY + 2.5 + 2 * random.nextDouble(), tipZ);
+        if (random.nextInt(3) == 0) {
             double aside = angle + (random.nextBoolean() ? 1.3 : -1.3);
-            plan.limb(elbowX, elbowY, elbowZ, elbowX + 1.7 * Math.cos(aside), elbowY + 1.6, elbowZ + 1.7 * Math.sin(aside));
+            plan.twig(elbowX, elbowY, elbowZ, elbowX + 1.7 * Math.cos(aside), elbowY + 1.8, elbowZ + 1.7 * Math.sin(aside));
         }
     }
 
@@ -222,69 +234,70 @@ final class RegionShapes {
 
     /** A tall palm of the jungle, nearly straight. */
     static void junglePalm(TreePlan plan, RandomSource random) {
-        palm(plan, random, 8 + random.nextInt(10), 0.4 + 1.3 * random.nextDouble());
+        palm(plan, random, 7 + random.nextInt(7), 1.3 * random.nextDouble());
     }
 
     /** A palm of an oasis. */
     static void datePalm(TreePlan plan, RandomSource random) {
-        palm(plan, random, 7 + random.nextInt(4), 0.8 + 1.4 * random.nextDouble());
+        palm(plan, random, 6 + random.nextInt(4), 0.8 + 1.4 * random.nextDouble());
     }
 
     /** A palm that leans far over the beach. */
     static void coastPalm(TreePlan plan, RandomSource random) {
-        palm(plan, random, 5 + random.nextInt(4), 2.4 + 0.6 * random.nextDouble());
+        palm(plan, random, 7 + random.nextInt(3), 2.4 + 0.6 * random.nextDouble());
     }
 
+    /** A slim trunk that bends more the higher it is, and a star of fronds, no two crowns of which are alike. */
     private static void palm(TreePlan plan, RandomSource random, int height, double lean) {
         double angle = random.nextDouble() * TURN;
         double x = lean * Math.cos(angle);
         double z = lean * Math.sin(angle);
-        plan.roots(1, 30);
-        plan.limb(0, 0, 0, x * 0.2, height * 0.4, z * 0.2);
-        plan.limb(x * 0.2, height * 0.4, z * 0.2, x * 0.6, height * 0.75, z * 0.6);
-        plan.limb(x * 0.6, height * 0.75, z * 0.6, x, height, z);
+        plan.twig(0, 0, 0, x * 0.2, height * 0.4, z * 0.2);
+        plan.twig(x * 0.2, height * 0.4, z * 0.2, x * 0.6, height * 0.75, z * 0.6);
+        plan.twig(x * 0.6, height * 0.75, z * 0.6, x, height, z);
         int middleX = Mth.floor(x + 0.5);
         int middleZ = Mth.floor(z + 0.5);
         plan.crown(middleX, height + 1, middleZ);
+        // All of one crown turn the same way, or it would look torn.
+        int turn = random.nextInt(3) - 1;
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            frond(plan, middleX, height, middleZ, side, random.nextInt(3) == 0);
+            frond(plan, middleX, height, middleZ, side, random.nextInt(5) == 0 ? 0 : turn, random.nextBoolean());
             if (random.nextInt(4) > 0) {
-                hangingFrond(plan, middleX, height, middleZ, side);
+                shortFrond(plan, middleX, height, middleZ, side);
             }
         }
     }
 
     /**
-     * One long narrow frond: out, to the side by a block if it is bent, and then down. Each block follows the one before, so
+     * One long narrow frond: out, to one side by a block if it turns, and then down. Each block follows the one before, so
      * that the tip is no farther from the wood than leaves can live.
      */
-    private static void frond(TreePlan plan, int x, int y, int z, Direction side, boolean bent) {
+    private static void frond(TreePlan plan, int x, int y, int z, Direction side, int turn, boolean hangs) {
         Direction aside = side.getClockWise();
         int dx = side.getStepX();
         int dz = side.getStepZ();
-        int bend = bent ? 1 : 0;
+        int endX = x + aside.getStepX() * turn;
+        int endZ = z + aside.getStepZ() * turn;
         plan.crown(x + dx, y, z + dz);
         plan.crown(x + dx * 2, y, z + dz * 2);
-        int endX = x + aside.getStepX() * bend;
-        int endZ = z + aside.getStepZ() * bend;
         plan.crown(endX + dx * 2, y, endZ + dz * 2);
         plan.crown(endX + dx * 3, y, endZ + dz * 3);
         plan.crown(endX + dx * 3, y - 1, endZ + dz * 3);
-        if (!bent) {
-            plan.crown(x + dx * 4, y - 1, z + dz * 4);
-            plan.crown(x + dx * 4, y - 2, z + dz * 4);
+        plan.crown(endX + dx * 4, y - 1, endZ + dz * 4);
+        if (hangs && turn == 0) {
+            plan.crown(endX + dx * 4, y - 2, endZ + dz * 4);
         }
     }
 
-    /** An old frond between two others, which hangs down. */
-    private static void hangingFrond(TreePlan plan, int x, int y, int z, Direction side) {
+    /** A short one between two others, straight away from the trunk. */
+    private static void shortFrond(TreePlan plan, int x, int y, int z, Direction side) {
         Direction next = side.getClockWise();
         int dx = side.getStepX() + next.getStepX();
         int dz = side.getStepZ() + next.getStepZ();
         plan.crown(x + dx, y, z + dz);
-        plan.crown(x + dx, y - 1, z + dz);
+        plan.crown(x + dx + side.getStepX(), y, z + dz + side.getStepZ());
         plan.crown(x + dx + side.getStepX(), y - 1, z + dz + side.getStepZ());
-        plan.crown(x + dx + side.getStepX(), y - 2, z + dz + side.getStepZ());
+        plan.crown(x + dx * 2, y - 1, z + dz * 2);
     }
 
     /** A young palm: a rosette of fronds at eye level. */
@@ -326,74 +339,63 @@ final class RegionShapes {
 
     // ---- The north ----
 
-    /** An old pine of the ice lands: a few broad shelves far apart, so that snow lies on all of them. Some have lost their tops. */
+    /**
+     * A pine of the ice lands: a slim cone in steps, each two blocks high and one narrower than the one below. So there is a
+     * ledge all around it on which snow lies, with a fringe of needles between one and the next.
+     */
     static void arcticPine(TreePlan plan, RandomSource random) {
         int tiers = 3 + random.nextInt(3);
-        int bare = 2 + random.nextInt(2);
-        double angle = random.nextDouble() * TURN;
-        double wide = 3.1 + 0.25 * tiers * random.nextDouble();
-        int top = bare + 3 * tiers - 1;
-        plan.post(0, 0, top, 0);
-        plan.roots(1, 100);
+        int bare = 1 + random.nextInt(2);
+        double wide = 0.55 + 0.4 * random.nextDouble();
+        int top = bare + 2 * tiers;
+        plan.post(0, 0, top - 1, 0);
+        plan.roots(1, 30);
         for (int tier = 0; tier < tiers; tier++) {
-            double radius = 1 + (wide - 1) * (1 - (double) tier / tiers);
-            // Each shelf reaches out to another side, and between two of them the trunk is bare.
-            double x = Math.cos(angle) * 1.1;
-            double z = Math.sin(angle) * 1.1;
-            int y = bare + 3 * tier;
-            plan.ring(x, y, z, radius - 0.6, radius + 0.45, 0.45);
-            plan.disc(x, y + 1, z, radius, 0.2);
-            angle += TURN * (0.36 + 0.2 * random.nextDouble());
+            double radius = wide + 0.95 * (tiers - tier - 1) * (tiers > 4 ? 0.85 : 1);
+            int y = bare + 2 * tier;
+            plan.disc(0, y, 0, radius + 0.35, 0.2);
+            plan.disc(0, y + 1, 0, Math.max(1, radius - 0.6), 0);
         }
-        if (random.nextInt(3) > 0) {
-            plan.disc(0, top, 0, 1.1, 0);
-            plan.crown(0, top + 1, 0);
-            plan.crown(0, top + 2, 0);
-        }
+        plan.crown(0, top, 0);
+        plan.crown(0, top + 1, 0);
     }
 
-    /** A pine that the wind has bent: its trunk leans, and all its shelves are on the side away from the wind. */
+    /** A pine that the wind has bent: it leans a little, and its pads of needles are on the side away from the wind. */
     static void windPine(TreePlan plan, RandomSource random) {
-        int height = 6 + random.nextInt(4);
-        double lean = 1.5 + 1.2 * random.nextDouble();
-        plan.limb(0, 0, 0, LEE_X * lean * 0.3, height * 0.5, LEE_Z * lean * 0.3);
-        plan.limb(LEE_X * lean * 0.3, height * 0.5, LEE_Z * lean * 0.3, LEE_X * lean, height, LEE_Z * lean);
-        plan.roots(1, 100);
-        int shelves = 3 + random.nextInt(2);
-        for (int i = 0; i < shelves; i++) {
-            double part = 0.45 + 0.55 * i / (shelves - 1);
-            double bend = part * part * lean;
-            double out = 2.4 - part;
+        int height = 5 + random.nextInt(3);
+        double lean = 0.8 + 0.7 * random.nextDouble();
+        plan.twig(0, 0, 0, LEE_X * lean * 0.3, height * 0.5, LEE_Z * lean * 0.3);
+        plan.twig(LEE_X * lean * 0.3, height * 0.5, LEE_Z * lean * 0.3, LEE_X * lean, height, LEE_Z * lean);
+        plan.roots(1, 50);
+        int pads = 4;
+        for (int i = 0; i < pads; i++) {
+            double part = 0.4 + 0.6 * i / (pads - 1);
+            double out = part * part * lean + 1.1 - 0.3 * part;
             int y = Mth.floor(height * part + 0.5);
-            double x = LEE_X * (bend + out);
-            double z = LEE_Z * (bend + out);
-            plan.limb(LEE_X * bend, y, LEE_Z * bend, x, y, z);
-            plan.disc(x, y, z, 3 - 1.2 * part, 0.45);
-            plan.disc(x - 0.5, y + 1, z, 1.9 - 0.9 * part, 0.3);
+            plan.disc(LEE_X * out, y, LEE_Z * out, 3.1 - 1.2 * part, 0.3);
+            plan.disc(LEE_X * (out - 0.4), y + 1, LEE_Z * (out - 0.4), 2 - 0.9 * part, 0.2);
         }
     }
 
     // ---- Varlamore ----
 
-    /** A tree of the savannah: a thick trunk, and one wide flat crown that all its boughs hold up. */
+    /** A tree of the savannah: a tall trunk, and one wide flat crown that all its boughs hold up. */
     static void umbrella(TreePlan plan, RandomSource random) {
-        int height = 6 + random.nextInt(4);
-        double wide = 4.6 + random.nextDouble() * 0.9;
+        int height = 8 + random.nextInt(4);
+        double wide = 4.4 + random.nextDouble();
         double angle = random.nextDouble() * TURN;
         double leanX = Math.cos(angle) * 0.9;
         double leanZ = Math.sin(angle) * 0.9;
-        plan.limb(0, 0, 0, leanX, height - 3, leanZ);
-        plan.foot(2);
-        plan.limb(leanX, height - 3, leanZ, leanX, height + 1, leanZ);
+        plan.twig(0, 0, 0, leanX, height - 2, leanZ);
+        plan.foot(1);
+        plan.twig(leanX, height - 2, leanZ, leanX, height, leanZ);
         int boughs = 5;
         for (int i = 0; i < boughs; i++) {
-            plan.limb(leanX, height - 3, leanZ, leanX + 3.2 * Math.cos(angle), height, leanZ + 3.2 * Math.sin(angle));
+            plan.twig(leanX, height - 2, leanZ, leanX + 3.2 * Math.cos(angle), height, leanZ + 3.2 * Math.sin(angle));
             angle += TURN / boughs;
         }
-        plan.ring(leanX, height - 1, leanZ, wide - 1.2, wide + 0.1, 0.4);
-        plan.disc(leanX, height, leanZ, wide, 0.25);
-        plan.disc(leanX, height + 1, leanZ, wide - 1, 0.2);
-        plan.disc(leanX, height + 2, leanZ, wide - 2.6, 0.2);
+        plan.disc(leanX, height, leanZ, wide, 0.35);
+        plan.disc(leanX, height + 1, leanZ, wide - 1.3, 0.25);
     }
 
     /** A cypress: a slim dark flame. */

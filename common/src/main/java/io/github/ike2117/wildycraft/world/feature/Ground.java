@@ -112,7 +112,8 @@ final class Ground {
         int top = top(x, z);
         for (int y = top; y > top - TALLEST; y--) {
             BlockState state = get(x, y, z);
-            if (!state.getFluidState().isEmpty()) {
+            // Water freezes when its chunk is finished.
+            if (!state.getFluidState().isEmpty() || state.is(Blocks.ICE)) {
                 return WET;
             }
             if (GroundBlocks.isEarth(state)) {
@@ -128,7 +129,7 @@ final class Ground {
         for (int y = top; y > top - TALLEST; y--) {
             BlockState state = get(x, y, z);
             if (!state.getFluidState().isEmpty() || GroundBlocks.isEarth(state)) {
-                return state.is(Blocks.WATER) && Math.abs(y - height) <= most;
+                return (state.is(Blocks.WATER) || state.is(Blocks.ICE)) && Math.abs(y - height) <= most;
             }
         }
         return false;

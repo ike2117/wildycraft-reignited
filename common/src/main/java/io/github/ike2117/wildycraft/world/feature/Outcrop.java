@@ -10,6 +10,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Groups of rocks and of tall plants that stand between the trees of a {@link GroveFeature grove}. All are vanilla's blocks. */
@@ -21,7 +22,7 @@ enum Outcrop implements StringRepresentable {
     /** The dark ones of the Fremennik. */
     DARK(false, Blocks.TUFF, Blocks.ANDESITE, Blocks.STONE),
     /** What lies about on Trollheim. */
-    TROLLISH(false, Blocks.TUFF, Blocks.DRIPSTONE_BLOCK, Blocks.ANDESITE),
+    TROLLISH(false, Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE),
     /** Varlamore's. */
     SUNLIT(false, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
     SHORE(false, Blocks.STONE, Blocks.ANDESITE, Blocks.COBBLESTONE),
@@ -106,10 +107,12 @@ enum Outcrop implements StringRepresentable {
     }
 
     private static boolean cacti(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
-        int stems = 3 + random.nextInt(CACTUS.length - 2);
+        int stems = 2 + random.nextInt(4);
+        Rotation turn = Rotation.getRandom(random);
         boolean placed = false;
         for (int i = 0; i < stems; i++) {
-            placed |= stem(level, ground, x + CACTUS[i][0], z + CACTUS[i][1], i == 0 ? 3 + random.nextInt(2) : 1 + random.nextInt(3),
+            BlockPos off = new BlockPos(CACTUS[i][0], 0, CACTUS[i][1]).rotate(turn);
+            placed |= stem(level, ground, x + off.getX(), z + off.getZ(), i == 0 ? 3 + random.nextInt(2) : 1 + random.nextInt(3),
                     Blocks.CACTUS.defaultBlockState());
         }
         return placed;

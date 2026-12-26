@@ -4,11 +4,11 @@
     "biome": "wildycraft:troll_country",
     "cell": 11,
     "chance": 60,
-    "bare": 40,
+    "bare": 60,
     "trees": [
       {
         "tree": "mire_snag",
-        "weight": 40
+        "weight": 12
       },
       {
         "tree": "arctic_pine",

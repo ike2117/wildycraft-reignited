@@ -14,7 +14,7 @@ public final class GielinorTints {
     public static final int LEAVES = 0x71962F;
     /** The id of the grass colour modifier in biome files. */
     public static final String PAINTED = "wildycraft:painted";
-    /** The same with teal patches, as in Isafdar and Mort Myre: "wildycraft:mystic". */
+    /** The same with teal patches, as in Isafdar: "wildycraft:mystic". */
     public static final String MYSTIC = "wildycraft:mystic";
     private static final int TEAL = 0x2B8C78;
     private static final double GLADE = 1 / 85.0;
@@ -23,6 +23,7 @@ public final class GielinorTints {
     private static final double WIDE = 1 / 110.0;
     private static final double PATCH = 1 / 34.0;
     private static final double TUFT = 1 / 7.0;
+    private static final double DRIFT = 1 / 13.0;
     private static final double TREE = 1 / 11.0;
     /** Tones there are to each side of a biome's own. Fewer give harder edges between patches. */
     private static final double TONES = 4;
@@ -48,6 +49,11 @@ public final class GielinorTints {
     /** Whether the grass of such a biome is mostly teal at a place. Teal mushrooms grow there. */
     public static boolean isTeal(double x, double z) {
         return teal(x, z) > 0.6;
+    }
+
+    /** Whether snow has drifted over bare rock at a place, in the cold lands. */
+    public static boolean isDrift(double x, double z) {
+        return NOISE.getValue(x * DRIFT, z * DRIFT) > 0.35;
     }
 
     private static double teal(double x, double z) {

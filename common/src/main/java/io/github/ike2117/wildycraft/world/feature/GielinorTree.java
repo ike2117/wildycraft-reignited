@@ -43,13 +43,13 @@ enum GielinorTree implements StringRepresentable {
     SULLIUSCEP(MushroomShapes::cluster, GielinorBlocks.TERRACOTTA_CAP, GielinorBlocks.TERRACOTTA_CAP),
     MAPLE(RegionShapes::maple, GielinorBlocks.MAPLE_LOG, GielinorBlocks.MAPLE_LEAVES),
     ELVEN_PINE(RegionShapes::elvenPine, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
-    ELVEN_SNAG(RegionShapes::elvenSnag, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    ELVEN_SNAG(RegionShapes::elvenSnag, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LOG),
     MAGIC_TREE(RegionShapes::magicTree, GielinorBlocks.MAGIC_LOG, GielinorBlocks.MAGIC_LEAVES),
     ISAFDAR_MUSHROOMS(RegionShapes::isafdarMushrooms, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TEAL_CAP),
-    MIRE_SNAG(TreeShapes::snag, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_SNAG(RegionShapes::deadwood, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
     MIRE_LOG(RegionShapes::mireLog, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
     MIRE_ROOT(RegionShapes::mireRoot, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
-    MIRE_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
+    MIRE_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, () -> Blocks.BROWN_MUSHROOM_BLOCK),
     HAUNTED_TREE(RegionShapes::hauntedTree, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
     BOTTLE_TREE(RegionShapes::bottleTree, GielinorBlocks.WILLOW_LOG, () -> Blocks.OAK_LEAVES),
     JUNGLE_PALM(RegionShapes::junglePalm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
@@ -104,7 +104,10 @@ enum GielinorTree implements StringRepresentable {
         }
         TreePlan plan = new TreePlan(random);
         shape.accept(plan, random);
-        return plan.plant(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
+        SnowCover snow = new SnowCover(level, pos.getX(), pos.getZ(), TreePlan.REACH);
+        boolean placed = plan.plant(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
+        snow.renew();
+        return placed;
     }
 
     /** Whether the ground is right for it, whatever else grows there already. */
@@ -130,13 +133,12 @@ enum GielinorTree implements StringRepresentable {
         boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT)
                 || ground.is(Blocks.PODZOL) || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.MUD);
         return switch (this) {
-            case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP ->
+            case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP, MIRE_SNAG ->
                     GroundBlocks.isEarth(ground);
             case PALM, JUNGLE_PALM, DATE_PALM, COAST_PALM, PALM_SHRUB -> soil || ground.is(Blocks.SAND);
             case DRIFTWOOD -> ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL);
-            case ARCTIC_PINE, WIND_PINE -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL);
-            case MIRE_SNAG -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL) || ground.is(Blocks.TUFF)
-                    || ground.is(Blocks.STONE) || ground.is(Blocks.ANDESITE);
+            case ARCTIC_PINE, WIND_PINE -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL)
+                    || ground.is(Blocks.TUFF) || ground.is(Blocks.ANDESITE);
             default -> soil;
         };
     }

@@ -24,6 +24,7 @@ public final class WildycraftForge {
         GrassColorModifier.create("WILDYCRAFT_MYSTIC", GielinorTints.MYSTIC, GielinorTints::mystic);
         WildycraftMod.init();
         ForgeToolTiers.register();
+        modEventBus.addListener(ForgeWoods::onSetup);
         ForgePrayer.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             WildycraftForgeClient.init(modEventBus);

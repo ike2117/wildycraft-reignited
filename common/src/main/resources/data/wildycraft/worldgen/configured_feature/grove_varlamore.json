@@ -2,17 +2,17 @@
   "type": "wildycraft:grove",
   "config": {
     "biome": "wildycraft:varlamore_savannah",
-    "cell": 11,
-    "chance": 78,
-    "clearings": 0.4,
+    "cell": 13,
+    "chance": 70,
+    "clearings": 0.35,
     "trees": [
       {
         "tree": "umbrella",
-        "weight": 64
+        "weight": 66
       },
       {
         "tree": "cypress",
-        "weight": 12
+        "weight": 10
       },
       {
         "tree": "shrub",

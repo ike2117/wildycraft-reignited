@@ -38,6 +38,10 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   stands, and it looks only at the ground and never at other trees. Where two meet, `TreeMerge` decides by the blocks
   alone. That keeps a wood the same in whatever order its chunks are finished. The test `gielinor.groves` checks it.
   Misthalin, the Wilderness and Fossil Island still place theirs one by one, as `GielinorTreeFeature` does.
+- Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
+  `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
+- A new log needs a stripped one in `stripped()` in `blocks.py`, for NeoForge's data maps, and in `ForgeWoods` for 1.20.1. New
+  leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
   a biome more than 12 blocks outside its chunk.
 - Magic leaves have a second layer that is drawn at full brightness. Each version has its own word for that, so their model
