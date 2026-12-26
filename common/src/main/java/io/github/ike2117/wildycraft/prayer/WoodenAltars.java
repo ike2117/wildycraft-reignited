@@ -31,29 +31,33 @@ public final class WoodenAltars {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.RECIPE_SERIALIZER);
 
     /** Altars by the name of their wood, in the order of the creative tab. */
-    private static final Map<String, RegistrySupplier<Block>> ALTARS = new LinkedHashMap<>();
-
-    static {
-        SERIALIZERS.register("prayer_altar_of_other_planks", () -> OtherPlanksAltarRecipe.SERIALIZER);
-        add("spruce", () -> Blocks.SPRUCE_PLANKS);
-        add("birch", () -> Blocks.BIRCH_PLANKS);
-        add("jungle", () -> Blocks.JUNGLE_PLANKS);
-        add("acacia", () -> Blocks.ACACIA_PLANKS);
-        add("dark_oak", () -> Blocks.DARK_OAK_PLANKS);
-        add("mangrove", () -> Blocks.MANGROVE_PLANKS);
-        add("cherry", () -> Blocks.CHERRY_PLANKS);
-        //? if >=26.1
-        add("pale_oak", () -> Blocks.PALE_OAK_PLANKS);
-        add("bamboo", () -> Blocks.BAMBOO_PLANKS);
-        add("crimson", () -> Blocks.CRIMSON_PLANKS);
-        add("warped", () -> Blocks.WARPED_PLANKS);
-        GielinorWood.ALL.forEach(wood -> add(wood.name(), wood.planks));
-    }
+    private static final Map<String, RegistrySupplier<Block>> ALTARS = altars();
 
     private WoodenAltars() {
     }
 
+    private static Map<String, RegistrySupplier<Block>> altars() {
+        Map<String, Supplier<Block>> planks = new LinkedHashMap<>();
+        planks.put("spruce", () -> Blocks.SPRUCE_PLANKS);
+        planks.put("birch", () -> Blocks.BIRCH_PLANKS);
+        planks.put("jungle", () -> Blocks.JUNGLE_PLANKS);
+        planks.put("acacia", () -> Blocks.ACACIA_PLANKS);
+        planks.put("dark_oak", () -> Blocks.DARK_OAK_PLANKS);
+        planks.put("mangrove", () -> Blocks.MANGROVE_PLANKS);
+        planks.put("cherry", () -> Blocks.CHERRY_PLANKS);
+        //? if >=26.1
+        planks.put("pale_oak", () -> Blocks.PALE_OAK_PLANKS);
+        planks.put("bamboo", () -> Blocks.BAMBOO_PLANKS);
+        planks.put("crimson", () -> Blocks.CRIMSON_PLANKS);
+        planks.put("warped", () -> Blocks.WARPED_PLANKS);
+        GielinorWood.ALL.forEach(wood -> planks.put(wood.name(), wood.planks));
+        Map<String, RegistrySupplier<Block>> altars = new LinkedHashMap<>();
+        planks.forEach((wood, of) -> altars.put(wood, add(wood, of)));
+        return Collections.unmodifiableMap(altars);
+    }
+
     public static void register() {
+        SERIALIZERS.register("prayer_altar_of_other_planks", () -> OtherPlanksAltarRecipe.SERIALIZER);
         BLOCKS.register();
         ITEMS.register();
         SERIALIZERS.register();
@@ -61,7 +65,7 @@ public final class WoodenAltars {
 
     /** All of them but the oak one, by the name of their wood. */
     public static Map<String, RegistrySupplier<Block>> all() {
-        return Collections.unmodifiableMap(ALTARS);
+        return ALTARS;
     }
 
     /** An altar of some planks, which sounds and looks on maps as they do. The properties are new ones, with the block's key if it needs one. */
@@ -70,7 +74,7 @@ public final class WoodenAltars {
                 planks.defaultBlockState().getSoundType()));
     }
 
-    private static void add(String wood, Supplier<Block> planks) {
+    private static RegistrySupplier<Block> add(String wood, Supplier<Block> planks) {
         String name = wood + "_prayer_altar";
         RegistrySupplier<Block> block = BLOCKS.register(name, () -> of(planks.get(), PrayerContent.blockProperties(name)));
         RegistrySupplier<Item> item = ITEMS.register(name, () -> {
@@ -80,6 +84,6 @@ public final class WoodenAltars {
             return new BlockItem(block.get(), properties);
         });
         CreativeTabRegistry.appendStack(CreativeModeTabs.FUNCTIONAL_BLOCKS, () -> new ItemStack(item.get()));
-        ALTARS.put(wood, block);
+        return block;
     }
 }

@@ -45,12 +45,12 @@ public final class EveryCompatAltars extends SimpleModule {
     private static void darken(Palette palette) {
         for (int i = 0; i < palette.size(); i++) {
             PaletteColor color = palette.get(i);
-            palette.set(i, new PaletteColor(darken(color.value())));
+            palette.set(i, new PaletteColor(dimmed(color.value())));
         }
     }
 
     /** All but the highest byte, which is how opaque a color is. */
-    private static int darken(int color) {
+    private static int dimmed(int color) {
         int result = color & 0xFF000000;
         for (int shift = 0; shift < 24; shift += 8) {
             result |= (int) ((color >> shift & 0xFF) * FRAME) << shift;
