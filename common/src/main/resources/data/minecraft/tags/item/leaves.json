@@ -1,6 +1,9 @@
 {
   "values": [
     "wildycraft:willow_leaves",
-    "wildycraft:yew_leaves"
+    "wildycraft:yew_leaves",
+    "wildycraft:maple_leaves",
+    "wildycraft:palm_leaves",
+    "wildycraft:magic_leaves"
   ]
 }

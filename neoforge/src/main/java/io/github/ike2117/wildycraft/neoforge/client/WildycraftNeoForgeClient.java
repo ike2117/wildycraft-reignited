@@ -36,12 +36,12 @@ public final class WildycraftNeoForgeClient {
                 PackType.CLIENT_RESOURCES, WeaponModelPack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
         //? if <26.1 {
         /*modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(LeafTint::block,
-                GielinorBlocks.WILLOW_LEAVES.get()));
+                GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> 0xFF000000 | GielinorTints.LEAVES,
-                GielinorBlocks.WILLOW_LEAVES.get()));
+                GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         *///?} else {
         modEventBus.addListener((RegisterColorHandlersEvent.BlockTintSources event) -> event.register(List.of(new LeafTint()),
-                GielinorBlocks.WILLOW_LEAVES.get()));
+                GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         //?}
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);

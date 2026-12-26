@@ -3,12 +3,12 @@
   "temperature": 0.8,
   "downfall": 0.4,
   "effects": {
-    "fog_color": 12638463,
-    "sky_color": 7907327,
-    "water_color": 4159204,
-    "water_fog_color": 329011,
-    "grass_color": 7979098,
-    "foliage_color": 5877296,
+    "fog_color": 14082255,
+    "sky_color": 8828124,
+    "water_color": 5408944,
+    "water_fog_color": 1255997,
+    "grass_color": 10664012,
+    "foliage_color": 7642166,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
@@ -57,6 +57,7 @@
       "wildycraft:spring_lava"
     ],
     [
+      "wildycraft:grove_beach",
       "minecraft:patch_sugar_cane",
       "minecraft:seagrass_normal"
     ],

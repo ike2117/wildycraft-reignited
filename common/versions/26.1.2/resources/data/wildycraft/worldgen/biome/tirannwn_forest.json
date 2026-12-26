@@ -3,9 +3,9 @@
   "temperature": 0.6,
   "downfall": 0.95,
   "attributes": {
-    "minecraft:visual/fog_color": "#8cc4b8",
-    "minecraft:visual/sky_color": "#6cb8c4",
-    "minecraft:visual/water_fog_color": "#0b3d3b",
+    "minecraft:visual/fog_color": "#afcfc0",
+    "minecraft:visual/sky_color": "#7dbac6",
+    "minecraft:visual/water_fog_color": "#102a36",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -24,10 +24,10 @@
     }
   },
   "effects": {
-    "water_color": "#2e9e9b",
-    "grass_color": "#34a875",
-    "foliage_color": "#248f60",
-    "grass_color_modifier": "wildycraft:painted"
+    "water_color": "#557fa8",
+    "grass_color": "#7f9f48",
+    "foliage_color": "#56844a",
+    "grass_color_modifier": "wildycraft:mystic"
   },
   "carvers": [
     "wildycraft:classic_cave",
@@ -41,8 +41,7 @@
       "wildycraft:lake_lava_high"
     ],
     [
-      "minecraft:amethyst_geode",
-      "minecraft:forest_rock"
+      "minecraft:amethyst_geode"
     ],
     [],
     [],
@@ -71,10 +70,10 @@
     ],
     [
       "minecraft:glow_lichen",
-      "wildycraft:trees_tirannwn_forest",
+      "wildycraft:grove_tirannwn",
+      "wildycraft:flowers_tirannwn",
       "minecraft:patch_large_fern",
-      "minecraft:flower_meadow",
-      "minecraft:patch_grass_taiga",
+      "minecraft:patch_grass_normal",
       "minecraft:brown_mushroom_taiga",
       "minecraft:patch_sugar_cane"
     ],

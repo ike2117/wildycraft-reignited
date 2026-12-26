@@ -3,9 +3,10 @@
   "temperature": 0.5,
   "downfall": 0.85,
   "attributes": {
-    "minecraft:visual/fog_color": "#3c443a",
-    "minecraft:visual/sky_color": "#232924",
-    "minecraft:visual/water_fog_color": "#141c0f",
+    "minecraft:visual/fog_color": "#454d42",
+    "minecraft:visual/sky_color": "#2a3134",
+    "minecraft:visual/water_fog_color": "#121c16",
+    "minecraft:visual/cloud_color": "#552c332e",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -24,9 +25,9 @@
     }
   },
   "effects": {
-    "water_color": "#455930",
-    "grass_color": "#414f32",
-    "foliage_color": "#334026",
+    "water_color": "#415e4e",
+    "grass_color": "#7d8040",
+    "foliage_color": "#5f6c33",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -64,12 +65,10 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_morytania_forest",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_grass_taiga",
+      "wildycraft:grove_morytania_forest",
+      "minecraft:patch_grass_normal",
       "minecraft:patch_dead_bush",
       "minecraft:brown_mushroom_taiga",
-      "minecraft:red_mushroom_taiga",
       "minecraft:patch_pumpkin"
     ],
     [

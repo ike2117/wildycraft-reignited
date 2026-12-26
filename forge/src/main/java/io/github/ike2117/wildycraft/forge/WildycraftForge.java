@@ -21,6 +21,7 @@ public final class WildycraftForge {
         EventBuses.registerModEventBus(WildycraftMod.MOD_ID, modEventBus);
         // Biome files name it, so it has to be there before any is read.
         GrassColorModifier.create("WILDYCRAFT_PAINTED", GielinorTints.PAINTED, GielinorTints::grass);
+        GrassColorModifier.create("WILDYCRAFT_MYSTIC", GielinorTints.MYSTIC, GielinorTints::mystic);
         WildycraftMod.init();
         ForgeToolTiers.register();
         ForgePrayer.init(modEventBus);

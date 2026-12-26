@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One tree or giant mushroom, drawn in a box of its own before any of it is placed. Then it is fitted to the place: what has
@@ -55,7 +56,10 @@ final class TreePlan {
     private final byte[] feet = new byte[LAYER];
     private final RandomSource random;
     private Direction fallen = Direction.UP;
+    private int fallenFrom;
     private int fallenLength;
+    /** Whether this tree is one of a {@link GroveFeature grove}. See {@link #plant}. */
+    private boolean inGrove;
 
     TreePlan(RandomSource random) {
         this.random = random;
@@ -104,6 +108,15 @@ final class TreePlan {
     /** A trunk that lies on the ground, one block from the stump and as far as the ground is level. */
     void fallen(Direction direction, int length) {
         fallen = direction;
+        fallenFrom = 2;
+        fallenLength = length;
+    }
+
+    /** Only a trunk that lies there, with both its ends broken off. */
+    void lying(Direction direction, int length) {
+        set(0, 0, 0, CUT, direction.getAxis());
+        fallen = direction;
+        fallenFrom = 1;
         fallenLength = length;
     }
 
@@ -132,6 +145,13 @@ final class TreePlan {
                     root(side % 2 == 0 ? out : along, random.nextInt(4) == 0 ? 1 : 0, side % 2 == 0 ? along : out);
                 }
             }
+        }
+    }
+
+    /** Roots in the shape of a cross: a thick foot of a trunk, highest in the middle of each side. */
+    void foot(int top) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            root(side.getStepX(), Math.max(0, top - random.nextInt(2)), side.getStepZ());
         }
     }
 
@@ -188,6 +208,19 @@ final class TreePlan {
 
     // ---- Placing ----
 
+    /**
+     * Places the tree as one of a grove. It looks at the ground only, and where it meets another tree, the {@link TreeMerge same
+     * one} of the two always wins. So a grove looks the same in whatever order its chunks are finished.
+     */
+    boolean plant(WorldGenLevel level, BlockPos origin, BlockState wood, BlockState crown) {
+        inGrove = true;
+        return build(level, origin, wood, crown);
+    }
+
+    private boolean put(WorldGenLevel level, BlockPos pos, BlockState state) {
+        return (!inGrove || TreeMerge.wins(state, level.getBlockState(pos))) && level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+    }
+
     /** Places the tree, or does nothing and returns false if it has no room or not enough ground under it. */
     boolean build(WorldGenLevel level, BlockPos origin, BlockState wood, BlockState crown) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -210,7 +243,7 @@ final class TreePlan {
             if (part >= WOOD) {
                 placed |= placeWood(level, origin, pos, index, wood);
             } else if (part == CROWN && distances[index] >= 0) {
-                placed |= level.setBlock(at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown, Block.UPDATE_CLIENTS);
+                placed |= put(level, at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown);
             }
         }
         return placed | layFallen(level, origin, pos, wood);
@@ -308,7 +341,7 @@ final class TreePlan {
     /** Lays the fallen trunk down as far as there is room and ground right below it. */
     private boolean layFallen(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, BlockState wood) {
         int length = 0;
-        for (int i = 2; i < 2 + fallenLength; i++) {
+        for (int i = fallenFrom; i < fallenFrom + fallenLength; i++) {
             pos.setWithOffset(origin, fallen.getStepX() * i, 0, fallen.getStepZ() * i);
             if (!isFree(level.getBlockState(pos), false) || !GroundBlocks.isEarth(level.getBlockState(pos.move(0, -1, 0)))) {
                 break;
@@ -316,9 +349,9 @@ final class TreePlan {
             length++;
         }
         boolean placed = false;
-        for (int i = 2; length > 1 && i < 2 + length; i++) {
+        for (int i = fallenFrom; length > 1 && i < fallenFrom + length; i++) {
             pos.setWithOffset(origin, fallen.getStepX() * i, 0, fallen.getStepZ() * i);
-            placed |= level.setBlock(pos, wood(wood, (byte) (CUT + fallen.getAxis().ordinal())), Block.UPDATE_CLIENTS);
+            placed |= put(level, pos, wood(wood, (byte) (CUT + fallen.getAxis().ordinal())));
         }
         return placed;
     }
@@ -326,10 +359,18 @@ final class TreePlan {
     private boolean placeWood(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, int index, BlockState wood) {
         BlockState state = wood(wood, parts[index]);
         // Vanilla's logs have no bark on their ends. Where those would show, it is the block that has it all around.
-        if (wood.is(Blocks.OAK_LOG) && parts[index] < CUT && showsEnds(level, origin, pos, index)) {
-            state = wood(Blocks.OAK_WOOD.defaultBlockState(), parts[index]);
+        Block bark = bark(wood);
+        if (bark != null && parts[index] < CUT && showsEnds(level, origin, pos, index)) {
+            state = wood(bark.defaultBlockState(), parts[index]);
         }
-        return level.setBlock(at(pos, origin, index), state, Block.UPDATE_CLIENTS);
+        return put(level, at(pos, origin, index), state);
+    }
+
+    /** The block with bark on all sides that belongs to one of vanilla's logs, or null for other blocks. */
+    @Nullable
+    private static Block bark(BlockState log) {
+        return log.is(Blocks.OAK_LOG) ? Blocks.OAK_WOOD : log.is(Blocks.SPRUCE_LOG) ? Blocks.SPRUCE_WOOD
+                : log.is(Blocks.MANGROVE_LOG) ? Blocks.MANGROVE_WOOD : null;
     }
 
     /** Whether one end of a piece of wood is free, or has only leaves on it. What is below it has been placed before. */
@@ -349,8 +390,8 @@ final class TreePlan {
     }
 
     /** Air and small plants, but neither water nor lava. */
-    private static boolean isFree(BlockState state, boolean throughLeaves) {
-        return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()
+    private boolean isFree(BlockState state, boolean throughLeaves) {
+        return inGrove ? TreeMerge.isOpen(state) : state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()
                 || throughLeaves && state.is(BlockTags.LEAVES);
     }
 

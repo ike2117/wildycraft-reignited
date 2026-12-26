@@ -14,7 +14,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | --- | --- |
 | `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
 | `blocks.py` | The logs, leaves, mushrooms and cinder: block states, models, loot, tags, and recipes for planks. `GielinorBlocks` in Java registers them |
-| `features.py` | Ores, lakes, springs and trees, and `STEPS`, the one order in which all biomes place features |
+| `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
 
@@ -34,6 +34,14 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
 - `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.
+- The trees of most regions are a "grove" (`GROVES` in `features.py`, `GroveFeature` in Java). The seed decides where each
+  stands, and it looks only at the ground and never at other trees. Where two meet, `TreeMerge` decides by the blocks
+  alone. That keeps a wood the same in whatever order its chunks are finished. The test `gielinor.groves` checks it.
+  Misthalin, the Wilderness and Fossil Island still place theirs one by one, as `GielinorTreeFeature` does.
+- No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
+  a biome more than 12 blocks outside its chunk.
+- Magic leaves have a second layer that is drawn at full brightness. Each version has its own word for that, so their model
+  is written once for each.
 - Name blocks, not `#minecraft:air`, in predicates: 1.20.1 does not have that tag.
 - The script does not remove files. After renaming something, delete the old file.
 - `dimension` lists the biomes in the order of the enum `GielinorBiome`. The game refuses any other.

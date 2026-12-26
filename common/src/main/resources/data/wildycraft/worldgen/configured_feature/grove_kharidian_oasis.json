@@ -1,0 +1,19 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:kharidian_oasis",
+    "cell": 6,
+    "chance": 75,
+    "trees": [
+      {
+        "tree": "date_palm",
+        "weight": 68
+      },
+      {
+        "tree": "palm_shrub",
+        "weight": 32
+      }
+    ],
+    "rocks": []
+  }
+}

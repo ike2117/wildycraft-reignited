@@ -3,13 +3,13 @@
   "temperature": 0.7,
   "downfall": 0.9,
   "effects": {
-    "fog_color": 4871235,
-    "sky_color": 2633251,
-    "water_color": 6259314,
-    "water_fog_color": 1778706,
-    "grass_color": 5070391,
-    "foliage_color": 4082988,
-    "grass_color_modifier": "wildycraft:painted",
+    "fog_color": 4609357,
+    "sky_color": 2700079,
+    "water_color": 5208690,
+    "water_fog_color": 1452326,
+    "grass_color": 4876872,
+    "foliage_color": 4677690,
+    "grass_color_modifier": "wildycraft:mystic",
     "mood_sound": {
       "sound": "minecraft:ambient.crimson_forest.mood",
       "tick_delay": 6000,
@@ -60,14 +60,11 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_morytania_dead",
-      "minecraft:trees_swamp",
-      "minecraft:flower_swamp",
+      "wildycraft:grove_morytania_swamp",
       "minecraft:patch_grass_normal",
       "minecraft:patch_dead_bush",
       "minecraft:patch_waterlily",
       "minecraft:brown_mushroom_swamp",
-      "minecraft:red_mushroom_swamp",
       "minecraft:patch_sugar_cane_swamp",
       "minecraft:seagrass_swamp"
     ],

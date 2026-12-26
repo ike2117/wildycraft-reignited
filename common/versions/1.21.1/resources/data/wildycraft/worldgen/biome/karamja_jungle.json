@@ -3,12 +3,12 @@
   "temperature": 0.95,
   "downfall": 0.9,
   "effects": {
-    "fog_color": 12116952,
-    "sky_color": 7321855,
-    "water_color": 3061936,
-    "water_fog_color": 672320,
-    "grass_color": 4572219,
-    "foliage_color": 2996261,
+    "fog_color": 12902344,
+    "sky_color": 8175082,
+    "water_color": 4171435,
+    "water_fog_color": 736576,
+    "grass_color": 8172853,
+    "foliage_color": 5808170,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
@@ -58,12 +58,11 @@
       "wildycraft:spring_lava"
     ],
     [
-      "minecraft:bamboo_light",
-      "minecraft:trees_jungle",
-      "minecraft:flower_default",
+      "wildycraft:grove_karamja_jungle",
+      "wildycraft:flowers_karamja",
+      "minecraft:patch_large_fern",
       "minecraft:patch_grass_jungle",
       "minecraft:patch_sugar_cane",
-      "minecraft:vines",
       "minecraft:patch_melon"
     ],
     [

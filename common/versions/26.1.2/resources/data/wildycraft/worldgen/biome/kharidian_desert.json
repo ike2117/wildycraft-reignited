@@ -3,9 +3,9 @@
   "temperature": 2.0,
   "downfall": 0.0,
   "attributes": {
-    "minecraft:visual/fog_color": "#e8d7b0",
-    "minecraft:visual/sky_color": "#8ec4ff",
-    "minecraft:visual/water_fog_color": "#123d4d",
+    "minecraft:visual/fog_color": "#eddab2",
+    "minecraft:visual/sky_color": "#94c4f0",
+    "minecraft:visual/water_fog_color": "#123947",
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +16,9 @@
     }
   },
   "effects": {
-    "water_color": "#43a5c4",
-    "grass_color": "#bfb755",
-    "foliage_color": "#aea42a",
+    "water_color": "#4a9bb8",
+    "grass_color": "#c4b452",
+    "foliage_color": "#a8992f",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -58,9 +58,9 @@
       "wildycraft:spring_lava"
     ],
     [
+      "wildycraft:grove_kharidian_desert",
       "minecraft:patch_dead_bush_2",
-      "minecraft:patch_sugar_cane_desert",
-      "minecraft:patch_cactus_desert"
+      "minecraft:patch_sugar_cane_desert"
     ],
     [
       "minecraft:freeze_top_layer"

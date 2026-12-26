@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "wildycraft:palm_log"
+  ],
+  "result": {
+    "id": "minecraft:acacia_planks",
+    "count": 4
+  }
+}

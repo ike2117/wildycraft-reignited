@@ -3,12 +3,12 @@
   "temperature": 0.65,
   "downfall": 0.75,
   "effects": {
-    "fog_color": 13163775,
-    "sky_color": 8367871,
-    "water_color": 3900118,
-    "water_fog_color": 329011,
-    "grass_color": 8960072,
-    "foliage_color": 12747818,
+    "fog_color": 14082254,
+    "sky_color": 8959198,
+    "water_color": 5079736,
+    "water_fog_color": 1254203,
+    "grass_color": 9353284,
+    "foliage_color": 6396211,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
@@ -58,9 +58,10 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_kandarin_woodlands",
+      "wildycraft:grove_kandarin",
+      "wildycraft:flax_kandarin",
+      "wildycraft:flowers_kandarin",
       "minecraft:patch_tall_grass_2",
-      "minecraft:flower_meadow",
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",

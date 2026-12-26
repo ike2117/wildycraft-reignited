@@ -2,6 +2,9 @@
   "values": [
     "wildycraft:willow_log",
     "wildycraft:yew_log",
-    "wildycraft:bleached_log"
+    "wildycraft:bleached_log",
+    "wildycraft:maple_log",
+    "wildycraft:palm_log",
+    "wildycraft:magic_log"
   ]
 }

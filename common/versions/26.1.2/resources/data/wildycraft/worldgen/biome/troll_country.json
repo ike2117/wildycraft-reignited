@@ -1,11 +1,19 @@
 {
   "has_precipitation": true,
-  "temperature": -0.7,
+  "temperature": 0.18,
   "downfall": 0.9,
   "attributes": {
-    "minecraft:visual/fog_color": "#c9ddf0",
-    "minecraft:visual/sky_color": "#8cb5e8",
-    "minecraft:visual/water_fog_color": "#0a1a38",
+    "minecraft:visual/fog_color": "#c9d3de",
+    "minecraft:visual/sky_color": "#8aa8cc",
+    "minecraft:visual/water_fog_color": "#0e1e38",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:snowflake"
+        },
+        "probability": 0.01
+      }
+    ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +24,9 @@
     }
   },
   "effects": {
-    "water_color": "#3a66a8",
-    "grass_color": "#6b8f7a",
-    "foliage_color": "#577a66",
+    "water_color": "#466c9e",
+    "grass_color": "#7a7f5c",
+    "foliage_color": "#66704e",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -34,9 +42,7 @@
     ],
     [],
     [],
-    [
-      "minecraft:ice_patch"
-    ],
+    [],
     [],
     [
       "wildycraft:ore_dirt",
@@ -60,7 +66,7 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_troll_country"
+      "wildycraft:grove_troll_country"
     ],
     [
       "minecraft:freeze_top_layer"

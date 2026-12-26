@@ -14,6 +14,7 @@ import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
 import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
 import io.github.ike2117.wildycraft.client.prayer.PrayerKeybinds;
+import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
 
 /** Client-only setup, called by each loader's client entry point. */
 public final class WildycraftClient {
@@ -23,6 +24,7 @@ public final class WildycraftClient {
     public static void init() {
         PrayerClientNetwork.register();
         ScytheClient.init();
+        MagicStarParticle.register();
         //? if >=1.21 {
         DevotionTooltip.register();
         //?}

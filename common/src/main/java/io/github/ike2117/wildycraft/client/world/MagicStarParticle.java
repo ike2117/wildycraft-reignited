@@ -1,0 +1,89 @@
+package io.github.ike2117.wildycraft.client.world;
+
+import dev.architectury.registry.client.particle.ParticleProviderRegistry;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+//? if >=26.1 {
+import net.minecraft.client.particle.SingleQuadParticle;
+//?} else {
+/*import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.TextureSheetParticle;
+*///?}
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.util.Mth;
+
+/** A small star that sinks from a magic tree, twinkles and fades. It is as bright at night as by day. */
+//? if >=26.1 {
+public final class MagicStarParticle extends SingleQuadParticle {
+//?} else {
+/*public final class MagicStarParticle extends TextureSheetParticle {
+*///?}
+    private static final int FULL_BRIGHT = 0xF000F0;
+    private static final float FADE_IN = 8;
+    private static final float FADE_OUT = 24;
+    private final float size;
+    private final float phase;
+
+    private MagicStarParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+        //? if >=26.1 {
+        super(level, x, y, z, sprites.first());
+        //?} else {
+        /*super(level, x, y, z);
+        pickSprite(sprites);
+        *///?}
+        size = 0.1F + 0.06F * random.nextFloat();
+        phase = random.nextFloat() * Mth.TWO_PI;
+        quadSize = size;
+        lifetime = 60 + random.nextInt(40);
+        // Nothing has to be looked up in the world while it falls.
+        hasPhysics = false;
+        gravity = 0;
+        friction = 1;
+        xd = 0.008 * (random.nextDouble() - 0.5);
+        yd = -0.016 - 0.014 * random.nextDouble();
+        zd = 0.008 * (random.nextDouble() - 0.5);
+        alpha = 0;
+    }
+
+    /** Tells the game how to draw them. */
+    public static void register() {
+        //? if >=26.1 {
+        ParticleProviderRegistry.register(GielinorWorld.MAGIC_STAR, sprites ->
+                (type, level, x, y, z, xd, yd, zd, random) -> new MagicStarParticle(level, x, y, z, sprites));
+        //?} else {
+        /*ParticleProviderRegistry.register(GielinorWorld.MAGIC_STAR, sprites ->
+                (type, level, x, y, z, xd, yd, zd) -> new MagicStarParticle(level, x, y, z, sprites));
+        *///?}
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        float twinkle = 0.8F + 0.2F * Mth.sin(phase + age * 0.35F);
+        quadSize = size * twinkle;
+        alpha = twinkle * Mth.clamp(Math.min(age / FADE_IN, (lifetime - age) / FADE_OUT), 0, 1);
+    }
+    //? if >=26.1 {
+
+    @Override
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
+    }
+
+    @Override
+    public int getLightCoords(float partialTick) {
+        return FULL_BRIGHT;
+    }
+    //?} else {
+
+    /*@Override
+    public ParticleRenderType getRenderType() {
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    }
+
+    @Override
+    protected int getLightColor(float partialTick) {
+        return FULL_BRIGHT;
+    }
+    *///?}
+}

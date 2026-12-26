@@ -1,0 +1,16 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:kharidian_desert",
+    "cell": 16,
+    "chance": 0,
+    "trees": [],
+    "rocks": [
+      {
+        "kind": "cacti",
+        "cell": 18,
+        "chance": 65
+      }
+    ]
+  }
+}

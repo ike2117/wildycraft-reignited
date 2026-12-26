@@ -43,6 +43,18 @@ public final class GielinorBlocks {
             log(MapColor.COLOR_BLACK, SoundType.BASALT, 2));
     public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", GielinorLogBlock::new,
             log(MapColor.SAND, SoundType.WOOD, 2));
+    public static final RegistrySupplier<Block> MAPLE_LOG = add("maple_log", GielinorLogBlock::new,
+            log(MapColor.WOOD, SoundType.WOOD, 2));
+    public static final RegistrySupplier<Block> MAPLE_LEAVES = add("maple_leaves", GielinorLeavesBlock::new,
+            leaves(MapColor.COLOR_ORANGE));
+    public static final RegistrySupplier<Block> PALM_LOG = add("palm_log", GielinorLogBlock::new,
+            log(MapColor.SAND, SoundType.WOOD, 2));
+    public static final RegistrySupplier<Block> PALM_LEAVES = add("palm_leaves", GielinorLeavesBlock::new,
+            leaves(MapColor.PLANT));
+    public static final RegistrySupplier<Block> MAGIC_LOG = add("magic_log", GielinorLogBlock::new,
+            log(MapColor.TERRACOTTA_YELLOW, SoundType.WOOD, 3));
+    public static final RegistrySupplier<Block> MAGIC_LEAVES = add("magic_leaves", MagicLeavesBlock::new,
+            leaves(MapColor.PLANT));
 
     public static final RegistrySupplier<Block> YELLOW_CAP = add("yellow_mushroom_cap", Block::new,
             log(MapColor.SAND, SoundType.WOOD, 0.35F));
@@ -50,6 +62,8 @@ public final class GielinorBlocks {
             log(MapColor.CLAY, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TERRACOTTA_CAP = add("terracotta_mushroom_cap", Block::new,
             log(MapColor.TERRACOTTA_RED, SoundType.WOOD, 0.35F));
+    public static final RegistrySupplier<Block> TEAL_CAP = add("teal_mushroom_cap", Block::new,
+            log(MapColor.COLOR_CYAN, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TOADSTOOLS = addPlant("fossil_toadstools", FossilToadstoolsBlock::new,
             plant(MapColor.SAND));
 
@@ -69,7 +83,7 @@ public final class GielinorBlocks {
     /** Whether a block is part of a giant mushroom. Their stems are vanilla's. */
     public static boolean isMushroom(BlockState state) {
         return state.is(Blocks.MUSHROOM_STEM) || state.is(YELLOW_CAP.get()) || state.is(SLATE_CAP.get())
-                || state.is(TERRACOTTA_CAP.get());
+                || state.is(TERRACOTTA_CAP.get()) || state.is(TEAL_CAP.get());
     }
 
     private static RegistrySupplier<Block> add(String id, Function<BlockBehaviour.Properties, Block> kind,

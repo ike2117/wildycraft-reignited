@@ -1,0 +1,33 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:karamja_jungle",
+    "cell": 6,
+    "chance": 92,
+    "clearings": 0.45,
+    "trees": [
+      {
+        "tree": "jungle_palm",
+        "weight": 64
+      },
+      {
+        "tree": "palm_shrub",
+        "weight": 24
+      },
+      {
+        "tree": "mahogany",
+        "weight": 3
+      },
+      {
+        "tree": "teak",
+        "weight": 4
+      },
+      {
+        "tree": "coast_palm",
+        "weight": 60,
+        "below": 66
+      }
+    ],
+    "rocks": []
+  }
+}

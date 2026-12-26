@@ -3,12 +3,12 @@
   "temperature": 0.5,
   "downfall": 0.85,
   "effects": {
-    "fog_color": 3949626,
-    "sky_color": 2304292,
-    "water_color": 4544816,
-    "water_fog_color": 1317903,
-    "grass_color": 4280114,
-    "foliage_color": 3358758,
+    "fog_color": 4541762,
+    "sky_color": 2765108,
+    "water_color": 4283982,
+    "water_fog_color": 1186838,
+    "grass_color": 8224832,
+    "foliage_color": 6253619,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.soul_sand_valley.mood",
@@ -60,12 +60,10 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_morytania_forest",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_grass_taiga",
+      "wildycraft:grove_morytania_forest",
+      "minecraft:patch_grass_normal",
       "minecraft:patch_dead_bush",
       "minecraft:brown_mushroom_taiga",
-      "minecraft:red_mushroom_taiga",
       "minecraft:patch_pumpkin"
     ],
     [

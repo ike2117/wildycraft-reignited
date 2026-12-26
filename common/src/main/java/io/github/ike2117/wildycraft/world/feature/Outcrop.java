@@ -1,0 +1,141 @@
+package io.github.ike2117.wildycraft.world.feature;
+
+import com.mojang.serialization.Codec;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Groups of rocks and of tall plants that stand between the trees of a {@link GroveFeature grove}. All are vanilla's blocks. */
+enum Outcrop implements StringRepresentable {
+    /** Kandarin's grey stones. */
+    MOSSY(true, Blocks.STONE, Blocks.ANDESITE, Blocks.MOSSY_COBBLESTONE),
+    /** Isafdar's, which are nearly white. */
+    PALE(true, Blocks.DIORITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.STONE),
+    /** The dark ones of the Fremennik. */
+    DARK(false, Blocks.TUFF, Blocks.ANDESITE, Blocks.STONE),
+    /** What lies about on Trollheim. */
+    TROLLISH(false, Blocks.TUFF, Blocks.DRIPSTONE_BLOCK, Blocks.ANDESITE),
+    /** Varlamore's. */
+    SUNLIT(false, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
+    SHORE(false, Blocks.STONE, Blocks.ANDESITE, Blocks.COBBLESTONE),
+    CACTI(false),
+    REEDS(false);
+
+    static final Codec<Outcrop> CODEC = StringRepresentable.fromEnum(Outcrop::values);
+    /** No part is farther from the middle than this along X or Z. */
+    static final int REACH = 3;
+    /** The most that the ground below rocks may be uneven. */
+    private static final int UNEVEN = 2;
+    private static final int STEMS = 14;
+    /** Where the stems of a group of cacti stand. No two are side by side, as they would break each other. */
+    private static final int[][] CACTUS = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {2, 0}};
+
+    private final boolean mossy;
+    private final List<Block> rocks;
+
+    Outcrop(boolean mossy, Block... rocks) {
+        this.mossy = mossy;
+        this.rocks = List.of(rocks);
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether trees keep away from it. */
+    boolean isRock() {
+        return !rocks.isEmpty();
+    }
+
+    /** Places a group around a column whose ground is at {@code y}. */
+    boolean place(WorldGenLevel level, Ground ground, RandomSource random, int x, int y, int z) {
+        return switch (this) {
+            case CACTI -> cacti(level, ground, random, x, z);
+            case REEDS -> reeds(level, ground, random, x, z);
+            default -> stones(ground, random, x, y, z);
+        };
+    }
+
+    /** One large stone and up to three small ones beside it. */
+    private boolean stones(Ground ground, RandomSource random, int x, int y, int z) {
+        double large = this == SHORE ? 1 + random.nextDouble() * 0.7 : 1.3 + random.nextDouble() * 1.1;
+        double tall = large * (0.75 + random.nextDouble() * 0.4);
+        int small = random.nextInt(4);
+        double angle = random.nextDouble() * 2 * Math.PI;
+        boolean placed = false;
+        for (int dx = -REACH; dx <= REACH; dx++) {
+            for (int dz = -REACH; dz <= REACH; dz++) {
+                double height = dome(dx, dz, large, tall);
+                for (int i = 0; i < small; i++) {
+                    double turned = angle + i * 1.9;
+                    height = Math.max(height, dome(dx - 2.5 * Math.cos(turned), dz - 2.5 * Math.sin(turned), 0.8, 1));
+                }
+                placed |= height > 0 && column(ground, random, x + dx, y, z + dz, Mth.floor(height + 0.5));
+            }
+        }
+        return placed;
+    }
+
+    private static double dome(double dx, double dz, double wide, double tall) {
+        double left = 1 - (dx * dx + dz * dz) / (wide * wide);
+        return left <= 0 ? 0 : tall * Math.sqrt(left) + 0.35;
+    }
+
+    private boolean column(Ground ground, RandomSource random, int x, int middle, int z, int height) {
+        int floor = ground.earth(x, z);
+        if (floor == Ground.WET || Math.abs(floor - middle) > UNEVEN) {
+            return false;
+        }
+        boolean placed = false;
+        int top = middle + height;
+        for (int y = floor + 1; y <= top; y++) {
+            placed |= ground.fill(x, y, z, rocks.get(random.nextInt(rocks.size())).defaultBlockState());
+        }
+        if (placed && mossy && random.nextInt(3) > 0) {
+            placed |= ground.fill(x, top + 1, z, Blocks.MOSS_CARPET.defaultBlockState());
+        }
+        return placed;
+    }
+
+    private static boolean cacti(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
+        int stems = 2 + random.nextInt(CACTUS.length - 1);
+        boolean placed = false;
+        for (int i = 0; i < stems; i++) {
+            placed |= stem(level, ground, x + CACTUS[i][0], z + CACTUS[i][1], i == 0 ? 3 + random.nextInt(2) : 1 + random.nextInt(3),
+                    Blocks.CACTUS.defaultBlockState());
+        }
+        return placed;
+    }
+
+    private static boolean reeds(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
+        boolean placed = false;
+        for (int i = 0; i < STEMS; i++) {
+            int dx = random.nextInt(REACH + 1) - random.nextInt(REACH + 1);
+            int dz = random.nextInt(REACH + 1) - random.nextInt(REACH + 1);
+            placed |= stem(level, ground, x + dx, z + dz, 2 + random.nextInt(3), Blocks.SUGAR_CANE.defaultBlockState());
+        }
+        return placed;
+    }
+
+    /** One plant on top of another, as far as each has what it needs. */
+    private static boolean stem(WorldGenLevel level, Ground ground, int x, int z, int height, BlockState plant) {
+        int floor = ground.earth(x, z);
+        boolean placed = false;
+        for (int y = floor + 1; floor != Ground.WET && y <= floor + height; y++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!plant.canSurvive(level, pos) || !ground.fill(x, y, z, plant)) {
+                break;
+            }
+            placed = true;
+        }
+        return placed;
+    }
+}

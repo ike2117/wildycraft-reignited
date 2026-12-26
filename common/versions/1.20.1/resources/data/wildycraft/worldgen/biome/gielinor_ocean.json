@@ -3,12 +3,12 @@
   "temperature": 0.5,
   "downfall": 0.5,
   "effects": {
-    "fog_color": 12638463,
-    "sky_color": 7907327,
-    "water_color": 3565769,
-    "water_fog_color": 329011,
-    "grass_color": 7452758,
-    "foliage_color": 5677874,
+    "fog_color": 12900064,
+    "sky_color": 8301268,
+    "water_color": 4420269,
+    "water_fog_color": 859190,
+    "grass_color": 8366156,
+    "foliage_color": 6197044,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",

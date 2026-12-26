@@ -8,6 +8,15 @@
         "class": "io/github/ike2117/wildycraft/neoforge/NeoForgeGrass",
         "method": "painted"
       }
+    },
+    {
+      "enum": "net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier",
+      "name": "WILDYCRAFT_MYSTIC",
+      "constructor": "(Ljava/lang/String;Lnet/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier;)V",
+      "parameters": {
+        "class": "io/github/ike2117/wildycraft/neoforge/NeoForgeGrass",
+        "method": "mystic"
+      }
     }
   ]
 }

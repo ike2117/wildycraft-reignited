@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * The kinds of tree and giant mushroom in Gielinor. Oaks and mushrooms are shaped like none in vanilla, but made of its oak and
- * on its stems.
+ * The kinds of tree and giant mushroom in Gielinor. They are shaped like none in vanilla, but made of its wood wherever it has
+ * one that fits.
  */
 enum GielinorTree implements StringRepresentable {
     COMMON(TreeShapes::common, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
@@ -40,7 +40,28 @@ enum GielinorTree implements StringRepresentable {
     TERRACOTTA_BELL(MushroomShapes::bell, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
     SMALL_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
     MUSHTREE(MushroomShapes::mushtree, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TERRACOTTA_CAP),
-    SULLIUSCEP(MushroomShapes::cluster, GielinorBlocks.TERRACOTTA_CAP, GielinorBlocks.TERRACOTTA_CAP);
+    SULLIUSCEP(MushroomShapes::cluster, GielinorBlocks.TERRACOTTA_CAP, GielinorBlocks.TERRACOTTA_CAP),
+    MAPLE(RegionShapes::maple, GielinorBlocks.MAPLE_LOG, GielinorBlocks.MAPLE_LEAVES),
+    ELVEN_PINE(RegionShapes::elvenPine, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    ELVEN_SNAG(RegionShapes::elvenSnag, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MAGIC_TREE(RegionShapes::magicTree, GielinorBlocks.MAGIC_LOG, GielinorBlocks.MAGIC_LEAVES),
+    ISAFDAR_MUSHROOMS(RegionShapes::isafdarMushrooms, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.TEAL_CAP),
+    MIRE_SNAG(TreeShapes::snag, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_LOG(RegionShapes::mireLog, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_ROOT(RegionShapes::mireRoot, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    MIRE_MUSHROOM(MushroomShapes::small, () -> Blocks.MUSHROOM_STEM, GielinorBlocks.YELLOW_CAP),
+    HAUNTED_TREE(RegionShapes::hauntedTree, GielinorBlocks.WILLOW_LOG, GielinorBlocks.WILLOW_LOG),
+    BOTTLE_TREE(RegionShapes::bottleTree, GielinorBlocks.WILLOW_LOG, () -> Blocks.OAK_LEAVES),
+    JUNGLE_PALM(RegionShapes::junglePalm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
+    DATE_PALM(RegionShapes::datePalm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
+    COAST_PALM(RegionShapes::coastPalm, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
+    PALM_SHRUB(RegionShapes::palmShrub, GielinorBlocks.PALM_LOG, GielinorBlocks.PALM_LEAVES),
+    MAHOGANY(RegionShapes::mahogany, () -> Blocks.MANGROVE_LOG, () -> Blocks.JUNGLE_LEAVES),
+    ARCTIC_PINE(RegionShapes::arcticPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
+    WIND_PINE(RegionShapes::windPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
+    DRIFTWOOD(RegionShapes::mireLog, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
+    UMBRELLA(RegionShapes::umbrella, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
+    CYPRESS(RegionShapes::cypress, () -> Blocks.SPRUCE_LOG, GielinorBlocks.YEW_LEAVES);
 
     static final Codec<GielinorTree> CODEC = StringRepresentable.fromEnum(GielinorTree::values);
     /** The arrival area and this many blocks around it have no trees. */
@@ -76,6 +97,34 @@ enum GielinorTree implements StringRepresentable {
         return plan.build(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
     }
 
+    /** The same as one of a {@link GroveFeature grove}, where {@link #suits} has been asked before. */
+    boolean growInGrove(WorldGenLevel level, RandomSource random, BlockPos pos) {
+        if (ArrivalArea.covers(pos.getX(), pos.getZ(), GLADE)) {
+            return false;
+        }
+        TreePlan plan = new TreePlan(random);
+        shape.accept(plan, random);
+        return plan.plant(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
+    }
+
+    /** Whether the ground is right for it, whatever else grows there already. */
+    boolean suits(Ground ground, BlockPos pos) {
+        return bears(ground.get(pos.getX(), pos.getY() - 1, pos.getZ())) && (this != WILLOW || isByWater(ground, pos));
+    }
+
+    private static boolean isByWater(Ground ground, BlockPos pos) {
+        for (int distance : SHORE) {
+            for (int i = 0; i < 8; i++) {
+                int x = pos.getX() + (int) Math.round(distance * Math.cos(i * Math.PI / 4));
+                int z = pos.getZ() + (int) Math.round(distance * Math.sin(i * Math.PI / 4));
+                if (ground.isWetNear(x, z, pos.getY() - 1, BANK)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Whether this grows on a block. Dead trees stand on any firm ground, and sulliusceps in the tar. */
     private boolean bears(BlockState ground) {
         boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT)
@@ -83,7 +132,11 @@ enum GielinorTree implements StringRepresentable {
         return switch (this) {
             case CHARRED_SNAG, BLEACHED_SNAG, CHARRED_STUMP, BLEACHED_STUMP, SULLIUSCEP ->
                     GroundBlocks.isEarth(ground);
-            case PALM -> soil || ground.is(Blocks.SAND);
+            case PALM, JUNGLE_PALM, DATE_PALM, COAST_PALM, PALM_SHRUB -> soil || ground.is(Blocks.SAND);
+            case DRIFTWOOD -> ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL);
+            case ARCTIC_PINE, WIND_PINE -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL);
+            case MIRE_SNAG -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL) || ground.is(Blocks.TUFF)
+                    || ground.is(Blocks.STONE) || ground.is(Blocks.ANDESITE);
             default -> soil;
         };
     }

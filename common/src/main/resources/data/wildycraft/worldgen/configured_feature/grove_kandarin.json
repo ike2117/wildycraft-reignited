@@ -1,0 +1,46 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:kandarin_woodlands",
+    "cell": 7,
+    "chance": 74,
+    "clearings": 0.3,
+    "trees": [
+      {
+        "tree": "maple",
+        "weight": 22
+      },
+      {
+        "tree": "oak",
+        "weight": 26
+      },
+      {
+        "tree": "common",
+        "weight": 24
+      },
+      {
+        "tree": "great_oak",
+        "weight": 8
+      },
+      {
+        "tree": "yew",
+        "weight": 4
+      },
+      {
+        "tree": "shrub",
+        "weight": 16
+      },
+      {
+        "tree": "willow",
+        "weight": 70
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "mossy",
+        "cell": 28,
+        "chance": 45
+      }
+    ]
+  }
+}

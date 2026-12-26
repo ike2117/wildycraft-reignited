@@ -16,10 +16,11 @@ def colours(grass, foliage, water, water_fog, fog, sky):
     return {"grass": grass, "foliage": foliage, "water": water, "water_fog": water_fog, "fog": fog, "sky": sky}
 
 
-GREEN = ("#79c05a", "#59ae30")
+# Patches in the grass: the Java class GielinorTints.
+PAINTED = "wildycraft:painted"
+# The same, with teal glades.
+MYSTIC = "wildycraft:mystic"
 SLATE = ("#5f80b8", "#16203a")
-BLUE = ("#3f76e4", "#050533")
-CLEAR = ("#c0d8ff", "#78a7ff")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
 METALS = ("ore_mithril", "ore_adamantite", "ore_runite")
 WILD_METALS = ("ore_mithril_rich", "ore_adamantite_rich", "ore_runite_rich")
@@ -45,8 +46,8 @@ BIOMES = {
          "minecraft:patch_grass_forest", "minecraft:patch_sugar_cane") + TREELESS + SHORES,
         FARM + (("wolf", 5, 4, 4), ("rabbit", 4, 2, 3)), particle=("spore_blossom_air", 0.002)),
     "kandarin_woodlands": land(
-        (0.65, 0.75, True), ("#88b848", "#c2842a", "#3b82d6", "#050533", "#c8dcff", "#7faeff"),
-        ("trees_kandarin_woodlands", "minecraft:flower_meadow", "minecraft:patch_tall_grass_2",
+        (0.65, 0.75, True), ("#8eb844", "#619933", "#4d82b8", "#13233b", "#d6e0ce", "#88b4de"),
+        ("grove_kandarin", "flax_kandarin", "flowers_kandarin", "minecraft:patch_tall_grass_2",
          "minecraft:patch_grass_forest", "minecraft:patch_berry_rare", "minecraft:patch_sugar_cane",
          "minecraft:patch_pumpkin", "ore_coal_rich") + TREELESS + SHORES,
         (("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("horse", 4, 2, 6), ("fox", 6, 2, 4), ("wolf", 5, 4, 4),
@@ -66,76 +67,73 @@ BIOMES = {
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.008),
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
-        (0.7, 0.9, True), ("#4d5e37", "#3e4d2c", "#5f8272", "#1b2412", "#4a5443", "#282e23"),
-        ("trees_morytania_dead", "minecraft:trees_swamp", "minecraft:flower_swamp", "minecraft:patch_grass_normal",
-         "minecraft:patch_dead_bush", "minecraft:patch_waterlily", "minecraft:brown_mushroom_swamp",
-         "minecraft:red_mushroom_swamp", "minecraft:patch_sugar_cane_swamp", "minecraft:seagrass_swamp"),
+        (0.7, 0.9, True), ("#4a6a48", "#47603a", "#4f7a72", "#162926", "#46554d", "#29332f"),
+        ("grove_morytania_swamp", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
+         "minecraft:patch_waterlily", "minecraft:brown_mushroom_swamp", "minecraft:patch_sugar_cane_swamp",
+         "minecraft:seagrass_swamp"),
         (("frog", 10, 2, 5),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 90, 4, 4), ("slime", 80, 4, 4),
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
-        particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood"),
+        particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood", clouds="#55323d38", grass=MYSTIC),
     "morytania_forest": land(
-        (0.5, 0.85, True), ("#414f32", "#334026", "#455930", "#141c0f", "#3c443a", "#232924"),
-        ("trees_morytania_forest", "minecraft:patch_large_fern", "minecraft:patch_grass_taiga",
-         "minecraft:patch_dead_bush", "minecraft:brown_mushroom_taiga", "minecraft:red_mushroom_taiga",
-         "minecraft:patch_pumpkin"),
+        (0.5, 0.85, True), ("#7d8040", "#5f6c33", "#415e4e", "#121c16", "#454d42", "#2a3134"),
+        ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
+         "minecraft:brown_mushroom_taiga", "minecraft:patch_pumpkin"),
         (("wolf", 10, 4, 4),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 100, 4, 4), ("witch", 20, 1, 1),
          ("enderman", 15, 1, 4)),
-        particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood"),
+        particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood", clouds="#552c332e"),
     "kharidian_desert": land(
-        (2.0, 0.0, False), ("#bfb755", "#aea42a", "#43a5c4", "#123d4d", "#e8d7b0", "#8ec4ff"),
-        ("minecraft:patch_dead_bush_2", "minecraft:patch_cactus_desert", "minecraft:patch_sugar_cane_desert",
+        (2.0, 0.0, False), ("#c4b452", "#a8992f", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
+        ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
          "minecraft:fossil_upper", "ore_gold_rich"),
         (("rabbit", 6, 2, 3),),
         (("husk", 100, 4, 4), ("skeleton", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
          ("enderman", 10, 1, 4)),
         modern_creatures=CAMELS, lakes=("lake_lava", "lake_lava_high")),
     "kharidian_oasis": land(
-        (1.5, 0.5, False), ("#6cc24a", "#55b532", "#3bc2cf", "#0d4a52", "#d6e6d8", "#85c2ff"),
-        ("minecraft:trees_sparse_jungle", "minecraft:trees_savanna", "minecraft:flower_default",
-         "minecraft:patch_grass_plain", "minecraft:patch_sugar_cane", "minecraft:patch_melon",
-         "minecraft:seagrass_river", "minecraft:disk_sand", "minecraft:disk_clay"),
+        (1.5, 0.5, False), ("#86b846", "#64a035", "#469ec2", "#0e4350", "#e6dfc2", "#8cc2f0"),
+        ("grove_kharidian_oasis", "flowers_oasis", "minecraft:patch_grass_plain", "minecraft:patch_sugar_cane",
+         "minecraft:patch_melon", "minecraft:seagrass_river", "minecraft:disk_sand", "minecraft:disk_clay"),
         (("rabbit", 6, 2, 3), ("frog", 8, 2, 5), ("parrot", 4, 1, 2)),
         modern_creatures=CAMELS),
     "karamja_jungle": land(
-        (0.95, 0.9, True), ("#45c43b", "#2db825", "#2eb8b0", "#0a4240", "#b8e3d8", "#6fb8ff"),
-        ("minecraft:bamboo_light", "minecraft:trees_jungle", "minecraft:flower_default", "minecraft:patch_grass_jungle",
-         "minecraft:patch_sugar_cane", "minecraft:patch_melon", "minecraft:vines", "ore_gold_rich") + SHORES,
+        (0.95, 0.9, True), ("#7cb535", "#58a02a", "#3fa6ab", "#0b3d40", "#c4dfc8", "#7cbdea"),
+        ("grove_karamja_jungle", "flowers_karamja", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",
+         "minecraft:patch_sugar_cane", "minecraft:patch_melon", "ore_gold_rich") + SHORES,
         (("parrot", 30, 1, 2), ("chicken", 10, 4, 4), ("pig", 10, 4, 4), ("ocelot", 4, 1, 3), ("panda", 2, 1, 2))),
     "karamja_volcano": land(
         (1.8, 0.1, False), ("#5c7a3b", "#49692d", "#4a6b6e", "#172629", "#6e5c55", "#5e6b78"),
-        ("crater_lava", "lake_lava_volcanic", "minecraft:trees_sparse_jungle", "minecraft:patch_grass_jungle", "ore_gold_rich"),
+        ("crater_lava", "lake_lava_volcanic", "grove_karamja_volcano", "minecraft:patch_grass_jungle", "ore_gold_rich"),
         (), (("skeleton", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4), ("enderman", 15, 1, 4),
              ("magma_cube", 10, 1, 3)),
         ("ore_mithril", "ore_adamantite_rich", "ore_runite"),
-        particle=("ash", 0.025), mood="ambient.basalt_deltas.mood", lakes=("lake_lava", "lake_lava_high")),
+        particle=("ash", 0.025), mood="ambient.basalt_deltas.mood", clouds="#664f4542", lakes=("lake_lava", "lake_lava_high")),
     "fremennik_icelands": land(
-        (-0.5, 0.8, True), ("#5c8c78", "#487564", "#395e9e", "#081633", "#b8d0e8", "#7da6d9"),
-        ("trees_fremennik_icelands", "minecraft:patch_large_fern", "minecraft:patch_grass_taiga_2",
-         "minecraft:patch_berry_common", "minecraft:forest_rock"),
+        (-0.5, 0.8, True), ("#6d8a62", "#58774f", "#466c96", "#0d1d33", "#bccde0", "#7da2cc"),
+        ("grove_fremennik", "flowers_fremennik", "minecraft:patch_grass_taiga_2", "minecraft:patch_berry_common"),
         (("wolf", 8, 4, 4), ("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("goat", 5, 1, 3), ("polar_bear", 4, 1, 2)),
         (("stray", 80, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
-         ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4))),
+         ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("snowflake", 0.004), clouds="#b8d4e0ed"),
     "troll_country": land(
-        (-0.7, 0.9, True), ("#6b8f7a", "#577a66", "#3a66a8", "#0a1a38", "#c9ddf0", "#8cb5e8"),
-        ("trees_troll_country", "minecraft:ice_patch", "ore_coal_rich", "ore_iron_rich"),
+        (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
+        ("grove_troll_country", "ore_coal_rich", "ore_iron_rich"),
         (("goat", 10, 1, 3), ("polar_bear", 3, 1, 2)),
         (("stray", 90, 4, 4), ("zombie", 80, 4, 4), ("spider", 70, 4, 4), ("skeleton", 60, 4, 4),
          ("creeper", 60, 4, 4), ("enderman", 10, 1, 4)),
-        ("ore_mithril_rich", "ore_adamantite", "ore_runite")),
+        ("ore_mithril_rich", "ore_adamantite", "ore_runite"), particle=("snowflake", 0.01)),
     "tirannwn_forest": land(
-        (0.6, 0.95, True), ("#34a875", "#248f60", "#2e9e9b", "#0b3d3b", "#8cc4b8", "#6cb8c4"),
-        ("minecraft:glow_lichen", "trees_tirannwn_forest", "minecraft:flower_meadow", "minecraft:patch_large_fern",
-         "minecraft:patch_grass_taiga", "minecraft:brown_mushroom_taiga", "minecraft:forest_rock",
-         "minecraft:amethyst_geode", "minecraft:patch_sugar_cane") + SHORES,
+        (0.6, 0.95, True), ("#7f9f48", "#56844a", "#557fa8", "#102a36", "#afcfc0", "#7dbac6"),
+        ("minecraft:glow_lichen", "grove_tirannwn", "flowers_tirannwn", "minecraft:patch_large_fern",
+         "minecraft:patch_grass_normal", "minecraft:brown_mushroom_taiga", "minecraft:amethyst_geode",
+         "minecraft:patch_sugar_cane") + SHORES,
         (("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("parrot", 6, 1, 2), ("wolf", 4, 4, 4)),
         (("skeleton", 90, 4, 4), ("spider", 90, 4, 4), ("creeper", 70, 4, 4), ("enderman", 20, 1, 4),
          ("witch", 15, 1, 1)),
-        particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood"),
+        particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC),
     "varlamore_savannah": land(
-        (1.2, 0.15, False), ("#bfa847", "#a89332", "#3ca3c4", "#0e3c4d", "#e3d9b8", "#8ac4ff"),
-        ("minecraft:trees_savanna", "minecraft:flower_default", "minecraft:patch_tall_grass",
+        (1.2, 0.15, False), ("#c0ae48", "#6f8f30", "#4c94b8", "#10394d", "#eadbb8", "#82b8ed"),
+        ("grove_varlamore", "flowers_varlamore", "sunflowers", "minecraft:patch_tall_grass",
          "minecraft:patch_grass_savanna", "minecraft:patch_sugar_cane", "minecraft:patch_melon") + SHORES,
         (("horse", 8, 2, 6), ("llama", 8, 4, 4), ("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("goat", 4, 1, 3),
          ("rabbit", 4, 2, 3))),
@@ -147,22 +145,20 @@ BIOMES = {
         (("zombie", 60, 4, 4), ("skeleton", 60, 4, 4), ("spider", 60, 4, 4)),
         particle=("spore_blossom_air", 0.008)),
     "gielinor_beach": land(
-        (0.8, 0.4, True), GREEN + BLUE + CLEAR,
-        ("minecraft:patch_sugar_cane", "minecraft:seagrass_normal") + SHORES, (("turtle", 5, 2, 5),)),
+        (0.8, 0.4, True), ("#a2b84c", "#749c36", "#5288b0", "#132a3d", "#d6e0cf", "#86b4dc"),
+        ("grove_beach", "minecraft:patch_sugar_cane", "minecraft:seagrass_normal") + SHORES, (("turtle", 5, 2, 5),)),
     "gielinor_river": land(
         (0.5, 0.5, True), ("#94b04c", "#6b9134") + SLATE + ("#d3ddd2", "#87b2da"),
         ("minecraft:patch_grass_normal", "minecraft:patch_sugar_cane", "minecraft:seagrass_river") + SHORES,
         (("frog", 4, 2, 5),), NIGHT + (("drowned", 100, 1, 1),),
         water=(("squid", 2, 1, 4),), fish=(("salmon", 5, 1, 5),)),
     "gielinor_ocean": land(
-        (0.5, 0.5, True), ("#71b856", "#56a332", "#3668c9", "#050533") + CLEAR,
+        (0.5, 0.5, True), ("#7fa84c", "#5e8f34", "#4372ad", "#0d1c36", "#c4d6e0", "#7eaad4"),
         ("minecraft:seagrass_normal", "minecraft:kelp_cold") + SHORES,
         (), NIGHT + (("drowned", 5, 1, 1),),
         water=(("squid", 4, 1, 4), ("dolphin", 2, 1, 2)), fish=(("cod", 10, 3, 6), ("salmon", 5, 1, 5))),
 }
 
-# Patches in the grass: the Java class GielinorTints.
-PAINTED = "wildycraft:painted"
 CARVERS = ["wildycraft:classic_cave", "wildycraft:classic_ravine"]
 
 
@@ -212,13 +208,13 @@ def biome(name, modern):
             sounds["additions"] = {"sound": "minecraft:" + data["additions"][0], "tick_chance": data["additions"][1]}
         attributes["minecraft:audio/ambient_sounds"] = sounds
         effects = {"water_color": look["water"], "grass_color": look["grass"], "foliage_color": look["foliage"],
-                   "grass_color_modifier": PAINTED}
+                   "grass_color_modifier": data.get("grass", PAINTED)}
         return {**common, "attributes": attributes, "effects": effects, "carvers": CARVERS, **rest}
 
     effects = {"fog_color": number(look["fog"]), "sky_color": number(look["sky"]),
                "water_color": number(look["water"]), "water_fog_color": number(look["water_fog"]),
                "grass_color": number(look["grass"]), "foliage_color": number(look["foliage"]),
-               "grass_color_modifier": PAINTED, "mood_sound": mood(data)}
+               "grass_color_modifier": data.get("grass", PAINTED), "mood_sound": mood(data)}
     if "particle" in data:
         effects["particle"] = {"options": {"type": "minecraft:" + data["particle"][0]},
                                "probability": data["particle"][1]}

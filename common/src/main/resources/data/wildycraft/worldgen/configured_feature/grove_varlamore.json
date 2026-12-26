@@ -1,0 +1,30 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:varlamore_savannah",
+    "cell": 11,
+    "chance": 78,
+    "clearings": 0.4,
+    "trees": [
+      {
+        "tree": "umbrella",
+        "weight": 64
+      },
+      {
+        "tree": "cypress",
+        "weight": 12
+      },
+      {
+        "tree": "shrub",
+        "weight": 24
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "sunlit",
+        "cell": 32,
+        "chance": 40
+      }
+    ]
+  }
+}

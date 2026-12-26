@@ -3,9 +3,10 @@
   "temperature": 0.7,
   "downfall": 0.9,
   "attributes": {
-    "minecraft:visual/fog_color": "#4a5443",
-    "minecraft:visual/sky_color": "#282e23",
-    "minecraft:visual/water_fog_color": "#1b2412",
+    "minecraft:visual/fog_color": "#46554d",
+    "minecraft:visual/sky_color": "#29332f",
+    "minecraft:visual/water_fog_color": "#162926",
+    "minecraft:visual/cloud_color": "#55323d38",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -24,10 +25,10 @@
     }
   },
   "effects": {
-    "water_color": "#5f8272",
-    "grass_color": "#4d5e37",
-    "foliage_color": "#3e4d2c",
-    "grass_color_modifier": "wildycraft:painted"
+    "water_color": "#4f7a72",
+    "grass_color": "#4a6a48",
+    "foliage_color": "#47603a",
+    "grass_color_modifier": "wildycraft:mystic"
   },
   "carvers": [
     "wildycraft:classic_cave",
@@ -64,14 +65,11 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_morytania_dead",
-      "minecraft:trees_swamp",
-      "minecraft:flower_swamp",
+      "wildycraft:grove_morytania_swamp",
       "minecraft:patch_grass_normal",
       "minecraft:patch_dead_bush",
       "minecraft:patch_waterlily",
       "minecraft:brown_mushroom_swamp",
-      "minecraft:red_mushroom_swamp",
       "minecraft:patch_sugar_cane_swamp",
       "minecraft:seagrass_swamp"
     ],

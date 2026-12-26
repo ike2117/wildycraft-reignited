@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -14,6 +15,8 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 /** The surface of a world that is being generated, for features that dig it up or build on it. */
 final class Ground {
     static final int WET = Integer.MIN_VALUE;
+    /** More than the height of any tree. */
+    private static final int TALLEST = 40;
 
     private final WorldGenLevel level;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -99,6 +102,36 @@ final class Ground {
     boolean isLevel(int x, int z, int height, int most) {
         int floor = floor(x, z);
         return Math.abs(floor - height) <= most && isEarth(x, floor, z) && !isWet(x, top(x, z), z);
+    }
+
+    /**
+     * The Y of the ground below all trees and plants, or {@link #WET} if there is a fluid on it. It is the same before and after
+     * trees grow there, in this chunk or in one beside it.
+     */
+    int earth(int x, int z) {
+        int top = top(x, z);
+        for (int y = top; y > top - TALLEST; y--) {
+            BlockState state = get(x, y, z);
+            if (!state.getFluidState().isEmpty()) {
+                return WET;
+            }
+            if (GroundBlocks.isEarth(state)) {
+                return y;
+            }
+        }
+        return WET;
+    }
+
+    /** Whether a column has water or lava on top, below trees and plants, no more than so many blocks from a height. */
+    boolean isWetNear(int x, int z, int height, int most) {
+        int top = top(x, z);
+        for (int y = top; y > top - TALLEST; y--) {
+            BlockState state = get(x, y, z);
+            if (!state.getFluidState().isEmpty() || GroundBlocks.isEarth(state)) {
+                return state.is(Blocks.WATER) && Math.abs(y - height) <= most;
+            }
+        }
+        return false;
     }
 
     /**

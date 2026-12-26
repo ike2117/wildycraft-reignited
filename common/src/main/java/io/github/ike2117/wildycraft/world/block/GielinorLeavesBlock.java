@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LeavesBlock;
 
 /** Leaves that drop no particles, which 26.1 would otherwise ask for. */
-public final class GielinorLeavesBlock extends LeavesBlock {
+public class GielinorLeavesBlock extends LeavesBlock {
     //? if >=1.21 {
     private static final MapCodec<GielinorLeavesBlock> CODEC = simpleCodec(GielinorLeavesBlock::new);
     //?}
@@ -26,7 +26,7 @@ public final class GielinorLeavesBlock extends LeavesBlock {
     //? if >=1.21 {
 
     @Override
-    public MapCodec<GielinorLeavesBlock> codec() {
+    public MapCodec<? extends GielinorLeavesBlock> codec() {
         return CODEC;
     }
     //?}

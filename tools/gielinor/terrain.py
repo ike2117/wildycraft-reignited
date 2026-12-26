@@ -119,7 +119,9 @@ def noises():
         "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
         # Mounds are its peaks. The two small waves shape them, and the large one gathers them in groups.
         "gielinor_mounds": {"firstOctave": -7, "amplitudes": [0.06, 0.0, 0.6, 1.4]},
-        # Tracks through Misthalin and Fossil Island follow the lines on which this one is 0.
+        # Where the lands' trees leave clearings.
+        "gielinor_groves": {"firstOctave": -6, "amplitudes": [1.0, 0.5]},
+        # Tracks through the lands follow the lines on which this one is 0.
         "gielinor_tracks": {"firstOctave": -8, "amplitudes": [1.0, 0.4, 0.12]},
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
         "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},

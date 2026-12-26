@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import dev.architectury.registry.registries.DeferredRegister;
+import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.carver.ClassicCaveCarver;
 import io.github.ike2117.wildycraft.world.carver.ClassicRavineCarver;
@@ -11,9 +12,12 @@ import com.mojang.serialization.MapCodec;
 *///?}
 import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
 import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
+import io.github.ike2117.wildycraft.world.feature.GroveFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -47,6 +51,11 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.FEATURE);
     private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
+    private static final DeferredRegister<ParticleType<?>> PARTICLES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PARTICLE_TYPE);
+    /** What falls from magic trees. */
+    public static final RegistrySupplier<SimpleParticleType> MAGIC_STAR =
+            PARTICLES.register("magic_star", () -> new SimpleParticleType(false) { });
 
     private GielinorWorld() {
     }
@@ -65,6 +74,7 @@ public final class GielinorWorld {
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
         FEATURES.register("scatter", ScatterFeature::new);
+        FEATURES.register("grove", GroveFeature::new);
         PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         BIOME_SOURCES.register();
@@ -72,5 +82,6 @@ public final class GielinorWorld {
         CARVERS.register();
         FEATURES.register();
         PLACEMENTS.register();
+        PARTICLES.register();
     }
 }

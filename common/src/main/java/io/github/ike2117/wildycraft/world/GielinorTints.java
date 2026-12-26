@@ -14,6 +14,11 @@ public final class GielinorTints {
     public static final int LEAVES = 0x71962F;
     /** The id of the grass colour modifier in biome files. */
     public static final String PAINTED = "wildycraft:painted";
+    /** The same with teal patches, as in Isafdar and Mort Myre: "wildycraft:mystic". */
+    public static final String MYSTIC = "wildycraft:mystic";
+    private static final int TEAL = 0x2B8C78;
+    private static final double GLADE = 1 / 85.0;
+    private static final double GLADE_AT = 317;
     private static final SimplexNoise NOISE = new SimplexNoise(RandomSource.create(20_071_204));
     private static final double WIDE = 1 / 110.0;
     private static final double PATCH = 1 / 34.0;
@@ -29,6 +34,29 @@ public final class GielinorTints {
         double tone = 0.65 * NOISE.getValue(x * WIDE, z * WIDE) + 0.6 * NOISE.getValue(x * PATCH, z * PATCH)
                 + 0.16 * NOISE.getValue(x * TUFT, z * TUFT);
         return shift(colour, Math.round(tone * TONES) / TONES);
+    }
+
+    /** Fades from the biome's own colour into teal and back. */
+    public static int mystic(double x, double z, int colour) {
+        double teal = teal(x, z);
+        int red = blend(colour >> 16, TEAL >> 16, teal);
+        int green = blend(colour >> 8, TEAL >> 8, teal);
+        int blue = blend(colour, TEAL, teal);
+        return grass(x, z, colour & 0xFF000000 | red << 16 | green << 8 | blue);
+    }
+
+    /** Whether the grass of such a biome is mostly teal at a place. Teal mushrooms grow there. */
+    public static boolean isTeal(double x, double z) {
+        return teal(x, z) > 0.6;
+    }
+
+    private static double teal(double x, double z) {
+        double value = NOISE.getValue(x * GLADE + GLADE_AT, z * GLADE - GLADE_AT) + 0.18 * NOISE.getValue(x * PATCH, z * PATCH);
+        return Mth.smoothstep(Mth.clamp((value - 0.1) / 0.55, 0, 1));
+    }
+
+    private static int blend(int from, int to, double part) {
+        return (int) Math.round(Mth.lerp(part, from & 0xFF, to & 0xFF));
     }
 
     /** Less than the grass, and in patches the size of a tree. */

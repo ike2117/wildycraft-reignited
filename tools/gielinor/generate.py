@@ -52,8 +52,6 @@ def build():
         modern = version == "26.1.2"
         versioned(version, "wildycraft/dimension_type/gielinor", terrain.dimension_type(version))
         versioned(version, "wildycraft/worldgen/noise_settings/gielinor", terrain.noise_settings(modern, rules))
-        for name, value in features.trees(modern).items():
-            versioned(version, "wildycraft/worldgen/configured_feature/" + name, value)
         for name in biomes.BIOMES:
             versioned(version, "wildycraft/worldgen/biome/" + name, biomes.biome(name, modern))
     files.update(blocks.files(SHARED, VERSIONED))

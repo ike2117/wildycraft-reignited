@@ -1,0 +1,12 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:cornflower"
+      }
+    ],
+    "tries": 70,
+    "spread": 7
+  }
+}

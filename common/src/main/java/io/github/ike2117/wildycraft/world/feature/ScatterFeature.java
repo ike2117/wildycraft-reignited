@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -48,10 +49,21 @@ public final class ScatterFeature extends Feature<ScatterFeature.Config> {
             pos.set(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             BlockState plant = random.nextInt(STRAY) == 0 ? any(config, random) : main;
             if (level.getBlockState(pos).isAir() && plant.canSurvive(level, pos)) {
-                placed |= level.setBlock(pos, plant, Block.UPDATE_CLIENTS);
+                placed |= plant.getBlock() instanceof DoublePlantBlock ? tall(level, plant, pos)
+                        : level.setBlock(pos, plant, Block.UPDATE_CLIENTS);
             }
         }
         return placed;
+    }
+
+    /** A plant of two blocks. */
+    private static boolean tall(WorldGenLevel level, BlockState plant, BlockPos pos) {
+        BlockPos above = pos.above();
+        if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
+            return false;
+        }
+        DoublePlantBlock.placeAt(level, plant, pos, Block.UPDATE_CLIENTS);
+        return level.getBlockState(pos).is(plant.getBlock()) && level.getBlockState(above).is(plant.getBlock());
     }
 
     private static BlockState any(Config config, RandomSource random) {

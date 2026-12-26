@@ -3,9 +3,18 @@
   "temperature": -0.5,
   "downfall": 0.8,
   "attributes": {
-    "minecraft:visual/fog_color": "#b8d0e8",
-    "minecraft:visual/sky_color": "#7da6d9",
-    "minecraft:visual/water_fog_color": "#081633",
+    "minecraft:visual/fog_color": "#bccde0",
+    "minecraft:visual/sky_color": "#7da2cc",
+    "minecraft:visual/water_fog_color": "#0d1d33",
+    "minecraft:visual/cloud_color": "#b8d4e0ed",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:snowflake"
+        },
+        "probability": 0.004
+      }
+    ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +25,9 @@
     }
   },
   "effects": {
-    "water_color": "#395e9e",
-    "grass_color": "#5c8c78",
-    "foliage_color": "#487564",
+    "water_color": "#466c96",
+    "grass_color": "#6d8a62",
+    "foliage_color": "#58774f",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -32,9 +41,7 @@
       "wildycraft:lake_lava",
       "wildycraft:lake_lava_high"
     ],
-    [
-      "minecraft:forest_rock"
-    ],
+    [],
     [],
     [],
     [],
@@ -58,8 +65,8 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_fremennik_icelands",
-      "minecraft:patch_large_fern",
+      "wildycraft:grove_fremennik",
+      "wildycraft:flowers_fremennik",
       "minecraft:patch_grass_taiga_2",
       "minecraft:patch_berry_common"
     ],

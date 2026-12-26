@@ -1,0 +1,26 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:karamja_volcano",
+    "cell": 13,
+    "chance": 70,
+    "trees": [
+      {
+        "tree": "jungle_palm",
+        "weight": 60,
+        "below": 84
+      },
+      {
+        "tree": "palm_shrub",
+        "weight": 40,
+        "below": 84
+      },
+      {
+        "tree": "charred_snag",
+        "weight": 1,
+        "from": 84
+      }
+    ],
+    "rocks": []
+  }
+}

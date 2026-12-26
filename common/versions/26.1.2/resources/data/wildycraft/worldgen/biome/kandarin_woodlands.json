@@ -3,9 +3,9 @@
   "temperature": 0.65,
   "downfall": 0.75,
   "attributes": {
-    "minecraft:visual/fog_color": "#c8dcff",
-    "minecraft:visual/sky_color": "#7faeff",
-    "minecraft:visual/water_fog_color": "#050533",
+    "minecraft:visual/fog_color": "#d6e0ce",
+    "minecraft:visual/sky_color": "#88b4de",
+    "minecraft:visual/water_fog_color": "#13233b",
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +16,9 @@
     }
   },
   "effects": {
-    "water_color": "#3b82d6",
-    "grass_color": "#88b848",
-    "foliage_color": "#c2842a",
+    "water_color": "#4d82b8",
+    "grass_color": "#8eb844",
+    "foliage_color": "#619933",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -60,9 +60,10 @@
       "wildycraft:spring_lava"
     ],
     [
-      "wildycraft:trees_kandarin_woodlands",
+      "wildycraft:grove_kandarin",
+      "wildycraft:flax_kandarin",
+      "wildycraft:flowers_kandarin",
       "minecraft:patch_tall_grass_2",
-      "minecraft:flower_meadow",
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",

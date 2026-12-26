@@ -6,6 +6,7 @@
     "minecraft:visual/fog_color": "#6e5c55",
     "minecraft:visual/sky_color": "#5e6b78",
     "minecraft:visual/water_fog_color": "#172629",
+    "minecraft:visual/cloud_color": "#664f4542",
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -66,7 +67,7 @@
       "wildycraft:spring_lava"
     ],
     [
-      "minecraft:trees_sparse_jungle",
+      "wildycraft:grove_karamja_volcano",
       "minecraft:patch_grass_jungle"
     ],
     [

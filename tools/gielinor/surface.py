@@ -63,7 +63,8 @@ CINDER = block("wildycraft:forinthry_cinder")
 
 # Cliffs in the desert and the savannah show their layers from here up.
 CLIFF_FOOT = 66
-SNOW_LINE = 84
+# Snow falls on Troll Country from about here up, too, by its temperature.
+SNOW_LINE = 102
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
 TRACKS, SWAMP = "wildycraft:gielinor_tracks", "wildycraft:gielinor_fossil_swamp"
 # The Java enum FossilZone has the same numbers.
@@ -91,10 +92,10 @@ def tops():
              volcanic()),
         when(biome("wilderness_volcanic"), volcanic()),
         when(biome("morytania_swamp"),
-             when(DRY, when(noise(0.2), block("mud")), when(noise(-0.05, 0.05), block("podzol")), GRASS),
+             when(DRY, track("coarse_dirt", "mud"), when(noise(0.25), block("mud")), GRASS),
              block("mud")),
         when(biome("morytania_forest"),
-             when(DRY, when(noise(0.25), block("coarse_dirt")), when(noise(-0.2), block("podzol")), GRASS),
+             when(DRY, track(), when(noise(0.45), block("coarse_dirt")), when(noise(-10, -0.5), block("podzol")), GRASS),
              block("mud")),
         when(biome("kharidian_desert"),
              when(STEEP, when(above(CLIFF_FOOT), desert_strata())),
@@ -103,36 +104,40 @@ def tops():
              when(above(64, 0), GRASS),
              sand()),
         when(biome("fremennik_icelands"),
-             when(STEEP, block("stone")),
+             when(STEEP, slate()),
              when(negate(above(64)), block("gravel")),
+             # Snow does not stay on a trodden path.
+             when(DRY, track()),
              when(noise(0.3), block("snow_block")),
-             when(noise(-10, -0.35), block("podzol")),
              GRASS),
         when(biome("troll_country"),
-             when(STEEP, block("stone")),
+             when(STEEP, troll_rock()),
              when(above(SNOW_LINE, 2),
-                  when(noise(0.35, 0.6, "powder_snow"), block("powder_snow")),
-                  when(noise(0.0, 0.2, "packed_ice"), block("packed_ice")),
+                  when(noise(0.4, 0.6, "powder_snow"), block("powder_snow")),
+                  when(noise(0.3), troll_rock()),
                   block("snow_block")),
-             when(noise(-0.08), block("stone")),
-             when(noise(-0.3), block("gravel")),
-             GRASS),
+             when(noise(-10, -0.3), GRASS),
+             when(noise(-0.12, 0.05), block("gravel")),
+             troll_rock()),
         when(biome("tirannwn_forest"),
-             when(DRY, when(noise(0.12), block("moss_block")), when(noise(-10, -0.25), block("podzol"))),
+             when(STEEP, first(when(noise(0.1), block("andesite")), block("stone"))),
+             when(DRY, when(noise(0.5), block("moss_block")), when(noise(-10, -0.6), block("podzol"))),
              GRASS),
         when(biome("kandarin_woodlands"),
-             when(DRY, when(noise(0.35), block("podzol")), when(noise(-10, -0.45), block("coarse_dirt"))),
+             when(STEEP, crag()),
+             # Kandarin's roads are of grey stone.
+             when(DRY, track("gravel", "coarse_dirt"), when(noise(0.6), block("podzol"))),
              GRASS),
         when(biome("misthalin_plains", "misthalin_woods"),
              when(STEEP, crag()),
              when(DRY, track()),
              GRASS),
         when(biome("karamja_jungle"),
-             when(DRY, when(noise(0.4), block("podzol"))),
+             when(DRY, track(), when(noise(0.6), block("podzol"))),
              GRASS),
         when(biome("varlamore_savannah"),
              when(STEEP, when(above(CLIFF_FOOT), savannah_strata())),
-             when(DRY, when(noise(0.25), block("coarse_dirt"))),
+             when(DRY, track(), when(noise(0.45), block("coarse_dirt"))),
              GRASS),
         when(biome("fossil_mushroom_forest"),
              in_swamp(tar()),
@@ -159,10 +164,20 @@ def volcanic():
         block("blackstone"))
 
 
-def track():
-    """A trodden path with earth to both sides."""
-    return first(when(noise(-0.009, 0.009, TRACKS), block("dirt_path")),
-                 when(noise(-0.017, 0.017, TRACKS), block("coarse_dirt")))
+def track(middle="dirt_path", sides="coarse_dirt"):
+    """A trodden path with earth to both sides. It goes on from one land into the next."""
+    return first(when(noise(-0.009, 0.009, TRACKS), block(middle)),
+                 when(noise(-0.017, 0.017, TRACKS), block(sides)))
+
+
+def slate():
+    """The Fremennik's dark rock."""
+    return first(when(noise(0.15), block("andesite")), when(noise(-0.2), block("tuff")), block("stone"))
+
+
+def troll_rock():
+    """Trollheim's drab rock, in broad patches."""
+    return first(when(noise(-0.2, 0.42), block("tuff")), block("andesite"))
 
 
 def crag():

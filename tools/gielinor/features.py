@@ -1,4 +1,4 @@
-"""Gielinor's own ores, lakes, springs and trees, and the one order in which every biome places its features."""
+"""Gielinor's own ores, lakes, springs, trees and flowers, and the one order in which every biome places its features."""
 
 HILLTOP = 127
 
@@ -41,67 +41,12 @@ def on(heightmap):
     return modifier("heightmap", heightmap=heightmap)
 
 
-def only(predicate):
-    return modifier("block_predicate_filter", predicate=predicate)
-
-
-def standing_on(*blocks):
-    return only({"type": "minecraft:matching_blocks", "offset": [0, -1, 0],
-                 "blocks": ["minecraft:" + block for block in blocks]})
-
-
-# A dead tree needs no soil.
-WASTES = standing_on("tuff", "gravel", "basalt", "coarse_dirt", "dirt", "grass_block", "podzol", "mud",
-                     "cobbled_deepslate", "cyan_terracotta", "blackstone", "black_terracotta", "smooth_basalt")
 # Every kind by name: the tag #minecraft:air is not in 1.20.1, where a predicate that names it matches nothing.
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]}
 
 
 def feature(name, *placement):
     return {"feature": name if ":" in name else "wildycraft:" + name, "placement": list(placement)}
-
-
-def trees(modern):
-    """Features whose format differs: 26.1 describes the block under a trunk in a new way."""
-    def state(name, **properties):
-        provider = {"type": "minecraft:simple_state_provider", "state": {"Name": "minecraft:" + name}}
-        if properties:
-            provider["state"]["Properties"] = properties
-        return provider
-
-    if modern:
-        ground = {"below_trunk_provider": {"type": "minecraft:rule_based_state_provider", "rules": [{
-            "if_true": {"type": "minecraft:not", "predicate": {
-                "type": "minecraft:matching_block_tag", "tag": "minecraft:cannot_replace_below_tree_trunk"}},
-            "then": state("dirt")}]}}
-    else:
-        ground = {"dirt_provider": state("dirt"), "force_dirt": False}
-
-    def bare(trunk_placer):
-        """A trunk and limbs, with air for leaves."""
-        return {"type": "minecraft:tree", "config": {
-            **ground,
-            "decorators": [],
-            "foliage_placer": {"type": "minecraft:blob_foliage_placer", "radius": 0, "offset": 0, "height": 0},
-            "foliage_provider": state("air"),
-            "ignore_vines": True,
-            "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 0, "lower_size": 0, "upper_size": 0,
-                             "min_clipped_height": 4},
-            "trunk_placer": trunk_placer,
-            "trunk_provider": state("dark_oak_log", axis="y")}}
-
-    # Boughs that reach out to both sides and turn up, like a bare cherry tree's.
-    branched = bare({
-        "type": "minecraft:cherry_trunk_placer", "base_height": 6, "height_rand_a": 3, "height_rand_b": 1,
-        "branch_count": varying((1, 1), (2, 4), (3, 4)),
-        "branch_horizontal_length": varying((2, 3), (3, 3), (4, 1)),
-        "branch_start_offset_from_top": {"min_inclusive": -5, "max_inclusive": -3},
-        "branch_end_offset_from_top": varying((-2, 1), (-1, 2), (0, 2))})
-    # A trunk that leans and splits, like an acacia's.
-    crooked = bare({"type": "minecraft:forking_trunk_placer", "base_height": 4, "height_rand_a": 2, "height_rand_b": 2})
-    return {"dead_tree": {"type": "minecraft:random_selector", "config": {
-        "features": [{"chance": 0.45, "feature": {"feature": crooked, "placement": []}}],
-        "default": {"feature": branched, "placement": []}}}}
 
 
 # ---- Configured features ----
@@ -152,6 +97,51 @@ def scatter(tries, spread, *plants):
         "tries": tries, "spread": spread}}
 
 
+def grove(biome, cell, chance, trees, rocks=(), **more):
+    """All trees of a biome, and the rocks between them: see the Java class GroveFeature.
+
+    ``cell`` is the width of the square that has at most one tree, and ``chance`` how many of 100 have one. Trees are
+    (kind, weight) pairs, or (kind, weight, {where it grows}). Rocks are (kind, width of a square, chance)."""
+    return {"type": "wildycraft:grove", "config": {
+        "biome": "wildycraft:" + biome, "cell": cell, "chance": chance, **more,
+        "trees": [{"tree": entry[0], "weight": entry[1], **(entry[2] if len(entry) > 2 else {})} for entry in trees],
+        "rocks": [{"kind": kind, "cell": width, "chance": part} for kind, width, part in rocks]}}
+
+
+# "clearings" is the value of the noise gielinor_groves above which there are no trees. "bare" is the weight of nothing.
+GROVES = {
+    "grove_kandarin": grove("kandarin_woodlands", 7, 74, (
+        ("maple", 22), ("oak", 26), ("common", 24), ("great_oak", 8), ("yew", 4), ("shrub", 16), ("willow", 70)),
+        (("mossy", 28, 45),), clearings=0.3),
+    "grove_tirannwn": grove("tirannwn_forest", 7, 92, (
+        ("elven_pine", 70, {"teal": False}), ("elven_pine", 34, {"teal": True}), ("elven_snag", 12), ("shrub", 6),
+        ("isafdar_mushrooms", 40, {"teal": True})),
+        # Rare: about one for each 150 by 150 blocks, and it has a glade to itself.
+        (("pale", 24, 60),), clearings=0.22, solitary={"tree": "magic_tree", "cell": 112, "chance": 55}),
+    "grove_morytania_swamp": grove("morytania_swamp", 8, 80, (
+        ("mire_log", 48), ("mire_root", 20), ("mire_snag", 28), ("mire_mushroom", 4)), (("reeds", 12, 85),)),
+    "grove_morytania_forest": grove("morytania_forest", 9, 78, (
+        ("haunted_tree", 58), ("bottle_tree", 16), ("mire_snag", 10), ("shrub", 6), ("mire_mushroom", 6), ("mire_log", 4)),
+        clearings=0.45),
+    "grove_kharidian_desert": grove("kharidian_desert", 16, 0, (), (("cacti", 18, 65),)),
+    "grove_kharidian_oasis": grove("kharidian_oasis", 6, 75, (("date_palm", 68), ("palm_shrub", 32))),
+    "grove_karamja_jungle": grove("karamja_jungle", 6, 92, (
+        ("jungle_palm", 64), ("palm_shrub", 24), ("mahogany", 3), ("teak", 4), ("coast_palm", 60, {"below": 66})),
+        clearings=0.45),
+    "grove_karamja_volcano": grove("karamja_volcano", 13, 70, (
+        ("jungle_palm", 60, {"below": 84}), ("palm_shrub", 40, {"below": 84}), ("charred_snag", 1, {"from": 84}))),
+    "grove_fremennik": grove("fremennik_icelands", 8, 78, (
+        ("arctic_pine", 56), ("wind_pine", 34), ("wind_pine", 50, {"below": 68}), ("driftwood", 50, {"below": 65})),
+        (("dark", 22, 55),), clearings=0.16),
+    "grove_troll_country": grove("troll_country", 11, 60, (
+        ("mire_snag", 40), ("arctic_pine", 45, {"below": 108})), (("trollish", 18, 75),), bare=40),
+    "grove_varlamore": grove("varlamore_savannah", 11, 78, (
+        ("umbrella", 64), ("cypress", 12), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.4),
+    "grove_beach": grove("gielinor_beach", 9, 80, (
+        ("driftwood", 5), ("coast_palm", 160, {"beside": "wildycraft:karamja_jungle"})), (("shore", 28, 35),), bare=95),
+}
+
+
 def configured():
     features = {
         "ore_dirt": ore("dirt", 32),
@@ -187,13 +177,16 @@ def configured():
         "trees_wilderness_volcanic": kinds("charred_snag", (0.25, "charred_stump")),
         "flowers_misthalin": scatter(40, 6, "cornflower", "azure_bluet", "oxeye_daisy", "dandelion"),
         "fossil_toadstools": scatter(36, 5, "wildycraft:fossil_toadstools"),
-        "trees_kandarin": mixed("minecraft:oak_checked", (0.4, "minecraft:fancy_oak_checked"),
-                                (0.08, "minecraft:birch_checked")),
-        "trees_morytania": mixed("minecraft:spruce_checked", (0.45, "minecraft:dark_oak_checked"),
-                                 (0.5, "wildycraft:dead_tree_checked")),
-        "trees_tirannwn": mixed("minecraft:spruce_checked", (0.3, "minecraft:mega_spruce_checked"),
-                                (0.12, "minecraft:mega_pine_checked"), (0.2, "minecraft:fancy_oak_checked")),
-        "trees_fremennik": mixed("minecraft:spruce_checked", (0.4, "minecraft:pine_checked")),
+        # Where the flax fields of Seers' Village would be.
+        "flax_kandarin": scatter(70, 7, "cornflower"),
+        "flowers_kandarin": scatter(26, 6, "oxeye_daisy", "dandelion", "lily_of_the_valley"),
+        "flowers_tirannwn": scatter(22, 5, "blue_orchid", "oxeye_daisy", "cornflower"),
+        "flowers_karamja": scatter(10, 5, "orange_tulip", "red_tulip", "allium"),
+        "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
+        "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
+        "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
+        "sunflowers": scatter(4, 3, "sunflower"),
+        **GROVES,
     }
     return features
 
@@ -201,14 +194,9 @@ def configured():
 # ---- Placed features ----
 
 
-def grove(name, *counts):
+def wood(name, *counts):
     return feature(name, weighted(*counts), SQUARE, modifier("surface_water_depth_filter", max_water_depth=0),
                    on("OCEAN_FLOOR"), BIOME)
-
-
-def dead_trees(*counts):
-    return feature("dead_tree", weighted(*counts), SQUARE, modifier("surface_water_depth_filter", max_water_depth=0),
-                   on("OCEAN_FLOOR"), WASTES, BIOME)
 
 
 def classic_lake(name, chance, height, *more):
@@ -251,7 +239,16 @@ def placed():
     def pool(chance):
         return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), OFF_RIVERS, BIOME)
 
+    def flowers(name, chance):
+        return feature(name, rarity(chance), SQUARE, on("MOTION_BLOCKING"), BIOME)
+
     return {
+        # Once for each chunk.
+        **{name: feature(name) for name in GROVES},
+        "flax_kandarin": flowers("flax_kandarin", 11),
+        **{"flowers_" + land: flowers("flowers_" + land, chance) for land, chance in (
+            ("kandarin", 4), ("tirannwn", 3), ("karamja", 7), ("oasis", 3), ("fremennik", 6), ("varlamore", 5))},
+        "sunflowers": flowers("sunflowers", 4),
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
         # where nine of ten above the sea were dropped.
         "lake_water": classic_lake("lake_water", 4, heights("uniform", 0, HILLTOP)),
@@ -285,28 +282,21 @@ def placed():
         "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
         "basalt_columns": feature("minecraft:small_basalt_columns", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
-        "dead_tree_checked": feature("dead_tree", WASTES),
         "lava_river": feature("lava_river"),
         "lava_crack": feature("lava_crack"),
         # Like rivers and cracks, once for each chunk.
         "war_craters": feature("war_craters"),
         "warzone": feature("warzone", weighted((1, 3), (2, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
-        "trees_misthalin_plains": grove("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
-        "trees_misthalin_woods": grove("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
+        "trees_misthalin_plains": wood("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
+        "trees_misthalin_woods": wood("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
         # They look for water themselves, and most find none.
-        "willows": grove("willow", (4, 1), (6, 1)),
-        "shrubs": grove("shrub", (0, 4), (1, 3), (4, 2)),
+        "willows": wood("willow", (4, 1), (6, 1)),
+        "shrubs": wood("shrub", (0, 4), (1, 3), (4, 2)),
         "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
         "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
         "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),
-        "trees_kandarin_woodlands": grove("trees_kandarin", (4, 5), (7, 5)),
-        "trees_wilderness": grove("trees_wilderness", (0, 6), (1, 4)),
-        "trees_wilderness_volcanic": grove("trees_wilderness_volcanic", (0, 4), (1, 1)),
-        "trees_morytania_dead": dead_trees((0, 5), (1, 4)),
-        "trees_morytania_forest": grove("trees_morytania", (10, 5), (13, 5)),
-        "trees_tirannwn_forest": grove("trees_tirannwn", (9, 5), (12, 5)),
-        "trees_fremennik_icelands": grove("trees_fremennik", (1, 3), (3, 4), (5, 3)),
-        "trees_troll_country": grove("trees_fremennik", (0, 7), (1, 3)),
+        "trees_wilderness": wood("trees_wilderness", (0, 6), (1, 4)),
+        "trees_wilderness_volcanic": wood("trees_wilderness_volcanic", (0, 4), (1, 1)),
     }
 
 
@@ -334,15 +324,12 @@ STEPS = (
     (),
     ("spring_water", "spring_lava"),
     ("minecraft:glow_lichen",
-     "minecraft:bamboo_light",
-     "trees_misthalin_plains", "trees_misthalin_woods", "trees_kandarin_woodlands", "trees_wilderness",
-     "trees_morytania_dead", "trees_morytania_forest", "trees_tirannwn_forest", "trees_fremennik_icelands",
-     "trees_troll_country", "willows", "shrubs", "trees_wilderness_volcanic", "fossil_island",
-     "flowers_misthalin", "fossil_toadstools",
-     "minecraft:trees_swamp", "minecraft:trees_jungle", "minecraft:trees_sparse_jungle",
-     "minecraft:forest_flowers", "minecraft:flower_swamp",
+     "trees_misthalin_plains", "trees_misthalin_woods", "trees_wilderness", *GROVES, "willows", "shrubs",
+     "trees_wilderness_volcanic", "fossil_island",
+     "flowers_misthalin", "fossil_toadstools", "flax_kandarin", "flowers_kandarin", "flowers_tirannwn", "flowers_karamja",
+     "flowers_oasis", "flowers_fremennik", "flowers_varlamore", "sunflowers",
      "minecraft:patch_tall_grass_2", "minecraft:flower_plains", "minecraft:patch_tall_grass",
-     "minecraft:trees_savanna", "minecraft:patch_large_fern", "minecraft:flower_default",
+     "minecraft:patch_large_fern", "minecraft:flower_default",
      "minecraft:patch_grass_plain", "minecraft:flower_meadow",
      "minecraft:patch_grass_forest", "minecraft:patch_grass_normal",
      "minecraft:patch_grass_taiga", "minecraft:patch_grass_taiga_2", "minecraft:patch_grass_savanna",

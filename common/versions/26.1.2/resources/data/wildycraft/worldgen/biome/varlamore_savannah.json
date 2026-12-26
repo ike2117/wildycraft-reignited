@@ -3,9 +3,9 @@
   "temperature": 1.2,
   "downfall": 0.15,
   "attributes": {
-    "minecraft:visual/fog_color": "#e3d9b8",
-    "minecraft:visual/sky_color": "#8ac4ff",
-    "minecraft:visual/water_fog_color": "#0e3c4d",
+    "minecraft:visual/fog_color": "#eadbb8",
+    "minecraft:visual/sky_color": "#82b8ed",
+    "minecraft:visual/water_fog_color": "#10394d",
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,9 +16,9 @@
     }
   },
   "effects": {
-    "water_color": "#3ca3c4",
-    "grass_color": "#bfa847",
-    "foliage_color": "#a89332",
+    "water_color": "#4c94b8",
+    "grass_color": "#c0ae48",
+    "foliage_color": "#6f8f30",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [
@@ -59,9 +59,10 @@
       "wildycraft:spring_lava"
     ],
     [
+      "wildycraft:grove_varlamore",
+      "wildycraft:flowers_varlamore",
+      "wildycraft:sunflowers",
       "minecraft:patch_tall_grass",
-      "minecraft:trees_savanna",
-      "minecraft:flower_default",
       "minecraft:patch_grass_savanna",
       "minecraft:patch_sugar_cane",
       "minecraft:patch_melon"

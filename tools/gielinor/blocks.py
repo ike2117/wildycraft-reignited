@@ -5,6 +5,7 @@ The Java class GielinorBlocks registers the same blocks. Textures are not made h
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
 # "cap" has pale flesh below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
+# "starry_leaves" have stars that shine at night and are turned at random, so that they do not all twinkle at once,
 # "ground" is turned and mirrored at random, as stone is.
 BLOCKS = {
     "willow_log": "column",
@@ -13,9 +14,16 @@ BLOCKS = {
     "yew_leaves": "leaves",
     "charred_log": "column",
     "bleached_log": "column",
+    "maple_log": "column",
+    "maple_leaves": "leaves",
+    "palm_log": "column",
+    "palm_leaves": "tinted_leaves",
+    "magic_log": "column",
+    "magic_leaves": "starry_leaves",
     "yellow_mushroom_cap": "cap",
     "slate_mushroom_cap": "cap",
     "terracotta_mushroom_cap": "cap",
+    "teal_mushroom_cap": "cap",
     "fossil_toadstools": "plant",
     "forinthry_cinder": "ground",
 }
@@ -30,6 +38,9 @@ PLANKS = {
     "yew_log": "mangrove_planks",
     "charred_log": "dark_oak_planks",
     "bleached_log": "birch_planks",
+    "maple_log": "jungle_planks",
+    "palm_log": "acacia_planks",
+    "magic_log": "birch_planks",
 }
 
 # The tag of what dead bushes stand on, in each version.
@@ -44,7 +55,7 @@ def of(*looks):
     return ids(*(name for name, look in BLOCKS.items() if look in looks))
 
 
-LEAVES = of("leaves", "tinted_leaves")
+LEAVES = of("leaves", "tinted_leaves", "starry_leaves")
 LOGS = of("column")
 CAPS = of("cap")
 
@@ -97,6 +108,8 @@ def states(name, look):
     if look == "ground":
         mirrored = {"model": model["model"] + "_mirrored"}
         return {"variants": {"": [model, mirrored, {**model, "y": 180}, {**mirrored, "y": 180}]}}
+    if look == "starry_leaves":
+        return {"variants": {"": [{**model, "x": x, "y": y} for x in (0, 180) for y in (0, 90, 180, 270)]}}
     return {"variants": {"": model}}
 
 
@@ -130,7 +143,26 @@ def cube(name, mirrored=False):
             "textures": {"all": "wildycraft:block/" + name}}
 
 
-def model(name, look):
+# The words for an unlit layer of a model, in each version and its loader.
+UNLIT = {
+    "1.20.1": {"forge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}},
+    "1.21.1": {"neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}},
+    "26.1.2": {"light_emission": 15},
+}
+
+
+def starry(texture, version):
+    """Leaves, and over them the same stars once more at full brightness. It gives no light."""
+    def cube(layer):
+        return {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
+            side: {"uv": [0, 0, 16, 16], "texture": layer, "cullface": side}
+            for side in ("down", "up", "north", "south", "west", "east")}}
+    return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout_mipped",
+            "textures": {"particle": texture, "all": texture, "glow": texture + "_glow"},
+            "elements": [cube("#all"), {**cube("#glow"), "shade": False, **UNLIT[version]}]}
+
+
+def model(name, look, version="26.1.2"):
     texture = "wildycraft:block/" + name
     if look == "ground":
         return cube(name)
@@ -139,6 +171,8 @@ def model(name, look):
     if look == "cap":
         return {"parent": "minecraft:block/cube_bottom_top", "textures": {
             "bottom": "wildycraft:block/fossil_mushroom_gills", "side": texture, "top": texture}}
+    if look == "starry_leaves":
+        return starry(texture, version)
     if look == "tinted_leaves":
         return {"parent": "minecraft:block/leaves", "render_type": "minecraft:cutout_mipped",
                 "textures": {"all": texture}}
@@ -191,7 +225,12 @@ def files(shared, versioned):
     for name, look in BLOCKS.items():
         assets = shared + "/assets/wildycraft/"
         result[assets + "blockstates/%s.json" % name] = states(name, look)
-        result[assets + "models/block/%s.json" % name] = model(name, look)
+        if look == "starry_leaves":
+            for version in UNLIT:
+                path = versioned % version + "/assets/wildycraft/models/block/%s.json" % name
+                result[path] = model(name, look, version)
+        else:
+            result[assets + "models/block/%s.json" % name] = model(name, look)
         if look == "column":
             for kind in barks(name):
                 result[assets + "models/block/%s.json" % kind] = cut(name, kind)
