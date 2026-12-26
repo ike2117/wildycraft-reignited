@@ -47,7 +47,7 @@ final class QaSuite {
         QaContext q = new QaContext(runtime);
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.waitClient("title screen", Integer.MAX_VALUE,
-                () -> q.mc.getOverlay() == null && q.mc.screen instanceof TitleScreen);
+                () -> q.mc.getOverlay() == null && (q.mc.screen instanceof TitleScreen || OtherWoodTests.passWarnings(q)));
         q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 42L));
         joinWorld(q, Integer.MAX_VALUE);
         configureWorld(q);

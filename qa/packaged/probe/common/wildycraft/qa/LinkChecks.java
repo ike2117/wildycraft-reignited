@@ -27,7 +27,7 @@ import org.objectweb.asm.tree.MethodNode;
 /**
  * Whether every method and field that the release jar uses exists on this server under that name. Minecraft's members
  * have other names in production on 1.20.1, and code that was not renamed only fails when it runs. Client code is left
- * out, as a dedicated server lacks the classes it uses.
+ * out, as a dedicated server lacks the classes it uses, and so is code for optional mods that are not installed.
  */
 final class LinkChecks {
     private static final String OWN = "io/github/ike2117/wildycraft/";
@@ -43,14 +43,15 @@ final class LinkChecks {
 
     static void run(Checks checks, ReleaseJar jar) throws Exception {
         List<String> classes = jar.names().stream().filter(name -> name.startsWith(OWN) && name.endsWith(".class")).toList();
-        List<String> shared = classes.stream().filter(name -> !name.contains("/client/")).toList();
+        List<String> shared = classes.stream().filter(name -> !name.contains("/client/"))
+                .filter(name -> Probe.list("requiredMods").contains("everycomp") || !name.contains("/compat/")).toList();
         LinkChecks links = new LinkChecks();
         for (String name : shared) {
             links.scan(jar.node(name));
         }
         checks.check("every Minecraft, loader and mod member used exists here", links.references > 1000 && links.missing.isEmpty(),
                 links.references + " references in " + shared.size() + " classes, " + (classes.size() - shared.size())
-                        + " client classes left out, missing " + links.missing.size() + ": "
+                        + " client classes and classes for optional mods left out, missing " + links.missing.size() + ": "
                         + links.missing.stream().limit(MAX_REPORTED).toList());
     }
 

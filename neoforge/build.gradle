@@ -48,6 +48,11 @@ dependencies {
     add(project.modRuntimeOnly, "top.theillusivec4.curios:curios-neoforge:${project.curios_version}")
     add(project.modRuntimeOnly, "maven.modrinth:apothic-attributes:${project.apothic_version}")
     add(project.modRuntimeOnly, "maven.modrinth:placebo:${project.placebo_version}")
+    // Optional: only the classes in the compat package use it, which it loads itself. Its jars have Mojang's names already.
+    compileOnly("maven.modrinth:every-compat:${project.everycompat_version}")
+    compileOnly("maven.modrinth:moonlight:${project.moonlight_version}")
+    // For the annotations in their classes.
+    compileOnly("net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}") { transitive = false }
 
     common(commonNamed(commonNode)) { transitive false }
     shadowBundle project(path: commonNode, configuration: 'transformProductionNeoForge')

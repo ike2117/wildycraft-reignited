@@ -44,7 +44,7 @@ public final class PrayerContent {
 
     private static RegistrySupplier<Item> altar(String name, PrayerAltarBlock.Tier tier, MapColor color, SoundType sound) {
         RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier,
-                altarProperties(name, color, sound)));
+                altarProperties(blockProperties(name), color, sound)));
         //? if >=26.1 {
         return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name).useBlockDescriptionPrefix()));
         //?} else {
@@ -53,8 +53,8 @@ public final class PrayerContent {
     }
 
     /** What all altars have in common. Those of other woods are in {@link WoodenAltars}. */
-    static BlockBehaviour.Properties altarProperties(String name, MapColor color, SoundType sound) {
-        return blockProperties(name).mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+    static BlockBehaviour.Properties altarProperties(BlockBehaviour.Properties properties, MapColor color, SoundType sound) {
+        return properties.mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
                 .sound(sound).noOcclusion().lightLevel(state -> 7);
     }
 
@@ -119,7 +119,7 @@ public final class PrayerContent {
     }
 
     /** Block properties; from 26.1 they carry the block's registry key. */
-    private static BlockBehaviour.Properties blockProperties(String path) {
+    static BlockBehaviour.Properties blockProperties(String path) {
         //? if >=26.1 {
         return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, WildycraftMod.id(path)));
         //?} else {

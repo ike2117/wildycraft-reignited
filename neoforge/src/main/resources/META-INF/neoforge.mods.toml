@@ -54,3 +54,11 @@ type = "required"
 versionRange = "${apothic_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+# Makes prayer altars of other mods' woods. Any version may be there: one that does not fit only makes none.
+[[dependencies.${mod_id}]]
+modId = "everycomp"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

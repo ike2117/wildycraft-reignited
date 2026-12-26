@@ -298,7 +298,7 @@ final class WoodUseTests {
         q.cmd("fill " + x + " " + (GROUND + y) + " " + z + " " + toX + " " + (GROUND + toY) + " " + toZ + " " + block);
     }
 
-    private static void clear(QaContext q) {
+    static void clear(QaContext q) {
         q.discardMobs();
         q.server(() -> {
             BlockPos.betweenClosed(-14, GROUND + 1, -2, 14, GROUND + 6, 14)
@@ -309,7 +309,7 @@ final class WoodUseTests {
         q.clearDrops();
     }
 
-    private static void picture(QaContext q, double z, double up, int pitch, String name) {
+    static void picture(QaContext q, double z, double up, int pitch, String name) {
         q.cmd("tp @s 0.5 " + (GROUND + up) + " " + z + " 0 " + pitch);
         q.ticks(10);
         q.waitClient("the blocks to be drawn", 200, () -> QaCompat.allSectionsRendered(q.mc));

@@ -58,7 +58,7 @@ final class Probe {
         return value;
     }
 
-    private static List<String> list(String name) {
+    static List<String> list(String name) {
         return List.of(required(name).split(","));
     }
 
@@ -101,11 +101,12 @@ final class Probe {
         }
         // Nothing else may stand in for something a player lacks. The loader's own mods and nested jars are fine.
         Path project = Path.of(required("projectDir")).toRealPath();
+        Path unpacked = jar.getParent().resolveSibling(".cache"); // Where NeoForge puts jars that are nested in mods.
         Map<String, Path> stray = new TreeMap<>();
         for (Map.Entry<String, LoadedMod> mod : mods.entrySet()) {
             Path file = mod.getValue().file();
             if (file.getFileSystem() == project.getFileSystem() && file.toRealPath().startsWith(project)
-                    && !file.toRealPath().startsWith(jar.getParent())) {
+                    && !file.toRealPath().startsWith(jar.getParent()) && !file.toRealPath().startsWith(unpacked)) {
                 stray.put(mod.getKey(), file);
             }
         }

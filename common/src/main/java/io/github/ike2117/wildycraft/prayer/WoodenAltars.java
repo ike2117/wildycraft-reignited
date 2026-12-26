@@ -64,18 +64,15 @@ public final class WoodenAltars {
         return Collections.unmodifiableMap(ALTARS);
     }
 
-    /** An altar for other woods than those of vanilla and of this mod, which sounds and looks on maps as what it is made of. */
-    public static Block copyFor(BlockBehaviour.Properties properties) {
-        return new PrayerAltarBlock(PrayerAltarBlock.Tier.OAK, properties);
+    /** An altar of some planks, which sounds and looks on maps as they do. The properties are new ones, with the block's key if it needs one. */
+    public static Block of(Block planks, BlockBehaviour.Properties properties) {
+        return new PrayerAltarBlock(PrayerAltarBlock.Tier.OAK, PrayerContent.altarProperties(properties, planks.defaultMapColor(),
+                planks.defaultBlockState().getSoundType()));
     }
 
     private static void add(String wood, Supplier<Block> planks) {
         String name = wood + "_prayer_altar";
-        RegistrySupplier<Block> block = BLOCKS.register(name, () -> {
-            Block made = planks.get();
-            return new PrayerAltarBlock(PrayerAltarBlock.Tier.OAK, PrayerContent.altarProperties(name, made.defaultMapColor(),
-                    made.defaultBlockState().getSoundType()));
-        });
+        RegistrySupplier<Block> block = BLOCKS.register(name, () -> of(planks.get(), PrayerContent.blockProperties(name)));
         RegistrySupplier<Item> item = ITEMS.register(name, () -> {
             Item.Properties properties = PrayerContent.itemProperties(name);
             //? if >=26.1
