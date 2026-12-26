@@ -125,6 +125,8 @@ def noises():
         "gielinor_groves": {"firstOctave": -6, "amplitudes": [1.0, 0.5]},
         # Tracks through the lands follow the lines on which this one is 0.
         "gielinor_tracks": {"firstOctave": -8, "amplitudes": [1.0, 0.4, 0.12]},
+        # Paths only show where this one is high enough: see surface.py.
+        "gielinor_track_breaks": {"firstOctave": -6, "amplitudes": [1.0, 0.5]},
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
         "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},
         "gielinor_cracks": {"firstOctave": -4, "amplitudes": [1.0, 0.6]},

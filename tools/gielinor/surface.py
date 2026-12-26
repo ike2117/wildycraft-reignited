@@ -67,6 +67,8 @@ CLIFF_FOOT = 66
 SNOW_LINE = 102
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
 TRACKS, SWAMP = "wildycraft:gielinor_tracks", "wildycraft:gielinor_fossil_swamp"
+# Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
+TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
 # The Java enum FossilZone has the same numbers.
 FOSSIL_BEACH = 65
 FOSSIL_LOWLAND, FOSSIL_SWAMP = 71, 0.22
@@ -171,9 +173,11 @@ def volcanic():
 
 
 def track(middle="dirt_path", sides="coarse_dirt"):
-    """A trodden path with earth to both sides. It goes on from one land into the next."""
-    return first(when(noise(-0.009, 0.009, TRACKS), block(middle)),
-                 when(noise(-0.017, 0.017, TRACKS), block(sides)))
+    """A trodden path with earth to both sides. It goes on from one land into the next, and fades out to earth and
+    then to nothing in places."""
+    return when(noise(-0.12, name=TRACK_BREAKS),
+                when(noise(-0.02, name=TRACK_BREAKS), when(noise(-0.009, 0.009, TRACKS), block(middle))),
+                when(noise(-0.017, 0.017, TRACKS), block(sides)))
 
 
 def slate():

@@ -616,39 +616,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:coarse_dirt"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:mud"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:mud"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
@@ -729,39 +747,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:dirt_path"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:dirt_path"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:coarse_dirt"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
@@ -1216,39 +1252,57 @@
                                   "add_stone_depth": false
                                 },
                                 "then_run": {
-                                  "type": "minecraft:sequence",
-                                  "sequence": [
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.009,
-                                        "max_threshold": 0.009
+                                  "type": "minecraft:condition",
+                                  "if_true": {
+                                    "type": "minecraft:noise_threshold",
+                                    "noise": "wildycraft:gielinor_track_breaks",
+                                    "min_threshold": -0.12,
+                                    "max_threshold": 1000000000.0
+                                  },
+                                  "then_run": {
+                                    "type": "minecraft:sequence",
+                                    "sequence": [
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_track_breaks",
+                                          "min_threshold": -0.02,
+                                          "max_threshold": 1000000000.0
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "noise": "wildycraft:gielinor_tracks",
+                                            "min_threshold": -0.009,
+                                            "max_threshold": 0.009
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": {
+                                              "Name": "minecraft:dirt_path"
+                                            }
+                                          }
+                                        }
                                       },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:dirt_path"
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_tracks",
+                                          "min_threshold": -0.017,
+                                          "max_threshold": 0.017
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:block",
+                                          "result_state": {
+                                            "Name": "minecraft:smooth_sandstone"
+                                          }
                                         }
                                       }
-                                    },
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.017,
-                                        "max_threshold": 0.017
-                                      },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:smooth_sandstone"
-                                        }
-                                      }
-                                    }
-                                  ]
+                                    ]
+                                  }
                                 }
                               },
                               {
@@ -1449,39 +1503,57 @@
                                   "add_stone_depth": false
                                 },
                                 "then_run": {
-                                  "type": "minecraft:sequence",
-                                  "sequence": [
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.009,
-                                        "max_threshold": 0.009
+                                  "type": "minecraft:condition",
+                                  "if_true": {
+                                    "type": "minecraft:noise_threshold",
+                                    "noise": "wildycraft:gielinor_track_breaks",
+                                    "min_threshold": -0.12,
+                                    "max_threshold": 1000000000.0
+                                  },
+                                  "then_run": {
+                                    "type": "minecraft:sequence",
+                                    "sequence": [
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_track_breaks",
+                                          "min_threshold": -0.02,
+                                          "max_threshold": 1000000000.0
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "noise": "wildycraft:gielinor_tracks",
+                                            "min_threshold": -0.009,
+                                            "max_threshold": 0.009
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": {
+                                              "Name": "minecraft:dirt_path"
+                                            }
+                                          }
+                                        }
                                       },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:dirt_path"
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_tracks",
+                                          "min_threshold": -0.017,
+                                          "max_threshold": 0.017
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:block",
+                                          "result_state": {
+                                            "Name": "minecraft:coarse_dirt"
+                                          }
                                         }
                                       }
-                                    },
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.017,
-                                        "max_threshold": 0.017
-                                      },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:coarse_dirt"
-                                        }
-                                      }
-                                    }
-                                  ]
+                                    ]
+                                  }
                                 }
                               },
                               {
@@ -1973,39 +2045,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:gravel"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:gravel"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:coarse_dirt"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
@@ -2125,39 +2215,57 @@
                                   "add_stone_depth": false
                                 },
                                 "then_run": {
-                                  "type": "minecraft:sequence",
-                                  "sequence": [
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.009,
-                                        "max_threshold": 0.009
+                                  "type": "minecraft:condition",
+                                  "if_true": {
+                                    "type": "minecraft:noise_threshold",
+                                    "noise": "wildycraft:gielinor_track_breaks",
+                                    "min_threshold": -0.12,
+                                    "max_threshold": 1000000000.0
+                                  },
+                                  "then_run": {
+                                    "type": "minecraft:sequence",
+                                    "sequence": [
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_track_breaks",
+                                          "min_threshold": -0.02,
+                                          "max_threshold": 1000000000.0
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "noise": "wildycraft:gielinor_tracks",
+                                            "min_threshold": -0.009,
+                                            "max_threshold": 0.009
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": {
+                                              "Name": "minecraft:dirt_path"
+                                            }
+                                          }
+                                        }
                                       },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:dirt_path"
+                                      {
+                                        "type": "minecraft:condition",
+                                        "if_true": {
+                                          "type": "minecraft:noise_threshold",
+                                          "noise": "wildycraft:gielinor_tracks",
+                                          "min_threshold": -0.017,
+                                          "max_threshold": 0.017
+                                        },
+                                        "then_run": {
+                                          "type": "minecraft:block",
+                                          "result_state": {
+                                            "Name": "minecraft:coarse_dirt"
+                                          }
                                         }
                                       }
-                                    },
-                                    {
-                                      "type": "minecraft:condition",
-                                      "if_true": {
-                                        "type": "minecraft:noise_threshold",
-                                        "noise": "wildycraft:gielinor_tracks",
-                                        "min_threshold": -0.017,
-                                        "max_threshold": 0.017
-                                      },
-                                      "then_run": {
-                                        "type": "minecraft:block",
-                                        "result_state": {
-                                          "Name": "minecraft:coarse_dirt"
-                                        }
-                                      }
-                                    }
-                                  ]
+                                    ]
+                                  }
                                 }
                               },
                               {
@@ -2215,39 +2323,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:dirt_path"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:dirt_path"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:coarse_dirt"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
@@ -2769,39 +2895,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:dirt_path"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:dirt_path"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:coarse_dirt"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
@@ -3013,39 +3157,57 @@
                                   "type": "minecraft:sequence",
                                   "sequence": [
                                     {
-                                      "type": "minecraft:sequence",
-                                      "sequence": [
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.009,
-                                            "max_threshold": 0.009
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "wildycraft:gielinor_track_breaks",
+                                        "min_threshold": -0.12,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:sequence",
+                                        "sequence": [
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_track_breaks",
+                                              "min_threshold": -0.02,
+                                              "max_threshold": 1000000000.0
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:condition",
+                                              "if_true": {
+                                                "type": "minecraft:noise_threshold",
+                                                "noise": "wildycraft:gielinor_tracks",
+                                                "min_threshold": -0.009,
+                                                "max_threshold": 0.009
+                                              },
+                                              "then_run": {
+                                                "type": "minecraft:block",
+                                                "result_state": {
+                                                  "Name": "minecraft:dirt_path"
+                                                }
+                                              }
+                                            }
                                           },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:dirt_path"
+                                          {
+                                            "type": "minecraft:condition",
+                                            "if_true": {
+                                              "type": "minecraft:noise_threshold",
+                                              "noise": "wildycraft:gielinor_tracks",
+                                              "min_threshold": -0.017,
+                                              "max_threshold": 0.017
+                                            },
+                                            "then_run": {
+                                              "type": "minecraft:block",
+                                              "result_state": {
+                                                "Name": "minecraft:coarse_dirt"
+                                              }
                                             }
                                           }
-                                        },
-                                        {
-                                          "type": "minecraft:condition",
-                                          "if_true": {
-                                            "type": "minecraft:noise_threshold",
-                                            "noise": "wildycraft:gielinor_tracks",
-                                            "min_threshold": -0.017,
-                                            "max_threshold": 0.017
-                                          },
-                                          "then_run": {
-                                            "type": "minecraft:block",
-                                            "result_state": {
-                                              "Name": "minecraft:coarse_dirt"
-                                            }
-                                          }
-                                        }
-                                      ]
+                                        ]
+                                      }
                                     },
                                     {
                                       "type": "minecraft:condition",
