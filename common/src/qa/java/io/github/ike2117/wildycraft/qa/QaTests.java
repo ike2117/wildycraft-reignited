@@ -65,6 +65,8 @@ final class QaTests {
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);
         tests.put("gielinor.timber", GielinorTreeTests::timber);
+        tests.put("gielinor.groves", GielinorGroveTests::sameInAnyOrder);
+        tests.put("gielinor.sunflowers", GielinorGroveTests::sunflowers);
         tests.put("gielinor.tour_heartland", GielinorTourTests::heartland);
         tests.put("gielinor.tour_north", GielinorTourTests::north);
         tests.put("gielinor.tour_east", GielinorTourTests::east);
@@ -74,8 +76,16 @@ final class QaTests {
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
+        tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);
+        tests.put("gielinor.look_tirannwn", GielinorLookTests::tirannwn);
+        tests.put("gielinor.look_morytania", GielinorLookTests::morytania);
+        tests.put("gielinor.look_desert", GielinorLookTests::desert);
+        tests.put("gielinor.look_karamja", GielinorLookTests::karamja);
+        tests.put("gielinor.look_north", GielinorLookTests::north);
+        tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
         tests.put("gielinor.look_charred", GielinorLookTests::charred);
+        tests.put("gielinor.look_magic_leaves", GielinorLookTests::magicLeaves);
         tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
         return tests;
     }

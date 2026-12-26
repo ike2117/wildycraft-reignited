@@ -135,12 +135,14 @@ rivers and beaches, which would only be specks. In the tour, each region should 
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 
-The `look-…` pictures always show the same places in Misthalin, the Wilderness and on Fossil Island, and `look-bark.png` every log. Compare them with those of an
+The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
 `gielinor.cinder` checks where Forinthry Cinder lies and what it drops, and `gielinor.mounds` that Fossil Island has mounds and that they stay small.
 In `look-charred.png`, about two in five charred logs should smoulder, whichever way they lie, and the one in the hotbar should be cold.
 `look-charred_later.png` has the same embers at another point of their slow pulse.
+`gielinor.groves` lets the trees and rocks of each region grow on a field, chunk after chunk in three different orders, and
+checks that the result is the same each time, that every plant can stay, that leaves live and that nothing gives light.
 `gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree floats or grows into water or a cave, that its
 leaves live as long as it stands, and that all of them fall once it is felled.
 

@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -19,8 +20,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * What Misthalin, the Wilderness and Fossil Island look like, always from the same places, so that a change can be compared
- * with what was there before. And that the Wilderness's lava stays where it is. The places fit the seed of the tests' world.
+ * What the regions of Gielinor look like, always from the same places, so that a change can be compared with what was there
+ * before. And that the Wilderness's lava stays where it is. The places fit the seed of the tests' world.
  */
 final class GielinorLookTests {
     private static final int VIEW = 10;
@@ -32,7 +33,7 @@ final class GielinorLookTests {
     private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1085, 1985);
     private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1290, 1200);
     private static final int FLOWS = 100;
-    private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log");
+    private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log", "maple_log", "palm_log", "magic_log");
     private static final int LAVA_DEPTH = 6;
     private static final int CHARRED_REACH = 6;
     private static final int CHARRED_HEIGHT = 6;
@@ -72,6 +73,70 @@ final class GielinorLookTests {
                 Shot.at("mounds_grove", -1038, 70, 408, 45, 5));
     }
 
+    static void kandarin(QaContext q) {
+        shoot(q, "kandarin", Shot.over("overview", 1900, 16, 1528, 0, 22), Shot.over("road", 1250, 16, 1218, 0, 22),
+                Shot.over("eye", 1560, 3, 1144, 90, 3));
+    }
+
+    static void tirannwn(QaContext q) {
+        shoot(q, "tirannwn", Shot.over("overview", 884, 16, 384, 0, 22), Shot.over("eye", 884, 3, 416, 90, 3),
+                Shot.over("magic_tree", -2401, 4, 1190, -160, -8));
+    }
+
+    static void morytania(QaContext q) {
+        shoot(q, "morytania", Shot.over("swamp", 234, 16, -994, 0, 22), Shot.over("swamp_eye", 600, 3, -1400, 0, 3),
+                Shot.over("forest", 1180, 16, -482, 0, 22), Shot.over("forest_eye", 1180, 3, -450, 90, 3));
+    }
+
+    static void desert(QaContext q) {
+        shoot(q, "desert", Shot.over("overview", 1950, 16, -1382, 0, 22), Shot.over("oasis", 2420, 16, -282, 0, 22),
+                Shot.over("oasis_eye", 2420, 3, -250, 0, 3));
+    }
+
+    static void karamja(QaContext q) {
+        shoot(q, "karamja", Shot.over("overview", -700, 16, 1318, 0, 22), Shot.over("eye", -700, 3, 1350, 0, 3),
+                Shot.over("beach", -960, 3, 1130, 0, 3), Shot.over("volcano", -400, 22, 1160, 180, 8));
+    }
+
+    static void north(QaContext q) {
+        shoot(q, "north", Shot.over("fremennik", -234, 16, -1956, 0, 22), Shot.over("fremennik_eye", -700, 3, -1130, 90, 3),
+                Shot.over("trolls", -1846, 16, -370, 0, 22), Shot.over("trolls_eye", -2330, 3, 440, 0, 3));
+    }
+
+    static void varlamore(QaContext q) {
+        shoot(q, "varlamore", Shot.over("overview", 700, 16, 1668, 0, 22), Shot.over("eye", 1000, 3, 1800, 0, 3));
+    }
+
+    /**
+     * Magic leaves by day and by night. The stars in them shine in the dark, but give no light, so that none of it has to be
+     * worked out for a crown of two hundred blocks. More of them fall below. The second picture is one second later.
+     */
+    static void magicLeaves(QaContext q) {
+        BlockPos from = new BlockPos(-3, QaSuite.FLOOR + 4, 5);
+        BlockPos to = new BlockPos(3, QaSuite.FLOOR + 7, 8);
+        try {
+            BlockState leaves = GielinorBlocks.MAGIC_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+            QaContext.equal(leaves.getLightEmission(), 0, "light from magic leaves");
+            q.server(() -> BlockPos.betweenClosed(from, to).forEach(pos -> q.level().setBlockAndUpdate(pos, leaves)));
+            q.gameMode(GameType.SPECTATOR);
+            q.view(CameraType.FIRST_PERSON, true);
+            q.cmd("tp @s 0 " + (QaSuite.FLOOR + 2) + " -1.5 0 -14");
+            q.ticks(80);
+            q.screenshot("look-magic_leaves.png");
+            q.ticks(20);
+            q.screenshot("look-magic_leaves_later.png");
+            q.cmd("time set 18000");
+            q.ticks(20);
+            q.screenshot("look-magic_leaves_night.png");
+        } finally {
+            q.server(() -> BlockPos.betweenClosed(from, to)
+                    .forEach(pos -> q.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
+            q.cmd("time set 1000");
+            q.resetView();
+            q.gameMode(GameType.CREATIVE);
+        }
+    }
+
     /** Every log from close by: standing, with its end up, and lying behind that. */
     static void bark(QaContext q) {
         try {
@@ -86,7 +151,7 @@ final class GielinorLookTests {
             }
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
-            q.cmd("tp @s 0 " + (QaSuite.FLOOR + 1.6) + " -2.2 0 8");
+            q.cmd("tp @s 0 " + (QaSuite.FLOOR + 1.6) + " -4 0 6");
             q.ticks(20);
             q.screenshot("look-bark.png");
         } finally {

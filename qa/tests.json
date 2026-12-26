@@ -455,6 +455,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.groves",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sunflowers",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.tour_heartland",
       "screenshots": [
         "gielinor-misthalin_plains.png",
@@ -537,6 +545,64 @@
       ]
     },
     {
+      "id": "gielinor.look_kandarin",
+      "screenshots": [
+        "look-kandarin_overview.png",
+        "look-kandarin_road.png",
+        "look-kandarin_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_tirannwn",
+      "screenshots": [
+        "look-tirannwn_overview.png",
+        "look-tirannwn_eye.png",
+        "look-tirannwn_magic_tree.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_morytania",
+      "screenshots": [
+        "look-morytania_swamp.png",
+        "look-morytania_swamp_eye.png",
+        "look-morytania_forest.png",
+        "look-morytania_forest_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_desert",
+      "screenshots": [
+        "look-desert_overview.png",
+        "look-desert_oasis.png",
+        "look-desert_oasis_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_karamja",
+      "screenshots": [
+        "look-karamja_overview.png",
+        "look-karamja_eye.png",
+        "look-karamja_beach.png",
+        "look-karamja_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_north",
+      "screenshots": [
+        "look-north_fremennik.png",
+        "look-north_fremennik_eye.png",
+        "look-north_trolls.png",
+        "look-north_trolls_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_varlamore",
+      "screenshots": [
+        "look-varlamore_overview.png",
+        "look-varlamore_eye.png"
+      ]
+    },
+    {
       "id": "gielinor.look_bark",
       "screenshots": [
         "look-bark.png"
@@ -547,6 +613,14 @@
       "screenshots": [
         "look-charred.png",
         "look-charred_later.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_magic_leaves",
+      "screenshots": [
+        "look-magic_leaves.png",
+        "look-magic_leaves_later.png",
+        "look-magic_leaves_night.png"
       ]
     },
     {

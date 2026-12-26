@@ -10,6 +10,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def land(rule):
+    """The blocks that a rule can place."""
+    if rule["type"] == "minecraft:condition":
+        return land(rule["then_run"])
+    if rule["type"] == "minecraft:block":
+        return {rule["result_state"]["Name"]}
+    return {block for part in rule["sequence"] for block in land(part)}
+
+
 class GielinorData(unittest.TestCase):
     def test_files_are_generated(self):
         run = subprocess.run([sys.executable, "-B", str(ROOT / "tools/gielinor/generate.py"), "--check"],
@@ -78,20 +87,21 @@ class GielinorData(unittest.TestCase):
         import terrain
         dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
 
-        def land(rule):
-            """The blocks that a rule can place."""
-            if rule["type"] == "minecraft:condition":
-                return land(rule["then_run"])
-            if rule["type"] == "minecraft:block":
-                return {rule["result_state"]["Name"]}
-            return {block for part in rule["sequence"] for block in land(part)}
-
         wilderness = [rule for rule in surface.tops()["sequence"] + surface.fillers()["sequence"]
                       if rule.get("if_true", {}).get("biome_is") == ["wildycraft:wilderness"]]
         self.assertEqual(len(wilderness), 2)
         blocks = {block for rule in wilderness for block in land(rule)}
         self.assertIn("wildycraft:forinthry_cinder", blocks)
         self.assertEqual(blocks - set(dug), set())
+
+    def test_caves_open_in_every_land(self):
+        """Only sand and what lies under water has never been cut."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import surface
+        import terrain
+        dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
+        self.assertEqual(land(surface.tops()) - set(dug), {"minecraft:sand", "minecraft:sandstone", "minecraft:clay"})
 
 
 if __name__ == "__main__":

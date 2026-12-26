@@ -28,21 +28,28 @@ import net.minecraft.world.phys.AABB;
 
 /** Gielinor's trees and giant mushrooms: how they stand, what becomes of their leaves, and what their wood is good for. */
 final class GielinorTreeTests {
-    private static final List<String> LEAFY = List.of("common", "oak", "great_oak", "shrub", "willow", "yew", "teak", "palm");
+    private static final List<String> LEAFY = List.of("common", "oak", "great_oak", "shrub", "willow", "yew", "teak", "palm",
+            "maple", "elven_pine", "magic_tree", "bottle_tree", "jungle_palm", "date_palm", "coast_palm", "palm_shrub", "mahogany",
+            "arctic_pine", "wind_pine", "umbrella", "cypress");
     private static final List<String> OTHERS = List.of("charred_snag", "bleached_snag", "charred_stump", "bleached_stump",
-            "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep");
+            "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep",
+            "elven_snag", "isafdar_mushrooms", "mire_snag", "mire_log", "mire_root", "mire_mushroom", "haunted_tree");
     /** What planks each log makes. */
     private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
-            "charred_log", "dark_oak", "bleached_log", "birch");
+            "charred_log", "dark_oak", "bleached_log", "birch", "maple_log", "jungle", "palm_log", "acacia", "magic_log", "birch");
     private static final int SEEDS = 12;
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
     private static final BlockPos MIDDLE = new BlockPos(200, -30, 0);
     private static final int AROUND = 9;
     private static final int ABOVE = 32;
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
-    /** Places with many trees in the seed of the tests' world: Misthalin's woods and river, and Fossil Island's valley and coast. */
+    /**
+     * Places with many trees in the seed of the tests' world: Misthalin's woods and river, Fossil Island's valley and coast,
+     * Kandarin, Tirannwn around a magic tree, and Karamja.
+     */
     private static final List<GielinorMap.Spot> WOODS = List.of(new GielinorMap.Spot(52, -364), new GielinorMap.Spot(-270, 190),
-            new GielinorMap.Spot(-952, 334), new GielinorMap.Spot(-1100, -60));
+            new GielinorMap.Spot(-952, 334), new GielinorMap.Spot(-1100, -60), new GielinorMap.Spot(1900, 1560),
+            new GielinorMap.Spot(-2395, 1177), new GielinorMap.Spot(-700, 1350));
 
     private GielinorTreeTests() {
     }
@@ -132,7 +139,7 @@ final class GielinorTreeTests {
     }
 
     /** Adds what can be reached from the positions in the first map by way of those in the second, with the steps it takes. */
-    private static void spread(Map<BlockPos, Integer> reached, Map<BlockPos, BlockState> way, int most) {
+    static void spread(Map<BlockPos, Integer> reached, Map<BlockPos, BlockState> way, int most) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(reached.keySet());
         while (!queue.isEmpty()) {
             BlockPos pos = queue.remove();
@@ -170,7 +177,8 @@ final class GielinorTreeTests {
     private static void falls(ServerLevel level, String name) {
         List<BlockPos> leaves = leavesOf(level);
         List<BlockPos> ends = grown(level).entrySet().stream()
-                .filter(log -> log.getValue().is(Blocks.OAK_LOG) && showsEnds(level, log.getKey(), log.getValue()))
+                .filter(log -> log.getValue().is(BlockTags.LOGS) && QaContext.id(log.getValue()).startsWith("minecraft:")
+                        && !QaContext.id(log.getValue()).endsWith("_wood") && showsEnds(level, log.getKey(), log.getValue()))
                 .map(Map.Entry::getKey).toList();
         QaContext.check(ends.isEmpty(), name + " shows the cut ends of logs at " + ends);
         QaContext.check(!leaves.isEmpty(), name + " has " + leaves.size() + " leaves");
@@ -274,7 +282,7 @@ final class GielinorTreeTests {
             QaContext.check(QaItems.recipes(q).contains(wood + "_planks_from_" + log), "no recipe for " + log);
         }));
         q.server(() -> {
-            for (String leaves : List.of("willow_leaves", "yew_leaves")) {
+            for (String leaves : List.of("willow_leaves", "yew_leaves", "maple_leaves", "palm_leaves", "magic_leaves")) {
                 QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves");
             }
         });
