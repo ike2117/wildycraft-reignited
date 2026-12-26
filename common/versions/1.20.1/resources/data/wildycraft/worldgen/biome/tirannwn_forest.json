@@ -3,12 +3,12 @@
   "temperature": 0.6,
   "downfall": 0.95,
   "effects": {
-    "fog_color": 11521984,
-    "sky_color": 8239814,
-    "water_color": 5603240,
-    "water_fog_color": 1059382,
-    "grass_color": 8363848,
-    "foliage_color": 5669962,
+    "fog_color": 8825764,
+    "sky_color": 5801358,
+    "water_color": 3837588,
+    "water_fog_color": 731184,
+    "grass_color": 6063946,
+    "foliage_color": 3896920,
     "grass_color_modifier": "wildycraft:mystic",
     "mood_sound": {
       "sound": "minecraft:ambient.warped_forest.mood",

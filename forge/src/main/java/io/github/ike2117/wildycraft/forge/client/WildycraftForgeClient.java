@@ -6,21 +6,28 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.world.ElvenMist;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 import java.nio.file.Path;
 import java.util.Objects;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.fml.ModList;
@@ -45,7 +52,27 @@ public final class WildycraftForgeClient {
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
+        MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFog);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
+    }
+
+    /** The mist of Tirannwn. In water, lava and powder snow the fog stays as it is. */
+    private static void onFog(ViewportEvent.RenderFog event) {
+        Camera camera = event.getCamera();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (event.getType() != FogType.NONE || level == null) {
+            return;
+        }
+        Vec3 eye = camera.getPosition();
+        float mist = ElvenMist.at(level, eye.x, eye.y, eye.z);
+        if (mist <= 0) {
+            return;
+        }
+        boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
+        event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : ElvenMist.start(mist, event.getNearPlaneDistance()));
+        event.setFarPlaneDistance(ElvenMist.end(mist, event.getFarPlaneDistance(), sky));
+        // The new distances only count if it is cancelled.
+        event.setCanceled(true);
     }
 
     /** While a scythe attack is on its way, the attack key does nothing. */

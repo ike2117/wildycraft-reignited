@@ -123,6 +123,9 @@ final class GielinorAtlas {
     /** So lower ground is raised towards this height, more and more from the shore to this many blocks inland. */
     private static final double ISLET_GROUND = 68;
     private static final double ISLET_SLOPE = 60;
+    /** By how much the weirdness beside Tirannwn's rivers grows, and at which weirdness it has half of that. */
+    private static final double NARROWS = 0.024;
+    private static final double NARROWS_NEAR = 0.015;
     /** The narrowest range of weirdness over which {@link #crests} changes sign within the map. */
     private static final double MIN_CREST = 0.05;
     /** The bog's middle height: just above the water in some places and just below it in others. */
@@ -620,10 +623,20 @@ final class GielinorAtlas {
 
     /** The size of the weirdness. */
     private double height(double wx, double wz, double authority, double dryness, double noise) {
-        double height = Math.sqrt(noise * noise + dryness * dryness);
+        double wide = narrowed(wx, wz, authority, Math.abs(noise));
+        double height = Math.sqrt(wide * wide + dryness * dryness);
         double across = acrossValley(wx, wz);
         double beside = Mth.lerp(smoothstep(0.35, 1, across), 0.4 * across, height);
         return Mth.lerp(authority, height, beside);
+    }
+
+    /**
+     * The same where Tirannwn's forest closes in on its rivers: the banks come closer from both sides, and the middle of the river
+     * stays where and what it is. So it never runs dry, as it would with more dryness.
+     */
+    private double narrowed(double wx, double wz, double authority, double height) {
+        double share = share(GielinorBiome.TIRANNWN_FOREST, wx, wz);
+        return share <= 0 ? height : height + authority * share * NARROWS * height / (height + NARROWS_NEAR);
     }
 
     /** 0 in the middle of a mapped river, 1 at the edge of its valley, beyond it and at a volcano's crater. */

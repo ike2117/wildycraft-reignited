@@ -3,9 +3,13 @@
   "temperature": 0.6,
   "downfall": 0.95,
   "attributes": {
-    "minecraft:visual/fog_color": "#afcfc0",
-    "minecraft:visual/sky_color": "#7dbac6",
-    "minecraft:visual/water_fog_color": "#102a36",
+    "minecraft:visual/fog_color": "#86aba4",
+    "minecraft:visual/sky_color": "#58858e",
+    "minecraft:visual/water_fog_color": "#0b2830",
+    "minecraft:visual/cloud_color": "#669ab5ae",
+    "minecraft:visual/fog_start_distance": 18,
+    "minecraft:visual/fog_end_distance": 88,
+    "minecraft:visual/sky_fog_end_distance": 128,
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -24,9 +28,9 @@
     }
   },
   "effects": {
-    "water_color": "#557fa8",
-    "grass_color": "#7f9f48",
-    "foliage_color": "#56844a",
+    "water_color": "#3a8e94",
+    "grass_color": "#5c874a",
+    "foliage_color": "#3b7658",
     "grass_color_modifier": "wildycraft:mystic"
   },
   "carvers": [

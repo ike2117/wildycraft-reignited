@@ -79,8 +79,8 @@ final class GielinorLookTests {
     }
 
     static void tirannwn(QaContext q) {
-        shoot(q, "tirannwn", Shot.over("overview", 1800, 16, -832, 0, 22), Shot.over("eye", 1800, 3, -800, 90, 3),
-                Shot.over("magic_tree", 1973, 4, 84, 180, -8));
+        shoot(q, "tirannwn", Shot.at("overview", 1800, 150, -832, 0, 22), Shot.over("eye", 1800, 3, -800, 90, 3),
+                Shot.at("magic_tree", 1983, 99, 67, 90, -8));
     }
 
     static void morytania(QaContext q) {

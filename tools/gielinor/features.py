@@ -116,16 +116,18 @@ def grove(biome, cell, chance, trees, rocks=(), **more):
         "rocks": [{"kind": entry[0], "cell": entry[1], "chance": entry[2], **(entry[3] if len(entry) > 3 else {})} for entry in rocks]}}
 
 
-# "clearings" is the value of the noise gielinor_groves above which there are no trees. "bare" is the weight of nothing.
+# "clearings" is the value of the noise gielinor_groves above which there are no trees. "screen" is what
+# grows close to another land, whatever that noise is. "bare" is the weight of nothing.
 GROVES = {
     "grove_kandarin": grove("kandarin_woodlands", 7, 74, (
         ("maple", 22), ("oak", 26), ("common", 24), ("great_oak", 8), ("yew", 4), ("shrub", 16), ("willow", 70)),
         (("mossy", 28, 45),), clearings=0.3),
-    "grove_tirannwn": grove("tirannwn_forest", 7, 92, (
-        ("elven_pine", 70, {"teal": False}), ("elven_pine", 34, {"teal": True}), ("elven_snag", 8), ("shrub", 6),
-        ("isafdar_mushrooms", 40, {"teal": True})),
+    "grove_tirannwn": grove("tirannwn_forest", 6, 96, (
+        ("elven_elder", 34, {"teal": False}), ("elven_pine", 52, {"teal": False}), ("elven_elder", 24, {"teal": True}),
+        ("elven_pine", 26, {"teal": True}), ("elven_snag", 2), ("shrub", 3), ("isafdar_mushrooms", 26, {"teal": True})),
         # Rare: about one for each 150 by 150 blocks, and it has a glade to itself.
-        (("pale", 24, 60),), clearings=0.22, solitary={"tree": "magic_tree", "cell": 112, "chance": 55}),
+        (("pale", 24, 60),), clearings=0.54, solitary={"tree": "magic_tree", "cell": 112, "chance": 55},
+        screen="elven_wall"),
     "grove_morytania_swamp": grove("morytania_swamp", 9, 72, (
         ("mire_log", 48), ("mire_root", 10), ("mire_snag", 24), ("haunted_tree", 6), ("mire_mushroom", 2)),
         (("reeds", 14, 80),)),

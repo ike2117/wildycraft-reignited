@@ -13,6 +13,8 @@ final class RegionShapes {
 
     /** How wide the layers of a magic tree's crown are, from the bottom up. */
     private static final double[] DOME = {0.93, 1, 1, 0.94, 0.83, 0.66, 0.4};
+    /** The same for the upper part of an elder's, in blocks. */
+    private static final double[] ELDER = {4.2, 4.9, 4.9, 4.3, 3.3, 1.9};
     /** The same for a maple: two rounded tiers. */
     private static final double[] MAPLE = {3.4, 4.3, 4.6, 4.2, 3.3, 3.5, 2.7, 1.5};
 
@@ -42,15 +44,64 @@ final class RegionShapes {
 
     // ---- Tirannwn ----
 
-    /** An evergreen of Isafdar: narrow and tall, in uneven skirts whose tips droop, almost down to the ground. */
+    /**
+     * An elder of Isafdar: a thick trunk without a branch for as high as a house, then boughs that reach out wide and carry one
+     * leafy roof. It is high enough to walk under, and its edge hangs down in strands.
+     */
+    static void elvenElder(TreePlan plan, RandomSource random) {
+        int bare = 8 + random.nextInt(3);
+        for (int i = 0; i < 4; i++) {
+            plan.trunk(i & 1, bare + 8 - i, i >> 1);
+        }
+        plan.roots(2, 65);
+        for (int i = random.nextInt(2); i < 4; i += 2) {
+            int along = random.nextInt(2);
+            plan.root(i < 2 ? i * 5 - 2 : along, 0, i < 2 ? along : (i - 2) * 5 - 2);
+        }
+        double angle = random.nextDouble() * TURN;
+        for (int i = 0; i < 5; i++) {
+            bough(plan, random, angle, bare);
+            angle += TURN / 5 + (random.nextDouble() - 0.5) * 0.4;
+        }
+        for (int i = 0; i < 4; i++) {
+            angle += TURN / 4;
+            plan.limb(0.5, bare + 4, 0.5, 0.5 + 2.8 * Math.cos(angle), bare + 6, 0.5 + 2.8 * Math.sin(angle));
+        }
+        for (int layer = 0; layer < ELDER.length; layer++) {
+            plan.disc(0.5, bare + 4 + layer, 0.5, ELDER[layer], 0.3);
+        }
+        plan.vine(Direction.from2DDataValue(random.nextInt(4)), 2 + random.nextInt(3), bare);
+    }
+
+    /** One of an elder's lower boughs, with the part of the roof that it carries. */
+    private static void bough(TreePlan plan, RandomSource random, double angle, int bare) {
+        double out = 3.5 + 0.5 * random.nextDouble();
+        double x = 0.5 + out * Math.cos(angle);
+        double z = 0.5 + out * Math.sin(angle);
+        int y = bare + 2 + random.nextInt(2);
+        plan.limb(0.5, bare - 1, 0.5, x, y, z);
+        plan.ring(x, y - 2, z, 1.6, 2.4, 0.8);
+        plan.ring(x, y - 1, z, 1.2, 2.7, 0.55);
+        plan.disc(x, y, z, 2.8, 0.3);
+        plan.disc(x, y + 1, z, 2.5, 0.2);
+        plan.disc(x, y + 2, z, 1.6, 0.2);
+    }
+
+    /** An evergreen of Isafdar: a tall dark spire in uneven skirts whose tips droop, with room to walk below them. */
     static void elvenPine(TreePlan plan, RandomSource random) {
-        int top = 13 + random.nextInt(7);
-        int bare = 2 + random.nextInt(2);
-        double wide = 3.3 + random.nextDouble() * 0.8;
+        spire(plan, random, 17 + random.nextInt(8), 4 + random.nextInt(2), 3.4 + random.nextDouble() * 0.8);
+    }
+
+    /** One of those at the edge of the forest, with skirts down to the ground, so that nobody looks in or out. */
+    static void elvenWall(TreePlan plan, RandomSource random) {
+        spire(plan, random, 14 + random.nextInt(7), 1, 3.6 + random.nextDouble() * 0.7);
+    }
+
+    private static void spire(TreePlan plan, RandomSource random, int top, int bare, double wide) {
         plan.post(0, 0, top - 1, 0);
         plan.roots(1, 100);
         int y = bare;
-        for (int tier = 0; tier < 8 && y < top - 1; tier++) {
+        for (int tier = 0; tier < 10 && y < top - 1; tier++) {
             double left = 1 - (double) (y - bare) / (top - bare);
             double radius = 0.7 + (wide - 0.7) * left;
             double x = (random.nextDouble() - 0.5) * 0.9 * left;

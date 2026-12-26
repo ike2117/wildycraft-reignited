@@ -31,7 +31,7 @@ import net.minecraft.world.phys.AABB;
 /** Gielinor's trees and giant mushrooms: how they stand, what becomes of their leaves, and what their wood is good for. */
 final class GielinorTreeTests {
     private static final List<String> LEAFY = List.of("common", "oak", "great_oak", "shrub", "willow", "yew", "teak", "palm",
-            "maple", "elven_pine", "magic_tree", "bottle_tree", "jungle_palm", "date_palm", "coast_palm", "palm_shrub", "jungle_sapling", "jungle_bush", "mahogany",
+            "maple", "elven_elder", "elven_pine", "elven_wall", "magic_tree", "bottle_tree", "jungle_palm", "date_palm", "coast_palm", "palm_shrub", "jungle_sapling", "jungle_bush", "mahogany",
             "arctic_pine", "wind_pine", "umbrella", "cypress");
     private static final List<String> OTHERS = List.of("charred_snag", "bleached_snag", "charred_stump", "bleached_stump",
             "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep",
@@ -43,7 +43,7 @@ final class GielinorTreeTests {
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
     static final BlockPos MIDDLE = new BlockPos(200, -30, 0);
     private static final int AROUND = 9;
-    private static final int ABOVE = 32;
+    private static final int ABOVE = 36;
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
     /**
      * Places with many trees in the seed of the tests' world: Misthalin's woods and river, Fossil Island's valley and coast,

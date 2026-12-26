@@ -39,7 +39,7 @@ final class GielinorGroveTests {
     /** How many chunks a field has to each side. Only those inside its edge get trees. */
     private static final int SIDE = 6;
     private static final int FLOOR = -30;
-    private static final int TOP = FLOOR + 34;
+    private static final int TOP = FLOOR + 38;
     /** The width of the part of a field that has all its trees. */
     private static final int WALK = 16 * (SIDE - 2);
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;

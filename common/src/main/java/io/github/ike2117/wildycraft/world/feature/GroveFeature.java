@@ -3,11 +3,14 @@ package io.github.ike2117.wildycraft.world.feature;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -82,10 +85,11 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
      * @param chance    how many cells have a tree, in percent
      * @param clearings from which value of the noise "gielinor_groves" on there are no trees
      * @param solitary  a rare tree
+     * @param screen    what grows in place of all others close to another land, also in clearings
      * @param bare      how often nothing grows instead of a tree, compared to the trees' weights
      */
     record Config(Optional<ResourceKey<Biome>> biome, int cell, int apart, int chance, double clearings, int bare, List<Kind> trees,
-                  List<Rocks> rocks, Optional<Solitary> solitary)
+                  List<Rocks> rocks, Optional<Solitary> solitary, Optional<GielinorTree> screen)
             implements FeatureConfiguration {
         private static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceKey.codec(Registries.BIOME).optionalFieldOf("biome").forGetter(Config::biome),
@@ -97,7 +101,8 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                 atMost(MOST_TREES, Kind.CODEC).fieldOf("trees").forGetter(Config::trees),
                 // Not optional, as 1.20.1 takes a wrong list for a missing one.
                 atMost(MOST_ROCKS, Rocks.CODEC).fieldOf("rocks").forGetter(Config::rocks),
-                Solitary.CODEC.optionalFieldOf("solitary").forGetter(Config::solitary)).apply(instance, Config::new));
+                Solitary.CODEC.optionalFieldOf("solitary").forGetter(Config::solitary),
+                GielinorTree.CODEC.optionalFieldOf("screen").forGetter(Config::screen)).apply(instance, Config::new));
     }
 
     /** A list with a limited length, as all of it is gone through for each cell. */
@@ -162,9 +167,9 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling seedling = Seedling.in(level.getSeed(), cell, cell, config.apart(), cellX, cellZ);
                 if (seedling.isIn(corner) && seedling.random().nextInt(100) < config.chance()
-                        && groves.getValue(seedling.x(), 0, seedling.z()) < config.clearings()
                         && !isByRocks(level, config, seedling) && !isBySolitary(level, config, seedling)) {
-                    placed |= tree(level, ground, config, seedling);
+                    boolean clear = groves.getValue(seedling.x(), 0, seedling.z()) >= config.clearings();
+                    placed |= (!clear || config.screen().isPresent()) && tree(level, ground, config, seedling, clear);
                 }
             }
         }
@@ -210,13 +215,17 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         return false;
     }
 
-    private static boolean tree(WorldGenLevel level, Ground ground, Config config, Seedling seedling) {
+    private static boolean tree(WorldGenLevel level, Ground ground, Config config, Seedling seedling, boolean clear) {
         int y = ground.earth(seedling.x(), seedling.z());
         BlockPos pos = new BlockPos(seedling.x(), y + 1, seedling.z());
         if (y == Ground.WET || !isIn(level, config, pos)) {
             return false;
         }
-        Kind kind = choose(level, ground, config, pos, seedling.random());
+        if (config.screen().isPresent() && config.biome().isPresent() && isAtBorder(level, config.biome().get(), pos)) {
+            GielinorTree screen = config.screen().get();
+            return screen.suits(ground, pos) && screen.growInGrove(level, seedling.random(), pos);
+        }
+        Kind kind = clear ? null : choose(level, ground, config, pos, seedling.random());
         return kind != null && kind.tree().growInGrove(level, seedling.random(), pos);
     }
 
@@ -248,11 +257,20 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     }
 
     private static boolean isBeside(WorldGenLevel level, ResourceKey<Biome> biome, BlockPos pos) {
+        return isNear(level, pos, near -> near.is(biome));
+    }
+
+    /** Whether another land, or a beach, is close. A river is not, as it mostly has the same land on both sides. */
+    private static boolean isAtBorder(WorldGenLevel level, ResourceKey<Biome> own, BlockPos pos) {
+        return isNear(level, pos, near -> !near.is(own) && !near.is(GielinorBiome.GIELINOR_RIVER.key()));
+    }
+
+    private static boolean isNear(WorldGenLevel level, BlockPos pos, Predicate<Holder<Biome>> wanted) {
         for (int distance : BESIDE) {
             for (int i = 0; i < 8; i++) {
                 int dx = (int) Math.round(distance * Math.cos(i * Math.PI / 4));
                 int dz = (int) Math.round(distance * Math.sin(i * Math.PI / 4));
-                if (level.getBiome(pos.offset(dx, 0, dz)).is(biome)) {
+                if (wanted.test(level.getBiome(pos.offset(dx, 0, dz)))) {
                     return true;
                 }
             }

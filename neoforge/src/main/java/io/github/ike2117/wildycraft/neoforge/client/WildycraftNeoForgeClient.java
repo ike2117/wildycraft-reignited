@@ -10,9 +10,16 @@ import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.world.ElvenMist;
 import io.github.ike2117.wildycraft.world.GielinorTints;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
 import java.util.List;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
@@ -52,6 +59,7 @@ public final class WildycraftNeoForgeClient {
         //?}
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onFog);
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
@@ -68,7 +76,26 @@ public final class WildycraftNeoForgeClient {
     }
     //? if <26.1 {
 
-    /*/^* From 26.1 the player renderer draws overhead icons (AvatarRendererMixin); before that, after entities. ^/
+    /*    /^* The mist of Tirannwn. In water, lava and powder snow the fog stays as it is. ^/
+    private static void onFog(ViewportEvent.RenderFog event) {
+        Camera camera = event.getCamera();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (event.getType() != FogType.NONE || level == null) {
+            return;
+        }
+        Vec3 eye = camera.getPosition();
+        float mist = ElvenMist.at(level, eye.x, eye.y, eye.z);
+        if (mist <= 0) {
+            return;
+        }
+        boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
+        event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : ElvenMist.start(mist, event.getNearPlaneDistance()));
+        event.setFarPlaneDistance(ElvenMist.end(mist, event.getFarPlaneDistance(), sky));
+        // The new distances only count if it is cancelled.
+        event.setCanceled(true);
+    }
+
+    /^* From 26.1 the player renderer draws overhead icons (AvatarRendererMixin); before that, after entities. ^/
     private static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             return;

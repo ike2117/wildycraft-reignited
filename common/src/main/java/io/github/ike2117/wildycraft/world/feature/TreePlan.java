@@ -29,7 +29,7 @@ final class TreePlan {
     private static final int LAYER = WIDTH * WIDTH;
     /** How far down trunks and roots look for the ground. */
     private static final int BELOW = 3;
-    private static final int HEIGHT = 28;
+    private static final int HEIGHT = 34;
     /** Leaves farther than this from wood fall. */
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
     /** The caps of mushrooms only have to hang together. */

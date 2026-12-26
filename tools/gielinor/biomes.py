@@ -126,14 +126,16 @@ BIOMES = {
          ("creeper", 60, 4, 4), ("enderman", 10, 1, 4)),
         ("ore_mithril_rich", "ore_adamantite", "ore_runite"), particle=("snowflake", 0.01)),
     "tirannwn_forest": land(
-        (0.6, 0.95, True), ("#7f9f48", "#56844a", "#557fa8", "#102a36", "#afcfc0", "#7dbac6"),
+        (0.6, 0.95, True), ("#5c874a", "#3b7658", "#3a8e94", "#0b2830", "#86aba4", "#58858e"),
         ("minecraft:glow_lichen", "grove_tirannwn", "flowers_tirannwn", "minecraft:patch_large_fern",
          "minecraft:patch_grass_normal", "minecraft:brown_mushroom_taiga", "minecraft:amethyst_geode",
          "minecraft:patch_sugar_cane") + SHORES,
         (("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("parrot", 6, 1, 2), ("wolf", 4, 4, 4)),
         (("skeleton", 90, 4, 4), ("spider", 90, 4, 4), ("creeper", 70, 4, 4), ("enderman", 20, 1, 4),
          ("witch", 15, 1, 1)),
-        particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC),
+        particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC, clouds="#669ab5ae",
+        # Before 26.1 no biome has these: see the Java class ElvenMist, which has the same numbers.
+        mist=(18, 88, 128)),
     "varlamore_savannah": land(
         (1.2, 0.15, False), ("#c0ae48", "#6f8f30", "#4c94b8", "#10394d", "#eadbb8", "#82b8ed"),
         ("grove_varlamore", "flowers_varlamore", "sunflowers", "minecraft:patch_tall_grass",
@@ -210,6 +212,10 @@ def biome(name, modern):
                       "minecraft:visual/water_fog_color": look["water_fog"]}
         if "clouds" in data:
             attributes["minecraft:visual/cloud_color"] = data["clouds"]
+        if "mist" in data:
+            start, end, sky = data["mist"]
+            attributes.update({"minecraft:visual/fog_start_distance": start, "minecraft:visual/fog_end_distance": end,
+                               "minecraft:visual/sky_fog_end_distance": sky})
         if "particle" in data:
             particle, probability = data["particle"]
             attributes["minecraft:visual/ambient_particles"] = [

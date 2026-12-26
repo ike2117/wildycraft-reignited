@@ -91,6 +91,7 @@ final class QaTests {
         tests.put("gielinor.woods", GielinorTreeTests::woods);
         tests.put("gielinor.timber", GielinorTreeTests::timber);
         tests.put("gielinor.groves", GielinorGroveTests::sameInAnyOrder);
+        tests.put("gielinor.screen", GielinorScreenTests::screen);
         tests.put("gielinor.sunflowers", GielinorGroveTests::sunflowers);
         tests.put("gielinor.lonely_trees", GielinorGroveTests::lonelyTrees);
         tests.put("gielinor.bounded_groves", GielinorGroveTests::boundedLists);
