@@ -97,9 +97,9 @@ BIOMES = {
     "kharidian_oasis": land(
         (1.5, 0.5, False), ("#86b846", "#64a035", "#469ec2", "#0e4350", "#e6dfc2", "#8cc2f0"),
         ("grove_kharidian_oasis", "flowers_oasis", "minecraft:patch_grass_plain", "minecraft:patch_sugar_cane",
-         "minecraft:patch_melon", "minecraft:seagrass_river", "minecraft:disk_sand", "minecraft:disk_clay"),
+         "minecraft:patch_melon", "lilies_oasis", "minecraft:seagrass_river", "minecraft:disk_sand", "minecraft:disk_clay"),
         (("rabbit", 6, 2, 3), ("frog", 8, 2, 5), ("parrot", 4, 1, 2)),
-        modern_creatures=CAMELS),
+        modern_creatures=CAMELS, lakes=()),
     "karamja_jungle": land(
         (0.95, 0.9, True), ("#7cb535", "#58a02a", "#3fa6ab", "#0b3d40", "#c4dfc8", "#7cbdea"),
         ("grove_karamja_jungle", "grove_karamja_undergrowth", "flowers_karamja", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",

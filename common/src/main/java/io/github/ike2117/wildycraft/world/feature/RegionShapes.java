@@ -266,17 +266,25 @@ final class RegionShapes {
         plan.crown(x + dx * 2, y - 1, z + dz * 2);
     }
 
-    /** A young palm: a rosette of fronds at eye level. */
+    /** A young palm: a short trunk whose fronds arch out from its top and hang down at their tips, with short ones between them. */
     static void palmShrub(TreePlan plan, RandomSource random) {
-        int height = random.nextInt(2);
-        plan.post(0, 0, height, 0);
-        plan.crown(0, height + 1, 0);
+        int top = 3 + random.nextInt(2);
+        plan.post(0, 0, top - 1, 0);
+        plan.crown(0, top, 0);
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            plan.crown(side.getStepX(), height + 1, side.getStepZ());
-            plan.crown(side.getStepX() * 2, height + 1, side.getStepZ() * 2);
-            if (random.nextInt(3) > 0) {
-                plan.crown(side.getStepX() * 2, height, side.getStepZ() * 2);
-                plan.crown(side.getStepX() * 3, height, side.getStepZ() * 3);
+            int dx = side.getStepX();
+            int dz = side.getStepZ();
+            plan.crown(dx, top, dz);
+            plan.crown(dx * 2, top, dz * 2);
+            plan.crown(dx * 2, top - 1, dz * 2);
+            plan.crown(dx * 3, top - 1, dz * 3);
+            if (random.nextInt(4) > 0) {
+                plan.crown(dx * 3, top - 2, dz * 3);
+            }
+            if (random.nextInt(5) > 0) {
+                Direction next = side.getClockWise();
+                plan.crown(dx + next.getStepX(), top, dz + next.getStepZ());
+                plan.crown(dx + next.getStepX(), top - 1, dz + next.getStepZ());
             }
         }
     }

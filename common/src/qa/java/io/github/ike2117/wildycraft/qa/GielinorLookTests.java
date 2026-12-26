@@ -89,8 +89,8 @@ final class GielinorLookTests {
     }
 
     static void desert(QaContext q) {
-        shoot(q, "desert", Shot.over("overview", 400, 16, -1312, 0, 22), Shot.over("oasis", 850, 16, -1320, 0, 22),
-                Shot.over("oasis_eye", 850, 3, -1290, 0, 3));
+        shoot(q, "desert", Shot.over("overview", 400, 16, -1312, 0, 22), Shot.over("oasis", 928, 30, -520, 0, 26),
+                Shot.over("oasis_eye", 928, 4, -465, 0, 6));
     }
 
     static void karamja(QaContext q) {

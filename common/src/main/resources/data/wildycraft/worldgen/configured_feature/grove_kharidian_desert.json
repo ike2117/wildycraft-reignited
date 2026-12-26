@@ -3,7 +3,7 @@
   "config": {
     "biome": "wildycraft:kharidian_desert",
     "cell": 13,
-    "chance": 34,
+    "chance": 17,
     "trees": [
       {
         "tree": "date_palm",

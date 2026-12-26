@@ -3,11 +3,18 @@
   "config": {
     "biome": "wildycraft:kharidian_oasis",
     "cell": 7,
-    "chance": 75,
+    "chance": 56,
+    "bare": 14,
     "trees": [
       {
         "tree": "date_palm",
-        "weight": 68
+        "weight": 68,
+        "below": 66
+      },
+      {
+        "tree": "date_palm",
+        "weight": 12,
+        "from": 66
       },
       {
         "tree": "palm_shrub",

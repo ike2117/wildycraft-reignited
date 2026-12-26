@@ -177,6 +177,9 @@ cracks is enclosed, and still lies there after every block of it was told to flo
 It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
 `gielinor.troll_bands` goes through all high walls on Troll Country's coasts and inland, and fails if a band of rock stops in the middle of one.
+`gielinor.oases` checks that oases lie in the desert with nothing but desert around them, and that one has ponds that
+hold their water, grass and palms.
+
 `gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
 Karamja and Fossil Island are far from other land and that Fossil Island has three large parts. `gielinor.fossil_parts` checks what grows in
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.

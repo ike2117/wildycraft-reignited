@@ -56,7 +56,7 @@ from closer up.
 | Orange | **Kandarin** | Green oak woods with copper-red maples among them, mossy rocks, grey roads and patches of blue flowers. Extra coal. |
 | Teal | **Tirannwn** | Tall, misty evergreens around olive and teal glades, with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools with fallen logs and reeds, and the Haunted Woods, whose dead trees stand well apart and claw at the sky. Where the two meet, the River Salve runs all along the border to Misthalin. |
-| Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, extra gold, and green banks with date palms along the River Elid. |
+| Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, and extra gold. Oases lie out in the sand: ponds in a green hollow with date palms, flowers and melons, which passes through dry scrub into the dunes. |
 | Bright green with a red dot | **Karamja** | A thick jungle around an almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. Always an island in open sea. |
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses and sunflowers, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple, pink and near black | **Fossil Island** | Always an island, with a narrow beach with palms around three large parts: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
@@ -116,7 +116,7 @@ Where new chunks meet them, the ground can change abruptly.
 ![Cliffs in the Kharidian Desert](images/gielinor-desert.jpg)
 
 To find a biome, use `/locate biome wildycraft:karamja_volcano` while you are in
-Gielinor. Data packs and other mods can use the tag `#wildycraft:is_gielinor`
+Gielinor, or `wildycraft:kharidian_oasis` for the nearest oasis. Data packs and other mods can use the tag `#wildycraft:is_gielinor`
 and those for single regions, such as `#wildycraft:is_wilderness` or `#wildycraft:is_fossil_island`.
 
 ## Caves

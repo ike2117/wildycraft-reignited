@@ -26,6 +26,11 @@ def noise(low, high=None, name="surface"):
             "max_threshold": 1e9 if high is None else high}
 
 
+def speck(low):
+    """Specks of a few blocks each. Half of the ground has a value above 0."""
+    return noise(low, name="surface_swamp")
+
+
 def negate(condition):
     return {"type": "minecraft:not", "invert": condition}
 
@@ -105,7 +110,11 @@ def tops():
              when(DRY, track("dirt_path", "smooth_sandstone")),
              sand()),
         when(biome("kharidian_oasis"),
-             when(above(64, 0), GRASS),
+             # From the water up: lush ground, then dry scrub, in specks that thin out into the desert's sand.
+             when(DRY, when(negate(above(65)), when(speck(-0.6), GRASS), block("coarse_dirt")),
+                  when(negate(above(66)), when(speck(0.05), GRASS), when(speck(-0.3), block("coarse_dirt"))),
+                  when(negate(above(67)), when(speck(0.4), GRASS), when(speck(0.05), block("coarse_dirt"))),
+                  when(speck(0.5), block("coarse_dirt"))),
              sand()),
         when(biome("fremennik_icelands"),
              when(STEEP, slate()),

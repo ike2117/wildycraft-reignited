@@ -201,11 +201,19 @@ final class GielinorAtlas {
     private final @Nullable Oval whiteWolf;
     private final Set<GielinorBiome> regions;
     private final LavaRivers lavaRivers;
+    private final GielinorLayout layout;
+    private final GielinorOases oases;
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
 
     GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
+        this(layout, borders, GielinorOases.NONE);
+    }
+
+    private GielinorAtlas(GielinorLayout layout, NormalNoise borders, GielinorOases oases) {
+        this.layout = layout;
+        this.oases = oases;
         this.seed = layout.seed();
         this.borders = borders;
         this.lands = layout.lands().toArray(Land[]::new);
@@ -237,6 +245,32 @@ final class GielinorAtlas {
                         return regional(wx, wz, Channel.UPLIFT, 0) * BLOCKS_PER_OFFSET;
                     }
                 });
+    }
+
+    /** The same map with oases in its desert. Their places depend on all else, so they come last, and only on a map that is used. */
+    GielinorAtlas withOases() {
+        return new GielinorAtlas(layout, borders, GielinorOases.plan(this));
+    }
+
+    GielinorOases oases() {
+        return oases;
+    }
+
+    /** Whether a position in the world is in the map's Kharidian Desert, away from the sea and the rivers. */
+    boolean isDesert(double x, double z) {
+        double wx = warpX(x, z);
+        double wz = warpZ(x, z);
+        return region(wx, wz) == GielinorBiome.KHARIDIAN_DESERT && parted(wx, wz) > SHORE_STRIP && toRiver(wx, wz) > RIVER_VALLEY;
+    }
+
+    /** Whether a position in the world is in an oasis. */
+    boolean isOasis(double x, double z) {
+        return oases.isIn(borders, x, z);
+    }
+
+    /** What the hollows around the oases add to the offset, which is mostly less than nothing. */
+    double hollows(double x, double z, double offset) {
+        return oases.shape(borders, x, z, (offset + 1) * BLOCKS_PER_OFFSET) / BLOCKS_PER_OFFSET;
     }
 
     /** Whether a position is in the Wilderness, and well away from its borders with water. */

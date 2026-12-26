@@ -1,0 +1,12 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:lily_pad"
+      }
+    ],
+    "tries": 10,
+    "spread": 6
+  }
+}

@@ -109,8 +109,10 @@ def density_functions():
         "ground": cached(add(add("wildycraft:gielinor/slopes", landform("terraces", "wildycraft:gielinor/slopes")),
                              add(landform("dunes", flat_noise("wildycraft:gielinor_dunes")),
                                  landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
+        "land": cached(add(add("wildycraft:gielinor/ground", mounds()), landform("tar", flat_noise("wildycraft:gielinor_tar")))),
+        # Oases lie in hollows of whatever the desert is like there.
         "offset": cached({"type": "minecraft:min", "argument1": coast(), "argument2":
-                          add(add("wildycraft:gielinor/ground", mounds()), landform("tar", flat_noise("wildycraft:gielinor_tar")))}),
+                          add("wildycraft:gielinor/land", landform("oases", "wildycraft:gielinor/land"))}),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),

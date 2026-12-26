@@ -64,6 +64,7 @@ final class QaTests {
         tests.put("gielinor.borders", GielinorSeedTests::borders);
         tests.put("gielinor.islands", GielinorShoreTests::islands);
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
+        tests.put("gielinor.oases", GielinorOasisTests::oases);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);

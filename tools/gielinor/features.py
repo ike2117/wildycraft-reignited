@@ -133,9 +133,11 @@ GROVES = {
     "grove_morytania_forest": grove("morytania_forest", 15, 92, (
         ("haunted_tree", 62), ("bottle_tree", 20), ("shrub", 7), ("mire_mushroom", 5), ("mire_log", 6)),
         clearings=0.42, apart=11),
-    "grove_kharidian_desert": grove("kharidian_desert", 13, 34, (("date_palm", 22), ("palm_shrub", 78)), (
+    "grove_kharidian_desert": grove("kharidian_desert", 13, 17, (
+        ("date_palm", 22), ("palm_shrub", 78)), (
         ("cacti", 18, 75),)),
-    "grove_kharidian_oasis": grove("kharidian_oasis", 7, 75, (("date_palm", 68), ("palm_shrub", 32))),
+    "grove_kharidian_oasis": grove("kharidian_oasis", 7, 56, (
+        ("date_palm", 68, {"below": 66}), ("date_palm", 12, {"from": 66}), ("palm_shrub", 32)), bare=14),
     "grove_karamja_jungle": grove("karamja_jungle", 7, 90, (
         ("jungle_palm", 66), ("palm_shrub", 14), ("mahogany", 8), ("teak", 8), ("coast_palm", 60, {"below": 66})),
         clearings=0.45),
@@ -203,6 +205,7 @@ def configured():
         "flowers_tirannwn": scatter(22, 5, "blue_orchid", "oxeye_daisy", "cornflower"),
         "flowers_karamja": scatter(10, 5, "orange_tulip", "red_tulip", "allium"),
         "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
+        "lilies_oasis": scatter(10, 6, "lily_pad"),
         "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
         "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
         "sunflowers": scatter(6, 3, "sunflower"),
@@ -278,6 +281,7 @@ def placed():
         **{"flowers_" + land: flowers("flowers_" + land, chance) for land, chance in (
             ("kandarin", 4), ("tirannwn", 3), ("karamja", 7), ("oasis", 3), ("fremennik", 6), ("varlamore", 5))},
         "sunflowers": flowers("sunflowers", 3),
+        "lilies_oasis": flowers("lilies_oasis", 1),
         "snow_drift": feature("snow_drift"),
         "troll_rock": feature("troll_rock"),
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
@@ -383,7 +387,7 @@ STEPS = (
      "minecraft:patch_cactus_desert", "minecraft:seagrass_swamp",
      "minecraft:patch_berry_common", "minecraft:patch_berry_rare", "minecraft:vines", "minecraft:patch_melon",
      "minecraft:seagrass_normal", "minecraft:seagrass_river", "minecraft:kelp_cold"),
-    ("minecraft:freeze_top_layer", "snow_drift"),
+    ("minecraft:freeze_top_layer", "snow_drift", "lilies_oasis"),
 )
 
 

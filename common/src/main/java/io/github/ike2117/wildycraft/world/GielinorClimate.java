@@ -16,8 +16,6 @@ final class GielinorClimate {
     /** Rivers run where weirdness is near zero, unless erosion is so low that the valley is a mountain pass. */
     private static final double RIVER = 0.05;
     private static final double MOUNTAIN = -0.375;
-    private static final double OASIS = 0.13;
-    private static final double OASIS_TOP = SEA_LEVEL + 9;
     /** Temperatures between the cold, cool, warm and hot lands beyond the map. */
     private static final double COLD = -0.27;
     private static final double MILD = 0;
@@ -41,7 +39,7 @@ final class GielinorClimate {
         return continents <= SHORE;
     }
 
-    /** The biome of a column that is not in the sea and whose land, were it dry, is {@code land}. */
+    /** The biome of a column that is neither in the sea nor in an oasis and whose land, were it dry, is {@code land}. */
     static GielinorBiome classify(GielinorBiome land, double humidity, double continents, double erosion, double weirdness,
             double height) {
         boolean river = Math.abs(weirdness) < RIVER && erosion > MOUNTAIN && continents > SHORE;
@@ -50,10 +48,6 @@ final class GielinorClimate {
         }
         if (continents < (isFossilIsland(land) ? FOSSIL_SHORE : BEHIND_SHORE) && height < BEACH_TOP && !hasOwnShore(land)) {
             return GielinorBiome.GIELINOR_BEACH;
-        }
-        if (land == GielinorBiome.KHARIDIAN_DESERT) {
-            boolean oasis = Math.abs(weirdness) < OASIS && erosion > MOUNTAIN && height < OASIS_TOP && continents > SHORE;
-            return oasis ? GielinorBiome.KHARIDIAN_OASIS : land;
         }
         if (land == GielinorBiome.MISTHALIN_PLAINS) {
             return wooded(humidity, weirdness) ? GielinorBiome.MISTHALIN_WOODS : land;

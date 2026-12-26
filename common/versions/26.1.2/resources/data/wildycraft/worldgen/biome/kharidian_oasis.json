@@ -27,11 +27,7 @@
   ],
   "features": [
     [],
-    [
-      "wildycraft:lake_water",
-      "wildycraft:lake_lava",
-      "wildycraft:lake_lava_high"
-    ],
+    [],
     [],
     [],
     [],
@@ -66,7 +62,8 @@
       "minecraft:seagrass_river"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:lilies_oasis"
     ]
   ],
   "spawners": {

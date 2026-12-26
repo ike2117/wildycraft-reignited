@@ -81,6 +81,9 @@ public final class GielinorBiomeSource extends BiomeSource {
         if (GielinorClimate.isSea(continents, height)) {
             return GielinorBiome.GIELINOR_OCEAN;
         }
+        if (GielinorAtlas.of(sampler).isOasis(context.blockX(), context.blockZ())) {
+            return GielinorBiome.KHARIDIAN_OASIS;
+        }
         double erosion = sampler.erosion().compute(context);
         double humidity = sampler.humidity().compute(context);
         return GielinorClimate.classify(land(context, sampler, humidity, erosion), humidity, continents,
