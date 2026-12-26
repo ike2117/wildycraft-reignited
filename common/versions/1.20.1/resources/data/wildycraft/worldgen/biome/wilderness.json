@@ -3,15 +3,15 @@
   "temperature": 0.5,
   "downfall": 0.1,
   "effects": {
-    "fog_color": 3616561,
-    "sky_color": 2629925,
+    "fog_color": 4009513,
+    "sky_color": 1972249,
     "water_color": 5709599,
     "water_fog_color": 1837064,
     "grass_color": 6050360,
     "foliage_color": 4866348,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
-      "sound": "minecraft:ambient.soul_sand_valley.mood",
+      "sound": "minecraft:ambient.nether_wastes.mood",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
@@ -20,7 +20,12 @@
       "options": {
         "type": "minecraft:ash"
       },
-      "probability": 0.045
+      "probability": 0.025
+    },
+    "ambient_sound": "minecraft:ambient.nether_wastes.loop",
+    "additions_sound": {
+      "sound": "minecraft:ambient.nether_wastes.additions",
+      "tick_chance": 0.008
     }
   },
   "carvers": {

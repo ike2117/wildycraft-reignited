@@ -17,6 +17,7 @@ import io.github.ike2117.wildycraft.world.feature.PlantedTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
 import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
 import io.github.ike2117.wildycraft.world.feature.TrollRockFeature;
+import io.github.ike2117.wildycraft.world.feature.VolcanicSpiresFeature;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
 import net.minecraft.core.particles.ParticleType;
@@ -74,6 +75,7 @@ public final class GielinorWorld {
         FEATURES.register("lava_crack", LavaCrackFeature::new);
         FEATURES.register("war_craters", WarCratersFeature::new);
         FEATURES.register("warzone", WarzoneFeature::new);
+        FEATURES.register("volcanic_spires", VolcanicSpiresFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
         FEATURES.register("planted_tree", PlantedTreeFeature::new);

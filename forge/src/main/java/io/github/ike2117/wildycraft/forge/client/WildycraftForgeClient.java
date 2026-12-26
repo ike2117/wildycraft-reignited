@@ -6,7 +6,7 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
-import io.github.ike2117.wildycraft.client.world.ElvenMist;
+import io.github.ike2117.wildycraft.client.world.GielinorFog;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
@@ -38,6 +38,8 @@ import net.minecraftforge.resource.PathPackResources;
 
 /** Client-only setup, called from the mod constructor on the physical client only. */
 public final class WildycraftForgeClient {
+    private static final GielinorFog FOG = new GielinorFog();
+
     private WildycraftForgeClient() {
     }
 
@@ -56,21 +58,24 @@ public final class WildycraftForgeClient {
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
     }
 
-    /** The mist of Tirannwn. In water, lava and powder snow the fog stays as it is. */
+    /** The fog of Gielinor's lands. In lava and powder snow the fog stays as it is. */
     private static void onFog(ViewportEvent.RenderFog event) {
         Camera camera = event.getCamera();
         ClientLevel level = Minecraft.getInstance().level;
-        if (event.getType() != FogType.NONE || level == null) {
+        if (event.getType() != FogType.NONE && event.getType() != FogType.WATER || level == null) {
             return;
         }
         Vec3 eye = camera.getPosition();
-        float mist = ElvenMist.at(level, eye.x, eye.y, eye.z);
-        if (mist <= 0) {
+        if (!FOG.look(level, eye.x, eye.y, eye.z)) {
             return;
         }
-        boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
-        event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : ElvenMist.start(mist, event.getNearPlaneDistance()));
-        event.setFarPlaneDistance(ElvenMist.end(mist, event.getFarPlaneDistance(), sky));
+        if (event.getType() == FogType.WATER) {
+            event.setFarPlaneDistance(FOG.waterEnd(event.getFarPlaneDistance()));
+        } else {
+            boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
+            event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : FOG.start(event.getNearPlaneDistance()));
+            event.setFarPlaneDistance(FOG.end(event.getFarPlaneDistance(), sky));
+        }
         // The new distances only count if it is cancelled.
         event.setCanceled(true);
     }

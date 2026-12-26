@@ -191,13 +191,14 @@ def configured():
         "lava_crack": {"type": "wildycraft:lava_crack", "config": {}},
         "war_craters": {"type": "wildycraft:war_craters", "config": {}},
         "warzone": {"type": "wildycraft:warzone", "config": {}},
+        "volcanic_spires": {"type": "wildycraft:volcanic_spires", "config": {}},
         "fossil_island": {"type": "wildycraft:fossil_island", "config": {}},
         "trees_misthalin_plains": kinds("common", (0.34, "oak"), (0.3, "great_oak"), (0.05, "yew")),
         "trees_misthalin_woods": kinds("oak", (0.3, "great_oak"), (0.09, "yew"), (0.5, "common")),
         "shrub": tree("shrub"),
         "willow": tree("willow"),
-        "trees_wilderness": kinds("bleached_snag", (0.22, "charred_snag"), (0.14, "bleached_stump"),
-                                  (0.08, "charred_stump")),
+        # Tried in this order, so that 55 of 100 are charred snags, 15 charred stumps, 22 bleached snags and 8 bleached stumps.
+        "trees_wilderness": kinds("charred_snag", (0.15, "charred_stump"), (0.26, "bleached_snag"), (0.13, "bleached_stump")),
         "trees_wilderness_volcanic": kinds("charred_snag", (0.25, "charred_stump")),
         "flowers_misthalin": scatter(40, 6, "cornflower", "azure_bluet", "oxeye_daisy", "dandelion"),
         "fossil_toadstools": scatter(36, 5, "wildycraft:fossil_toadstools"),
@@ -322,12 +323,13 @@ def placed():
         # 1.6.4's springs, which trickle into caves.
         "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
-        "basalt_columns": feature("minecraft:small_basalt_columns", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
+        # Its name is older than what it places. Another would change its place in STEPS.
+        "basalt_columns": feature("volcanic_spires", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),
         "lava_river": feature("lava_river"),
         "lava_crack": feature("lava_crack"),
         # Like rivers and cracks, once for each chunk.
         "war_craters": feature("war_craters"),
-        "warzone": feature("warzone", weighted((1, 3), (2, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
+        "warzone": feature("warzone"),
         "trees_misthalin_plains": wood("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
         "trees_misthalin_woods": wood("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
         # They look for water themselves, and most find none.
@@ -336,7 +338,7 @@ def placed():
         "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
         "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
         "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),
-        "trees_wilderness": wood("trees_wilderness", (0, 6), (1, 4)),
+        "trees_wilderness": wood("trees_wilderness", (0, 9), (1, 2)),
         "trees_wilderness_volcanic": wood("trees_wilderness_volcanic", (0, 4), (1, 1)),
     }
 

@@ -155,6 +155,8 @@ def noises():
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
         "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},
         "gielinor_cracks": {"firstOctave": -4, "amplitudes": [1.0, 0.6]},
+        # The Wilderness's ground, in areas some 100 blocks wide. No small waves: they made the ground change every few steps.
+        "gielinor_wasteland": {"firstOctave": -8, "amplitudes": [1.0, 0.35, 0.1]},
         # The water in Fossil Island's tar swamp: runs where it is 0, pools where it is far from that.
         "gielinor_tar": {"firstOctave": -6, "amplitudes": [1.0, 0.45, 0.15]},
     }

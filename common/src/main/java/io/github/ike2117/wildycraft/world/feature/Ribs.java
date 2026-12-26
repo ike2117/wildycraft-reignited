@@ -16,7 +16,7 @@ final class Ribs {
     private Ribs() {
     }
 
-    /** A spine with pairs of ribs, every third block. Reaches {@code 2 * pairs} blocks along and {@code half + 1} across. */
+    /** A spine with pairs of ribs, every third block. Reaches {@code pairs} blocks along and {@code half + 1} across. */
     static boolean place(Ground ground, RandomSource random, int x, int z, int pairs, int half) {
         boolean alongX = random.nextBoolean();
         int height = ground.floor(x, z);

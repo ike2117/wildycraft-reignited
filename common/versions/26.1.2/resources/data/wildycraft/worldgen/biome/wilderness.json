@@ -3,24 +3,41 @@
   "temperature": 0.5,
   "downfall": 0.1,
   "attributes": {
-    "minecraft:visual/fog_color": "#372f31",
-    "minecraft:visual/sky_color": "#282125",
+    "minecraft:visual/fog_color": "#3d2e29",
+    "minecraft:visual/sky_color": "#1e1819",
     "minecraft:visual/water_fog_color": "#1c0808",
-    "minecraft:visual/cloud_color": "#55362e2e",
+    "minecraft:visual/cloud_color": "#aa2b2321",
+    "minecraft:visual/fog_start_distance": 18,
+    "minecraft:visual/fog_end_distance": 88,
+    "minecraft:visual/sky_fog_end_distance": 88,
+    "minecraft:visual/cloud_fog_end_distance": 140,
+    "minecraft:visual/sky_light_color": "#ead6c9",
+    "minecraft:visual/sky_light_factor": 0.85,
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
           "type": "minecraft:ash"
         },
-        "probability": 0.045
+        "probability": 0.025
+      },
+      {
+        "particle": {
+          "type": "minecraft:smoke"
+        },
+        "probability": 0.006
       }
     ],
     "minecraft:audio/ambient_sounds": {
       "mood": {
-        "sound": "minecraft:ambient.soul_sand_valley.mood",
+        "sound": "minecraft:ambient.nether_wastes.mood",
         "tick_delay": 6000,
         "block_search_extent": 8,
         "offset": 2.0
+      },
+      "loop": "minecraft:ambient.nether_wastes.loop",
+      "additions": {
+        "sound": "minecraft:ambient.nether_wastes.additions",
+        "tick_chance": 0.008
       }
     }
   },

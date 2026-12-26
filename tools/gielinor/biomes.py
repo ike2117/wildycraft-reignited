@@ -56,18 +56,21 @@ BIOMES = {
         (("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("horse", 4, 2, 6), ("fox", 6, 2, 4), ("wolf", 5, 4, 4),
          ("rabbit", 6, 2, 3))),
     "wilderness": land(
-        (0.5, 0.1, True), ("#5c5238", "#4a412c", "#571f1f", "#1c0808", "#372f31", "#282125"),
+        (0.5, 0.1, True), ("#5c5238", "#4a412c", "#571f1f", "#1c0808", "#3d2e29", "#1e1819"),
         ("trees_wilderness", "minecraft:patch_dead_bush", "lake_lava_wilderness", "lava_river", "lava_crack", "war_craters", "warzone"),
         (), (("skeleton", 110, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
              ("enderman", 25, 1, 4), ("wither_skeleton", 15, 1, 3)),
-        WILD_METALS, particle=("ash", 0.045), mood="ambient.soul_sand_valley.mood", clouds="#55362e2e", lakes=("lake_lava", "lake_lava_high")),
+        WILD_METALS, particle=("ash", 0.025), second=("smoke", 0.006), mood="ambient.nether_wastes.mood",
+        loop="ambient.nether_wastes.loop", additions=("ambient.nether_wastes.additions", 0.008),
+        clouds="#aa2b2321", daylight=("#ead6c9", 0.85), mist=(18, 88, 88), cloud_end=140, lakes=("lake_lava", "lake_lava_high")),
     "wilderness_volcanic": land(
-        (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#2f1b18", "#1f1010"),
+        (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#472219", "#160c0b"),
         ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "war_craters", "warzone",
          "trees_wilderness_volcanic"),
         (), (("skeleton", 80, 4, 4), ("wither_skeleton", 35, 1, 4), ("enderman", 20, 1, 4), ("magma_cube", 10, 1, 3)),
-        WILD_METALS, particle=("white_ash", 0.06), mood="ambient.basalt_deltas.mood", clouds="#662b1c1a",
-        loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.008),
+        WILD_METALS, particle=("white_ash", 0.055), second=("small_flame", 0.003), mood="ambient.basalt_deltas.mood",
+        loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.011),
+        clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(12, 68, 68), cloud_end=112,
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
         (0.7, 0.9, True), ("#456f55", "#47603a", "#4f7a72", "#162926", "#46554d", "#29332f"),
@@ -134,7 +137,7 @@ BIOMES = {
         (("skeleton", 90, 4, 4), ("spider", 90, 4, 4), ("creeper", 70, 4, 4), ("enderman", 20, 1, 4),
          ("witch", 15, 1, 1)),
         particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC, clouds="#669ab5ae",
-        # Before 26.1 no biome has these: see the Java class ElvenMist, which has the same numbers.
+        # Before 26.1 no biome has these: see the Java class GielinorFog, which has the same numbers for all lands.
         mist=(18, 88, 128)),
     "varlamore_savannah": land(
         (1.2, 0.15, False), ("#c0ae48", "#6f8f30", "#4c94b8", "#10394d", "#eadbb8", "#82b8ed"),
@@ -216,10 +219,18 @@ def biome(name, modern):
             start, end, sky = data["mist"]
             attributes.update({"minecraft:visual/fog_start_distance": start, "minecraft:visual/fog_end_distance": end,
                                "minecraft:visual/sky_fog_end_distance": sky})
+        if "murk" in data:
+            attributes["minecraft:visual/water_fog_end_distance"] = data["murk"]
+        if "cloud_end" in data:
+            attributes["minecraft:visual/cloud_fog_end_distance"] = data["cloud_end"]
+        if "daylight" in data:
+            attributes.update({"minecraft:visual/sky_light_color": data["daylight"][0],
+                               "minecraft:visual/sky_light_factor": data["daylight"][1]})
         if "particle" in data:
-            particle, probability = data["particle"]
+            # Older biomes have only one: the Java class GielinorAmbience adds the second there.
             attributes["minecraft:visual/ambient_particles"] = [
-                {"particle": {"type": "minecraft:" + particle}, "probability": probability}]
+                {"particle": {"type": "minecraft:" + particle}, "probability": probability}
+                for particle, probability in (data[key] for key in ("particle", "second") if key in data)]
         sounds = {"mood": mood(data)}
         if "loop" in data:
             sounds["loop"] = "minecraft:" + data["loop"]
