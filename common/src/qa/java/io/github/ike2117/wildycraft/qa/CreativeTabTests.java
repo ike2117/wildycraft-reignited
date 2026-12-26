@@ -70,6 +70,8 @@ final class CreativeTabTests {
         q.input.openInventory();
         tabs.forEach(tab -> found.addAll(q.input.creativeTabItems(tab)));
         q.input.closeScreen();
-        QaContext.equal(without(items(), found), List.of(), "items that are in no tab of vanilla's");
+        // Every Compat has a setting for where its items go, and may only put them into a tab of its own.
+        List<String> ours = items().stream().filter(item -> !item.startsWith("wildycraft:ec/")).toList();
+        QaContext.equal(without(ours, found), List.of(), "items that are in no tab of vanilla's");
     }
 }
