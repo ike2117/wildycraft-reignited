@@ -9,12 +9,12 @@
       {
         "tree": "arctic_pine",
         "weight": 45,
-        "below": 100
+        "below": 110
       },
       {
         "tree": "wind_pine",
         "weight": 14,
-        "below": 112
+        "below": 124
       }
     ],
     "rocks": [

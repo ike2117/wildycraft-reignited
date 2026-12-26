@@ -150,8 +150,24 @@ final class GielinorAtlas {
     private static final double TERRACE_FULL = 82;
     /** How much of the steps' shape the land takes on. The rest is its own slope. */
     private static final double TERRACE_SHARE = 0.9;
-    /** How much closer than any other land Troll Country has to be for full steps, in radii of its regions. */
-    private static final double TERRACE_LEAD = 0.2;
+    /** How much closer than any other land a cold land has to be for its full steps or peaks, in radii of its regions. */
+    private static final double LEAD = 0.2;
+    /** Troll Country above this height is stretched by this much of what is above it, and by less on the first of its slopes. */
+    private static final double ALPINE_FOOT = 95;
+    private static final double ALPINE_STRETCH = 0.7;
+    private static final double ALPINE_EASE = 20;
+    /** Above this height peaks grow less and less, by no more than so many blocks. The world's top would cut higher ones off. */
+    private static final double SUMMIT = 270;
+    private static final double SUMMIT_ROOM = 45;
+    /**
+     * The Fremennik lands are low at the coast. Farther than the first of these from it their erosion falls, and what is above the
+     * last is stretched, both fully from the second on. Any less erosion than this would lift their rivers out of their beds.
+     */
+    private static final double FJELL_FROM = 90;
+    private static final double FJELL_TO = 220;
+    private static final double FJELL_EROSION = -0.36;
+    private static final double FJELL_STRETCH = 1.3;
+    private static final double FJELL_FOOT = 78;
     /** Beyond this many radii from its middle a region's {@link #share} is nothing. It fades out before that. */
     private static final double REACH = 1.7;
     private static final double FADING = 1.4;
@@ -172,12 +188,12 @@ final class GielinorAtlas {
     private static final double TAR_POOL_BANK = 0.5;
     private static final double TAR_POOL = 0.58;
     /** Where the slopes of Karamja's volcano are too high for the jungle, in blocks above its foot. */
-    private static final double BARE_SLOPES = 34;
+    private static final double BARE_SLOPES = 54.6;
     /**
      * The same for the Wilderness's volcanoes, which may stand partly in another region. Low enough that the biome reaches
      * more than a chunk past the crater on all sides, as it is the one that fills the crater with lava.
      */
-    private static final double ASH_SLOPES = 12;
+    private static final double ASH_SLOPES = 20.3;
     /** {@link #craterLava} outside craters. */
     static final int NO_LAVA = Integer.MIN_VALUE;
 
@@ -575,6 +591,7 @@ final class GielinorAtlas {
         double bog = smoothstep(0.6, 0.9, Math.max(share(GielinorBiome.MORYTANIA_SWAMP, wx, wz),
                 share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz)));
         double mapped = unshattered(Math.min(regional(wx, wz, Channel.EROSION, noise), Mth.lerp(bog, UNBROKEN, 1)));
+        mapped = Mth.lerp(fjell(wx, wz), mapped, Math.min(mapped, FJELL_EROSION));
         for (Cone cone : cones) {
             mapped = Mth.lerp(1 - smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz)), mapped, CONE_EROSION);
         }
@@ -675,6 +692,7 @@ final class GielinorAtlas {
             mapped = Mth.lerp(swamp, mapped, GielinorLayout.offsetOf(BOG));
         }
         mapped = levelTar(wx, wz, mapped);
+        mapped += fells(wx, wz, mapped);
         for (Cone cone : cones) {
             if (cone.distanceTo(wx, wz) < cone.radius()) {
                 mapped = cone.shape(wx, wz, mapped);
@@ -686,18 +704,44 @@ final class GielinorAtlas {
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
     }
 
+    /** What makes the Fremennik's high ground inland higher still. Their valleys, fjords and borders stay as they are. */
+    private double fells(double wx, double wz, double offset) {
+        double height = (offset + 1) * BLOCKS_PER_OFFSET;
+        double fjell = height <= FJELL_FOOT ? 0 : fjell(wx, wz);
+        return fjell <= 0 ? 0 : FJELL_STRETCH * fjell * openLand(wx, wz) * eased(height - FJELL_FOOT) / BLOCKS_PER_OFFSET;
+    }
+
+    private static double summit(double height) {
+        return SUMMIT + SUMMIT_ROOM * (1 - Math.exp((SUMMIT - height) / SUMMIT_ROOM));
+    }
+
+    /** Close to nothing at first, and then about as much as a height. */
+    private static double eased(double height) {
+        return height * height / (height + ALPINE_EASE);
+    }
+
+    /** 0 to 1 for how far a position is inside the Fremennik mainland, away from its fjords and the other lands. */
+    private double fjell(double wx, double wz) {
+        double inland = smoothstep(FJELL_FROM, FJELL_TO, parted(wx, wz));
+        return inland <= 0 || isOnIslet(wx, wz) ? 0 : inland * within(GielinorBiome.FREMENNIK_ICELANDS, wx, wz);
+    }
+
     /** Raises low ground on an islet out of the sea. The channel around it stays as deep as it is. */
     private double aboveSea(double wx, double wz, double offset) {
         double ground = GielinorLayout.offsetOf(ISLET_GROUND);
         if (offset >= ground) {
             return offset;
         }
+        return isOnIslet(wx, wz) ? Mth.lerp(smoothstep(0, ISLET_SLOPE, parted(wx, wz)), offset, ground) : offset;
+    }
+
+    private boolean isOnIslet(double wx, double wz) {
         for (Land island : islands) {
             if (island.oval().narrowest() < ISLET && island.inland(wx, wz) > 0) {
-                return Mth.lerp(smoothstep(0, ISLET_SLOPE, parted(wx, wz)), offset, ground);
+                return true;
             }
         }
-        return offset;
+        return false;
     }
 
     /** What the desert's dunes add to the offset. Their crests run where the noise is zero. */
@@ -736,7 +780,8 @@ final class GielinorAtlas {
 
     /**
      * What makes Troll Country's slopes go up like stairs, as Trollheim does: a wall of rock, a broad ledge, and the next wall.
-     * On the whole the land is as high as it was. No other land changes at all: the steps fade out before Troll Country ends.
+     * Then all of that is stretched upwards, which makes the walls of the high mountains higher and leaves the ledges as broad as
+     * they are. No other land changes at all: both fade out before Troll Country ends.
      *
      * @param offset the land's own offset
      */
@@ -745,33 +790,40 @@ final class GielinorAtlas {
         if (height <= TERRACE_FOOT) {
             return 0;
         }
-        double troll = trollCountry(wx, wz);
-        // Beyond a strait, the closest anchor may still be one of Troll Country's.
-        if (troll <= 0 || isles.containsKey(isle(wx, wz))) {
+        double troll = within(GielinorBiome.TROLL_COUNTRY, wx, wz);
+        if (troll <= 0) {
             return 0;
         }
         double step = Math.floor(height / TERRACE);
         double part = height / TERRACE - step;
         double moved = (smoothstep(0.32, 0.68, part) - part) * TERRACE * TERRACE_SHARE;
-        return troll * openLand(wx, wz) * smoothstep(TERRACE_FOOT, TERRACE_FULL, height) * moved / BLOCKS_PER_OFFSET;
+        double strength = troll * openLand(wx, wz);
+        double stepped = strength * smoothstep(TERRACE_FOOT, TERRACE_FULL, height) * moved;
+        double excess = Math.max(0, height + stepped - ALPINE_FOOT);
+        double raised = height + stepped + strength * ALPINE_STRETCH * eased(excess);
+        return (raised <= SUMMIT ? raised - height : summit(raised) - height) / BLOCKS_PER_OFFSET;
     }
 
     /**
-     * 0 wherever the {@link #region} is not Troll Country, and up to 1 farther in. A {@link #share} would not do: it adds up all
+     * 0 wherever the {@link #region} is not this one, and up to 1 farther in. A {@link #share} would not do: it adds up all
      * anchors of a region, so that two of them outweigh a closer one of the land that a position is in.
      */
-    private double trollCountry(double wx, double wz) {
+    private double within(GielinorBiome biome, double wx, double wz) {
         double own = Double.MAX_VALUE;
         double other = Double.MAX_VALUE;
         for (Anchor anchor : anchors) {
             double distance = anchor.distanceTo(wx, wz);
-            if (anchor.biome() == GielinorBiome.TROLL_COUNTRY) {
+            if (anchor.biome() == biome) {
                 own = Math.min(own, distance);
             } else {
                 other = Math.min(other, distance);
             }
         }
-        double inside = own >= other ? 0 : smoothstep(0, TERRACE_LEAD, other - own) * smoothstep(-REACH, -FADING, -own);
+        // Beyond a strait, the closest anchor may still be one of this region's.
+        if (own >= other || isles.containsKey(isle(wx, wz))) {
+            return 0;
+        }
+        double inside = smoothstep(0, LEAD, other - own) * smoothstep(-REACH, -FADING, -own);
         for (Cone cone : cones) {
             inside *= inside <= 0 ? 0 : smoothstep(cone.radius(), 1.2 * cone.radius(), cone.distanceTo(wx, wz));
         }

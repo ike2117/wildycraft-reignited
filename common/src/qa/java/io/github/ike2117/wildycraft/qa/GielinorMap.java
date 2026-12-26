@@ -265,7 +265,7 @@ final class GielinorMap {
                 return 0x802020;
             }
             double slope = column > 0 ? height - heights[column - 1][row] : 0;
-            int grey = (int) Math.max(0, Math.min(255, 60 + (height - 62) * 1.5 + slope * 3));
+            int grey = (int) Math.max(0, Math.min(255, 60 + (height - 62) * 0.85 + slope * 3));
             return new Color(grey, grey, (int) (grey * 0.8)).getRGB();
         });
     }

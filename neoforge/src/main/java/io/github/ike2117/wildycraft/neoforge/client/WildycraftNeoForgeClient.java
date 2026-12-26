@@ -11,6 +11,7 @@ import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import io.github.ike2117.wildycraft.client.world.ElvenMist;
+import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
@@ -58,7 +60,8 @@ public final class WildycraftNeoForgeClient {
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         //?}
         //? if <26.1 {
-        /*NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
+        /*modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
+        NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onFog);
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(

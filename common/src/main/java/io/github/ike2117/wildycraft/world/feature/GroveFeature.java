@@ -64,7 +64,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                 GielinorTree.CODEC.fieldOf("tree").forGetter(Kind::tree),
                 Codec.intRange(1, 1000).fieldOf("weight").forGetter(Kind::weight),
                 Codec.INT.optionalFieldOf("from", -64).forGetter(Kind::from),
-                Codec.INT.optionalFieldOf("below", 320).forGetter(Kind::below),
+                Codec.INT.optionalFieldOf("below", 384).forGetter(Kind::below),
                 Codec.BOOL.optionalFieldOf("teal").forGetter(Kind::teal),
                 ResourceKey.codec(Registries.BIOME).optionalFieldOf("beside").forGetter(Kind::beside)).apply(instance, Kind::new));
     }

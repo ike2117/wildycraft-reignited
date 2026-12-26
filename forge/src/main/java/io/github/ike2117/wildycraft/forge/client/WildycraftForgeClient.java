@@ -7,6 +7,7 @@ import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import io.github.ike2117.wildycraft.client.world.ElvenMist;
+import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -51,6 +53,7 @@ public final class WildycraftForgeClient {
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
+        modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFog);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);

@@ -30,7 +30,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     private static final int BED = 3;
     private static final int DEEPEST = 3;
     /** The most that is cut away over a river. */
-    private static final int GORGE = 48;
+    private static final int GORGE = 80;
 
     LavaRiverFeature() {
         super(NoneFeatureConfiguration.CODEC);

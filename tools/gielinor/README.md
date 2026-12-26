@@ -62,7 +62,12 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - The oases are hollows in the desert at places that `GielinorOases` picks for each map. It says where their biome is, and the
   channel `oases` of `landform` lowers the ground, which `offset.json` adds to the density function `land`. What the ground is made of
   follows from its height, in `surface.py`.
-- Troll Country's steps are the channel `terraces` of `landform`, which follows the density function `slopes`. The bands on its
+- The dimension is 384 blocks high from Y 0 (`MIN_Y` and `HEIGHT` in `terrain.py`), so its caves, ores and lava keep their heights
+  from the bottom. Only the mountains use what is above Y 256: Troll Country, the inland fells of the Fremennik and the volcanoes. The
+  tests `gielinor.height`, `gielinor.peaks` and `gielinor.summit` check it. `CLOUDS` in `terrain.py` only reaches 26.1 and later. The Java
+  class `GielinorSky` has the same number for the older versions. Change both.
+- Troll Country's steps are the channel `terraces` of `landform`, which follows the density function `slopes` and also stretches the
+  mountains, after the steps, so that these keep broad ledges. The bands on its
   walls come from the feature `troll_rock`, as the surface rule `steep` only knows slopes to the north and the east. It is the
   very first feature, and also does the edges of the chunks beside its own, or veins of ore would depend on their order.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature

@@ -104,6 +104,8 @@ final class GielinorGroundTests {
     private static final double FEWEST_EMERALDS = 3;
     private static final double MOST_EMERALDS = 25;
     private static final int EMERALDS_HIGH = 64;
+    /** No ground is higher. */
+    private static final int HIGHEST = 359;
     private static final Set<Block> BANDS = Set.of(Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK);
     /**
      * All features of Gielinor in the order in which the game counts them, one line for each step of decoration, with a hyphen for
@@ -253,7 +255,7 @@ final class GielinorGroundTests {
             q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
                 level.getChunk(chunkX, chunkZ);
-                for (BlockPos pos : BlockPos.betweenClosed(chunkX << 4, 1, chunkZ << 4, (chunkX << 4) + 15, 255, (chunkZ << 4) + 15)) {
+                for (BlockPos pos : BlockPos.betweenClosed(chunkX << 4, 1, chunkZ << 4, (chunkX << 4) + 15, HIGHEST, (chunkZ << 4) + 15)) {
                     BlockState state = level.getBlockState(pos);
                     int half = pos.getY() < EMERALDS_HIGH ? 0 : 1;
                     ores[half] += state.is(Blocks.EMERALD_ORE) ? 1 : 0;

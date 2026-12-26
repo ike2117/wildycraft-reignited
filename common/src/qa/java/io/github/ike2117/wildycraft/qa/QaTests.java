@@ -86,6 +86,9 @@ final class QaTests {
         tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
         tests.put("gielinor.underground", GielinorTests::underground);
         tests.put("gielinor.emeralds", GielinorGroundTests::emeralds);
+        tests.put("gielinor.height", GielinorHeightTests::bounds);
+        tests.put("gielinor.peaks", GielinorHeightTests::peaks);
+        tests.put("gielinor.summit", GielinorHeightTests::summit);
         tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);

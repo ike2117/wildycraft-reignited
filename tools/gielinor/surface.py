@@ -69,7 +69,9 @@ CINDER = block("wildycraft:forinthry_cinder")
 # Cliffs in the desert and the savannah show their layers from here up.
 CLIFF_FOOT = 66
 # Snow falls on Troll Country from about here up, too, by its temperature.
-SNOW_LINE = 102
+SNOW_LINE = 112
+# From about here up the Fremennik's fells are rock and snow instead of earth.
+FELLS = 92
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
 TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
 # Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
@@ -124,6 +126,7 @@ def tops():
              when(noise(0.3), block("snow_block")),
              # The wind keeps most of the snow off it: see the Java class SnowCover.
              when(noise(-10, -0.22), slate()),
+             when(above(FELLS, 2), first(when(noise(-0.02), block("snow_block")), slate())),
              GRASS),
         when(biome("troll_country"),
              # Its slopes get their bands of rock from the Java class TrollRockFeature. This is for the ledges.
@@ -255,6 +258,7 @@ def fillers():
         when(biome("gielinor_beach", "gielinor_ocean"), when(above(SAND_TOP), crag()), sand()),
         when(biome("fossil_tar_swamp"), block("mud")),
         when(biome("fossil_mushroom_forest", "fossil_valley"), when(STEEP, crag())),
+        when(biome("fremennik_icelands"), when(above(FELLS, 2), slate())),
         when(biome("troll_country"), when(negate(STEEP), when(above(SNOW_LINE, 2), block("snow_block"))), block("stone")),
         when(biome("varlamore_savannah"), when(above(CLIFF_FOOT), savannah_strata())),
         block("dirt"))

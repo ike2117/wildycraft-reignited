@@ -154,7 +154,7 @@ GROVES = {
         ("arctic_pine", 72), ("wind_pine", 14), ("wind_pine", 30, {"below": 68}), ("driftwood", 50, {"below": 65})),
         (("dark", 20, 60),), clearings=0.12),
     "grove_troll_country": grove("troll_country", 11, 60, (
-        ("arctic_pine", 45, {"below": 100}), ("wind_pine", 14, {"below": 112})), 
+        ("arctic_pine", 45, {"below": 110}), ("wind_pine", 14, {"below": 124})), 
         # The crags stand on the ledges, and not in the valleys below them.
         (("crag", 25, 62, {"from": 74}), ("trollish", 18, 75)), bare=60),
     "grove_varlamore": grove("varlamore_savannah", 13, 70, (
@@ -306,12 +306,12 @@ def placed():
         "ore_lapis": vein("ore_lapis", 1, heights("trapezoid", 0, 30)),
         # Newer metals, and what each region is known for.
         "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96)),
-        # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla also tries
-        # 100 times, from -16 to 480 with the most at 232. In its mountains some 14 of those are in the ground, and with these
-        # heights as many are in Troll Country, which has higher peaks than most of them but deeper valleys, too.
-        "ore_emerald": vein("ore_emerald", 100, heights("trapezoid", 20, 300)),
+        # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla tries
+        # 100 times, from -16 to 480 with the most at 232, and some 14 of those are in the ground of its mountains. These heights
+        # have the most at 200, and put about as many into Troll Country.
+        "ore_emerald": vein("ore_emerald", 150, heights("trapezoid", 20, 380)),
         "ore_coal_rich": vein("ore_coal", 10, heights("uniform", 30, HILLTOP)),
-        "ore_iron_rich": vein("ore_iron", 12, heights("uniform", 64, 180)),
+        "ore_iron_rich": vein("ore_iron", 22, heights("uniform", 64, 290)),
         "ore_gold_rich": vein("ore_gold", 5, heights("uniform", 10, 64)),
         "ore_mithril": vein("ore_mithril", 6, heights("uniform", 10, 60)),
         "ore_mithril_rich": vein("ore_mithril", 10, heights("uniform", 10, 60)),

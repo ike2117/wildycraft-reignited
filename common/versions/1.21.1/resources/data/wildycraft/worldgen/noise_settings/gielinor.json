@@ -15,7 +15,7 @@
   },
   "noise": {
     "min_y": 0,
-    "height": 256,
+    "height": 384,
     "size_horizontal": 1,
     "size_vertical": 2
   },
@@ -52,8 +52,8 @@
               "type": "minecraft:mul",
               "argument1": {
                 "type": "minecraft:y_clamped_gradient",
-                "from_y": 232,
-                "to_y": 256,
+                "from_y": 360,
+                "to_y": 384,
                 "from_value": 1.0,
                 "to_value": 0.0
               },
@@ -121,8 +121,8 @@
                       "type": "minecraft:mul",
                       "argument1": {
                         "type": "minecraft:y_clamped_gradient",
-                        "from_y": 232,
-                        "to_y": 256,
+                        "from_y": 360,
+                        "to_y": 384,
                         "from_value": 1.0,
                         "to_value": 0.0
                       },
@@ -1818,6 +1818,78 @@
                                 }
                               },
                               {
+                                "type": "minecraft:condition",
+                                "if_true": {
+                                  "type": "minecraft:y_above",
+                                  "anchor": {
+                                    "absolute": 92
+                                  },
+                                  "surface_depth_multiplier": 2,
+                                  "add_stone_depth": false
+                                },
+                                "then_run": {
+                                  "type": "minecraft:sequence",
+                                  "sequence": [
+                                    {
+                                      "type": "minecraft:condition",
+                                      "if_true": {
+                                        "type": "minecraft:noise_threshold",
+                                        "noise": "minecraft:surface",
+                                        "min_threshold": -0.02,
+                                        "max_threshold": 1000000000.0
+                                      },
+                                      "then_run": {
+                                        "type": "minecraft:block",
+                                        "result_state": {
+                                          "Name": "minecraft:snow_block"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "minecraft:sequence",
+                                      "sequence": [
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "noise": "minecraft:surface",
+                                            "min_threshold": 0.15,
+                                            "max_threshold": 1000000000.0
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": {
+                                              "Name": "minecraft:andesite"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "noise": "minecraft:surface",
+                                            "min_threshold": -0.2,
+                                            "max_threshold": 1000000000.0
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": {
+                                              "Name": "minecraft:tuff"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:block",
+                                          "result_state": {
+                                            "Name": "minecraft:stone"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              },
+                              {
                                 "type": "minecraft:sequence",
                                 "sequence": [
                                   {
@@ -1897,7 +1969,7 @@
                                 "if_true": {
                                   "type": "minecraft:y_above",
                                   "anchor": {
-                                    "absolute": 102
+                                    "absolute": 112
                                   },
                                   "surface_depth_multiplier": 2,
                                   "add_stone_depth": false
@@ -1949,7 +2021,7 @@
                                 "if_true": {
                                   "type": "minecraft:y_above",
                                   "anchor": {
-                                    "absolute": 89
+                                    "absolute": 99
                                   },
                                   "surface_depth_multiplier": 2,
                                   "add_stone_depth": false
@@ -4747,6 +4819,67 @@
                           "if_true": {
                             "type": "minecraft:biome",
                             "biome_is": [
+                              "wildycraft:fremennik_icelands"
+                            ]
+                          },
+                          "then_run": {
+                            "type": "minecraft:condition",
+                            "if_true": {
+                              "type": "minecraft:y_above",
+                              "anchor": {
+                                "absolute": 92
+                              },
+                              "surface_depth_multiplier": 2,
+                              "add_stone_depth": false
+                            },
+                            "then_run": {
+                              "type": "minecraft:sequence",
+                              "sequence": [
+                                {
+                                  "type": "minecraft:condition",
+                                  "if_true": {
+                                    "type": "minecraft:noise_threshold",
+                                    "noise": "minecraft:surface",
+                                    "min_threshold": 0.15,
+                                    "max_threshold": 1000000000.0
+                                  },
+                                  "then_run": {
+                                    "type": "minecraft:block",
+                                    "result_state": {
+                                      "Name": "minecraft:andesite"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "minecraft:condition",
+                                  "if_true": {
+                                    "type": "minecraft:noise_threshold",
+                                    "noise": "minecraft:surface",
+                                    "min_threshold": -0.2,
+                                    "max_threshold": 1000000000.0
+                                  },
+                                  "then_run": {
+                                    "type": "minecraft:block",
+                                    "result_state": {
+                                      "Name": "minecraft:tuff"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "minecraft:block",
+                                  "result_state": {
+                                    "Name": "minecraft:stone"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "minecraft:condition",
+                          "if_true": {
+                            "type": "minecraft:biome",
+                            "biome_is": [
                               "wildycraft:troll_country"
                             ]
                           },
@@ -4766,7 +4899,7 @@
                                   "if_true": {
                                     "type": "minecraft:y_above",
                                     "anchor": {
-                                      "absolute": 102
+                                      "absolute": 112
                                     },
                                     "surface_depth_multiplier": 2,
                                     "add_stone_depth": false

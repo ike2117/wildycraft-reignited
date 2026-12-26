@@ -71,7 +71,7 @@ final class GielinorTourTests {
         try (GielinorVisit visit = new GielinorVisit(q, 10)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
-            visit.go(spot.x() + 0.5, 185, spot.z() - 85.5, 0, 38);
+            visit.go(spot.x() + 0.5, 232, spot.z() - 85.5, 0, 40);
             q.screenshot("gielinor-karamja_volcano.png");
             int lava = q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);

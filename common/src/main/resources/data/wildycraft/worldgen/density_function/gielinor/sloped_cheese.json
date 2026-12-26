@@ -59,9 +59,9 @@
         "argument2": {
           "type": "minecraft:y_clamped_gradient",
           "from_y": 0,
-          "to_y": 256,
+          "to_y": 384,
           "from_value": -0.0,
-          "to_value": -256.0
+          "to_value": -384.0
         }
       }
     }

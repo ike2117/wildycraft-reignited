@@ -1,6 +1,8 @@
 """The dimension, its noise settings and density functions, and the carvers."""
 
-MIN_Y, HEIGHT, SEA_LEVEL = 0, 256, 63
+MIN_Y, HEIGHT, SEA_LEVEL = 0, 384, 63
+# Above all land but the peaks. The Java class GielinorSky has the same height for the versions before 26.1.
+CLOUDS = 256
 # The overworld subtracts this from its offset curve.
 BASE_OFFSET = -0.5037500262260437
 # Mounds stand on ground from this height, and are as high as they get on ground this much higher.
@@ -87,7 +89,7 @@ def offset_of(y):
 
 def slide(density):
     """Solid at the bottom of the world and air at the top, as in the overworld."""
-    top = add(-0.078125, mul(gradient(232, 256, 1.0, 0.0), add(0.078125, density)))
+    top = add(-0.078125, mul(gradient(MIN_Y + HEIGHT - 24, MIN_Y + HEIGHT, 1.0, 0.0), add(0.078125, density)))
     return add(0.1171875, mul(gradient(0, 24, 0.0, 1.0), add(-0.1171875, top)))
 
 
@@ -115,7 +117,7 @@ def density_functions():
                           add("wildycraft:gielinor/land", landform("oases", "wildycraft:gielinor/land"))}),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
-        "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
+        "depth": add(gradient(MIN_Y, MIN_Y + HEIGHT, 1.0 - MIN_Y / 128, 1.0 - (MIN_Y + HEIGHT) / 128), "wildycraft:gielinor/offset"),
         # Keeps the origin dry whatever the 3D noise does: ground up to Y=64 there, nothing elsewhere.
         "heartland": add(mul(64.0, add(-1.0, wrap("flat_cache", landform("heart")))), gradient(56, 72, 1.0, -1.0)),
     }
@@ -202,7 +204,7 @@ def dimension_type(version):
         else {"type": "minecraft:uniform", **light},
     }
     if version != "26.1.2":
-        return {**common, "effects": "minecraft:overworld", "natural": True, "bed_works": True,
+        return {**common, "effects": "wildycraft:gielinor", "natural": True, "bed_works": True,
                 "respawn_anchor_works": False, "piglin_safe": False, "ultrawarm": False, "has_raids": True}
     music = {"min_delay": 12000, "max_delay": 24000}
     return {
@@ -223,7 +225,7 @@ def dimension_type(version):
             "minecraft:gameplay/respawn_anchor_works": False,
             "minecraft:visual/ambient_light_color": "#0a0a0a",
             "minecraft:visual/cloud_color": "#ccffffff",
-            "minecraft:visual/cloud_height": 192.33,
+            "minecraft:visual/cloud_height": CLOUDS + 0.33,
             "minecraft:visual/fog_color": "#c0d8ff",
             "minecraft:visual/sky_color": "#78a7ff",
         },

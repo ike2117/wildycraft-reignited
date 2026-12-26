@@ -34,7 +34,7 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     private static final int STEEP = 2;
     /** Rock goes this far down at least, and no farther than the last. */
     private static final int THIN = 2;
-    private static final int THICK = 160;
+    private static final int THICK = 240;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     public TrollRockFeature() {

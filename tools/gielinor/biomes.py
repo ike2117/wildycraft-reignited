@@ -23,7 +23,7 @@ PAINTED = "wildycraft:painted"
 MYSTIC = "wildycraft:mystic"
 SLATE = ("#5f80b8", "#16203a")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
-# A quarter of the land there is higher than Y 105. Everywhere else, the highest quarter begins below Y 90.
+# A quarter of the land there is higher than Y 105, and all of the highest peaks are. The Fremennik's fells have no emeralds.
 MOUNTAINS = ("troll_country", "karamja_volcano", "wilderness_volcanic")
 METALS = ("ore_mithril", "ore_adamantite", "ore_runite")
 WILD_METALS = ("ore_mithril_rich", "ore_adamantite_rich", "ore_runite_rich")
@@ -119,7 +119,7 @@ BIOMES = {
         (("stray", 80, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
          ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("snowflake", 0.004), clouds="#b8d4e0ed"),
     "troll_country": land(
-        (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
+        (0.19, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
         ("troll_rock", "grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
         (("goat", 10, 1, 3), ("polar_bear", 3, 1, 2)),
         (("stray", 90, 4, 4), ("zombie", 80, 4, 4), ("spider", 70, 4, 4), ("skeleton", 60, 4, 4),

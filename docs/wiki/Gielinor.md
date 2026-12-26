@@ -20,9 +20,10 @@ The way back is `/execute in minecraft:overworld run tp @s 0 100 0`.
 Y 100, and the ground is some 30 blocks further down, which kills a player in
 Survival mode.
 
-Existing worlds get the dimension the next time they are opened. Minecraft may
-then warn once that the world uses experimental settings. It says that about
-dimensions from any mod.
+Worlds without the dimension get it the next time they are opened. A world that
+already had Gielinor when it was only 256 blocks high should be made anew.
+Minecraft may then warn once that the world uses experimental settings. It says
+that about dimensions from any mod.
 
 You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 
@@ -51,13 +52,13 @@ from closer up.
 | Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
 | Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, with bleached dead trees, charred ones that still smoulder in places, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
-| White | **Troll Country** | High, bare mountains that rise in steps like Trollheim: walls with level bands of olive, grey, dark and brown rock, ledges with snow on them from about Y 90 up, jagged crags, boulders and a few pines. Extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
-| Pale blue | **Fremennik Icelands** | Snowy coast and small islands with pines under heavy snow, some of them bent by the wind, and bare grey rock between the drifts. |
+| White | **Troll Country** | The highest land of all: bare mountains with peaks up to about Y 300, that rise in steps like Trollheim: walls with level bands of olive, grey, dark and brown rock, ledges with snow on them from about Y 100 up, jagged crags, boulders and a few pines. Extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
+| Pale blue | **Fremennik Icelands** | Snowy coast and small islands with pines under heavy snow, some of them bent by the wind, and bare grey rock between the drifts. Inland it rises to high fells of rock and snow. |
 | Orange | **Kandarin** | Green oak woods with copper-red maples among them, mossy rocks, grey roads and patches of blue flowers. Extra coal. |
 | Teal | **Tirannwn** | A secluded old forest behind a wall of evergreens: huge elder trees with a roof of leaves high over your head, dark pines between them, cool mist that hides all that is farther than some 90 blocks, narrow rivers, and small hidden glades with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools with fallen logs and reeds, and the Haunted Woods, whose dead trees stand well apart and claw at the sky. Where the two meet, the River Salve runs all along the border to Misthalin. |
 | Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, and extra gold. Oases lie out in the sand: ponds in a green hollow with date palms, flowers and melons, which passes through dry scrub into the dunes. |
-| Bright green with a red dot | **Karamja** | A thick jungle around an almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. Always an island in open sea. |
+| Bright green with a red dot | **Karamja** | A thick jungle around a tall, almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. Always an island in open sea. |
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses and sunflowers, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple, pink and near black | **Fossil Island** | Always an island, with a narrow beach with palms around three large parts: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
 
@@ -124,7 +125,8 @@ and those for single regions, such as `#wildycraft:is_wilderness` or `#wildycraf
 Caves are dug the way Minecraft 1.6.4 dug them: tangles of round tunnels and
 rooms with lots of solid stone in between, deep ravines, and lava from Y 10
 down. There are no cheese or noodle caves, aquifers, deepslate or large ore
-veins. The world is 256 blocks high and its bottom is at Y 0.
+veins. The world is 384 blocks high, from Y 0 to Y 383, so there are no
+negative heights.
 
 ![A ravine deep below Misthalin](images/gielinor-cave.jpg)
 
@@ -137,12 +139,12 @@ Ores are where they were in 1.6.4, too, with five newer ones:
 | Ore | Height | Best |
 | --- | --- | --- |
 | Coal | 0 to 127 | More in Kandarin and Troll Country, from Y 30 |
-| Iron | 0 to 63 | More in Troll Country, from Y 64 to 180 |
+| Iron | 0 to 63 | More in Troll Country, from Y 64 to 290 |
 | Gold | 0 to 31 | More in the desert and on Karamja, from Y 10 to 64 |
 | Lapis lazuli | 0 to 30 | Around Y 15 |
 | Redstone, diamond | 0 to 15 | |
 | Copper | 16 to 96 | |
-| Emerald | 20 to 256 | Around Y 160. Only in Troll Country and in the volcanic lands of Karamja and the Wilderness |
+| Emerald | 20 and up | The higher, the more, up to Y 200. Only in Troll Country and in the volcanic lands of Karamja and the Wilderness |
 | Mithril | 10 to 60 | More in the Wilderness and Troll Country |
 | Adamantite | 5 to 36 | More in the Wilderness and under Karamja's volcano |
 | Runite | 2 to 18 | More in the Wilderness |

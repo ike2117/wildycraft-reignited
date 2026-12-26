@@ -390,8 +390,8 @@ final class GielinorPlanner {
                 0.9 * body.across()), -0.45, 0.3, 0.06, 0.2));
         double apart = range(190, 215);
         double turn = range(-60, 60);
-        cones.add(new Cone(x - apart * sin + turn * cos, z + apart * cos + turn * sin, 195, 96, 74, 46, 33));
-        cones.add(new Cone(x + apart * sin - turn * cos, z - apart * cos - turn * sin, 165, 94, 56, 38, 29));
+        cones.add(new Cone(x - apart * sin + turn * cos, z + apart * cos + turn * sin, 195, 96, 125, 46, 40));
+        cones.add(new Cone(x + apart * sin - turn * cos, z - apart * cos - turn * sin, 165, 94, 95, 38, 36));
     }
 
     /** How far the closest cold site is. */
@@ -504,7 +504,7 @@ final class GielinorPlanner {
         Oval body = site.body();
         double angle = range(0, 2 * Math.PI);
         double off = Math.max(30, range(0.3, 1) * (body.reach(angle) - KARAMJA_JUNGLE));
-        volcano = new Cone(body.x() + off * StrictMath.cos(angle), body.z() + off * StrictMath.sin(angle), 270, 74, 109, 62, 36);
+        volcano = new Cone(body.x() + off * StrictMath.cos(angle), body.z() + off * StrictMath.sin(angle), 270, 74, 175, 62, 46);
         cones.add(volcano);
     }
 

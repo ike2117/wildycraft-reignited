@@ -24,12 +24,15 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * The snow on a square of land. Snow falls on a chunk once all else in it is finished, and then a tree of the next chunk may
  * reach into it. This moves the snow from below such a tree onto it, as if the tree had been there first.
  *
- * <p>In Gielinor's cold lands, snow also lies thick on trees, and the wind sweeps it off bare rock.
+ * <p>In Gielinor's cold lands, snow also lies thick on trees, and the wind sweeps it off bare rock, but for the caps of the highest mountains.
  */
 final class SnowCover {
     private static final int NONE = Integer.MIN_VALUE;
     /** The layers on a tree are this many, and up to two more. */
     private static final int THICK = 5;
+    /** From somewhere in so many blocks above this height on, it stays on all rock. */
+    private static final int CAPS = 180;
+    private static final int CAPS_RAGGED = 24;
 
     private final WorldGenLevel level;
     private final int minX;
@@ -104,7 +107,8 @@ final class SnowCover {
         boolean windy = biome.is(GielinorBiome.FREMENNIK_ICELANDS.key()) || biome.is(GielinorBiome.TROLL_COUNTRY.key());
         BlockState ground = level.getBlockState(open.move(0, -1, 0));
         open.move(0, 1, 0);
-        boolean swept = windy && isRock(ground) && !GielinorTints.isDrift(open.getX(), open.getZ());
+        boolean swept = windy && isRock(ground) && open.getY() < CAPS + chance(open) % CAPS_RAGGED
+                && !GielinorTints.isDrift(open.getX(), open.getZ());
         int layers = windy && ground.is(BlockTags.LEAVES) ? THICK + chance(open) % 3 : 1;
         BlockState snow = swept ? Blocks.AIR.defaultBlockState()
                 : Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers);

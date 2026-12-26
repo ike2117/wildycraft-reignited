@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     private static final int CHUNK = 16;
     /** The most lava in a column, in case a ravine cut the crater's floor. */
-    private static final int MAX_DEPTH = 32;
+    private static final int MAX_DEPTH = 48;
 
     CraterLavaFeature() {
         super(NoneFeatureConfiguration.CODEC);
