@@ -144,7 +144,7 @@ BIOMES = {
         # Before 26.1 no biome has these: see the Java class GielinorFog, which has the same numbers for all lands.
         mist=(18, 88, 128)),
     "varlamore_savannah": land(
-        (1.2, 0.15, False), ("#c0ae48", "#6f8f30", "#4c94b8", "#10394d", "#eadbb8", "#82b8ed"),
+        (1.2, 0.15, False), ("#c9ae45", "#7f9031", "#4c94b8", "#10394d", "#efd9aa", "#8bb7e4"),
         ("grove_varlamore", "flowers_varlamore", "sunflowers", "minecraft:patch_tall_grass",
          "minecraft:patch_grass_savanna", "minecraft:patch_sugar_cane", "minecraft:patch_melon") + SHORES,
         (("horse", 8, 2, 6), ("llama", 8, 4, 4), ("sheep", 8, 4, 4), ("cow", 8, 4, 4), ("goat", 4, 1, 3),

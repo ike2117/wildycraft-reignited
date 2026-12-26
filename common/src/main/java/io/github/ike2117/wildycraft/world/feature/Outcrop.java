@@ -27,6 +27,8 @@ enum Outcrop implements StringRepresentable {
     TROLLISH(false, Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE),
     /** Varlamore's. */
     SUNLIT(false, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
+    /** The same, but some of them are weathered standing stones, pale on a red foot, like the cliffs behind them. */
+    WEATHERED(false, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
     SHORE(false, Blocks.STONE, Blocks.ANDESITE, Blocks.COBBLESTONE),
     /** A tall one of Trollheim's banded rock, broken into a few leaning spires. */
     CRAG(false),
@@ -53,6 +55,8 @@ enum Outcrop implements StringRepresentable {
     private static final int STEMS = 14;
     /** In percent: how many places beside a dark stone may have a vine. */
     private static final int VINES = 32;
+    /** In percent: how many weathered groups are standing stones. */
+    private static final int STANDING = 55;
     /** Where the stems of a group of cacti stand. No two are side by side, as they would break each other. */
     private static final int[][] CACTUS = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {2, 0}, {-1, -1}, {0, 2}, {-2, 0}, {0, -2}};
 
@@ -79,6 +83,7 @@ enum Outcrop implements StringRepresentable {
         return switch (this) {
             case CACTI -> cacti(level, ground, random, x, z);
             case REEDS -> reeds(level, ground, random, x, z);
+            case WEATHERED -> isStanding(x, z) ? standing(ground, random, x, y, z) : stones(ground, random, x, y, z);
             case CRAG -> crag(ground, random, x, y, z);
             case BAMBOO -> Thicket.bamboo(level, ground, random, x, z);
             case UNDERGROWTH -> Thicket.undergrowth(level, ground, random, x, z);
@@ -105,6 +110,44 @@ enum Outcrop implements StringRepresentable {
                 }
                 placed |= height > 0 && column(ground, random, x + dx, y, z + dz, Mth.floor(height + 0.5));
             }
+        }
+        return placed;
+    }
+
+    /** It follows from the place alone, so that all other groups are what they would be without standing stones. */
+    private static boolean isStanding(int x, int z) {
+        return Math.floorMod(x * 31 + z * 57, 100) < STANDING;
+    }
+
+    /** One stone as high as two people, one of half that beside it and often a low one that has fallen, all worn away to one side. */
+    private static boolean standing(Ground ground, RandomSource random, int x, int y, int z) {
+        double angle = random.nextDouble() * 2 * Math.PI;
+        int stones = 2 + random.nextInt(2);
+        boolean placed = false;
+        for (int i = 0; i < stones; i++) {
+            int stoneX = x + (i == 0 ? 0 : (int) Math.round(2.3 * Math.cos(angle + i * 2.2)));
+            int stoneZ = z + (i == 0 ? 0 : (int) Math.round(2.3 * Math.sin(angle + i * 2.2)));
+            int tall = i == 0 ? 4 + random.nextInt(2) : 3 - i;
+            boolean turned = random.nextInt(2) == 0;
+            int foot = 1 + random.nextInt(2);
+            placed |= slab(ground, stoneX, y, stoneZ, tall, foot);
+            // The rest of it is lower.
+            int worn = tall - 1 - random.nextInt(2);
+            placed |= i < 2 && slab(ground, stoneX + (turned ? 1 : 0), y, stoneZ + (turned ? 0 : 1), worn, foot);
+            placed |= i < 1 && slab(ground, stoneX - (turned ? 0 : 1), y, stoneZ - (turned ? 1 : 0), 1 + random.nextInt(2), foot - 1);
+        }
+        return placed;
+    }
+
+    private static boolean slab(Ground ground, int x, int middle, int z, int height, int foot) {
+        int floor = ground.earth(x, z);
+        if (floor == Ground.WET || Math.abs(floor - middle) > UNEVEN) {
+            return false;
+        }
+        boolean placed = false;
+        for (int up = floor - middle + 1; up <= height; up++) {
+            Block rock = up <= foot ? Blocks.TERRACOTTA : Blocks.CALCITE;
+            placed |= ground.fill(x, middle + up, z, rock.defaultBlockState());
         }
         return placed;
     }

@@ -160,7 +160,7 @@ GROVES = {
         # The crags stand on the ledges, and not in the valleys below them.
         (("crag", 25, 62, {"from": 74}), ("trollish", 18, 75)), bare=60),
     "grove_varlamore": grove("varlamore_savannah", 13, 70, (
-        ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.35),
+        ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("weathered", 32, 40),), clearings=0.35),
     "grove_beach": grove("gielinor_beach", 9, 80, (
         ("driftwood", 5), ("coast_palm", 90, {"beside": "wildycraft:karamja_jungle"})), (("shore", 28, 35),), bare=95),
 }
@@ -212,7 +212,7 @@ def configured():
         "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
         "lilies_oasis": scatter(10, 6, "lily_pad"),
         "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
-        "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
+        "flowers_varlamore": scatter(18, 5, "orange_tulip", "red_tulip", "poppy", "orange_tulip", "dandelion"),
         "sunflowers": scatter(6, 3, "sunflower"),
         # No biome has these. Saplings grow into them: see the Java class GielinorSaplingBlock.
         "planted_willow": planted(("willow", 1)),
