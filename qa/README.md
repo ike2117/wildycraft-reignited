@@ -153,7 +153,8 @@ earlier run after any change to colors, plants, trees or the ground. `gielinor.w
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
 `gielinor.cinder` checks where Forinthry Cinder lies and what it drops, and `gielinor.mounds` that Fossil Island has mounds and that they stay small.
 `gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
-It also finishes one chunk and checks that the walls just beyond its edges have their bands already, as ore would cut into them otherwise.
+It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
+would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
@@ -163,8 +164,8 @@ In `look-charred.png`, about two in five charred logs should smoulder, whichever
 checks that the result is the same each time, that every plant can stay, that leaves live and that nothing gives light.
 It also checks that Karamja's jungle has bamboo, vines, ferns and broad leaves and that one can walk through it from side to side, and that the dead
 trees of the Haunted Woods do not grow into thick pillars.
-`gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree floats or grows into water or a cave, that its
-leaves live as long as it stands, and that all of them fall once it is felled.
+`gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree or vine floats or grows into water or a cave, that its
+leaves live as long as it stands, and that all of them fall once it is felled, vines included.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.stripping`, `gielinor.compost` and `gielinor.fire` go through every log and leaf.
 

@@ -12,7 +12,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Lays the {@link TrollRock bands of rock} bare wherever Troll Country is steep, on all sides of a mountain. The surface rules
- * only know slopes to the north and the east. It looks only at the ground as it was before any feature.
+ * only know slopes to the north and the east. It looks at the {@link Ground#bare ground as the carvers left it}, which features
+ * of the chunks beside it can change if an unfinished chunk is unloaded in between.
  *
  * <p>It has to come before all other features, those of the chunks beside it included: ore replaces stone but not tuff, so a vein
  * that reaches over a chunk's border would be cut off or not, depending on which chunk is finished first. So whichever is first
@@ -23,6 +24,9 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * Veins of ore and patches of gravel or clay reach less far over a chunk's border. It is no more than half a chunk, so that
      * all chunks this close to a column are neighbours of each other, and one can see whether another was first.
+     *
+     * <p>The game's classic lakes can reach farther, up to 12 blocks over the border. So where one lies on a cliff, the bands
+     * beyond the margin can, on rare occasions, differ with the order in which the chunks are finished.
      */
     private static final int MARGIN = 8;
     private static final int WIDTH = CHUNK + 2 * MARGIN;

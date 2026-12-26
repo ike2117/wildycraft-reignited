@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.AABB;
@@ -81,7 +82,7 @@ final class GielinorTreeTests {
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
             if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
-                    || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
+                    || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)) {
                 found.put(pos.immutable(), state);
             }
         }
@@ -105,7 +106,7 @@ final class GielinorTreeTests {
 
     // ---- Standing ----
 
-    /** On a slope, by water and over a cave, no tree floats, replaces a fluid or reaches into the cave. */
+    /** On a slope, by water and over a cave, no tree floats, replaces a fluid or reaches into the cave, and nor do its vines. */
     static void stand(QaContext q) {
         for (int run : new int[] {40, 3, 1}) {
             q.server(() -> lay(q.level(), run));
@@ -136,8 +137,11 @@ final class GielinorTreeTests {
         return count;
     }
 
-    /** What does not hang together with a block that stands on the ground. */
-    private static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> tree, boolean slender) {
+    /** What does not hang together with a block that stands on the ground, and vines that hold on to no wood. */
+    private static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> grown, boolean slender) {
+        // A vine holds nothing, also if it reaches the ground.
+        Map<BlockPos, BlockState> tree = new LinkedHashMap<>(grown);
+        tree.values().removeIf(state -> state.is(Blocks.VINE));
         Map<BlockPos, Integer> held = new HashMap<>();
         for (BlockPos pos : tree.keySet()) {
             if (level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
@@ -154,7 +158,13 @@ final class GielinorTreeTests {
             }
             next.forEach(pos -> held.put(pos, 0));
         }
-        return tree.keySet().stream().filter(pos -> !held.containsKey(pos)).toList();
+        return grown.entrySet().stream().filter(block -> block.getValue().is(Blocks.VINE) ? !clings(tree, block.getKey(), block.getValue())
+                : !held.containsKey(block.getKey())).map(Map.Entry::getKey).toList();
+    }
+
+    private static boolean clings(Map<BlockPos, BlockState> tree, BlockPos pos, BlockState vine) {
+        return Direction.Plane.HORIZONTAL.stream().filter(side -> vine.getValue(VineBlock.getPropertyForFace(side)))
+                .map(side -> tree.get(pos.relative(side))).anyMatch(wood -> wood != null && wood.is(BlockTags.LOGS));
     }
 
     private static boolean isAtEdge(Map<BlockPos, Integer> held, Map<BlockPos, BlockState> tree, BlockPos pos) {
@@ -235,7 +245,8 @@ final class GielinorTreeTests {
             }
         });
         age(level, leaves, 3 * LeavesBlock.DECAY_DISTANCE);
-        QaContext.equal(grown(level).size(), 0, "leaves of " + name + " after it was felled");
+        // Vines do not age, but fall with the wood that they hold on to.
+        QaContext.equal(grown(level).size(), 0, "leaves and vines of " + name + " after it was felled");
     }
 
     private static boolean showsEnds(ServerLevel level, BlockPos pos, BlockState log) {

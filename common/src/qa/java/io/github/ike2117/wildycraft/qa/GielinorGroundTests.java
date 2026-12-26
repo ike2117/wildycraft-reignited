@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.feature.TrollRock;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -33,8 +34,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ImposterProtoChunk;
-import net.minecraft.world.level.chunk.LevelChunk;
 //? if >=1.21 {
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 //?} else {
@@ -87,14 +86,18 @@ final class GielinorGroundTests {
     /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
     private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-1888, -400);
     private static final int TROLL_CHUNKS = 6;
-    /** Chunks between two places in Troll Country, and how many walls to look at. */
+    /** Chunks between two places in Troll Country, and how many of them there are at most along each side of a square. */
     private static final int APART = 9;
-    private static final int ENOUGH_WALLS = 60;
+    private static final int PLACES = 25;
+    /** How many walls to look at, and how many of those that are only steep below powder snow. */
+    private static final int ENOUGH_WALLS = 200;
+    private static final int ENOUGH_SNOWY = 20;
+    private static final int WET = Integer.MIN_VALUE;
     private static final Set<Block> BANDS = Set.of(Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK);
     /**
-     * All features of Gielinor in the order in which the game counts them, one line for each step of decoration. A feature's place in
-     * its line is part of its seed, so one that moves grows elsewhere in every world and every land that has it. New ones belong at
-     * the end of a line, or in one of their own.
+     * All features of Gielinor in the order in which the game counts them, one line for each step of decoration, with a hyphen for
+     * an empty one. A feature's place in its line is part of its seed, so one that moves grows elsewhere in every world and every
+     * land that has it. New ones belong at the end of a line, or in one of their own.
      */
     private static final String SEEDS = """
             troll_rock
@@ -185,7 +188,7 @@ final class GielinorGroundTests {
             return FeatureSorter.buildFeaturesPerStep(biomes, biome -> biome.value().getGenerationSettings().features(), true).stream()
                     .map(step -> step.features().stream().map(names::get).collect(Collectors.joining(" "))).toList();
         });
-        List<String> expected = SEEDS.lines().map(line -> line.replace("minecraft:", "").replace("-", "")).toList();
+        List<String> expected = SEEDS.lines().map(line -> line.equals("-") ? "" : line.replace("minecraft:", "")).toList();
         QaContext.equal(found.size(), expected.size(), "steps of decoration");
         for (int step = 0; step < expected.size(); step++) {
             QaContext.equal(found.get(step), expected.get(step), "features and their seeds in step " + step);
@@ -260,7 +263,7 @@ final class GielinorGroundTests {
 
     /** The slopes of Troll Country are stairs of steep walls and ledges, and the walls show level bands of several rocks. */
     static void trollRock(QaContext q) {
-        q.server(() -> bandsFirst(q));
+        bandsFirst(q);
         int side = 16 * TROLL_CHUNKS;
         int[] heights = new int[side * side];
         BlockState[] tops = new BlockState[side * side];
@@ -300,52 +303,126 @@ final class GielinorGroundTests {
      * veins can reach, also if those chunks are not finished yet. Otherwise the order of the chunks would show.
      */
     private static void bandsFirst(QaContext q) {
-        ServerLevel level = GielinorMap.level(q);
-        int[] counts = new int[2];
-        // An earlier test may have been at some of these places. There, no chunk is unfinished any more.
-        for (int i = 0; i < 25 && counts[0] < ENOUGH_WALLS; i++) {
-            countBands(level, (TROLLS.x() >> 4) + (i % 5 - 2) * APART, (TROLLS.z() >> 4) + (i / 5 - 2) * APART, counts);
+        Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
+        // The nearest first, and more than one run needs: chunks that something has finished before are of no use here.
+        List<GielinorMap.Spot> places = IntStream.range(0, PLACES * PLACES)
+                .mapToObj(i -> new GielinorMap.Spot(TROLLS.x() + 16 * APART * (i % PLACES - PLACES / 2),
+                        TROLLS.z() + 16 * APART * (i / PLACES - PLACES / 2)))
+                .sorted(Comparator.comparingDouble(TROLLS::distance))
+                .filter(place -> GielinorMap.biome(place.x(), place.z(), sampler) == GielinorBiome.TROLL_COUNTRY).toList();
+        Walls all = new Walls();
+        Walls snowy = new Walls();
+        int used = 0;
+        for (int i = 0; i < places.size() && (all.count < ENOUGH_WALLS || snowy.count < ENOUGH_SNOWY); i++) {
+            GielinorMap.Spot place = places.get(i);
+            used += q.server(() -> countBands(GielinorMap.level(q), place.x() >> 4, place.z() >> 4, all, snowy)) ? 1 : 0;
         }
-        q.note(counts[1] + " of " + counts[0] + " walls beside a finished chunk have their bands");
-        QaContext.check(counts[0] >= ENOUGH_WALLS && counts[1] * 100 > counts[0] * 90, "only " + counts[1] + " of " + counts[0]
-                + " walls beside a finished chunk have their bands before its ore");
+        q.note(all + " walls beside a finished chunk have their bands, and " + snowy + " that are only steep below powder snow, at "
+                + used + " places");
+        QaContext.check(all.count >= ENOUGH_WALLS && snowy.count >= ENOUGH_SNOWY, "too few walls to look at: " + all.count + ", "
+                + snowy.count + " of them below powder snow, at " + used + " of " + places.size() + " places");
+        QaContext.check(all.banded * 100 > all.count * 90, "only " + all + " walls beside a finished chunk have their bands before its ore");
+        QaContext.check(snowy.banded * 100 > snowy.count * 90, "only " + snowy + " walls below powder snow have their bands");
     }
 
-    /** Finishes one chunk, and counts the walls close to it in those around that are not finished. */
-    private static void countBands(ServerLevel level, int chunkX, int chunkZ, int[] counts) {
+    /** How many walls were looked at, and how many of them have their bands. */
+    private static final class Walls {
+        private int count;
+        private int banded;
+
+        private void add(boolean isBanded) {
+            count++;
+            banded += isBanded ? 1 : 0;
+        }
+
+        @Override
+        public String toString() {
+            return banded + " of " + count;
+        }
+    }
+
+    /**
+     * Finishes one chunk, and counts the walls close to it in those around that are not finished. Does nothing and returns false
+     * if any of the five was finished before.
+     */
+    private static boolean countBands(ServerLevel level, int chunkX, int chunkZ, Walls all, Walls snowy) {
+        // As far as each chunk has come by itself, in memory or on the disk.
+        boolean fresh = isUnfinished(level.getChunk(chunkX, chunkZ, ChunkStatus.EMPTY));
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            fresh &= isUnfinished(level.getChunk(chunkX + side.getStepX(), chunkZ + side.getStepZ(), ChunkStatus.EMPTY));
+        }
+        if (!fresh) {
+            return false;
+        }
         level.getChunk(chunkX, chunkZ, ChunkStatus.FEATURES);
         for (Direction side : Direction.Plane.HORIZONTAL) {
             ChunkAccess chunk = level.getChunk(chunkX + side.getStepX(), chunkZ + side.getStepZ(), ChunkStatus.CARVERS);
-            BlockPos corner = chunk.getPos().getWorldPosition();
-            boolean fresh = !(chunk instanceof LevelChunk) && !(chunk instanceof ImposterProtoChunk)
-                    && level.getBiome(corner.offset(8, 100, 8)).is(GielinorBiome.TROLL_COUNTRY.key());
-            for (int column = 0; fresh && column < 256; column++) {
+            QaContext.check(isUnfinished(chunk), "the chunk at " + chunk.getPos() + " was finished along with the one beside it");
+            for (int column = 0; column < 256; column++) {
                 int x = column & 15;
                 int z = column >> 4;
-                // Of the half of the chunk that is closer to the finished one. The game looks at a column beyond its edge, too.
+                // Of the half of the chunk that is closer to the finished one.
                 int off = side.getAxis() == Direction.Axis.X ? x : z;
-                boolean close = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? off < 8 : off > 7;
-                if (close && x > 0 && x < 15 && z > 0 && z < 15 && isWall(chunk, x, z)) {
-                    BlockPos pos = corner.offset(x, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z), z);
-                    counts[0]++;
-                    counts[1] += chunk.getBlockState(pos).equals(TrollRock.at(pos.getX(), pos.getY(), pos.getZ())) ? 1 : 0;
+                if (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? off < 8 : off > 7) {
+                    countWall(level, chunk, x, z, all, snowy);
                 }
             }
         }
+        return true;
     }
 
-    /** Whether a column without water is two blocks higher than one beside it, as the carvers left the ground. */
-    private static boolean isWall(ChunkAccess chunk, int x, int z) {
-        int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-        if (top != chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z)) {
-            return false;
+    /** Whether a chunk has none of its own features yet. A chunk's class does not tell, as only complete ones have another. */
+    private static boolean isUnfinished(ChunkAccess chunk) {
+        //? if >=1.21 {
+        return chunk.getPersistedStatus().isBefore(ChunkStatus.FEATURES);
+        //?} else {
+        /*return !chunk.getStatus().isOrAfter(ChunkStatus.FEATURES);
+        *///?}
+    }
+
+    private static void countWall(ServerLevel level, ChunkAccess chunk, int x, int z, Walls all, Walls snowy) {
+        if (!isSteep(chunk, x, z, 1, true)) {
+            return;
         }
+        BlockPos pos = chunk.getPos().getWorldPosition().offset(x, ground(chunk, x, z, true), z);
+        // Troll Country may end between two columns of a chunk.
+        if (!level.getBiome(pos).is(GielinorBiome.TROLL_COUNTRY.key())) {
+            return;
+        }
+        boolean banded = chunk.getBlockState(pos).equals(TrollRock.at(pos.getX(), pos.getY(), pos.getZ()));
+        all.add(banded);
+        // The game looks two blocks far, so only there it is certain that it would not have found this one.
+        if (x > 1 && x < 14 && z > 1 && z < 14 && !isSteep(chunk, x, z, 2, false)) {
+            snowy.add(banded);
+        }
+    }
+
+    /**
+     * Whether a column is two blocks higher than another within a distance, as the carvers left the ground. Those with water on
+     * them do not count, nor do those beyond the edge of the chunk.
+     */
+    private static boolean isSteep(ChunkAccess chunk, int x, int z, int distance, boolean belowSnow) {
+        int top = ground(chunk, x, z, belowSnow);
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (top - chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + side.getStepX(), z + side.getStepZ()) > 1) {
-                return true;
+            for (int step = 1; step <= distance && top != WET; step++) {
+                int besideX = x + step * side.getStepX();
+                int besideZ = z + step * side.getStepZ();
+                boolean inside = (besideX & 15) == besideX && (besideZ & 15) == besideZ;
+                int beside = inside ? ground(chunk, besideX, besideZ, belowSnow) : WET;
+                if (beside != WET && top - beside > 1) {
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    /** The Y of the ground of a column in a chunk, or {@link #WET} if there is water on it, or snow that nobody looks below. */
+    private static int ground(ChunkAccess chunk, int x, int z, boolean belowSnow) {
+        int floor = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        BlockPos top = chunk.getPos().getWorldPosition().offset(x, surface, z);
+        return surface == floor || belowSnow && chunk.getBlockState(top).is(Blocks.POWDER_SNOW) ? floor : WET;
     }
 
     /** The ground of one chunk without what stands on it. */

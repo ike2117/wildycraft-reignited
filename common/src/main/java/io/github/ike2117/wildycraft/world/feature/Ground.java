@@ -136,8 +136,10 @@ final class Ground {
     }
 
     /**
-     * The Y of the ground as the carvers left it, or {@link #WET} if water covers it. Features do not change it, so it is the
-     * same before and after the chunks there are finished.
+     * The Y of the ground as the carvers left it, or {@link #WET} if water covers it. Features do not change it as long as the
+     * chunk there stays loaded. But the game does not save these heights for a chunk that has its caves. If one is unloaded
+     * before it is finished, it later gets them anew from its blocks, with all that features of the chunks beside it, such as
+     * lakes, have dug or built there.
      */
     int bare(int x, int z) {
         int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
