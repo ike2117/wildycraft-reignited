@@ -135,18 +135,19 @@ With the same seed, the caves run exactly where 1.6.4 had them, wherever there
 is ground for them to run through. Ravines have the old shape and number but not
 the old places.
 
-Ores are where they were in 1.6.4, too, with five newer ones:
+Ores are at the heights they had in 1.6.4, too, with a fifth more veins of gold,
+lapis lazuli and diamond, and five newer ones:
 
 | Ore | Height | Best |
 | --- | --- | --- |
-| Coal | 0 to 127 | More in Kandarin and Troll Country, from Y 30 |
-| Iron | 0 to 63 | More in Troll Country, from Y 64 to 290 |
+| Coal | 0 to 127 | More in Kandarin, Troll Country and the Fremennik Peaks, from Y 30 |
+| Iron | 0 to 63 | More in Troll Country and the Fremennik Peaks, from Y 64 to 290 |
 | Gold | 0 to 31 | More in the desert and on Karamja, from Y 10 to 64 |
 | Lapis lazuli | 0 to 30 | Around Y 15 |
 | Redstone, diamond | 0 to 15 | |
 | Copper | 16 to 96 | |
-| Emerald | 20 and up | The higher, the more, up to Y 200. Only in Troll Country and in the volcanic lands of Karamja and the Wilderness |
-| Mithril | 10 to 60 | More in the Wilderness and Troll Country |
+| Emerald | 20 and up | The higher, the more, up to Y 200. Only in Troll Country, the Fremennik Peaks and the volcanic lands of Karamja and the Wilderness |
+| Mithril | 10 to 60 | More in the Wilderness, Troll Country and the Fremennik Peaks |
 | Adamantite | 5 to 36 | More in the Wilderness and under Karamja's volcano |
 | Runite | 2 to 18 | More in the Wilderness |
 

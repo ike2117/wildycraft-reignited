@@ -103,7 +103,7 @@ final class GielinorGroundTests {
             List.of(GielinorBiome.TROLL_COUNTRY, GielinorBiome.FREMENNIK_PEAKS, GielinorBiome.KARAMJA_VOLCANO,
                     GielinorBiome.WILDERNESS_VOLCANIC);
     private static final double FEWEST_EMERALDS = 3;
-    private static final double MOST_EMERALDS = 25;
+    private static final double MOST_EMERALDS = 30;
     private static final int EMERALDS_HIGH = 64;
     /** No ground is higher. */
     private static final int HIGHEST = 359;

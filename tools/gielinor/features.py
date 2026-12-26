@@ -299,30 +299,30 @@ def placed():
         "lake_lava_volcanic": pool(4),
         # Once for each chunk, and looks at all of it.
         "crater_lava": feature("crater_lava"),
-        # 1.6.4's veins: tries per chunk and heights.
+        # 1.6.4's veins: tries per chunk and heights. Gold, diamonds and lapis lazuli have a fifth more tries than there.
         "ore_dirt": vein("ore_dirt", 20, heights("uniform", 0, HILLTOP)),
         "ore_gravel": vein("ore_gravel", 10, heights("uniform", 0, HILLTOP)),
         "ore_coal": vein("ore_coal", 20, heights("uniform", 0, HILLTOP)),
         "ore_iron": vein("ore_iron", 20, heights("uniform", 0, 63)),
-        "ore_gold": vein("ore_gold", 2, heights("uniform", 0, 31)),
+        "ore_gold": vein("ore_gold", varying((2, 3), (3, 2)), heights("uniform", 0, 31)),
         "ore_redstone": vein("ore_redstone", 8, heights("uniform", 0, 15)),
-        "ore_diamond": vein("ore_diamond", 1, heights("uniform", 0, 15)),
-        "ore_lapis": vein("ore_lapis", 1, heights("trapezoid", 0, 30)),
+        "ore_diamond": vein("ore_diamond", varying((1, 4), (2, 1)), heights("uniform", 0, 15)),
+        "ore_lapis": vein("ore_lapis", varying((1, 4), (2, 1)), heights("trapezoid", 0, 30)),
         # Newer metals, and what each region is known for.
         "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96)),
         # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla tries
         # 100 times, from -16 to 480 with the most at 232, and some 14 of those are in the ground of its mountains. These heights
         # have the most at 200, and put about as many into Troll Country.
-        "ore_emerald": vein("ore_emerald", 150, heights("trapezoid", 20, 380)),
+        "ore_emerald": vein("ore_emerald", 180, heights("trapezoid", 20, 380)),
         "ore_coal_rich": vein("ore_coal", 10, heights("uniform", 30, HILLTOP)),
         "ore_iron_rich": vein("ore_iron", 22, heights("uniform", 64, 290)),
-        "ore_gold_rich": vein("ore_gold", 5, heights("uniform", 10, 64)),
+        "ore_gold_rich": vein("ore_gold", 6, heights("uniform", 10, 64)),
         "ore_mithril": vein("ore_mithril", 6, heights("uniform", 10, 60)),
         "ore_mithril_rich": vein("ore_mithril", 10, heights("uniform", 10, 60)),
-        "ore_adamantite": vein("ore_adamantite", 4, heights("uniform", 5, 36)),
-        "ore_adamantite_rich": vein("ore_adamantite", 7, heights("uniform", 5, 36)),
-        "ore_runite": vein("ore_runite", 2, heights("uniform", 2, 18)),
-        "ore_runite_rich": vein("ore_runite", 4, heights("uniform", 2, 18)),
+        "ore_adamantite": vein("ore_adamantite", 5, heights("uniform", 5, 36)),
+        "ore_adamantite_rich": vein("ore_adamantite", varying((8, 1), (9, 1)), heights("uniform", 5, 36)),
+        "ore_runite": vein("ore_runite", varying((2, 1), (3, 1)), heights("uniform", 2, 18)),
+        "ore_runite_rich": vein("ore_runite", 5, heights("uniform", 2, 18)),
         # 1.6.4's springs, which trickle into caves.
         "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
