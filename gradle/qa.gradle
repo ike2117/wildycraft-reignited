@@ -97,6 +97,10 @@ if (otherWoods) {
     } else if (otherWoods != 'planks') {
         throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks or compat")
     }
+    // Every Compat's jar for 26.1.2 names an access widener that is not in it, and the build would stop there. NeoForge has its own file.
+    if (unobfuscated) {
+        loom.enableTransitiveAccessWideners = false
+    }
     mods.each { dependencies.add(project.modRuntimeOnly, "maven.modrinth:${it}") }
     // Loom leaves out the libraries inside of the jars that it renames, so they are unpacked for the clients before 26.1.
     if (!unobfuscated) {
