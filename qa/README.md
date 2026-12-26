@@ -157,6 +157,9 @@ It also finishes chunks that have nothing finished around them and checks that t
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
+`gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.
+The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
+In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
 In `look-charred.png`, about two in five charred logs should smoulder, whichever way they lie, and the one in the hotbar should be cold.
 `look-charred_later.png` has the same embers at another point of their slow pulse.

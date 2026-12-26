@@ -65,6 +65,17 @@ planks: willow makes spruce, yew makes mangrove, charred wood makes dark oak, bl
 maple makes jungle, palm makes acacia and magic wood makes birch. An axe strips each log to Minecraft's stripped log of the
 same planks. All leaves can be composted, and logs and leaves burn like Minecraft's, except for charred logs.
 
+### Saplings
+
+Willow, yew, maple, palm and magic leaves drop saplings, and sticks, as often as Minecraft's oak leaves do. Fortune
+helps, and shears or Silk Touch bring the leaves instead. The saplings need the same ground, light and bone meal as
+Minecraft's, grow into the trees you see in Gielinor, and grow in any dimension with enough light. A single sapling is
+enough, even for the thick trunks, but it needs room for the whole tree: where there is none, it stays a sapling and tries
+again later. Palms also grow on sand, where some become the leaning palms of the coast. Saplings can be composted, burnt as fuel and put in flower pots.
+
+A magic sapling is another matter. Its leaves drop one in 100 instead of one in 20, and it grows ten times as slowly:
+some 44 bone meal on average instead of 4 or 5, or some 2 hours 40 minutes of waiting instead of a quarter of an hour.
+
 ### Magic trees
 
 A magic tree stands alone in a glade of Tirannwn. They are rare: some 150 blocks of forest lie between one and the next. Its
@@ -110,7 +121,7 @@ With the same seed, the caves run exactly where 1.6.4 had them, wherever there
 is ground for them to run through. Ravines have the old shape and number but not
 the old places.
 
-Ores are where they were in 1.6.4, too, with four newer ones:
+Ores are where they were in 1.6.4, too, with five newer ones:
 
 | Ore | Height | Best |
 | --- | --- | --- |
@@ -120,6 +131,7 @@ Ores are where they were in 1.6.4, too, with four newer ones:
 | Lapis lazuli | 0 to 30 | Around Y 15 |
 | Redstone, diamond | 0 to 15 | |
 | Copper | 16 to 96 | |
+| Emerald | 20 to 256 | Around Y 160. Only in Troll Country and in the volcanic lands of Karamja and the Wilderness |
 | Mithril | 10 to 60 | More in the Wilderness and Troll Country |
 | Adamantite | 5 to 36 | More in the Wilderness and under Karamja's volcano |
 | Runite | 2 to 18 | More in the Wilderness |

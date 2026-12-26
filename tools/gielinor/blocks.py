@@ -54,7 +54,7 @@ COMPOST = 0.3
 
 # How often leaves drop a sapling, without Fortune and with each level of it. Most of vanilla's woods have the first.
 SAPLING_CHANCES = [0.05, 0.0625, 0.083333336, 0.1]
-# A fifth of that. A magic tree has some 200 leaves that fall, so that one still brings two saplings on average.
+# A fifth of that. A magic tree has some 300 leaves, so that one still brings three saplings on average.
 MAGIC_CHANCES = [0.01, 0.0125, 0.016666667, 0.02]
 # Vanilla's for sticks.
 STICK_CHANCES = [0.02, 0.022222223, 0.025, 0.033333335, 0.1]

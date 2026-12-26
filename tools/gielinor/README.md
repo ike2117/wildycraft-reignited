@@ -13,7 +13,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | File | What it holds |
 | --- | --- |
 | `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
-| `blocks.py` | The logs, leaves, mushrooms and cinder: block states, models, loot, tags, and recipes for planks. `GielinorBlocks` in Java registers them |
+| `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot, tags, and recipes for planks. `GielinorBlocks` in Java registers them |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
@@ -34,6 +34,10 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   that. The test `gielinor.steady_seeds` has the places of all features.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
+- Emeralds have step 5 (`strongholds`) to themselves, before the other ores, as no biome used it. They only go into
+  `MOUNTAINS` in `biomes.py`: lands with at least a quarter of their ground above Y 105.
+- Saplings grow the features `planted_<tree>` (`PlantedTreeFeature` in Java), which use the same shapes as the worldgen but none of its
+  features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings under the tree's own trunk.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
 - `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.
