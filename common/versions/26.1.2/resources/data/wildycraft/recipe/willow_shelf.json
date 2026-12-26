@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shelf",
+  "key": {
+    "S": "wildycraft:stripped_willow_log"
+  },
+  "pattern": [
+    "SSS",
+    "   ",
+    "SSS"
+  ],
+  "result": {
+    "id": "wildycraft:willow_shelf",
+    "count": 6
+  }
+}

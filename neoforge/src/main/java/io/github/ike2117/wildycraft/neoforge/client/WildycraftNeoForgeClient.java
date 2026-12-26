@@ -7,6 +7,7 @@ import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import io.github.ike2117.wildycraft.world.GielinorTints;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.List;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 //?}
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -26,12 +28,17 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only entry point; NeoForge constructs it on the physical client only. */
 @Mod(value = WildycraftMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildycraftNeoForgeClient {
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
         WildycraftClient.init();
+        modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
+                () -> GielinorWood.ALL.forEach(wood -> Sheets.addWoodType(wood.type()))));
+        //? if <26.1
+        /*modEventBus.addListener(GielinorBoatRenderer::onRenderers);*/
         modEventBus.addListener((AddPackFindersEvent event) -> event.addPackFinders(WildycraftMod.id(WeaponModelPack.FOLDER),
                 PackType.CLIENT_RESOURCES, WeaponModelPack.title(), PackSource.BUILT_IN, false, Pack.Position.TOP));
         //? if <26.1 {

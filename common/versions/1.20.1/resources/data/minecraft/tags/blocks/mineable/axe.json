@@ -1,13 +1,6 @@
 {
   "values": [
-    "wildycraft:oak_prayer_altar",
-    "wildycraft:willow_log",
-    "wildycraft:yew_log",
-    "wildycraft:charred_log",
-    "wildycraft:bleached_log",
-    "wildycraft:maple_log",
-    "wildycraft:palm_log",
-    "wildycraft:magic_log",
+    "#wildycraft:wooden_prayer_altars",
     "wildycraft:yellow_mushroom_cap",
     "wildycraft:slate_mushroom_cap",
     "wildycraft:terracotta_mushroom_cap",

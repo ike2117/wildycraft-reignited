@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
@@ -299,6 +300,11 @@ final class QaCompat {
         *///?} else {
         /*return ResourceKey.create(registry, new ResourceLocation(namespace, name));
         *///?}
+    }
+
+    /** The name of a tag. */
+    static String id(TagKey<?> tag) {
+        return tag.location().toString();
     }
 
     /** A key's name without its namespace. */

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildycraft:block/willow_slab"
+    },
+    "type=double": {
+      "model": "wildycraft:block/willow_planks"
+    },
+    "type=top": {
+      "model": "wildycraft:block/willow_slab_top"
+    }
+  }
+}

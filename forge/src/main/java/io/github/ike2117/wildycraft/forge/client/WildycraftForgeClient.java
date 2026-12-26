@@ -9,9 +9,11 @@ import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import io.github.ike2117.wildycraft.world.block.GielinorWood;
 import java.nio.file.Path;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -22,6 +24,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.forgespi.language.IModFileInfo;
 import net.minecraftforge.forgespi.locating.IModFile;
 import net.minecraftforge.resource.PathPackResources;
@@ -34,6 +37,9 @@ public final class WildycraftForgeClient {
     public static void init(IEventBus modEventBus) {
         WildycraftClient.init();
         modEventBus.addListener(WildycraftForgeClient::onAddPacks);
+        modEventBus.addListener(GielinorBoatRenderer::onRenderers);
+        modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
+                () -> GielinorWood.ALL.forEach(wood -> Sheets.addWoodType(wood.type()))));
         modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> event.register(LeafTint::block,
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,

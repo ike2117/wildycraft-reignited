@@ -13,9 +13,11 @@ import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.PrayerEvents;
+import io.github.ike2117.wildycraft.prayer.WoodenAltars;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
+import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -75,6 +77,9 @@ public final class WildycraftMod {
         ScytheCommands.register();
         // Gielinor's terrain and trees are made of these.
         GielinorBlocks.register();
+        // After the blocks above, by whose order trees that meet are merged.
+        GielinorWood.register();
+        WoodenAltars.register();
         GielinorWorld.register();
     }
 }

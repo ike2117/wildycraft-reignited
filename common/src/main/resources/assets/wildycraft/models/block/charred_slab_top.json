@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "wildycraft:block/charred_planks",
+    "side": "wildycraft:block/charred_planks",
+    "top": "wildycraft:block/charred_planks"
+  }
+}

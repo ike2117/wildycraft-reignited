@@ -1,7 +1,9 @@
 """Gielinor's own woods, saplings, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
+What the woods are made into, such as planks, is in woods.py.
 """
+import woods
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
 # "cap" has pale flesh below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
@@ -33,22 +35,13 @@ BLOCKS = {
     "palm_sapling": "sapling",
     "magic_sapling": "starry_sapling",
 }
+# How a log is turned that lies along an axis.
+LYING = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 90}}
 # Other looks of a log's bark, picked at random for each block, with how often each comes up. The first is what the item
 # looks like. Embers are drawn on the bark, and give no light.
 BARKS = {"charred_log": {"charred_log": 3, "charred_log_glowing": 1, "charred_log_glowing_2": 1}}
 # The colour of leaves in the inventory: Misthalin's, as items have no biome. The Java class GielinorTints has it too.
 FOLIAGE = "#71962f"
-# What planks each wood makes: vanilla's closest, so that nobody has to store more kinds of them.
-PLANKS = {
-    "willow_log": "spruce_planks",
-    "yew_log": "mangrove_planks",
-    "charred_log": "dark_oak_planks",
-    "bleached_log": "birch_planks",
-    "maple_log": "jungle_planks",
-    "palm_log": "acacia_planks",
-    "magic_log": "birch_planks",
-}
-
 # Vanilla's leaves and saplings have the same.
 COMPOST = 0.3
 
@@ -77,59 +70,41 @@ CAPS = of("cap")
 SAPLINGS = of("sapling", "starry_sapling")
 
 
-def item_tags():
+def item_tags(version):
     """The same as for blocks. Furnaces, recipes for charcoal, smokers and campfires go by these."""
-    return {name: values for name, values in tags().items() if not name.startswith("mineable/") and name != "flower_pots"}
+    return merged({name: values for name, values in tags().items() if "mineable/" not in name and not name.endswith("flower_pots")},
+                  woods.tags(version, "item"))
 
 
-def recipe(log, version):
-    """Four planks from a log, in each version's own format."""
-    source = "wildycraft:" + log
-    return {"type": "minecraft:crafting_shapeless", "category": "building", "group": "planks",
-            "ingredients": [source if version == "26.1.2" else {"item": source}],
-            "result": {"item" if version == "1.20.1" else "id": "minecraft:" + PLANKS[log], "count": 4}}
+def block_tags(version):
+    return merged(tags(), woods.tags(version, "block"))
 
 
-def unlock(log, plural):
-    """The advancement that shows a recipe to whoever holds the log."""
-    source, name = "wildycraft:" + log, "wildycraft:" + planks_from(log)
-    return {"parent": "minecraft:recipes/root", "criteria": {
-        "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {
-            "items": [{"items": [source] if plural else source}]}},
-        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": name}}},
-        "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [name]}}
-
-
-def planks_from(log):
-    return "%s_from_%s" % (PLANKS[log], log)
-
-
-def stripped(log):
-    """Vanilla's stripped log of the same wood as the planks, so that nobody has to store another kind."""
-    return "minecraft:stripped_" + PLANKS[log].replace("_planks", "_log")
+def merged(*parts):
+    result = {}
+    for part in parts:
+        for name, values in part.items():
+            result.setdefault(name, []).extend(values)
+    return result
 
 
 def tags():
     """Block tags. The one for axes also holds the mod's other blocks, as a tag has one file."""
     return {
-        "mineable/axe": ids("oak_prayer_altar") + LOGS + CAPS,
-        "mineable/hoe": LEAVES,
-        "leaves": LEAVES,
-        "logs": LOGS,
-        # Not charred_log, which has burnt already.
-        "logs_that_burn": [log for log in LOGS if log != "wildycraft:charred_log"],
+        "minecraft:mineable/axe": ["#wildycraft:wooden_prayer_altars"] + CAPS,
+        "minecraft:mineable/hoe": LEAVES,
+        "minecraft:leaves": LEAVES,
         # Fuel for furnaces goes by this one.
-        "saplings": SAPLINGS,
-        "flower_pots": [sapling.replace(":", ":potted_") for sapling in SAPLINGS],
+        "minecraft:saplings": SAPLINGS,
+        "minecraft:flower_pots": [sapling.replace(":", ":potted_") for sapling in SAPLINGS],
     }
 
 
 def states(name, look):
     model = {"model": "wildycraft:block/" + name}
     if look == "column":
-        lying = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 90}}
         return {"variants": {"axis=%s,bark=%s" % (axis, grown): log_state(name, "_bark" if grown == "true" else "", turn)
-                             for axis, turn in lying.items() for grown in ("false", "true")}}
+                             for axis, turn in LYING.items() for grown in ("false", "true")}}
     if look == "ground":
         mirrored = {"model": model["model"] + "_mirrored"}
         return {"variants": {"": [model, mirrored, {**model, "y": 180}, {**mirrored, "y": 180}]}}
@@ -331,28 +306,23 @@ def files(shared, versioned):
             result[assets + "items/%s.json" % name] = item(name, look)
         result[shared + "/data/wildycraft/loot_table/blocks/%s.json" % name] = loot(name, look, False)
         result[old + "/data/wildycraft/loot_tables/blocks/%s.json" % name] = loot(name, look, True)
-    for name, values in tags().items():
-        result[shared + "/data/minecraft/tags/block/%s.json" % name] = {"values": values}
-        result[old + "/data/minecraft/tags/blocks/%s.json" % name] = {"values": values}
+    for version in woods.VERSIONS:
+        s = "s" if version == "1.20.1" else ""
+        for kind, found in (("block", block_tags(version)), ("item", item_tags(version)), ("entity_type", woods.entity_tags(version))):
+            for name, values in found.items():
+                path = "/data/%s/tags/%s%s/%s.json" % (name.split(":")[0], kind, s, name.split(":")[1])
+                result[versioned % version + path] = {"values": values}
     for path, tag in DRY_GROUND.items():
         result[versioned % path + "/data/minecraft/tags/block%s/%s.json" % ("s" if path == "1.20.1" else "", tag)] = {
             "values": of("ground")}
-    for name, values in item_tags().items():
-        result[shared + "/data/minecraft/tags/item/%s.json" % name] = {"values": values}
-        result[old + "/data/minecraft/tags/items/%s.json" % name] = {"values": values}
-    for version in ("1.20.1", "1.21.1", "26.1.2"):
-        s = "s" if version == "1.20.1" else ""
-        data = versioned % version + "/data/wildycraft/"
-        for log in PLANKS:
-            result[data + "recipe%s/%s.json" % (s, planks_from(log))] = recipe(log, version)
     # On Forge, the Java class ForgeWoods does the same.
     for version in ("1.21.1", "26.1.2"):
         maps = versioned % version + "/data/neoforge/data_maps/"
         result[maps + "item/compostables.json"] = {"values": {plant: {"chance": COMPOST} for plant in LEAVES + SAPLINGS}}
-        result[maps + "block/strippables.json"] = {"values": {
-            "wildycraft:" + log: {"stripped_block": stripped(log)} for log in PLANKS}}
-    for log in PLANKS:
-        path = "/data/wildycraft/advancement%s/recipes/building_blocks/" + planks_from(log) + ".json"
-        result[shared + path % ""] = unlock(log, False)
-        result[old + path % "s"] = unlock(log, True)
+        result[maps + "block/strippables.json"] = {"values": woods.strippables()}
+    result.update(woods.files(shared, versioned))
+    # Bark all around, which looks different from block to block for some woods.
+    for wood in woods.WOODS:
+        result[shared + "/assets/wildycraft/blockstates/%s_wood.json" % wood] = {"variants": {
+            "axis=" + axis: log_state(wood + "_log", "_bark", turn) for axis, turn in LYING.items()}}
     return result

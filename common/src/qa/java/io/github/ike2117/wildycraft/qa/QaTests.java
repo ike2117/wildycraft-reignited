@@ -43,6 +43,16 @@ final class QaTests {
         tests.put("equipment.progression_scimitars_and_tools", ProgressionTests::scimitarsAndTools);
         tests.put("equipment.progression_armor_and_crit", ProgressionArmorTests::armorAndCrit);
         tests.put("equipment.progression_whips", WhipTests::whips);
+        tests.put("woods.like_vanilla", WoodSetTests::likeVanilla);
+        tests.put("woods.stripping", WoodSetTests::stripping);
+        tests.put("woods.recipes", WoodSetTests::recipes);
+        tests.put("woods.unlocks", WoodSetTests::unlocks);
+        tests.put("woods.names", WoodSetTests::names);
+        tests.put("woods.signs", WoodUseTests::signs);
+        tests.put("woods.boats", WoodUseTests::boats);
+        tests.put("woods.altars", WoodUseTests::altars);
+        tests.put("woods.look_sets", WoodUseTests::sets);
+        tests.put("woods.look_others", WoodUseTests::look);
         tests.put("gielinor.classic_carvers", GielinorTests::classicCarvers);
         tests.put("gielinor.atlas", GielinorTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
@@ -73,7 +83,6 @@ final class QaTests {
         tests.put("gielinor.lonely_trees", GielinorGroveTests::lonelyTrees);
         tests.put("gielinor.bounded_groves", GielinorGroveTests::boundedLists);
         tests.put("gielinor.mushroom_families", GielinorTreeTests::families);
-        tests.put("gielinor.stripping", GielinorTreeTests::stripping);
         tests.put("gielinor.compost", GielinorTreeTests::compost);
         tests.put("gielinor.fire", GielinorTreeTests::fire);
         tests.put("gielinor.saplings", GielinorSaplingTests::grow);

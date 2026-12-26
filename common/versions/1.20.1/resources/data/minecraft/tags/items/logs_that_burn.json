@@ -1,10 +1,10 @@
 {
   "values": [
-    "wildycraft:willow_log",
-    "wildycraft:yew_log",
-    "wildycraft:bleached_log",
-    "wildycraft:maple_log",
-    "wildycraft:palm_log",
-    "wildycraft:magic_log"
+    "#wildycraft:willow_logs",
+    "#wildycraft:yew_logs",
+    "#wildycraft:bleached_logs",
+    "#wildycraft:maple_logs",
+    "#wildycraft:palm_logs",
+    "#wildycraft:magic_logs"
   ]
 }

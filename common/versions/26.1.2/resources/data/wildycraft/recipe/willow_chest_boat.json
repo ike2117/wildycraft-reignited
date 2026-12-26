@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "chest_boat",
+  "ingredients": [
+    "minecraft:chest",
+    "wildycraft:willow_boat"
+  ],
+  "result": {
+    "id": "wildycraft:willow_chest_boat",
+    "count": 1
+  }
+}

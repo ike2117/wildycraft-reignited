@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wooden_sign",
+  "key": {
+    "P": "wildycraft:willow_planks",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "PPP",
+    "PPP",
+    " / "
+  ],
+  "result": {
+    "id": "wildycraft:willow_sign",
+    "count": 3
+  }
+}

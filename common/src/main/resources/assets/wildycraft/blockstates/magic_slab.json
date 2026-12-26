@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildycraft:block/magic_slab"
+    },
+    "type=double": {
+      "model": "wildycraft:block/magic_planks"
+    },
+    "type=top": {
+      "model": "wildycraft:block/magic_slab_top"
+    }
+  }
+}

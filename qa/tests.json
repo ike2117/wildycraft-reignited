@@ -357,6 +357,61 @@
       ]
     },
     {
+      "id": "woods.like_vanilla",
+      "screenshots": []
+    },
+    {
+      "id": "woods.stripping",
+      "screenshots": []
+    },
+    {
+      "id": "woods.recipes",
+      "screenshots": []
+    },
+    {
+      "id": "woods.unlocks",
+      "screenshots": []
+    },
+    {
+      "id": "woods.names",
+      "screenshots": []
+    },
+    {
+      "id": "woods.signs",
+      "screenshots": [
+        "woods-writing_sign.png",
+        "woods-writing_hanging_sign.png"
+      ]
+    },
+    {
+      "id": "woods.boats",
+      "screenshots": []
+    },
+    {
+      "id": "woods.altars",
+      "screenshots": []
+    },
+    {
+      "id": "woods.look_sets",
+      "screenshots": [
+        "woods-willow.png",
+        "woods-yew.png",
+        "woods-charred.png",
+        "woods-bleached.png",
+        "woods-maple.png",
+        "woods-palm.png",
+        "woods-magic.png"
+      ]
+    },
+    {
+      "id": "woods.look_others",
+      "screenshots": [
+        "woods-altars.png",
+        "woods-doors.png",
+        "woods-items.png"
+      ]
+    },
+    {
       "id": "gielinor.classic_carvers",
       "screenshots": []
     },
@@ -484,10 +539,6 @@
     },
     {
       "id": "gielinor.mushroom_families",
-      "screenshots": []
-    },
-    {
-      "id": "gielinor.stripping",
       "screenshots": []
     },
     {

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "wildycraft:block/magic_planks",
+    "side": "wildycraft:block/magic_planks",
+    "top": "wildycraft:block/magic_planks"
+  }
+}

@@ -18,10 +18,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
@@ -31,8 +27,6 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** Gielinor's trees and giant mushrooms: how they stand, what becomes of their leaves, and what their wood is good for. */
 final class GielinorTreeTests {
@@ -44,9 +38,6 @@ final class GielinorTreeTests {
             "elven_snag", "isafdar_mushrooms", "mire_snag", "mire_log", "mire_root", "mire_mushroom", "haunted_tree");
     /** Thin ones, whose blocks may touch at an edge only. */
     private static final Set<String> SLENDER = Set.of("elven_snag", "mire_snag", "haunted_tree", "jungle_sapling", "wind_pine", "umbrella");
-    /** What planks each log makes. */
-    private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
-            "charred_log", "dark_oak", "bleached_log", "birch", "maple_log", "jungle", "palm_log", "acacia", "magic_log", "birch");
     private static final List<String> LEAVES = List.of("willow_leaves", "yew_leaves", "maple_leaves", "palm_leaves", "magic_leaves");
     private static final int SEEDS = 12;
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
@@ -318,49 +309,13 @@ final class GielinorTreeTests {
 
     // ---- Timber ----
 
-    /** Every log makes planks, those make sticks and a crafting table, and the game knows logs and leaves for what they are. */
+    /** The game knows leaves for what they are. */
     static void timber(QaContext q) {
-        q.server(() -> PLANKS.forEach((log, wood) -> {
-            ItemStack stack = QaItems.stack(log);
-            ItemStack planks = QaItems.craft(q, 1, 1, List.of(stack));
-            QaContext.equal(QaItems.label(planks), "4 minecraft:" + wood + "_planks", "crafted from " + log);
-            ItemStack plank = planks.copyWithCount(1);
-            QaContext.equal(QaItems.label(QaItems.craft(q, 1, 2, List.of(plank, plank))), "4 minecraft:stick", "crafted from planks");
-            QaContext.equal(QaItems.label(QaItems.craft(q, 2, 2, List.of(plank, plank, plank, plank))), "1 minecraft:crafting_table",
-                    "crafted from planks");
-            boolean burns = !log.equals("charred_log");
-            BlockState block = QaItems.block(log).defaultBlockState();
-            QaContext.check(stack.is(ItemTags.LOGS) && block.is(BlockTags.LOGS), log + " is no log");
-            QaContext.check(stack.is(ItemTags.LOGS_THAT_BURN) == burns && block.is(BlockTags.LOGS_THAT_BURN) == burns,
-                    "whether " + log + " burns");
-            QaContext.check(QaItems.recipes(q).contains(wood + "_planks_from_" + log), "no recipe for " + log);
-        }));
-        q.server(() -> {
-            for (String leaves : LEAVES) {
-                QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves");
-            }
-        });
-        q.note("planks, sticks and a crafting table from each of " + PLANKS.size() + " woods");
+        q.server(() -> LEAVES.forEach(leaves -> QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves")));
     }
 
     private static final BlockPos BENCH = new BlockPos(0, QaSuite.FLOOR + 1, 4);
     private static final int BURNING = 6000;
-
-    /** An axe strips each log to vanilla's wood of the same planks, and it goes on lying as it did. */
-    static void stripping(QaContext q) {
-        q.server(() -> PLANKS.forEach((log, wood) -> {
-            for (Direction.Axis axis : Direction.Axis.values()) {
-                BlockState state = QaItems.block(log).defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
-                q.level().setBlockAndUpdate(BENCH, state);
-                q.player().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
-                BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(BENCH), Direction.UP, BENCH, false);
-                q.player().getMainHandItem().useOn(new UseOnContext(q.player(), InteractionHand.MAIN_HAND, hit));
-                BlockState stripped = q.level().getBlockState(BENCH);
-                QaContext.equal(QaContext.id(stripped), "minecraft:stripped_" + wood + "_log", "stripped from " + log);
-                QaContext.equal(stripped.getValue(RotatedPillarBlock.AXIS), axis, "how stripped " + log + " lies");
-            }
-        }));
-    }
 
     /** A composter takes all leaves. The first of them always counts. */
     static void compost(QaContext q) {
@@ -376,8 +331,7 @@ final class GielinorTreeTests {
     static void fire(QaContext q) {
         q.server(() -> {
             List<String> burnt = new ArrayList<>(LEAVES);
-            burnt.addAll(PLANKS.keySet());
-            burnt.remove("charred_log");
+            WoodSetTests.WOODS.stream().filter(WoodSetTests::burns).forEach(wood -> burnt.add(wood + "_log"));
             for (String block : burnt) {
                 QaContext.check(burns(q.level(), QaItems.block(block).defaultBlockState()), block + " does not burn");
             }
@@ -390,7 +344,7 @@ final class GielinorTreeTests {
     }
 
     /** Whether something beside a lasting fire is gone after a while. */
-    private static boolean burns(ServerLevel level, BlockState fuel) {
+    static boolean burns(ServerLevel level, BlockState fuel) {
         BlockPos fire = BENCH.above();
         BlockState flame = Blocks.FIRE.defaultBlockState();
         level.setBlock(BENCH, Blocks.NETHERRACK.defaultBlockState(), Block.UPDATE_CLIENTS);

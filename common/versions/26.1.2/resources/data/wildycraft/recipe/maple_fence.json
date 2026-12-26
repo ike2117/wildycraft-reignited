@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wooden_fence",
+  "key": {
+    "P": "wildycraft:maple_planks",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "P/P",
+    "P/P"
+  ],
+  "result": {
+    "id": "wildycraft:maple_fence",
+    "count": 3
+  }
+}
