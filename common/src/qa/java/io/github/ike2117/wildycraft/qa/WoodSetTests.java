@@ -20,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
@@ -124,7 +125,22 @@ final class WoodSetTests {
             List<String> drops = drops(q, each).stream().map(drop -> asSpruce(drop, wood)).toList();
             QaContext.equal(drops, drops(q, same), "drops of " + each);
         }
+        QaContext.equal(fireOdds(q, state), burns(wood) ? fireOdds(q, like) : List.of(0, 0), "how fast fire lights and eats " + what);
         QaContext.equal(GielinorTreeTests.burns(q.level(), state), BURNING.contains(name) && burns(wood), "whether fire eats " + what);
+    }
+
+    /** What fire asks of a block, which the loaders add to it. */
+    private static List<Object> fireOdds(QaContext q, BlockState state) {
+        try {
+            List<Object> odds = new ArrayList<>();
+            for (String name : List.of("getFireSpreadSpeed", "getFlammability")) {
+                odds.add(Block.class.getMethod(name, BlockState.class, BlockGetter.class, BlockPos.class, Direction.class)
+                        .invoke(state.getBlock(), state, q.level(), BENCH, Direction.UP));
+            }
+            return odds;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("fire has no odds", e);
+        }
     }
 
     /** The same state of another block, as far as that has one. */
