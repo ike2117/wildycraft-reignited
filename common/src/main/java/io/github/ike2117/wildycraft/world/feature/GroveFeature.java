@@ -101,7 +101,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     }
 
     /** A list with a limited length, as all of it is gone through for each cell. */
-    private static <T> Codec<List<T>> atMost(int most, Codec<T> codec) {
+    static <T> Codec<List<T>> atMost(int most, Codec<T> codec) {
         Function<List<T>, DataResult<List<T>>> check = list -> list.size() <= most ? DataResult.success(list)
                 : DataResult.error(() -> "A list of " + list.size() + " is longer than " + most);
         return codec.listOf().flatXmap(check, check);

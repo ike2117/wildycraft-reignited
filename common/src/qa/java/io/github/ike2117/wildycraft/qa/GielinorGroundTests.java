@@ -93,6 +93,11 @@ final class GielinorGroundTests {
     private static final int ENOUGH_WALLS = 200;
     private static final int ENOUGH_SNOWY = 20;
     private static final int WET = Integer.MIN_VALUE;
+    private static final List<GielinorBiome> MOUNTAINS =
+            List.of(GielinorBiome.TROLL_COUNTRY, GielinorBiome.KARAMJA_VOLCANO, GielinorBiome.WILDERNESS_VOLCANIC);
+    private static final double FEWEST_EMERALDS = 3;
+    private static final double MOST_EMERALDS = 25;
+    private static final int EMERALDS_HIGH = 64;
     private static final Set<Block> BANDS = Set.of(Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK);
     /**
      * All features of Gielinor in the order in which the game counts them, one line for each step of decoration, with a hyphen for
@@ -105,7 +110,7 @@ final class GielinorGroundTests {
             minecraft:amethyst_geode
             minecraft:fossil_upper
             war_craters basalt_columns warzone
-            -
+            ore_emerald
             ore_dirt ore_gravel ore_coal ore_iron ore_gold ore_redstone ore_diamond ore_lapis ore_copper ore_gold_rich \
             ore_coal_rich ore_iron_rich ore_mithril_rich ore_mithril ore_adamantite_rich ore_runite_rich ore_adamantite ore_runite \
             minecraft:disk_sand minecraft:disk_clay minecraft:disk_gravel
@@ -193,6 +198,53 @@ final class GielinorGroundTests {
         for (int step = 0; step < expected.size(); step++) {
             QaContext.equal(found.get(step), expected.get(step), "features and their seeds in step " + step);
         }
+    }
+
+    /**
+     * As in vanilla, emeralds are in the mountains only, more of them the higher the ground. A chunk of Troll Country has about
+     * as many as one of vanilla's mountains.
+     */
+    static void emeralds(QaContext q) {
+        q.server(() -> GielinorMap.level(q).registryAccess().lookupOrThrow(Registries.BIOME).listElements()
+                .filter(biome -> biome.key().toString().contains(WildycraftMod.MOD_ID + ":")).forEach(biome -> {
+                    boolean has = biome.value().getGenerationSettings().features().stream().flatMap(step -> step.stream())
+                            .anyMatch(feature -> feature.is(ResourceKey.create(Registries.PLACED_FEATURE, WildycraftMod.id("ore_emerald"))));
+                    QaContext.equal(has, MOUNTAINS.stream().anyMatch(land -> biome.is(land.key())), "emeralds in " + biome.key());
+                }));
+        GielinorMap map = GielinorMap.known(q);
+        for (GielinorBiome biome : MOUNTAINS) {
+            Emeralds found = emeraldsAround(q, map.inside(biome));
+            q.note(biome.path() + ": " + found);
+            QaContext.check(found.perChunk() >= FEWEST_EMERALDS && found.perChunk() <= MOST_EMERALDS, biome.path() + " has " + found);
+            QaContext.check(found.high() > 1.5 * found.low(), "no more emeralds higher up in " + biome.path() + ": " + found);
+        }
+        for (GielinorBiome biome : List.of(GielinorBiome.MISTHALIN_PLAINS, GielinorBiome.WILDERNESS, GielinorBiome.FREMENNIK_ICELANDS)) {
+            QaContext.equal(emeraldsAround(q, map.inside(biome)).perChunk(), 0.0, "emeralds in a chunk of " + biome.path());
+        }
+    }
+
+    /** Emeralds for each chunk, and for each million blocks of the lower and the higher ground. */
+    private record Emeralds(double perChunk, double low, double high) {
+    }
+
+    private static Emeralds emeraldsAround(QaContext q, GielinorMap.Spot spot) {
+        int[] ores = new int[2];
+        long[] ground = new long[2];
+        for (int i = 0; i < 25; i++) {
+            int chunkX = (spot.x() >> 4) + i % 5 - 2;
+            int chunkZ = (spot.z() >> 4) + i / 5 - 2;
+            q.server(() -> {
+                ServerLevel level = GielinorMap.level(q);
+                level.getChunk(chunkX, chunkZ);
+                for (BlockPos pos : BlockPos.betweenClosed(chunkX << 4, 1, chunkZ << 4, (chunkX << 4) + 15, 255, (chunkZ << 4) + 15)) {
+                    BlockState state = level.getBlockState(pos);
+                    int half = pos.getY() < EMERALDS_HIGH ? 0 : 1;
+                    ores[half] += state.is(Blocks.EMERALD_ORE) ? 1 : 0;
+                    ground[half] += state.isAir() ? 0 : 1;
+                }
+            });
+        }
+        return new Emeralds((ores[0] + ores[1]) / 25.0, 1e6 * ores[0] / ground[0], 1e6 * ores[1] / Math.max(1, ground[1]));
     }
 
     /** Cinder is what most of the Wilderness is made of, and no other land. A pickaxe gets it whole, with or without Silk Touch. */

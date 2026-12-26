@@ -1,4 +1,4 @@
-"""Gielinor's own woods, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
+"""Gielinor's own woods, saplings, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
 """
@@ -6,7 +6,8 @@ The Java class GielinorBlocks registers the same blocks. Textures are not made h
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
 # "cap" has pale flesh below, "tinted_leaves" take the biome's foliage colour, "plant" is two crossed planes and has no item,
 # "starry_leaves" have stars that shine at night and are turned at random, so that they do not all twinkle at once,
-# "ground" is turned and mirrored at random, as stone is.
+# "ground" is turned and mirrored at random, as stone is,
+# "sapling" is two crossed planes with a flat item, and "starry_sapling" the same with stars that shine at night.
 BLOCKS = {
     "willow_log": "column",
     "willow_leaves": "tinted_leaves",
@@ -26,6 +27,11 @@ BLOCKS = {
     "teal_mushroom_cap": "cap",
     "fossil_toadstools": "plant",
     "forinthry_cinder": "ground",
+    "willow_sapling": "sapling",
+    "yew_sapling": "sapling",
+    "maple_sapling": "sapling",
+    "palm_sapling": "sapling",
+    "magic_sapling": "starry_sapling",
 }
 # Other looks of a log's bark, picked at random for each block, with how often each comes up. The first is what the item
 # looks like. Embers are drawn on the bark, and give no light.
@@ -43,8 +49,15 @@ PLANKS = {
     "magic_log": "birch_planks",
 }
 
-# Vanilla's leaves have the same.
+# Vanilla's leaves and saplings have the same.
 COMPOST = 0.3
+
+# How often leaves drop a sapling, without Fortune and with each level of it. Most of vanilla's woods have the first.
+SAPLING_CHANCES = [0.05, 0.0625, 0.083333336, 0.1]
+# A fifth of that. A magic tree has some 200 leaves that fall, so that one still brings two saplings on average.
+MAGIC_CHANCES = [0.01, 0.0125, 0.016666667, 0.02]
+# Vanilla's for sticks.
+STICK_CHANCES = [0.02, 0.022222223, 0.025, 0.033333335, 0.1]
 
 # The tag of what dead bushes stand on, in each version.
 DRY_GROUND = {"1.20.1": "dead_bush_may_place_on", "1.21.1": "dead_bush_may_place_on", "26.1.2": "supports_dry_vegetation"}
@@ -61,11 +74,12 @@ def of(*looks):
 LEAVES = of("leaves", "tinted_leaves", "starry_leaves")
 LOGS = of("column")
 CAPS = of("cap")
+SAPLINGS = of("sapling", "starry_sapling")
 
 
 def item_tags():
     """The same as for blocks. Furnaces, recipes for charcoal, smokers and campfires go by these."""
-    return {name: values for name, values in tags().items() if not name.startswith("mineable/")}
+    return {name: values for name, values in tags().items() if not name.startswith("mineable/") and name != "flower_pots"}
 
 
 def recipe(log, version):
@@ -104,6 +118,9 @@ def tags():
         "logs": LOGS,
         # Not charred_log, which has burnt already.
         "logs_that_burn": [log for log in LOGS if log != "wildycraft:charred_log"],
+        # Fuel for furnaces goes by this one.
+        "saplings": SAPLINGS,
+        "flower_pots": [sapling.replace(":", ":potted_") for sapling in SAPLINGS],
     }
 
 
@@ -116,6 +133,8 @@ def states(name, look):
     if look == "ground":
         mirrored = {"model": model["model"] + "_mirrored"}
         return {"variants": {"": [model, mirrored, {**model, "y": 180}, {**mirrored, "y": 180}]}}
+    if look == "starry_sapling":
+        return {"multipart": [{"apply": model}, {"apply": {"model": model["model"] + "_glow"}}]}
     if look == "starry_leaves":
         return {"variants": {"": [{**model, "x": x, "y": y} for x in (0, 180) for y in (0, 90, 180, 270)]}}
     return {"variants": {"": model}}
@@ -170,6 +189,23 @@ def starry(texture, version):
             "elements": [cube("#all"), {**cube("#glow"), "shade": False, **UNLIT[version]}]}
 
 
+def crossed_stars(name, version, low, side):
+    """The stars of a sapling at full brightness, on its two planes: from a height up, and so far from the sides."""
+    def plane(start, end, *faces):
+        return {"from": start, "to": end, "shade": False, **UNLIT[version],
+                "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": True},
+                "faces": {face: {"uv": [0, 0, 16, 16], "texture": "#glow"} for face in faces}}
+    texture = "wildycraft:block/%s_glow" % name
+    return {"ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": texture, "glow": texture},
+            "elements": [plane([side, low, 8], [16 - side, 16, 8], "north", "south"),
+                         plane([8, low, side], [8, 16, 16 - side], "west", "east")]}
+
+
+def potted(name):
+    return {"parent": "minecraft:block/flower_pot_cross", "render_type": "minecraft:cutout",
+            "textures": {"plant": "wildycraft:block/" + name}}
+
+
 def model(name, look, version="26.1.2"):
     texture = "wildycraft:block/" + name
     if look == "ground":
@@ -192,17 +228,37 @@ def model(name, look, version="26.1.2"):
 
 def item(name, look):
     """26.1's item definition."""
-    shown = {"type": "minecraft:model", "model": "wildycraft:block/" + name}
+    shown = {"type": "minecraft:model", "model": "wildycraft:%s/" % ("item" if "sapling" in look else "block") + name}
     if look == "tinted_leaves":
         shown["tints"] = [{"type": "minecraft:constant", "value": int(FOLIAGE[1:], 16) - (1 << 24)}]
     return {"model": shown}
 
 
+def old_item(name, look):
+    """What an item looks like, which 26.1's item definition of a sapling refers to as well."""
+    if "sapling" in look:
+        return {"parent": "minecraft:item/generated", "textures": {"layer0": "wildycraft:block/" + name}}
+    return {"parent": "wildycraft:block/" + name}
+
+
+def drop(block, *conditions):
+    entry = {"type": "minecraft:item", "name": block}
+    return {**entry, "conditions": list(conditions)} if conditions else entry
+
+
+def by_fortune(chances):
+    return {"condition": "minecraft:table_bonus", "enchantment": "minecraft:fortune", "chances": chances}
+
+
+def potted_loot(name):
+    """The pot, and what is in it."""
+    return {"type": "minecraft:block", "pools": [
+        {"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}], "entries": [drop(item)], "rolls": 1.0}
+        for item in ("minecraft:flower_pot", "wildycraft:" + name)], "random_sequence": "wildycraft:blocks/potted_" + name}
+
+
 def loot(name, look, plural):
     """What a block drops. Before 1.21 the condition for Silk Touch was written another way."""
-    def drop(block, *conditions):
-        entry = {"type": "minecraft:item", "name": block}
-        return {**entry, "conditions": list(conditions)} if conditions else entry
 
     whole = {"condition": "minecraft:survives_explosion"}
     touch = {"levels": {"min": 1}}
@@ -216,14 +272,36 @@ def loot(name, look, plural):
         entries = [drop("minecraft:brown_mushroom")]
     elif own in LEAVES:
         shears = {"condition": "minecraft:match_tool", "predicate": {"items": ["minecraft:shears"]}}
-        stick = {"condition": "minecraft:random_chance", "chance": 0.04}
+        cut = {"condition": "minecraft:any_of", "terms": [shears, silk]}
+        chances = MAGIC_CHANCES if look == "starry_leaves" else SAPLING_CHANCES
         entries = [{"type": "minecraft:alternatives", "children": [
-            drop(own, {"condition": "minecraft:any_of", "terms": [shears, silk]}), drop("minecraft:stick", whole, stick)]}]
-        conditions = []
-    pool = {"bonus_rolls": 0.0, "entries": entries, "rolls": 1.0}
-    if conditions:
-        pool["conditions"] = conditions
+            drop(own, cut), drop(own.replace("_leaves", "_sapling"), whole, by_fortune(chances))]}]
+        sticks = {**drop("minecraft:stick", by_fortune(STICK_CHANCES)), "functions": [
+            {"function": "minecraft:set_count", "add": False,
+             "count": {"type": "minecraft:uniform", "min": 1.0, "max": 2.0}}, {"function": "minecraft:explosion_decay"}]}
+        return {"type": "minecraft:block", "pools": [
+            {"bonus_rolls": 0.0, "entries": entries, "rolls": 1.0},
+            {"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:inverted", "term": cut}], "entries": [sticks], "rolls": 1.0}],
+            "random_sequence": "wildycraft:blocks/" + name}
+    pool = {"bonus_rolls": 0.0, "entries": entries, "rolls": 1.0, "conditions": conditions}
     return {"type": "minecraft:block", "pools": [pool], "random_sequence": "wildycraft:blocks/" + name}
+
+
+def in_pot(name, look, shared, versioned):
+    """A sapling in a flower pot, and the stars of both."""
+    pot, assets = "potted_" + name, "/assets/wildycraft/"
+    result = {
+        shared + assets + "blockstates/%s.json" % pot: states(pot, look),
+        shared + assets + "models/block/%s.json" % pot: potted(name),
+        shared + "/data/wildycraft/loot_table/blocks/%s.json" % pot: potted_loot(name),
+        versioned % "1.20.1" + "/data/wildycraft/loot_tables/blocks/%s.json" % pot: potted_loot(name),
+    }
+    for version in UNLIT if look == "starry_sapling" else ():
+        # The planes of vanilla's models for plants on the ground and in pots.
+        models = versioned % version + assets + "models/block/"
+        result[models + name + "_glow.json"] = crossed_stars(name, version, 0, 0.8)
+        result[models + pot + "_glow.json"] = crossed_stars(name, version, 4, 2.6)
+    return result
 
 
 def files(shared, versioned):
@@ -245,9 +323,11 @@ def files(shared, versioned):
                 result[assets + "models/block/%s_bark.json" % kind] = bark(kind)
         if look == "ground":
             result[assets + "models/block/%s_mirrored.json" % name] = cube(name, mirrored=True)
+        if "sapling" in look:
+            result.update(in_pot(name, look, shared, versioned))
         if look != "plant":
             # What an item looks like before 26.1 and since.
-            result[assets + "models/item/%s.json" % name] = {"parent": "wildycraft:block/" + name}
+            result[assets + "models/item/%s.json" % name] = old_item(name, look)
             result[assets + "items/%s.json" % name] = item(name, look)
         result[shared + "/data/wildycraft/loot_table/blocks/%s.json" % name] = loot(name, look, False)
         result[old + "/data/wildycraft/loot_tables/blocks/%s.json" % name] = loot(name, look, True)
@@ -268,7 +348,7 @@ def files(shared, versioned):
     # On Forge, the Java class ForgeWoods does the same.
     for version in ("1.21.1", "26.1.2"):
         maps = versioned % version + "/data/neoforge/data_maps/"
-        result[maps + "item/compostables.json"] = {"values": {leaf: {"chance": COMPOST} for leaf in LEAVES}}
+        result[maps + "item/compostables.json"] = {"values": {plant: {"chance": COMPOST} for plant in LEAVES + SAPLINGS}}
         result[maps + "block/strippables.json"] = {"values": {
             "wildycraft:" + log: {"stripped_block": stripped(log)} for log in PLANKS}}
     for log in PLANKS:

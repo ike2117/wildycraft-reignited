@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -76,6 +77,18 @@ public final class GielinorBlocks {
     public static final List<RegistrySupplier<Block>> LEAVES =
             List.of(WILLOW_LEAVES, YEW_LEAVES, MAPLE_LEAVES, PALM_LEAVES, MAGIC_LEAVES);
 
+    /** So much rarer than vanilla's saplings do magic ones grow. */
+    private static final int MAGIC_SLOWNESS = 10;
+    // They come last, so that the blocks that worlds already have keep their order, by which trees that meet are merged.
+    public static final RegistrySupplier<Block> WILLOW_SAPLING = addSapling("willow", 1, false, MapColor.PLANT);
+    public static final RegistrySupplier<Block> YEW_SAPLING = addSapling("yew", 1, false, MapColor.COLOR_GREEN);
+    public static final RegistrySupplier<Block> MAPLE_SAPLING = addSapling("maple", 1, false, MapColor.COLOR_ORANGE);
+    public static final RegistrySupplier<Block> PALM_SAPLING = addSapling("palm", 1, true, MapColor.PLANT);
+    public static final RegistrySupplier<Block> MAGIC_SAPLING = addSapling("magic", MAGIC_SLOWNESS, false, MapColor.PLANT);
+
+    public static final List<RegistrySupplier<Block>> SAPLINGS =
+            List.of(WILLOW_SAPLING, YEW_SAPLING, MAPLE_SAPLING, PALM_SAPLING, MAGIC_SAPLING);
+
     private GielinorBlocks() {
     }
 
@@ -103,6 +116,16 @@ public final class GielinorBlocks {
         RegistrySupplier<Item> item = ITEMS.register(id, () -> new BlockItem(block.get(), itemProperties));
         CreativeTabRegistry.appendStack(CreativeModeTabs.NATURAL_BLOCKS, () -> new ItemStack(item.get()));
         return block;
+    }
+
+    /** A sapling, and the same in a flower pot, which has no item. */
+    private static RegistrySupplier<Block> addSapling(String tree, int slowness, boolean onSand, MapColor color) {
+        RegistrySupplier<Block> sapling = add(tree + "_sapling",
+                properties -> GielinorSaplingBlock.of(tree, slowness, onSand, properties), plant(color).randomTicks());
+        // It tells the empty pot about itself, for which the sapling has to be there already.
+        addPlant("potted_" + tree + "_sapling", properties -> new FlowerPotBlock(sapling.get(), properties),
+                BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.DESTROY));
+        return sapling;
     }
 
     /** A plant without an item, so that nobody has to store it. */

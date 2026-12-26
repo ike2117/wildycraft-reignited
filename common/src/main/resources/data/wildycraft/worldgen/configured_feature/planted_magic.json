@@ -1,0 +1,11 @@
+{
+  "type": "wildycraft:planted_tree",
+  "config": {
+    "trees": [
+      {
+        "tree": "magic_tree",
+        "weight": 1
+      }
+    ]
+  }
+}

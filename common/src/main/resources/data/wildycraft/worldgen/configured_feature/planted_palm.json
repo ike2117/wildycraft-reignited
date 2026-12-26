@@ -1,0 +1,27 @@
+{
+  "type": "wildycraft:planted_tree",
+  "config": {
+    "trees": [
+      {
+        "tree": "jungle_palm",
+        "weight": 3,
+        "sand": false
+      },
+      {
+        "tree": "date_palm",
+        "weight": 1,
+        "sand": false
+      },
+      {
+        "tree": "date_palm",
+        "weight": 1,
+        "sand": true
+      },
+      {
+        "tree": "coast_palm",
+        "weight": 1,
+        "sand": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "wildycraft:planted_tree",
+  "config": {
+    "trees": [
+      {
+        "tree": "willow",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -91,6 +91,13 @@ def kinds(default, *others):
     return mixed(inline(default), *((chance, inline(kind)) for chance, kind in others))
 
 
+def planted(*kinds):
+    """What a sapling becomes: one of (kind, weight) pairs, or (kind, weight, whether it needs sand or anything but sand)."""
+    return {"type": "wildycraft:planted_tree", "config": {"trees": [
+        {"tree": entry[0], "weight": entry[1], **({"sand": entry[2]} if len(entry) > 2 else {})}
+        for entry in kinds]}}
+
+
 def scatter(tries, spread, *plants):
     return {"type": "wildycraft:scatter", "config": {
         "plants": [{"Name": plant if ":" in plant else "minecraft:" + plant} for plant in plants],
@@ -164,6 +171,8 @@ def configured():
         "ore_diamond": ore("diamond_ore", 7),
         "ore_lapis": ore("lapis_ore", 6),
         "ore_copper": ore("copper_ore", 10),
+        # Vanilla's size.
+        "ore_emerald": ore("emerald_ore", 3),
         "ore_mithril": ore("wildycraft:mithril_ore", 6),
         "ore_adamantite": ore("wildycraft:adamantite_ore", 5),
         "ore_runite": ore("wildycraft:runite_ore", 4, 0.25),
@@ -197,6 +206,13 @@ def configured():
         "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
         "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
         "sunflowers": scatter(6, 3, "sunflower"),
+        # No biome has these. Saplings grow into them: see the Java class GielinorSaplingBlock.
+        "planted_willow": planted(("willow", 1)),
+        "planted_yew": planted(("yew", 1)),
+        "planted_maple": planted(("maple", 1)),
+        # The palms of the jungle on soil, and those of oases and beaches on sand.
+        "planted_palm": planted(("jungle_palm", 3, False), ("date_palm", 1, False), ("date_palm", 1, True), ("coast_palm", 1, True)),
+        "planted_magic": planted(("magic_tree", 1)),
         "snow_drift": {"type": "wildycraft:snow_drift", "config": {}},
         "troll_rock": {"type": "wildycraft:troll_rock", "config": {}},
         **GROVES,
@@ -284,6 +300,10 @@ def placed():
         "ore_lapis": vein("ore_lapis", 1, heights("trapezoid", 0, 30)),
         # Newer metals, and what each region is known for.
         "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96)),
+        # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla also tries
+        # 100 times, from -16 to 480 with the most at 232. In its mountains some 14 of those are in the ground, and with these
+        # heights as many are in Troll Country, which has higher peaks than most of them but deeper valleys, too.
+        "ore_emerald": vein("ore_emerald", 100, heights("trapezoid", 20, 300)),
         "ore_coal_rich": vein("ore_coal", 10, heights("uniform", 30, HILLTOP)),
         "ore_iron_rich": vein("ore_iron", 12, heights("uniform", 64, 180)),
         "ore_gold_rich": vein("ore_gold", 5, heights("uniform", 10, 64)),
@@ -337,7 +357,8 @@ STEPS = (
     ("minecraft:amethyst_geode", "minecraft:forest_rock"),
     ("minecraft:fossil_upper",),
     ("war_craters", "basalt_columns", "warzone", "minecraft:ice_patch"),
-    (),
+    # Not with the other ores, where it would move those that come later in other lands.
+    ("ore_emerald",),
     UNDERGROUND + ("ore_coal_rich", "ore_iron_rich", "ore_gold_rich", "ore_mithril", "ore_mithril_rich",
                    "ore_adamantite", "ore_adamantite_rich", "ore_runite", "ore_runite_rich",
                    "minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel"),

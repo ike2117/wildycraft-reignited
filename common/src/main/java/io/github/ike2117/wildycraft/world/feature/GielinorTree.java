@@ -112,6 +112,16 @@ enum GielinorTree implements StringRepresentable {
         return placed;
     }
 
+    /**
+     * The same from a sapling, which only stands where it may grow: also by the arrival point, and a willow away from water. A
+     * planted palm has no vines, as vanilla's jungle trees from one sapling have none.
+     */
+    boolean growPlanted(WorldGenLevel level, RandomSource random, BlockPos pos) {
+        TreePlan plan = new TreePlan(random);
+        shape.accept(plan, random);
+        return plan.growUp(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
+    }
+
     /** Whether the ground is right for it, whatever else grows there already. */
     boolean suits(Ground ground, BlockPos pos) {
         return bears(ground.get(pos.getX(), pos.getY() - 1, pos.getZ())) && (this != WILLOW || isByWater(ground, pos));

@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
- * What Gielinor's logs and leaves are good for besides building. Stripping and composting are data files on NeoForge, which
+ * What Gielinor's logs, leaves and saplings are good for besides building. Stripping and composting are data files on NeoForge, which
  * {@code tools/gielinor/blocks.py} writes. Keep the two in step.
  */
 final class ForgeWoods {
@@ -24,6 +24,7 @@ final class ForgeWoods {
 
     private static void register() {
         GielinorBlocks.LEAVES.forEach(leaves -> ComposterBlock.COMPOSTABLES.put(leaves.get().asItem(), COMPOST));
+        GielinorBlocks.SAPLINGS.forEach(sapling -> ComposterBlock.COMPOSTABLES.put(sapling.get().asItem(), COMPOST));
         strip(GielinorBlocks.WILLOW_LOG.get(), Blocks.STRIPPED_SPRUCE_LOG);
         strip(GielinorBlocks.YEW_LOG.get(), Blocks.STRIPPED_MANGROVE_LOG);
         strip(GielinorBlocks.CHARRED_LOG.get(), Blocks.STRIPPED_DARK_OAK_LOG);

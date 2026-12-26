@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 
 /** A stay in Gielinor with a longer view than other tests have. Closing it puts everything back. */
 final class GielinorVisit implements AutoCloseable {
-    private static final int USUAL_VIEW = 2;
+    static final int USUAL_VIEW = 2;
     /** Chunks take real time to generate, and in lockstep many ticks pass meanwhile. The test's deadline is the real limit. */
     private static final int PATIENCE = 6_000;
     private static final int SETTLED = 4;
@@ -22,6 +22,11 @@ final class GielinorVisit implements AutoCloseable {
     }
 
     private void see(int chunks) {
+        see(q, chunks);
+    }
+
+    /** How many chunks around the player are drawn. */
+    static void see(QaContext q, int chunks) {
         q.client(() -> {
             q.mc.options.renderDistance().set(chunks);
             // What closing the options screen does. The server sends no more than it is asked for.

@@ -50,7 +50,7 @@ final class GielinorTreeTests {
     private static final List<String> LEAVES = List.of("willow_leaves", "yew_leaves", "maple_leaves", "palm_leaves", "magic_leaves");
     private static final int SEEDS = 12;
     /** A place of its own in the test world, and the height of a slope there, high over the ground. */
-    private static final BlockPos MIDDLE = new BlockPos(200, -30, 0);
+    static final BlockPos MIDDLE = new BlockPos(200, -30, 0);
     private static final int AROUND = 9;
     private static final int ABOVE = 32;
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
@@ -72,12 +72,12 @@ final class GielinorTreeTests {
         return tree.place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed * 7919L + kind.hashCode()), MIDDLE);
     }
 
-    private static Iterable<BlockPos> box() {
+    static Iterable<BlockPos> box() {
         return BlockPos.betweenClosed(MIDDLE.offset(-AROUND, -12, -AROUND), MIDDLE.offset(AROUND, ABOVE, AROUND));
     }
 
     /** Everything in the box that is of the mod's or of a tree, by position. */
-    private static Map<BlockPos, BlockState> grown(ServerLevel level) {
+    static Map<BlockPos, BlockState> grown(ServerLevel level) {
         Map<BlockPos, BlockState> found = new LinkedHashMap<>();
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
@@ -94,7 +94,7 @@ final class GielinorTreeTests {
      *
      * @param run how many blocks it goes along X for each it goes up
      */
-    private static void lay(ServerLevel level, int run) {
+    static void lay(ServerLevel level, int run) {
         for (BlockPos pos : box()) {
             int depth = MIDDLE.getY() - 1 + Math.floorDiv(pos.getX() - MIDDLE.getX(), run) - pos.getY();
             int across = pos.getZ() - MIDDLE.getZ();
@@ -138,13 +138,13 @@ final class GielinorTreeTests {
     }
 
     /** What does not hang together with a block that stands on the ground, and vines that hold on to no wood. */
-    private static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> grown, boolean slender) {
+    static List<BlockPos> floating(ServerLevel level, Map<BlockPos, BlockState> grown, boolean slender) {
         // A vine holds nothing, also if it reaches the ground.
         Map<BlockPos, BlockState> tree = new LinkedHashMap<>(grown);
         tree.values().removeIf(state -> state.is(Blocks.VINE));
         Map<BlockPos, Integer> held = new HashMap<>();
         for (BlockPos pos : tree.keySet()) {
-            if (level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
+            if (level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK) || level.getBlockState(pos.below()).is(Blocks.SAND)) {
                 held.put(pos, 0);
             }
         }
@@ -227,7 +227,7 @@ final class GielinorTreeTests {
         });
     }
 
-    private static void falls(ServerLevel level, String name) {
+    static void falls(ServerLevel level, String name) {
         List<BlockPos> leaves = leavesOf(level);
         List<BlockPos> ends = grown(level).entrySet().stream()
                 .filter(log -> log.getValue().is(BlockTags.LOGS) && QaContext.id(log.getValue()).startsWith("minecraft:")

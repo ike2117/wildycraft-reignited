@@ -66,6 +66,8 @@ final class TreePlan {
     private int fallenLength;
     /** Whether this tree is one of a {@link GroveFeature grove}. See {@link #plant}. */
     private boolean inGrove;
+    /** Whether this tree grows from a sapling. See {@link #growUp}. */
+    private boolean planted;
     /** Whether pieces of wood that only touch at an edge hang together, as in vanilla's acacias. */
     private boolean slender;
 
@@ -270,6 +272,25 @@ final class TreePlan {
         return build(level, origin, wood, crown);
     }
 
+    /**
+     * Places the tree where a sapling was, without its vines. It has to fit below the top of the world. A trunk that is two blocks
+     * wide also takes the place of saplings beside that one, as people plant four of them for the wide trees of vanilla.
+     */
+    boolean growUp(WorldGenLevel level, BlockPos origin, BlockState wood, BlockState crown) {
+        planted = true;
+        Arrays.fill(vines, (byte) 0);
+        return !level.isOutsideBuildHeight(origin.getY() + top()) && build(level, origin, wood, crown);
+    }
+
+    /** The height of the highest part. */
+    private int top() {
+        int index = parts.length - 1;
+        while (index > 0 && parts[index] == NONE) {
+            index--;
+        }
+        return index / LAYER - BELOW;
+    }
+
     private boolean put(WorldGenLevel level, BlockPos pos, BlockState state) {
         if (!inGrove) {
             return level.setBlock(pos, state, Block.UPDATE_CLIENTS);
@@ -343,7 +364,7 @@ final class TreePlan {
         int x = foot % WIDTH - REACH;
         int z = foot / WIDTH - REACH;
         int bottom = 0;
-        while (bottom > -BELOW - 1 && isFree(level.getBlockState(pos.setWithOffset(origin, x, bottom, z)), throughLeaves)) {
+        while (bottom > -BELOW - 1 && hasPlace(level.getBlockState(pos.setWithOffset(origin, x, bottom, z)), foot, throughLeaves)) {
             bottom--;
         }
         if (!bears(level.getBlockState(pos.setWithOffset(origin, x, bottom, z))) || feet[foot] == SPROUT && bottom == 0) {
@@ -386,7 +407,7 @@ final class TreePlan {
         for (int index = 0; index < parts.length; index++) {
             if (parts[index] >= WOOD) {
                 drawn++;
-                if (!isFree(level.getBlockState(at(pos, origin, index)), throughLeaves)) {
+                if (!hasPlace(level.getBlockState(at(pos, origin, index)), index % LAYER, throughLeaves)) {
                     parts[index] = NONE;
                 }
             }
@@ -510,6 +531,11 @@ final class TreePlan {
     private boolean isFree(BlockState state, boolean throughLeaves) {
         return inGrove ? TreeMerge.isOpen(state) : state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()
                 || throughLeaves && state.is(BlockTags.LEAVES);
+    }
+
+    /** The same for a piece of wood over a foot. */
+    private boolean hasPlace(BlockState state, int foot, boolean throughLeaves) {
+        return isFree(state, throughLeaves) || planted && feet[foot] == TRUNK && state.is(BlockTags.SAPLINGS);
     }
 
     private static BlockState wood(BlockState wood, byte part) {

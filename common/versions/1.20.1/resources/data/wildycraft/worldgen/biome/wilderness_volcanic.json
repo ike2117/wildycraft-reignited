@@ -51,7 +51,9 @@
       "wildycraft:basalt_columns",
       "wildycraft:warzone"
     ],
-    [],
+    [
+      "wildycraft:ore_emerald"
+    ],
     [
       "wildycraft:ore_dirt",
       "wildycraft:ore_gravel",

@@ -13,6 +13,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
 import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.GroveFeature;
+import io.github.ike2117.wildycraft.world.feature.PlantedTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
 import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
 import io.github.ike2117.wildycraft.world.feature.TrollRockFeature;
@@ -75,6 +76,7 @@ public final class GielinorWorld {
         FEATURES.register("warzone", WarzoneFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
+        FEATURES.register("planted_tree", PlantedTreeFeature::new);
         FEATURES.register("scatter", ScatterFeature::new);
         FEATURES.register("grove", GroveFeature::new);
         FEATURES.register("snow_drift", SnowDriftFeature::new);

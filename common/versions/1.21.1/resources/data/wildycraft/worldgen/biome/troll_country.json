@@ -41,7 +41,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "wildycraft:ore_emerald"
+    ],
     [
       "wildycraft:ore_dirt",
       "wildycraft:ore_gravel",

@@ -447,6 +447,10 @@
       ]
     },
     {
+      "id": "gielinor.emeralds",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },
@@ -492,6 +496,30 @@
     },
     {
       "id": "gielinor.fire",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.saplings",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_room",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_sand",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_rarity",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_drops",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_uses",
       "screenshots": []
     },
     {
@@ -653,6 +681,14 @@
         "look-magic_leaves.png",
         "look-magic_leaves_later.png",
         "look-magic_leaves_night.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_saplings",
+      "screenshots": [
+        "look-saplings.png",
+        "look-saplings_night.png",
+        "look-planted_trees.png"
       ]
     },
     {

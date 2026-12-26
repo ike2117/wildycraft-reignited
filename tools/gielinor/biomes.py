@@ -22,6 +22,8 @@ PAINTED = "wildycraft:painted"
 MYSTIC = "wildycraft:mystic"
 SLATE = ("#5f80b8", "#16203a")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
+# A quarter of the land there is higher than Y 105. Everywhere else, the highest quarter begins below Y 90.
+MOUNTAINS = ("troll_country", "karamja_volcano", "wilderness_volcanic")
 METALS = ("ore_mithril", "ore_adamantite", "ore_runite")
 WILD_METALS = ("ore_mithril_rich", "ore_adamantite_rich", "ore_runite_rich")
 SHORES = ("minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel")
@@ -181,8 +183,9 @@ def spawners(data, modern):
             "water_ambient": group(data.get("fish", ())), "misc": []}
 
 
-def placed_features(data, modern):
+def placed_features(name, data, modern):
     names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
+    names |= {"ore_emerald"} if name in MOUNTAINS else set()
     names |= set(data.get("lakes", ("lake_water", "lake_lava", "lake_lava_high")))
     return features.ordered(names | set(data["metals"]) | set(data["plants"]), modern)
 
@@ -191,7 +194,7 @@ def biome(name, modern):
     data = BIOMES[name]
     look = data["colours"]
     common = {"has_precipitation": data["rain"], "temperature": data["temperature"], "downfall": data["downfall"]}
-    rest = {"features": placed_features(data, modern), "spawners": spawners(data, modern), "spawn_costs": {}}
+    rest = {"features": placed_features(name, data, modern), "spawners": spawners(data, modern), "spawn_costs": {}}
     if modern:
         attributes = {"minecraft:visual/fog_color": look["fog"], "minecraft:visual/sky_color": look["sky"],
                       "minecraft:visual/water_fog_color": look["water_fog"]}
