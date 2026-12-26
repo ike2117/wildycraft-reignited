@@ -73,6 +73,16 @@ final class GielinorPlanner {
     /** From the middle of Karamja's volcano to the end of its jungle, at the least. */
     private static final double KARAMJA_JUNGLE = 380;
 
+    /** Half the length and width of the Fremennik's mountains, in blocks. */
+    private static final double PEAKS_ALONG = 350;
+    private static final double PEAKS_ACROSS = 270;
+    /** They may be at so many places along and across the middle of their land, up to this part of its radii from its middle. */
+    private static final int PEAK_PLACES = 7;
+    private static final double PEAK_SPREAD = 0.6;
+    /** Where they have their full height: this far from the sea and from other lands. */
+    private static final double PEAKS_INLAND = 260;
+    private static final double PEAKS_LEAD = 0.25;
+
     private static final List<GielinorBiome> DISTRICTS =
             List.of(GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_VALLEY);
 
@@ -271,7 +281,7 @@ final class GielinorPlanner {
         if (volcano == null || wilds.size() < MIN_WILDS || !lum() || !whiteWolfMountain() || !isles() || !salve()) {
             return null;
         }
-        return new GielinorLayout(seed, lands, seas, wilds, anchors, names, districts, cones, volcano, whiteWolf, rivers);
+        return new GielinorLayout(seed, lands, seas, wilds, anchors, names, districts, cones, volcano, whiteWolf, fremennikPeaks(), rivers);
     }
 
     private boolean isIsland(int site) {
@@ -578,6 +588,63 @@ final class GielinorPlanner {
                     to[0] * cos - to[1] * sin, to[0] * sin + to[1] * cos));
         }
         return true;
+    }
+
+    /**
+     * The high mountains of the Fremennik, where their land has the most room for them. Nothing here is random and they are no
+     * {@link Anchor}, so all regions are where they would be without them.
+     */
+    private Oval fremennikPeaks() {
+        Oval body = sites.sites().get(groups.indexOf(Group.FREMENNIK)).body();
+        Oval best = body;
+        double most = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < PEAK_PLACES * PEAK_PLACES; i++) {
+            double along = body.along() * PEAK_SPREAD * (2.0 * (i / PEAK_PLACES) / (PEAK_PLACES - 1) - 1);
+            double across = body.across() * PEAK_SPREAD * (2.0 * (i % PEAK_PLACES) / (PEAK_PLACES - 1) - 1);
+            Oval place = new Oval(body.x() + along * body.cos() - across * body.sin(), body.z() + along * body.sin() + across * body.cos(),
+                    body.cos(), body.sin(), PEAKS_ALONG, PEAKS_ACROSS);
+            double room = room(place);
+            if (room > most) {
+                most = room;
+                best = place;
+            }
+        }
+        return best;
+    }
+
+    /** How much of an ellipse is well inside the Fremennik mainland. */
+    private double room(Oval place) {
+        double room = 0;
+        for (int i = 0; i < PEAK_PLACES * PEAK_PLACES; i++) {
+            double along = place.along() * (2.0 * (i / PEAK_PLACES) / (PEAK_PLACES - 1) - 1);
+            double across = place.across() * (2.0 * (i % PEAK_PLACES) / (PEAK_PLACES - 1) - 1);
+            double x = place.x() + along * place.cos() - across * place.sin();
+            double z = place.z() + along * place.sin() + across * place.cos();
+            double inland = Double.NEGATIVE_INFINITY;
+            for (Land land : lands) {
+                inland = Math.max(inland, land.island() ? Double.NEGATIVE_INFINITY : land.inland(x, z));
+            }
+            inland = Math.min(inland, -sea(x, z));
+            if (place.squareTo(x, z) <= 1) {
+                room += Mth.clamp(inland / PEAKS_INLAND, 0, 1) * Mth.clamp(lead(x, z) / PEAKS_LEAD, 0, 1);
+            }
+        }
+        return room;
+    }
+
+    /** How much closer a position is to the Fremennik's regions than to any other, in their radii. */
+    private double lead(double x, double z) {
+        double own = Double.MAX_VALUE;
+        double other = Double.MAX_VALUE;
+        for (Anchor anchor : anchors) {
+            double distance = anchor.distanceTo(x, z);
+            if (anchor.biome() == GielinorBiome.FREMENNIK_ICELANDS) {
+                own = Math.min(own, distance);
+            } else {
+                other = Math.min(other, distance);
+            }
+        }
+        return other - own;
     }
 
     /** How far inside a sea a position is; negative outside. */

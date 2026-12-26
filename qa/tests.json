@@ -573,6 +573,16 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.fremennik_peaks",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.arctic_wind",
+      "screenshots": [
+        "look-arctic_wind.png"
+      ]
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },
@@ -658,7 +668,8 @@
         "gielinor-wilderness.png",
         "gielinor-wilderness_volcanic.png",
         "gielinor-troll_country.png",
-        "gielinor-fremennik_icelands.png"
+        "gielinor-fremennik_icelands.png",
+        "gielinor-fremennik_peaks.png"
       ]
     },
     {
@@ -776,6 +787,7 @@
       "screenshots": [
         "look-north_fremennik.png",
         "look-north_fremennik_eye.png",
+        "look-north_peaks.png",
         "look-north_trolls.png",
         "look-north_trolls_eye.png"
       ]

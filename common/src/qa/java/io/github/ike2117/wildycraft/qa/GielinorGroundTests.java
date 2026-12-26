@@ -100,7 +100,8 @@ final class GielinorGroundTests {
     private static final int ENOUGH_SNOWY = 20;
     private static final int WET = Integer.MIN_VALUE;
     private static final List<GielinorBiome> MOUNTAINS =
-            List.of(GielinorBiome.TROLL_COUNTRY, GielinorBiome.KARAMJA_VOLCANO, GielinorBiome.WILDERNESS_VOLCANIC);
+            List.of(GielinorBiome.TROLL_COUNTRY, GielinorBiome.FREMENNIK_PEAKS, GielinorBiome.KARAMJA_VOLCANO,
+                    GielinorBiome.WILDERNESS_VOLCANIC);
     private static final double FEWEST_EMERALDS = 3;
     private static final double MOST_EMERALDS = 25;
     private static final int EMERALDS_HIGH = 64;
@@ -123,7 +124,7 @@ final class GielinorGroundTests {
             ore_coal_rich ore_iron_rich ore_mithril_rich ore_mithril ore_adamantite_rich ore_runite_rich ore_adamantite ore_runite \
             minecraft:disk_sand minecraft:disk_clay minecraft:disk_gravel
             grove_karamja_undergrowth
-            spring_water spring_lava
+            spring_water spring_lava grove_fremennik_peaks
             grove_beach fossil_island fossil_toadstools grove_varlamore flowers_varlamore sunflowers minecraft:patch_tall_grass \
             minecraft:patch_grass_savanna minecraft:glow_lichen grove_tirannwn flowers_tirannwn grove_troll_country \
             grove_fremennik flowers_fremennik minecraft:patch_grass_taiga_2 minecraft:patch_berry_common grove_karamja_volcano \
@@ -232,38 +233,48 @@ final class GielinorGroundTests {
                 }));
         GielinorMap map = GielinorMap.known(q);
         for (GielinorBiome biome : MOUNTAINS) {
-            Emeralds found = emeraldsAround(q, map.inside(biome));
+            Emeralds found = emeraldsIn(q, biome, map.inside(biome));
             q.note(biome.path() + ": " + found);
             QaContext.check(found.perChunk() >= FEWEST_EMERALDS && found.perChunk() <= MOST_EMERALDS, biome.path() + " has " + found);
-            QaContext.check(found.high() > 1.5 * found.low(), "no more emeralds higher up in " + biome.path() + ": " + found);
+            // The middle of the Fremennik's is a pass, so there is little high ground around it, and its walls are deepslate, not stone.
+            double richer = biome == GielinorBiome.FREMENNIK_PEAKS ? 1.2 : 1.5;
+            QaContext.check(found.high() > richer * found.low(), "no more emeralds higher up in " + biome.path() + ": " + found);
         }
         for (GielinorBiome biome : List.of(GielinorBiome.MISTHALIN_PLAINS, GielinorBiome.WILDERNESS, GielinorBiome.FREMENNIK_ICELANDS)) {
-            QaContext.equal(emeraldsAround(q, map.inside(biome)).perChunk(), 0.0, "emeralds in a chunk of " + biome.path());
+            QaContext.equal(emeraldsIn(q, biome, map.inside(biome)).perChunk(), 0.0, "emeralds in a chunk of " + biome.path());
         }
     }
 
-    /** Emeralds for each chunk, and for each million blocks of the lower and the higher ground. */
+    /** Emeralds for each 256 columns of a biome, and for each million blocks of the lower and the higher ground. */
     private record Emeralds(double perChunk, double low, double high) {
     }
 
-    private static Emeralds emeraldsAround(QaContext q, GielinorMap.Spot spot) {
+    private static Emeralds emeraldsIn(QaContext q, GielinorBiome biome, GielinorMap.Spot spot) {
         int[] ores = new int[2];
         long[] ground = new long[2];
+        int[] columns = new int[1];
         for (int i = 0; i < 25; i++) {
             int chunkX = (spot.x() >> 4) + i % 5 - 2;
             int chunkZ = (spot.z() >> 4) + i / 5 - 2;
             q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
                 level.getChunk(chunkX, chunkZ);
-                for (BlockPos pos : BlockPos.betweenClosed(chunkX << 4, 1, chunkZ << 4, (chunkX << 4) + 15, HIGHEST, (chunkZ << 4) + 15)) {
-                    BlockState state = level.getBlockState(pos);
-                    int half = pos.getY() < EMERALDS_HIGH ? 0 : 1;
-                    ores[half] += state.is(Blocks.EMERALD_ORE) ? 1 : 0;
-                    ground[half] += state.isAir() ? 0 : 1;
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                for (int column = 0; column < 256; column++) {
+                    if (!level.getBiome(pos.set((chunkX << 4) + column % 16, 1, (chunkZ << 4) + column / 16)).is(biome.key())) {
+                        continue;
+                    }
+                    columns[0]++;
+                    for (int y = 1; y <= HIGHEST; y++) {
+                        BlockState state = level.getBlockState(pos.setY(y));
+                        int half = y < EMERALDS_HIGH ? 0 : 1;
+                        ores[half] += state.is(Blocks.EMERALD_ORE) ? 1 : 0;
+                        ground[half] += state.isAir() ? 0 : 1;
+                    }
                 }
             });
         }
-        return new Emeralds((ores[0] + ores[1]) / 25.0, 1e6 * ores[0] / ground[0], 1e6 * ores[1] / Math.max(1, ground[1]));
+        return new Emeralds(256.0 * (ores[0] + ores[1]) / columns[0], 1e6 * ores[0] / Math.max(1, ground[0]), 1e6 * ores[1] / Math.max(1, ground[1]));
     }
 
     /** Cinder is what most of the Wilderness is made of, and no other land. A pickaxe gets it whole, with or without Silk Touch. */

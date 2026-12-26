@@ -2,8 +2,10 @@ package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -11,7 +13,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Lays the {@link TrollRock bands of rock} bare wherever Troll Country is steep, on all sides of a mountain. The surface rules
+ * Lays the {@link TrollRock bands of rock} bare wherever Troll Country is steep, on all sides of a mountain, and {@link GlacialCliff
+ * rock and ice} on the mountains of the Fremennik. The surface rules
  * only know slopes to the north and the east. It looks at the {@link Ground#bare ground as the carvers left it}, which features
  * of the chunks beside it can change if an unfinished chunk is unloaded in between.
  *
@@ -56,9 +59,14 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             int top = ground.bareBelowSnow(x, z);
-            if (top != Ground.WET && level.getBiome(pos.set(x, top, z)).is(GielinorBiome.TROLL_COUNTRY.key())) {
+            if (top == Ground.WET) {
+                continue;
+            }
+            Holder<Biome> biome = level.getBiome(pos.set(x, top, z));
+            boolean icy = biome.is(GielinorBiome.FREMENNIK_PEAKS.key());
+            if (icy || biome.is(GielinorBiome.TROLL_COUNTRY.key())) {
                 int foot = foot(ground, x, z, top);
-                placed |= foot <= top && column(ground, x, z, top, foot);
+                placed |= foot <= top && column(ground, x, z, top, foot, icy);
             }
         }
         return placed;
@@ -96,10 +104,10 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
         return Math.min(middle, ground.bareUnderWater(x, z));
     }
 
-    private static boolean column(Ground ground, int x, int z, int top, int foot) {
+    private static boolean column(Ground ground, int x, int z, int top, int foot, boolean icy) {
         boolean placed = false;
         for (int y = foot; y <= top; y++) {
-            placed |= isPlain(ground.get(x, y, z)) && ground.set(x, y, z, TrollRock.at(x, y, z));
+            placed |= isPlain(ground.get(x, y, z)) && ground.set(x, y, z, icy ? GlacialCliff.at(x, y, z) : TrollRock.at(x, y, z));
         }
         return placed;
     }
@@ -108,6 +116,7 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean isPlain(BlockState state) {
         return state.is(Blocks.STONE) || state.is(Blocks.TUFF) || state.is(Blocks.ANDESITE) || state.is(Blocks.GRAVEL)
                 || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
-                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.DRIPSTONE_BLOCK);
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.DRIPSTONE_BLOCK) || state.is(Blocks.COBBLED_DEEPSLATE)
+                || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE);
     }
 }

@@ -100,6 +100,7 @@ final class GielinorLookTests {
 
     static void north(QaContext q) {
         shoot(q, "north", Shot.over("fremennik", 240, 16, 2368, 0, 22), Shot.over("fremennik_eye", 250, 3, 2400, 90, 3),
+                Shot.over("peaks", 300, 3, 2250, -140, -14),
                 Shot.over("trolls", -480, 16, 928, 0, 22), Shot.over("trolls_eye", -480, 3, 1000, 0, 3));
     }
 

@@ -19,9 +19,11 @@ import org.jetbrains.annotations.Nullable;
  * @param volcano the one on Karamja, which is also among the {@code cones}
  * @param whiteWolf the spur of Troll Country into Misthalin, which is also among the {@code anchors}, or null if the two
  *        have no border
+ * @param peaks where the high mountains of the Fremennik are, inside their region. They are not among the {@code anchors}.
  */
 record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> wilds, List<Anchor> anchors,
-                      Map<Integer, GielinorBiome> isles, List<District> districts, List<Cone> cones, Cone volcano, @Nullable Oval whiteWolf, List<Reach> rivers) {
+                      Map<Integer, GielinorBiome> isles, List<District> districts, List<Cone> cones, Cone volcano,
+                      @Nullable Oval whiteWolf, Oval peaks, List<Reach> rivers) {
     /** The depth function has the ground at Y = 128 + 128 * offset. */
     private static final double BLOCKS_PER_OFFSET = 128;
     /** The part of a crater's radius that is flat. */

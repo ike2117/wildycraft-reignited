@@ -21,6 +21,8 @@ enum Outcrop implements StringRepresentable {
     PALE(true, Blocks.DIORITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.STONE),
     /** The dark ones of the Fremennik. */
     DARK(false, Blocks.TUFF, Blocks.ANDESITE, Blocks.STONE),
+    /** Old ice that the wind has laid bare. */
+    ICE(false, Blocks.PACKED_ICE, Blocks.PACKED_ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE),
     /** What lies about on Trollheim. */
     TROLLISH(false, Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE),
     /** Varlamore's. */
@@ -28,6 +30,8 @@ enum Outcrop implements StringRepresentable {
     SHORE(false, Blocks.STONE, Blocks.ANDESITE, Blocks.COBBLESTONE),
     /** A tall one of Trollheim's banded rock, broken into a few leaning spires. */
     CRAG(false),
+    /** The same of the Fremennik's dark rock and ice. */
+    ICE_CRAG(false),
     CACTI(false),
     REEDS(false),
     /** A thicket of bamboo, highest in the middle. */
@@ -67,7 +71,7 @@ enum Outcrop implements StringRepresentable {
         return switch (this) {
             case CACTI -> cacti(level, ground, random, x, z);
             case REEDS -> reeds(level, ground, random, x, z);
-            case CRAG -> crag(ground, random, x, y, z);
+            case CRAG, ICE_CRAG -> crag(ground, random, x, y, z);
             case BAMBOO -> Thicket.bamboo(level, ground, random, x, z);
             case UNDERGROWTH -> Thicket.undergrowth(level, ground, random, x, z);
             default -> stones(ground, random, x, y, z);
@@ -95,7 +99,7 @@ enum Outcrop implements StringRepresentable {
     }
 
     /** One high spire and two or three lower ones beside it. All lean the same way, and none ends in a needle. */
-    private static boolean crag(Ground ground, RandomSource random, int x, int y, int z) {
+    private boolean crag(Ground ground, RandomSource random, int x, int y, int z) {
         double angle = random.nextDouble() * 2 * Math.PI;
         double slant = 0.5 + 0.5 * random.nextDouble();
         int spires = 3 + random.nextInt(2);
@@ -120,15 +124,15 @@ enum Outcrop implements StringRepresentable {
         return placed;
     }
 
-    /** A column of Trollheim's rock. Crags stand on ledges, and may reach over the edge of one. */
-    private static boolean banded(Ground ground, int x, int middle, int z, int height) {
+    /** A column of Trollheim's rock, or of the Fremennik's. Crags stand on ledges, and may reach over the edge of one. */
+    private boolean banded(Ground ground, int x, int middle, int z, int height) {
         int floor = ground.earth(x, z);
         if (floor == Ground.WET || Math.abs(floor - middle) > 2 * UNEVEN) {
             return false;
         }
         boolean placed = false;
         for (int y = floor + 1; y <= middle + height; y++) {
-            placed |= ground.fill(x, y, z, TrollRock.at(x, y, z));
+            placed |= ground.fill(x, y, z, this == CRAG ? TrollRock.at(x, y, z) : GlacialCliff.at(x, y, z));
         }
         return placed;
     }

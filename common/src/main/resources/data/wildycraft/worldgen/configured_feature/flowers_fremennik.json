@@ -4,12 +4,9 @@
     "plants": [
       {
         "Name": "minecraft:allium"
-      },
-      {
-        "Name": "minecraft:oxeye_daisy"
       }
     ],
-    "tries": 18,
+    "tries": 12,
     "spread": 5
   }
 }

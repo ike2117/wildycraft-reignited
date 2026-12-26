@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.world.feature;
 
+import io.github.ike2117.wildycraft.world.GielinorTints;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -8,8 +9,8 @@ import net.minecraft.util.RandomSource;
 final class RegionShapes {
     private static final double TURN = 2 * Math.PI;
     /** Where the wind of the north blows to. */
-    private static final double LEE_X = 0.86;
-    private static final double LEE_Z = 0.5;
+    private static final double LEE_X = GielinorTints.LEE_X;
+    private static final double LEE_Z = GielinorTints.LEE_Z;
 
     /** How wide the layers of a magic tree's crown are, from the bottom up. */
     private static final double[] DOME = {0.93, 1, 1, 0.94, 0.83, 0.66, 0.4};
@@ -399,6 +400,24 @@ final class RegionShapes {
             int y = Mth.floor(height * part + 0.5);
             plan.disc(LEE_X * out, y, LEE_Z * out, 3.1 - 1.2 * part, 0.3);
             plan.disc(LEE_X * (out - 0.4), y + 1, LEE_Z * (out - 0.4), 2 - 0.9 * part, 0.2);
+        }
+    }
+
+    /** What the cold has left of a pine: a bare pole that leans with the wind, and broken boughs, all on the side away from it. */
+    static void frostSnag(TreePlan plan, RandomSource random) {
+        int height = 6 + random.nextInt(5);
+        double lean = 0.6 + 0.9 * random.nextDouble();
+        plan.roots(1, 60);
+        plan.twig(0, 0, 0, LEE_X * lean * 0.35, height * 0.55, LEE_Z * lean * 0.35);
+        plan.twig(LEE_X * lean * 0.35, height * 0.55, LEE_Z * lean * 0.35, LEE_X * lean, height, LEE_Z * lean);
+        int boughs = 2 + random.nextInt(3);
+        for (int i = 0; i < boughs; i++) {
+            double part = 0.45 + 0.4 * i / boughs;
+            double aside = (i % 2 == 0 ? 1 : -1) * (0.35 + 0.4 * random.nextDouble());
+            double out = 1.5 + 1.1 * random.nextDouble();
+            double x = LEE_X * lean * part;
+            double z = LEE_Z * lean * part;
+            plan.twig(x, height * part, z, x + out * (LEE_X - aside * LEE_Z), height * part + 0.8, z + out * (LEE_Z + aside * LEE_X));
         }
     }
 

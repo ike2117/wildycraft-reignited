@@ -119,15 +119,26 @@ def tops():
                   when(speck(0.5), block("coarse_dirt"))),
              sand()),
         when(biome("fremennik_icelands"),
-             when(STEEP, slate()),
-             when(negate(above(64)), block("gravel")),
+             when(STEEP, ice(0.45), slate()),
+             when(negate(above(65)), ice(0.15, 0.55, "packed_ice"), when(negate(above(64)), block("gravel"))),
              # Snow does not stay on a trodden path.
              when(DRY, track()),
+             # Old ice in long tongues between the snow and the rock.
+             ice(0.34, 0.6, "ice"),
              when(noise(0.3), block("snow_block")),
              # The wind keeps most of the snow off it: see the Java class SnowCover.
              when(noise(-10, -0.22), slate()),
              when(above(FELLS, 2), first(when(noise(-0.02), block("snow_block")), slate())),
              GRASS),
+        when(biome("fremennik_peaks"),
+             # Its walls are from the Java classes TrollRockFeature and GlacialCliff.
+             when(STEEP, slate()),
+             # The passes: tracks, gravel and frozen ground, but no powder snow for anyone to sink into.
+             when(negate(above(98)), when(DRY, track("gravel", "coarse_dirt"))),
+             ice(0.3, 0.6, "ice"),
+             when(noise(0.45), block("gravel")),
+             when(noise(-10, -0.3), slate()),
+             block("snow_block")),
         when(biome("troll_country"),
              # Its slopes get their bands of rock from the Java class TrollRockFeature. This is for the ledges.
              when(STEEP, troll_rock()),
@@ -202,6 +213,11 @@ def slate():
     return first(when(noise(0.15), block("andesite")), when(noise(-0.2), block("tuff")), block("stone"))
 
 
+def ice(low, blue=0.72, name="surface"):
+    """Packed ice where a noise is high, and blue in the middle of that. SnowCover keeps the snow off it."""
+    return when(noise(low, name=name), when(noise(blue, name=name), block("blue_ice")), block("packed_ice"))
+
+
 def troll_rock():
     """Trollheim's drab rock, in broad patches."""
     return first(when(noise(-0.2, 0.42), block("tuff")), block("andesite"))
@@ -258,7 +274,8 @@ def fillers():
         when(biome("gielinor_beach", "gielinor_ocean"), when(above(SAND_TOP), crag()), sand()),
         when(biome("fossil_tar_swamp"), block("mud")),
         when(biome("fossil_mushroom_forest", "fossil_valley"), when(STEEP, crag())),
-        when(biome("fremennik_icelands"), when(above(FELLS, 2), slate())),
+        when(biome("fremennik_icelands"), when(STEEP, slate()), when(above(FELLS, 2), slate())),
+        when(biome("fremennik_peaks"), slate()),
         when(biome("troll_country"), when(negate(STEEP), when(above(SNOW_LINE, 2), block("snow_block"))), block("stone")),
         when(biome("varlamore_savannah"), when(above(CLIFF_FOOT), savannah_strata())),
         block("dirt"))

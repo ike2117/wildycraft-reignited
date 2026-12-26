@@ -50,6 +50,7 @@ final class GielinorGroveTests {
             Field.of("morytania_forest", Blocks.GRASS_BLOCK), Field.of("kharidian_desert", Blocks.SAND),
             Field.of("kharidian_oasis", Blocks.GRASS_BLOCK), Field.of("karamja_jungle", Blocks.GRASS_BLOCK),
             Field.of("karamja_volcano", Blocks.BASALT), Field.of("fremennik", Blocks.SNOW_BLOCK).inIceLands(),
+            Field.of("fremennik_peaks", Blocks.SNOW_BLOCK).inIceLands(),
             Field.of("troll_country", Blocks.TUFF), Field.of("varlamore", Blocks.GRASS_BLOCK), Field.of("beach", Blocks.SAND),
             // Snow under trees that reach over a finished chunk, and frozen water.
             Field.of("fremennik", Blocks.GRASS_BLOCK).at(24, 8).withStream().inIceLands(),

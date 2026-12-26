@@ -34,6 +34,8 @@ final class GielinorSurvey {
     private static final int LEAST_LAND = 40;
     /** The same for each part of Fossil Island: some 300 by 300 blocks. */
     private static final int LEAST_DISTRICT = 60;
+    /** And for the mountains of the Fremennik: some 160 by 160 blocks. */
+    private static final int LEAST_RANGE = 16;
     /** So many cells of sea are no pond. */
     private static final int LEAST_SEA = 60;
     /** The part of the Salve that has to be on land. Its mouths are in the sea, and in some worlds the border is short. */
@@ -100,13 +102,14 @@ final class GielinorSurvey {
             case WILDERNESS_VOLCANIC -> GielinorBiome.WILDERNESS;
             case MORYTANIA_FOREST -> GielinorBiome.MORYTANIA_SWAMP;
             case KARAMJA_VOLCANO -> GielinorBiome.KARAMJA_JUNGLE;
+            case FREMENNIK_PEAKS -> GielinorBiome.FREMENNIK_ICELANDS;
             case FOSSIL_TAR_SWAMP, FOSSIL_VALLEY -> GielinorBiome.FOSSIL_MUSHROOM_FOREST;
             default -> biome;
         };
     }
 
     private static boolean isCold(GielinorBiome biome) {
-        return biome == GielinorBiome.TROLL_COUNTRY || biome == GielinorBiome.FREMENNIK_ICELANDS;
+        return biome == GielinorBiome.TROLL_COUNTRY || whole(biome) == GielinorBiome.FREMENNIK_ICELANDS;
     }
 
     private static boolean isHot(GielinorBiome biome) {
@@ -187,7 +190,8 @@ final class GielinorSurvey {
                 }
             }
             if (Math.min(parts[GielinorBiome.FOSSIL_MUSHROOM_FOREST.ordinal()], Math.min(parts[GielinorBiome.FOSSIL_TAR_SWAMP.ordinal()],
-                    parts[GielinorBiome.FOSSIL_VALLEY.ordinal()])) < LEAST_DISTRICT) {
+                    parts[GielinorBiome.FOSSIL_VALLEY.ordinal()])) < LEAST_DISTRICT
+                    || parts[GielinorBiome.FREMENNIK_PEAKS.ordinal()] < LEAST_RANGE) {
                 return false;
             }
             for (GielinorBiome biome : atlas.regions()) {

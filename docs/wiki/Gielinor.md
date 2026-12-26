@@ -1,6 +1,6 @@
 # Gielinor
 
-Gielinor is a dimension of its own, with 21 biomes laid out like the regions of
+Gielinor is a dimension of its own, with 22 biomes laid out like the regions of
 RuneScape and with the caves of Minecraft 1.6.4.
 
 ![Maples among the oaks of Kandarin](images/gielinor-kandarin.jpg)
@@ -53,7 +53,8 @@ from closer up.
 | Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, with bleached dead trees, charred ones that still smoulder in places, craters, trenches, ruins and bones. Cracks in the ground glow with lava. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
 | White | **Troll Country** | The highest land of all: bare mountains with peaks up to about Y 300, that rise in steps like Trollheim: walls with level bands of olive, grey, dark and brown rock, ledges with snow on them from about Y 100 up, jagged crags, boulders and a few pines. Extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
-| Pale blue | **Fremennik Icelands** | Snowy coast and small islands with pines under heavy snow, some of them bent by the wind, and bare grey rock between the drifts. Inland it rises to high fells of rock and snow. |
+| Pale blue | **Fremennik Icelands** | A storm that never ends: low dark clouds, mist, snow that the wind drives past, and the wind itself, with ice that groans far away. Snowy coast and small islands, old blue ice between the drifts and the bare grey rock, and pines that the wind has bent or killed. |
+| Slate blue | **Fremennik Peaks** | High mountains in the middle of the Icelands, up to about Y 310, of nearly black rock with long tongues of ice on their walls. Passes run between them, low enough to walk through, but one hardly sees farther than 80 blocks. Goats, wolves and strays, emeralds, and extra coal, iron and Mithril. |
 | Orange | **Kandarin** | Green oak woods with copper-red maples among them, mossy rocks, grey roads and patches of blue flowers. Extra coal. |
 | Teal | **Tirannwn** | A secluded old forest behind a wall of evergreens: huge elder trees with a roof of leaves high over your head, dark pines between them, cool mist that hides all that is farther than some 90 blocks, narrow rivers, and small hidden glades with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools with fallen logs and reeds, and the Haunted Woods, whose dead trees stand well apart and claw at the sky. Where the two meet, the River Salve runs all along the border to Misthalin. |

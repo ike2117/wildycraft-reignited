@@ -11,5 +11,35 @@
         "volume": 0.9
       }
     ]
+  },
+  "ambient.arctic.additions": {
+    "subtitle": "subtitles.wildycraft.ambient.arctic.additions",
+    "sounds": [
+      {
+        "name": "wildycraft:ambient/arctic/groan1",
+        "volume": 0.4
+      },
+      {
+        "name": "wildycraft:ambient/arctic/groan2",
+        "volume": 0.4
+      },
+      {
+        "name": "wildycraft:ambient/arctic/groan3",
+        "volume": 0.4
+      },
+      {
+        "name": "wildycraft:ambient/arctic/groan4",
+        "volume": 0.4
+      }
+    ]
+  },
+  "ambient.arctic.loop": {
+    "sounds": [
+      {
+        "name": "wildycraft:ambient/arctic/wind",
+        "volume": 0.35,
+        "stream": true
+      }
+    ]
   }
 }

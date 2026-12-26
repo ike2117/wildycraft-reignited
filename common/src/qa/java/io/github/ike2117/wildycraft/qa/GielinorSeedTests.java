@@ -4,6 +4,7 @@ import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_MUSHROOM_F
 import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_TAR_SWAMP;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_VALLEY;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.FREMENNIK_ICELANDS;
+import static io.github.ike2117.wildycraft.world.GielinorBiome.FREMENNIK_PEAKS;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.GIELINOR_BEACH;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.GIELINOR_OCEAN;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.GIELINOR_RIVER;
@@ -135,7 +136,7 @@ final class GielinorSeedTests {
     /** All of the map's islands have their middles within this distance along each axis, in blocks. */
     private static final int ISLANDS = 3500;
 
-    private static final Set<GielinorBiome> COLD = EnumSet.of(FREMENNIK_ICELANDS, TROLL_COUNTRY);
+    private static final Set<GielinorBiome> COLD = EnumSet.of(FREMENNIK_ICELANDS, FREMENNIK_PEAKS, TROLL_COUNTRY);
     private static final Set<GielinorBiome> HOT =
             EnumSet.of(KHARIDIAN_DESERT, KHARIDIAN_OASIS, KARAMJA_JUNGLE, KARAMJA_VOLCANO, VARLAMORE_SAVANNAH);
     private static final Set<GielinorBiome> WET = EnumSet.of(GIELINOR_OCEAN, GIELINOR_RIVER, GIELINOR_BEACH);

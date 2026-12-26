@@ -19,10 +19,12 @@ import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
 import io.github.ike2117.wildycraft.world.feature.TrollRockFeature;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import io.github.ike2117.wildycraft.world.feature.WarzoneFeature;
+import java.util.List;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -56,9 +58,15 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
     private static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PARTICLE_TYPE);
+    private static final List<String> ARCTIC_SOUNDS = List.of("ambient.arctic.loop", "ambient.arctic.additions");
     /** What falls from magic trees. */
     public static final RegistrySupplier<SimpleParticleType> MAGIC_STAR =
             PARTICLES.register("magic_star", () -> new SimpleParticleType(false) { });
+
+    /** Snow that a storm drives along the ground in the Fremennik lands. */
+    public static final RegistrySupplier<SimpleParticleType> ARCTIC_WIND =
+            PARTICLES.register("arctic_wind", () -> new SimpleParticleType(false) { });
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.SOUND_EVENT);
 
     private GielinorWorld() {
     }
@@ -89,5 +97,10 @@ public final class GielinorWorld {
         FEATURES.register();
         PLACEMENTS.register();
         PARTICLES.register();
+        // The biomes' files name them.
+        for (String sound : ARCTIC_SOUNDS) {
+            SOUNDS.register(sound, () -> SoundEvent.createVariableRangeEvent(WildycraftMod.id(sound)));
+        }
+        SOUNDS.register();
     }
 }

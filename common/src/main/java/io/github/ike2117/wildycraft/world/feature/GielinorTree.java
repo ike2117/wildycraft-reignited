@@ -63,6 +63,7 @@ enum GielinorTree implements StringRepresentable {
     MAHOGANY(RegionShapes::mahogany, () -> Blocks.MANGROVE_LOG, () -> Blocks.JUNGLE_LEAVES),
     ARCTIC_PINE(RegionShapes::arcticPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
     WIND_PINE(RegionShapes::windPine, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LEAVES),
+    FROST_SNAG(RegionShapes::frostSnag, () -> Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_LOG),
     DRIFTWOOD(RegionShapes::mireLog, GielinorBlocks.BLEACHED_LOG, GielinorBlocks.BLEACHED_LOG),
     UMBRELLA(RegionShapes::umbrella, () -> Blocks.OAK_LOG, () -> Blocks.OAK_LEAVES),
     CYPRESS(RegionShapes::cypress, () -> Blocks.SPRUCE_LOG, GielinorBlocks.YEW_LEAVES);
@@ -163,7 +164,7 @@ enum GielinorTree implements StringRepresentable {
                     GroundBlocks.isEarth(ground);
             case PALM, JUNGLE_PALM, DATE_PALM, COAST_PALM, PALM_SHRUB -> soil || ground.is(Blocks.SAND);
             case DRIFTWOOD -> ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL);
-            case ARCTIC_PINE, WIND_PINE -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL)
+            case ARCTIC_PINE, WIND_PINE, FROST_SNAG -> soil || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL)
                     || ground.is(Blocks.TUFF) || ground.is(Blocks.ANDESITE);
             default -> soil;
         };

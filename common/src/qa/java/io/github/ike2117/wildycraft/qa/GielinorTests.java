@@ -255,6 +255,7 @@ final class GielinorTests {
         locates(q, GielinorBiome.KARAMJA_VOLCANO);
         locates(q, GielinorBiome.KHARIDIAN_DESERT);
         locates(q, GielinorBiome.TROLL_COUNTRY);
+        locates(q, GielinorBiome.FREMENNIK_PEAKS);
         q.note("all " + centres.size() + " biomes near the origin");
     }
 

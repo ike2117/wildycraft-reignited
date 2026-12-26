@@ -28,6 +28,7 @@ final class GielinorMainland {
             GielinorBiome.MORYTANIA_FOREST, GielinorBiome.MORYTANIA_SWAMP,
             GielinorBiome.KHARIDIAN_OASIS, GielinorBiome.KHARIDIAN_DESERT,
             GielinorBiome.KARAMJA_VOLCANO, GielinorBiome.KARAMJA_JUNGLE,
+            GielinorBiome.FREMENNIK_PEAKS, GielinorBiome.FREMENNIK_ICELANDS,
             GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_MUSHROOM_FOREST,
             GielinorBiome.FOSSIL_VALLEY, GielinorBiome.FOSSIL_MUSHROOM_FOREST);
 

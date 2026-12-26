@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * The snow on a square of land. Snow falls on a chunk once all else in it is finished, and then a tree of the next chunk may
  * reach into it. This moves the snow from below such a tree onto it, as if the tree had been there first.
  *
- * <p>In Gielinor's cold lands, snow also lies thick on trees, and the wind sweeps it off bare rock, but for the caps of the highest mountains.
+ * <p>In Gielinor's cold lands, snow also lies thick on trees, and the wind sweeps it off bare rock and old ice, but for the caps of the highest mountains.
  */
 final class SnowCover {
     private static final int NONE = Integer.MIN_VALUE;
@@ -104,7 +104,8 @@ final class SnowCover {
         if (!biome.value().shouldSnow(level, open)) {
             return false;
         }
-        boolean windy = biome.is(GielinorBiome.FREMENNIK_ICELANDS.key()) || biome.is(GielinorBiome.TROLL_COUNTRY.key());
+        boolean windy = biome.is(GielinorBiome.FREMENNIK_ICELANDS.key()) || biome.is(GielinorBiome.FREMENNIK_PEAKS.key())
+                || biome.is(GielinorBiome.TROLL_COUNTRY.key());
         BlockState ground = level.getBlockState(open.move(0, -1, 0));
         open.move(0, 1, 0);
         boolean swept = windy && isRock(ground) && open.getY() < CAPS + chance(open) % CAPS_RAGGED
@@ -127,6 +128,7 @@ final class SnowCover {
 
     private static boolean isRock(BlockState state) {
         return state.is(Blocks.TUFF) || state.is(Blocks.ANDESITE) || state.is(Blocks.STONE) || state.is(Blocks.GRAVEL)
-                || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DRIPSTONE_BLOCK);
+                || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DRIPSTONE_BLOCK) || state.is(Blocks.COBBLED_DEEPSLATE)
+                || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE);
     }
 }

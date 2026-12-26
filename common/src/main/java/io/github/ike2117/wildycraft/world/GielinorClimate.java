@@ -19,6 +19,8 @@ final class GielinorClimate {
     /** Temperatures between the cold, cool, warm and hot lands beyond the map. */
     private static final double COLD = -0.27;
     private static final double MILD = 0;
+    /** The Fremennik lands beyond the map are mountains where erosion is below this. */
+    private static final double PEAKS = -0.35;
     private static final double HOT = 0.31;
 
     private GielinorClimate() {
@@ -72,8 +74,8 @@ final class GielinorClimate {
     /** Regions whose own ground runs down to the sea, without a sandy beach. */
     private static boolean hasOwnShore(GielinorBiome land) {
         return switch (land) {
-            case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_SWAMP, MORYTANIA_FOREST, FREMENNIK_ICELANDS, TROLL_COUNTRY,
-                    KHARIDIAN_DESERT -> true;
+            case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_SWAMP, MORYTANIA_FOREST, FREMENNIK_ICELANDS, FREMENNIK_PEAKS,
+                    TROLL_COUNTRY, KHARIDIAN_DESERT -> true;
             default -> false;
         };
     }
@@ -81,7 +83,7 @@ final class GielinorClimate {
     /** The temperature at which {@link #land} chooses a biome, or its like for the islands, which have no part in that. */
     static double warmth(GielinorBiome biome) {
         return switch (biome) {
-            case FREMENNIK_ICELANDS, TROLL_COUNTRY -> -0.6;
+            case FREMENNIK_ICELANDS, FREMENNIK_PEAKS, TROLL_COUNTRY -> -0.6;
             case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_FOREST, MORYTANIA_SWAMP -> -0.13;
             case KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST -> 0.15;
             case KHARIDIAN_DESERT, KARAMJA_JUNGLE, VARLAMORE_SAVANNAH -> 0.5;
@@ -100,7 +102,7 @@ final class GielinorClimate {
             case VARLAMORE_SAVANNAH -> 0.03;
             case KARAMJA_JUNGLE -> 0.24;
             case TIRANNWN_FOREST, MORYTANIA_SWAMP -> 0.4;
-            case MORYTANIA_FOREST, FREMENNIK_ICELANDS -> 0.35;
+            case MORYTANIA_FOREST, FREMENNIK_ICELANDS, FREMENNIK_PEAKS -> 0.35;
             default -> -0.1;
         };
     }
@@ -113,7 +115,10 @@ final class GielinorClimate {
     static GielinorBiome land(double temperature, double humidity, double erosion) {
         if (temperature < COLD) {
             boolean high = humidity - 0.2 * Mth.clamp(-erosion - 0.25, 0, 0.5) < 0.02;
-            return high ? GielinorBiome.TROLL_COUNTRY : GielinorBiome.FREMENNIK_ICELANDS;
+            if (high) {
+                return GielinorBiome.TROLL_COUNTRY;
+            }
+            return erosion < PEAKS ? GielinorBiome.FREMENNIK_PEAKS : GielinorBiome.FREMENNIK_ICELANDS;
         }
         if (temperature < MILD) {
             return coolLand(temperature, humidity, erosion);

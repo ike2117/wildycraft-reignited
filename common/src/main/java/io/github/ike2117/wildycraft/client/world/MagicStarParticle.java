@@ -9,7 +9,9 @@ import net.minecraft.client.particle.SingleQuadParticle;
 /*import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 *///?}
+import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
 /** One of the stars of a magic tree's leaves, as large as there, which sinks from it, twinkles and fades. It is as bright at night as by day. */
@@ -45,14 +47,16 @@ public final class MagicStarParticle extends SingleQuadParticle {
         alpha = 0;
     }
 
-    /** Tells the game how to draw them. */
+    /** Tells the game how to draw them. On 1.21.1 the NeoForge module does it, as Architectury does not pass it on there. */
     public static void register() {
+        ParticleProviderRegistry.register(GielinorWorld.MAGIC_STAR, MagicStarParticle::provider);
+    }
+
+    public static ParticleProvider<SimpleParticleType> provider(SpriteSet sprites) {
         //? if >=26.1 {
-        ParticleProviderRegistry.register(GielinorWorld.MAGIC_STAR, sprites ->
-                (type, level, x, y, z, xd, yd, zd, random) -> new MagicStarParticle(level, x, y, z, sprites));
+        return (type, level, x, y, z, xd, yd, zd, random) -> new MagicStarParticle(level, x, y, z, sprites);
         //?} else {
-        /*ParticleProviderRegistry.register(GielinorWorld.MAGIC_STAR, sprites ->
-                (type, level, x, y, z, xd, yd, zd) -> new MagicStarParticle(level, x, y, z, sprites));
+        /*return (type, level, x, y, z, xd, yd, zd) -> new MagicStarParticle(level, x, y, z, sprites);
         *///?}
     }
 

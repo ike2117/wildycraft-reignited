@@ -12,10 +12,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -166,8 +168,25 @@ final class GielinorAtlas {
     private static final double FJELL_FROM = 90;
     private static final double FJELL_TO = 220;
     private static final double FJELL_EROSION = -0.36;
-    private static final double FJELL_STRETCH = 1.3;
+    private static final double FJELL_STRETCH = 0.6;
     private static final double FJELL_FOOT = 78;
+    /** The same in the Fremennik's mountains, which go up without steps from the passes between them. Their rivers do run dry. */
+    private static final double HORN_EROSION = -0.8;
+    private static final double HORN_VARIETY = 0.18;
+    private static final double HORN_STRETCH = 1.9;
+    /** The larger this is, the more a slope steepens towards the top. */
+    private static final double HORN_EASE = 60;
+    /** Sharp edges of rock between two hollows, on what is higher than the first of these heights and fully from the second on. */
+    private static final double ARETE = 44;
+    private static final double ARETE_FROM = 105;
+    private static final double ARETE_TO = 185;
+    private static final double ARETE_WIDE = 1 / 105.0;
+    /** About as much of an edge's height as it has on average, so that a mountain is as high with them as without. */
+    private static final double ARETE_MEAN = 0.45;
+    private static final SimplexNoise ARETES = new SimplexNoise(RandomSource.create(20_040_308));
+    private static final double HORN_FOOT = 88;
+    /** They reach their height so far inside the edge, in the radii of their land. */
+    private static final double HORN_EDGE = 0.5;
     /** Beyond this many radii from its middle a region's {@link #share} is nothing. It fades out before that. */
     private static final double REACH = 1.7;
     private static final double FADING = 1.4;
@@ -218,6 +237,7 @@ final class GielinorAtlas {
     private final Reach[] rivers;
     private final Cone volcano;
     private final @Nullable Oval whiteWolf;
+    private final Oval peaks;
     private final Set<GielinorBiome> regions;
     private final LavaRivers lavaRivers;
     private final GielinorLayout layout;
@@ -249,6 +269,7 @@ final class GielinorAtlas {
         this.rivers = layout.rivers().toArray(Reach[]::new);
         this.volcano = layout.volcano();
         this.whiteWolf = layout.whiteWolf();
+        this.peaks = layout.peaks();
         this.regions = layout.anchors().stream().map(Anchor::biome).collect(Collectors.toUnmodifiableSet());
         this.end = farthest(RIM);
         this.climateEnd = farthest(CLIMATE_RIM);
@@ -591,7 +612,11 @@ final class GielinorAtlas {
         double bog = smoothstep(0.6, 0.9, Math.max(share(GielinorBiome.MORYTANIA_SWAMP, wx, wz),
                 share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz)));
         double mapped = unshattered(Math.min(regional(wx, wz, Channel.EROSION, noise), Mth.lerp(bog, UNBROKEN, 1)));
-        mapped = Mth.lerp(fjell(wx, wz), mapped, Math.min(mapped, FJELL_EROSION));
+        double fjell = fjell(wx, wz);
+        if (fjell > 0) {
+            double alpine = Mth.lerp(horns(wx, wz), FJELL_EROSION, HORN_EROSION + HORN_VARIETY * noise);
+            mapped = Mth.lerp(fjell, mapped, Math.min(mapped, alpine));
+        }
         for (Cone cone : cones) {
             mapped = Mth.lerp(1 - smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz)), mapped, CONE_EROSION);
         }
@@ -704,11 +729,35 @@ final class GielinorAtlas {
         return Mth.lerp(authority, offset, Math.min(mapped, banks));
     }
 
-    /** What makes the Fremennik's high ground inland higher still. Their valleys, fjords and borders stay as they are. */
+    /**
+     * What makes the Fremennik's high ground inland higher still, and high mountains of the ridges in their {@link #peaks}. Their
+     * valleys, fjords and borders stay as they are, and the passes between the mountains as low as the valleys.
+     */
     private double fells(double wx, double wz, double offset) {
         double height = (offset + 1) * BLOCKS_PER_OFFSET;
-        double fjell = height <= FJELL_FOOT ? 0 : fjell(wx, wz);
-        return fjell <= 0 ? 0 : FJELL_STRETCH * fjell * openLand(wx, wz) * eased(height - FJELL_FOOT) / BLOCKS_PER_OFFSET;
+        double fjell = height <= FJELL_FOOT ? 0 : fjell(wx, wz) * openLand(wx, wz);
+        if (fjell <= 0) {
+            return 0;
+        }
+        double horns = horns(wx, wz);
+        double raised = height + fjell * Mth.lerp(horns, FJELL_STRETCH * eased(height - FJELL_FOOT, ALPINE_EASE),
+                HORN_STRETCH * eased(Math.max(0, height - HORN_FOOT), HORN_EASE));
+        raised += fjell * horns * aretes(wx, wz, raised);
+        return (raised <= SUMMIT ? raised - height : summit(raised) - height) / BLOCKS_PER_OFFSET;
+    }
+
+    private static double aretes(double wx, double wz, double height) {
+        double high = smoothstep(ARETE_FROM, ARETE_TO, height);
+        if (high <= 0) {
+            return 0;
+        }
+        double edge = 1 - Math.abs(ARETES.getValue(wx * ARETE_WIDE, wz * ARETE_WIDE));
+        return ARETE * high * (edge * edge - ARETE_MEAN);
+    }
+
+    /** 0 to 1 for how far a position is inside the Fremennik's mountains, wherever that is on land. */
+    private double horns(double wx, double wz) {
+        return smoothstep(0, HORN_EDGE, 1 - peaks.distanceTo(wx, wz));
     }
 
     private static double summit(double height) {
@@ -716,8 +765,8 @@ final class GielinorAtlas {
     }
 
     /** Close to nothing at first, and then about as much as a height. */
-    private static double eased(double height) {
-        return height * height / (height + ALPINE_EASE);
+    private static double eased(double height, double ease) {
+        return height * height / (height + ease);
     }
 
     /** 0 to 1 for how far a position is inside the Fremennik mainland, away from its fjords and the other lands. */
@@ -800,7 +849,7 @@ final class GielinorAtlas {
         double strength = troll * openLand(wx, wz);
         double stepped = strength * smoothstep(TERRACE_FOOT, TERRACE_FULL, height) * moved;
         double excess = Math.max(0, height + stepped - ALPINE_FOOT);
-        double raised = height + stepped + strength * ALPINE_STRETCH * eased(excess);
+        double raised = height + stepped + strength * ALPINE_STRETCH * eased(excess, ALPINE_EASE);
         return (raised <= SUMMIT ? raised - height : summit(raised) - height) / BLOCKS_PER_OFFSET;
     }
 
@@ -976,7 +1025,7 @@ final class GielinorAtlas {
                 biome = anchor.biome();
             }
         }
-        return biome;
+        return biome == GielinorBiome.FREMENNIK_ICELANDS && peaks.squareTo(wx, wz) < 1 ? GielinorBiome.FREMENNIK_PEAKS : biome;
     }
 
     private enum Channel { EROSION, UPLIFT, DRYNESS }

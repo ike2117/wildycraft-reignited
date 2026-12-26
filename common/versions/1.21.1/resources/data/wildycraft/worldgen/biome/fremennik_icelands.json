@@ -3,12 +3,12 @@
   "temperature": -0.5,
   "downfall": 0.8,
   "effects": {
-    "fog_color": 12373472,
-    "sky_color": 8233676,
-    "water_color": 4615318,
-    "water_fog_color": 859443,
-    "grass_color": 7178850,
-    "foliage_color": 5797711,
+    "fog_color": 8886699,
+    "sky_color": 5464688,
+    "water_color": 2902369,
+    "water_fog_color": 529184,
+    "grass_color": 5466459,
+    "foliage_color": 4151115,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
@@ -18,9 +18,14 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:snowflake"
+        "type": "wildycraft:arctic_wind"
       },
-      "probability": 0.004
+      "probability": 0.012
+    },
+    "ambient_sound": "wildycraft:ambient.arctic.loop",
+    "additions_sound": {
+      "sound": "wildycraft:ambient.arctic.additions",
+      "tick_chance": 0.0008
     }
   },
   "carvers": {

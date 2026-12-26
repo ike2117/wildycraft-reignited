@@ -23,8 +23,8 @@ PAINTED = "wildycraft:painted"
 MYSTIC = "wildycraft:mystic"
 SLATE = ("#5f80b8", "#16203a")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
-# A quarter of the land there is higher than Y 105, and all of the highest peaks are. The Fremennik's fells have no emeralds.
-MOUNTAINS = ("troll_country", "karamja_volcano", "wilderness_volcanic")
+# A quarter of the land there is higher than Y 105, and all of the highest peaks are. The Fremennik's lower fells have no emeralds.
+MOUNTAINS = ("troll_country", "fremennik_peaks", "karamja_volcano", "wilderness_volcanic")
 METALS = ("ore_mithril", "ore_adamantite", "ore_runite")
 WILD_METALS = ("ore_mithril_rich", "ore_adamantite_rich", "ore_runite_rich")
 SHORES = ("minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel")
@@ -35,6 +35,9 @@ def land(climate, look, plants, creatures=FARM, monsters=NIGHT, metals=METALS, *
     return {"temperature": temperature, "downfall": downfall, "rain": rain, "colours": colours(*look),
             "plants": plants, "creatures": creatures, "monsters": monsters, "metals": metals, **extra}
 
+
+# Only for the Fremennik: tools/sounds/arctic.py makes these sounds. The ice groans about once a minute.
+ARCTIC = {"loop": "wildycraft:ambient.arctic.loop", "additions": ("wildycraft:ambient.arctic.additions", 0.0008)}
 
 # In the order of the Java enum GielinorBiome.
 BIOMES = {
@@ -113,11 +116,21 @@ BIOMES = {
         ("ore_mithril", "ore_adamantite_rich", "ore_runite"),
         particle=("ash", 0.025), mood="ambient.basalt_deltas.mood", clouds="#664f4542", lakes=("lake_lava", "lake_lava_high")),
     "fremennik_icelands": land(
-        (-0.5, 0.8, True), ("#6d8a62", "#58774f", "#466c96", "#0d1d33", "#bccde0", "#7da2cc"),
+        (-0.5, 0.8, True), ("#53695b", "#3f574b", "#2c4961", "#081320", "#8799ab", "#536270"),
         ("grove_fremennik", "snow_drift", "flowers_fremennik", "minecraft:patch_grass_taiga_2", "minecraft:patch_berry_common"),
         (("wolf", 8, 4, 4), ("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("goat", 5, 1, 3), ("polar_bear", 4, 1, 2)),
         (("stray", 80, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
-         ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("snowflake", 0.004), clouds="#b8d4e0ed"),
+         ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("wildycraft:arctic_wind", 0.012), clouds="#b05e6c78",
+        daylight=("#c8d6e4", 0.92), mist=(8, 112, 96), **ARCTIC),
+    # Their mountains.
+    "fremennik_peaks": land(
+        (-0.7, 0.9, True), ("#475952", "#374c45", "#233c52", "#060e18", "#788c9e", "#43515e"),
+        ("troll_rock", "grove_fremennik_peaks", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
+        (("goat", 10, 1, 3), ("wolf", 4, 2, 4)),
+        (("stray", 110, 4, 4), ("zombie", 60, 4, 4), ("spider", 60, 4, 4), ("creeper", 60, 4, 4),
+         ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)),
+        ("ore_mithril_rich", "ore_adamantite", "ore_runite"), particle=("wildycraft:arctic_wind", 0.028), clouds="#c44f5c69",
+        daylight=("#bccbdb", 0.86), mist=(0, 84, 72), **ARCTIC),
     "troll_country": land(
         (0.19, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
         ("troll_rock", "grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
@@ -134,7 +147,7 @@ BIOMES = {
         (("skeleton", 90, 4, 4), ("spider", 90, 4, 4), ("creeper", 70, 4, 4), ("enderman", 20, 1, 4),
          ("witch", 15, 1, 1)),
         particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC, clouds="#669ab5ae",
-        # Before 26.1 no biome has these: see the Java class ElvenMist, which has the same numbers.
+        # Before 26.1 no biome has these: see the Java class GielinorFog, which has the same numbers for all lands.
         mist=(18, 88, 128)),
     "varlamore_savannah": land(
         (1.2, 0.15, False), ("#c0ae48", "#6f8f30", "#4c94b8", "#10394d", "#eadbb8", "#82b8ed"),
@@ -177,8 +190,13 @@ def number(colour):
     return int(colour[1:], 16)
 
 
+def named(name):
+    """An id, which is one of vanilla's without a namespace."""
+    return name if ":" in name else "minecraft:" + name
+
+
 def mood(data):
-    return {"sound": "minecraft:" + data.get("mood", "ambient.cave"), "tick_delay": 6000, "block_search_extent": 8,
+    return {"sound": named(data.get("mood", "ambient.cave")), "tick_delay": 6000, "block_search_extent": 8,
             "offset": 2.0}
 
 
@@ -195,7 +213,7 @@ def spawners(data, modern):
 def placed_features(name, data, modern):
     names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
     names |= {"ore_emerald"} if name in MOUNTAINS else set()
-    if name == "troll_country":
+    if name in ("troll_country", "fremennik_peaks"):
         # They would leave holes in the bands of rock on its walls.
         names -= {"ore_dirt", "ore_gravel"}
     names |= set(data.get("lakes", ("lake_water", "lake_lava", "lake_lava_high")))
@@ -216,15 +234,18 @@ def biome(name, modern):
             start, end, sky = data["mist"]
             attributes.update({"minecraft:visual/fog_start_distance": start, "minecraft:visual/fog_end_distance": end,
                                "minecraft:visual/sky_fog_end_distance": sky})
+        if "daylight" in data:
+            attributes.update({"minecraft:visual/sky_light_color": data["daylight"][0],
+                               "minecraft:visual/sky_light_factor": data["daylight"][1]})
         if "particle" in data:
             particle, probability = data["particle"]
             attributes["minecraft:visual/ambient_particles"] = [
-                {"particle": {"type": "minecraft:" + particle}, "probability": probability}]
+                {"particle": {"type": named(particle)}, "probability": probability}]
         sounds = {"mood": mood(data)}
         if "loop" in data:
-            sounds["loop"] = "minecraft:" + data["loop"]
+            sounds["loop"] = named(data["loop"])
         if "additions" in data:
-            sounds["additions"] = {"sound": "minecraft:" + data["additions"][0], "tick_chance": data["additions"][1]}
+            sounds["additions"] = {"sound": named(data["additions"][0]), "tick_chance": data["additions"][1]}
         attributes["minecraft:audio/ambient_sounds"] = sounds
         effects = {"water_color": look["water"], "grass_color": look["grass"], "foliage_color": look["foliage"],
                    "grass_color_modifier": data.get("grass", PAINTED)}
@@ -235,12 +256,12 @@ def biome(name, modern):
                "grass_color": number(look["grass"]), "foliage_color": number(look["foliage"]),
                "grass_color_modifier": data.get("grass", PAINTED), "mood_sound": mood(data)}
     if "particle" in data:
-        effects["particle"] = {"options": {"type": "minecraft:" + data["particle"][0]},
+        effects["particle"] = {"options": {"type": named(data["particle"][0])},
                                "probability": data["particle"][1]}
     if "loop" in data:
-        effects["ambient_sound"] = "minecraft:" + data["loop"]
+        effects["ambient_sound"] = named(data["loop"])
     if "additions" in data:
-        effects["additions_sound"] = {"sound": "minecraft:" + data["additions"][0], "tick_chance": data["additions"][1]}
+        effects["additions_sound"] = {"sound": named(data["additions"][0]), "tick_chance": data["additions"][1]}
     return {**common, "effects": effects, "carvers": {"air": CARVERS}, **rest}
 
 
@@ -255,15 +276,16 @@ def tags():
         "wildycraft:is_morytania": ids("morytania_swamp", "morytania_forest"),
         "wildycraft:is_kharidian": ids("kharidian_desert", "kharidian_oasis"),
         "wildycraft:is_karamja": ids("karamja_jungle", "karamja_volcano"),
+        "wildycraft:is_fremennik": ids("fremennik_icelands", "fremennik_peaks"),
         "wildycraft:is_fossil_island": ids("fossil_mushroom_forest", "fossil_tar_swamp", "fossil_valley"),
         "minecraft:allows_surface_slime_spawns": ids("morytania_swamp"),
         "minecraft:more_frequent_drowned_spawns": ids("gielinor_river"),
-        "minecraft:spawns_cold_variant_frogs": ids("fremennik_icelands", "troll_country"),
+        "minecraft:spawns_cold_variant_frogs": ids("fremennik_icelands", "fremennik_peaks", "troll_country"),
         "minecraft:spawns_warm_variant_frogs": ids("karamja_jungle", "kharidian_oasis"),
-        "minecraft:spawns_snow_foxes": ids("fremennik_icelands", "troll_country"),
-        "minecraft:spawns_white_rabbits": ids("fremennik_icelands", "troll_country"),
+        "minecraft:spawns_snow_foxes": ids("fremennik_icelands", "fremennik_peaks", "troll_country"),
+        "minecraft:spawns_white_rabbits": ids("fremennik_icelands", "fremennik_peaks", "troll_country"),
         "minecraft:spawns_gold_rabbits": ids("kharidian_desert", "kharidian_oasis"),
-        "minecraft:spawns_cold_variant_farm_animals": ids("fremennik_icelands", "troll_country"),
+        "minecraft:spawns_cold_variant_farm_animals": ids("fremennik_icelands", "fremennik_peaks", "troll_country"),
         "minecraft:spawns_warm_variant_farm_animals": ids("varlamore_savannah", "karamja_jungle", "kharidian_oasis"),
         "minecraft:water_on_map_outlines": ids("gielinor_ocean", "gielinor_river", "morytania_swamp", "fossil_tar_swamp"),
     }

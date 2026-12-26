@@ -12,7 +12,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 
 | File | What it holds |
 | --- | --- |
-| `biomes.py` | The 21 biomes: climate, colours, sounds, plants, mobs, tags |
+| `biomes.py` | The 22 biomes: climate, colours, sounds, plants, mobs, tags |
 | `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot and tags. `GielinorBlocks` in Java registers them |
 | `woods.py` | What each wood is made into, from planks to boats, and the prayer altars of all woods. `GielinorWood`, `GielinorBoats` and `WoodenAltars` in Java register them |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
@@ -55,8 +55,12 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   Misthalin, the Wilderness and Fossil Island still place theirs one by one, as `GielinorTreeFeature` does.
 - A grove's undergrowth (`Thicket` in Java) tries each column once, with a plant that depends on the column alone, and
   `TreeMerge` takes out the whole plant if a tree or its vine needs any part of it. Vines give way to all of a tree's other parts.
-- The mist of Tirannwn is `mist` in `biomes.py`: where the fog begins and ends. Only 26.1 and later read it from the biome. The Java class
-  `ElvenMist` has the same numbers for the older versions. Change both.
+- The mist of Tirannwn and the Fremennik is `mist` in `biomes.py`: where the fog begins and ends. Only 26.1 and later read it from the
+  biome. The Java class `GielinorFog` has the same numbers for the older versions. Change both.
+- The Fremennik Peaks are no region of the map, but an ellipse inside the Icelands that `GielinorPlanner.fremennikPeaks` puts where they
+  have the most room. So they moved no border when they came. `GielinorAtlas.fells` makes them high, `GlacialCliff` has the rock and ice
+  of their walls, and `ice` in `surface.py` the ice on the ground, which `SnowCover` keeps free of snow.
+- `../sounds/arctic.py` makes the sounds of the Fremennik lands from noise and simple waves, and checks them for clicks and clipping.
 - Tirannwn's rivers are narrower than others because `GielinorAtlas.narrowed` brings their banks closer. More of an anchor's `dryness`
   would do that too, but breaks them up into ponds.
 - The oases are hollows in the desert at places that `GielinorOases` picks for each map. It says where their biome is, and the

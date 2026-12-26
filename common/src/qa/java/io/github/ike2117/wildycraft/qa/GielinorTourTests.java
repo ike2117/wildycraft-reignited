@@ -37,7 +37,7 @@ final class GielinorTourTests {
 
     static void north(QaContext q) {
         tour(q, GielinorBiome.WILDERNESS, GielinorBiome.WILDERNESS_VOLCANIC, GielinorBiome.TROLL_COUNTRY,
-                GielinorBiome.FREMENNIK_ICELANDS);
+                GielinorBiome.FREMENNIK_ICELANDS, GielinorBiome.FREMENNIK_PEAKS);
     }
 
     static void east(QaContext q) {

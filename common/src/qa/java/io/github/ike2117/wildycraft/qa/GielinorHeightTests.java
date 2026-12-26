@@ -36,6 +36,7 @@ final class GielinorHeightTests {
     private static final int EDGE = 2400;
     private static final int STEP = 16;
     private static final double TROLL_PEAKS = 200;
+    private static final double FREMENNIK_PEAKS = 180;
     private static final double HIGHEST_PEAK = 250;
     private static final double KARAMJA_RIM = 180;
     private static final double WILDERNESS_RIM = 165;
@@ -99,12 +100,13 @@ final class GielinorHeightTests {
             Map<GielinorBiome, List<Place>> lands = lands(sampler);
             Map<GielinorBiome, Double> tops = new EnumMap<>(GielinorBiome.class);
             lands.forEach((biome, places) -> tops.put(biome, places.get(places.size() - 1).height()));
-            q.note(String.format(Locale.ROOT, "seed %d: Troll Country up to Y %.0f, Fremennik lands %.0f, Karamja's volcano %.0f, "
-                    + "the Wilderness's %.0f", seed, tops.get(GielinorBiome.TROLL_COUNTRY), tops.get(GielinorBiome.FREMENNIK_ICELANDS),
+            q.note(String.format(Locale.ROOT, "seed %d: Troll Country up to Y %.0f, the Fremennik's %.0f, Karamja's volcano %.0f, "
+                    + "the Wilderness's %.0f", seed, tops.get(GielinorBiome.TROLL_COUNTRY), tops.get(GielinorBiome.FREMENNIK_PEAKS),
                     tops.get(GielinorBiome.KARAMJA_VOLCANO), tops.get(GielinorBiome.WILDERNESS_VOLCANIC)));
             String where = " with seed " + seed;
             tops.forEach((biome, top) -> QaContext.check(top < CEILING, biome.path() + " reaches Y " + top + where));
             QaContext.check(tops.get(GielinorBiome.TROLL_COUNTRY) > TROLL_PEAKS, "no high peaks in Troll Country" + where);
+            QaContext.check(tops.get(GielinorBiome.FREMENNIK_PEAKS) > FREMENNIK_PEAKS, "no high peaks in the Fremennik lands" + where);
             QaContext.check(tops.get(GielinorBiome.KARAMJA_VOLCANO) > KARAMJA_RIM, "a low volcano on Karamja" + where);
             QaContext.check(tops.get(GielinorBiome.WILDERNESS_VOLCANIC) > WILDERNESS_RIM, "low volcanoes in the Wilderness" + where);
         }

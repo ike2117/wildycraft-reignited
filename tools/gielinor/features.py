@@ -150,9 +150,13 @@ GROVES = {
     # Its upper slopes are bare but for a dead tree here and there.
     "grove_karamja_volcano": grove("karamja_volcano", 13, 70, (
         ("jungle_palm", 240, {"below": 84}), ("palm_shrub", 160, {"below": 84}), ("mire_snag", 6, {"from": 84})), bare=30),
-    "grove_fremennik": grove("fremennik_icelands", 9, 66, (
-        ("arctic_pine", 72), ("wind_pine", 14), ("wind_pine", 30, {"below": 68}), ("driftwood", 50, {"below": 65})),
-        (("dark", 20, 60),), clearings=0.12),
+    "grove_fremennik": grove("fremennik_icelands", 9, 64, (
+        ("arctic_pine", 48), ("wind_pine", 30), ("wind_pine", 30, {"below": 68}), ("frost_snag", 10), ("driftwood", 50, {"below": 65})),
+        (("dark", 22, 55), ("ice", 26, 45)), clearings=0.05),
+    # In the passes between the mountains, and hardly any higher.
+    "grove_fremennik_peaks": grove("fremennik_peaks", 13, 52, (
+        ("wind_pine", 40, {"below": 102}), ("frost_snag", 34, {"below": 112})),
+        (("ice_crag", 27, 60, {"from": 86}), ("ice", 21, 50)), bare=30),
     "grove_troll_country": grove("troll_country", 11, 60, (
         ("arctic_pine", 45, {"below": 110}), ("wind_pine", 14, {"below": 124})), 
         # The crags stand on the ledges, and not in the valleys below them.
@@ -208,7 +212,7 @@ def configured():
         "flowers_karamja": scatter(10, 5, "orange_tulip", "red_tulip", "allium"),
         "flowers_oasis": scatter(16, 5, "dandelion", "oxeye_daisy"),
         "lilies_oasis": scatter(10, 6, "lily_pad"),
-        "flowers_fremennik": scatter(18, 5, "allium", "oxeye_daisy"),
+        "flowers_fremennik": scatter(12, 5, "allium"),
         "flowers_varlamore": scatter(8, 5, "allium", "dandelion"),
         "sunflowers": scatter(6, 3, "sunflower"),
         # No biome has these. Saplings grow into them: see the Java class GielinorSaplingBlock.
@@ -281,7 +285,7 @@ def placed():
         **{name: feature(name) for name in GROVES},
         "flax_kandarin": flowers("flax_kandarin", 11),
         **{"flowers_" + land: flowers("flowers_" + land, chance) for land, chance in (
-            ("kandarin", 4), ("tirannwn", 3), ("karamja", 7), ("oasis", 3), ("fremennik", 6), ("varlamore", 5))},
+            ("kandarin", 4), ("tirannwn", 3), ("karamja", 7), ("oasis", 3), ("fremennik", 14), ("varlamore", 5))},
         "sunflowers": flowers("sunflowers", 3),
         "lilies_oasis": flowers("lilies_oasis", 1),
         "snow_drift": feature("snow_drift"),
@@ -347,6 +351,8 @@ UNDERGROUND = ("ore_dirt", "ore_gravel", "ore_coal", "ore_iron", "ore_gold", "or
                "ore_lapis", "ore_copper")
 
 UNDERGROWTH = "grove_karamja_undergrowth"
+# In a step whose list is short, so that it is the last there and moves nothing.
+PEAKS = "grove_fremennik_peaks"
 SUGAR_CANE, PUMPKIN = "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin"
 
 # By decoration step. A biome picks from these lists and keeps their order: the game refuses to load biomes that
@@ -370,9 +376,9 @@ STEPS = (
                    "minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel"),
     # Groves come out the same in any order, so this one can come before the trees.
     (UNDERGROWTH,),
-    ("spring_water", "spring_lava"),
+    ("spring_water", "spring_lava", PEAKS),
     ("minecraft:glow_lichen",
-     "trees_misthalin_plains", "trees_misthalin_woods", "trees_wilderness", *(name for name in GROVES if name != UNDERGROWTH), "willows", "shrubs",
+     "trees_misthalin_plains", "trees_misthalin_woods", "trees_wilderness", *(name for name in GROVES if name not in (UNDERGROWTH, PEAKS)), "willows", "shrubs",
      "trees_wilderness_volcanic", "fossil_island",
      "flowers_misthalin", "fossil_toadstools", "flax_kandarin", "flowers_kandarin", "flowers_tirannwn", "flowers_karamja",
      "flowers_oasis", "flowers_fremennik", "flowers_varlamore", "sunflowers",

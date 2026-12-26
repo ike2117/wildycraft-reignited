@@ -3,16 +3,21 @@
   "temperature": -0.5,
   "downfall": 0.8,
   "attributes": {
-    "minecraft:visual/fog_color": "#bccde0",
-    "minecraft:visual/sky_color": "#7da2cc",
-    "minecraft:visual/water_fog_color": "#0d1d33",
-    "minecraft:visual/cloud_color": "#b8d4e0ed",
+    "minecraft:visual/fog_color": "#8799ab",
+    "minecraft:visual/sky_color": "#536270",
+    "minecraft:visual/water_fog_color": "#081320",
+    "minecraft:visual/cloud_color": "#b05e6c78",
+    "minecraft:visual/fog_start_distance": 8,
+    "minecraft:visual/fog_end_distance": 112,
+    "minecraft:visual/sky_fog_end_distance": 96,
+    "minecraft:visual/sky_light_color": "#c8d6e4",
+    "minecraft:visual/sky_light_factor": 0.92,
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
-          "type": "minecraft:snowflake"
+          "type": "wildycraft:arctic_wind"
         },
-        "probability": 0.004
+        "probability": 0.012
       }
     ],
     "minecraft:audio/ambient_sounds": {
@@ -21,13 +26,18 @@
         "tick_delay": 6000,
         "block_search_extent": 8,
         "offset": 2.0
+      },
+      "loop": "wildycraft:ambient.arctic.loop",
+      "additions": {
+        "sound": "wildycraft:ambient.arctic.additions",
+        "tick_chance": 0.0008
       }
     }
   },
   "effects": {
-    "water_color": "#466c96",
-    "grass_color": "#6d8a62",
-    "foliage_color": "#58774f",
+    "water_color": "#2c4961",
+    "grass_color": "#53695b",
+    "foliage_color": "#3f574b",
     "grass_color_modifier": "wildycraft:painted"
   },
   "carvers": [

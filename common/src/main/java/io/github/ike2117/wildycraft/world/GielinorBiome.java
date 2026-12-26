@@ -22,6 +22,7 @@ public enum GielinorBiome {
     KARAMJA_JUNGLE("karamja_jungle"),
     KARAMJA_VOLCANO("karamja_volcano"),
     FREMENNIK_ICELANDS("fremennik_icelands"),
+    FREMENNIK_PEAKS("fremennik_peaks"),
     TROLL_COUNTRY("troll_country"),
     TIRANNWN_FOREST("tirannwn_forest"),
     VARLAMORE_SAVANNAH("varlamore_savannah"),

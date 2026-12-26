@@ -10,9 +10,12 @@ import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
 /*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
-import io.github.ike2117.wildycraft.client.world.ElvenMist;
+import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
+import io.github.ike2117.wildycraft.client.world.GielinorFog;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
+import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
 import io.github.ike2117.wildycraft.world.GielinorTints;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,6 +23,7 @@ import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
@@ -42,6 +46,9 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 /** Client-only entry point; NeoForge constructs it on the physical client only. */
 @Mod(value = WildycraftMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildycraftNeoForgeClient {
+    //? if <26.1
+    /*private static final GielinorFog FOG = new GielinorFog();*/
+
     public WildycraftNeoForgeClient(IEventBus modEventBus) {
         WildycraftClient.init();
         modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
@@ -63,6 +70,10 @@ public final class WildycraftNeoForgeClient {
         /*modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onFog);
+        modEventBus.addListener((RegisterParticleProvidersEvent event) -> {
+            event.registerSpriteSet(GielinorWorld.ARCTIC_WIND.get(), ArcticWindParticle::provider);
+            event.registerSpriteSet(GielinorWorld.MAGIC_STAR.get(), MagicStarParticle::provider);
+        });
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
@@ -79,21 +90,24 @@ public final class WildycraftNeoForgeClient {
     }
     //? if <26.1 {
 
-    /*    /^* The mist of Tirannwn. In water, lava and powder snow the fog stays as it is. ^/
+    /*    /^* The fog of Gielinor's lands. In lava and powder snow the fog stays as it is. ^/
     private static void onFog(ViewportEvent.RenderFog event) {
         Camera camera = event.getCamera();
         ClientLevel level = Minecraft.getInstance().level;
-        if (event.getType() != FogType.NONE || level == null) {
+        if (event.getType() != FogType.NONE && event.getType() != FogType.WATER || level == null) {
             return;
         }
         Vec3 eye = camera.getPosition();
-        float mist = ElvenMist.at(level, eye.x, eye.y, eye.z);
-        if (mist <= 0) {
+        if (!FOG.look(level, eye.x, eye.y, eye.z)) {
             return;
         }
-        boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
-        event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : ElvenMist.start(mist, event.getNearPlaneDistance()));
-        event.setFarPlaneDistance(ElvenMist.end(mist, event.getFarPlaneDistance(), sky));
+        if (event.getType() == FogType.WATER) {
+            event.setFarPlaneDistance(FOG.waterEnd(event.getFarPlaneDistance()));
+        } else {
+            boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
+            event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : FOG.start(event.getNearPlaneDistance()));
+            event.setFarPlaneDistance(FOG.end(event.getFarPlaneDistance(), sky));
+        }
         // The new distances only count if it is cancelled.
         event.setCanceled(true);
     }

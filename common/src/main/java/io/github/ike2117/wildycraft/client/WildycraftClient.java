@@ -17,6 +17,7 @@ import io.github.ike2117.wildycraft.client.prayer.PrayerKeybinds;
 //? if >=26.1 {
 import io.github.ike2117.wildycraft.client.world.GielinorBoatRenderers;
 //?}
+import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
 import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
 
 /** Client-only setup, called by each loader's client entry point. */
@@ -27,7 +28,10 @@ public final class WildycraftClient {
     public static void init() {
         PrayerClientNetwork.register();
         ScytheClient.init();
+        //? if <1.21 || >=26.1 {
+        ArcticWindParticle.register();
         MagicStarParticle.register();
+        //?}
         //? if >=26.1
         GielinorBoatRenderers.register();
         //? if >=1.21 {

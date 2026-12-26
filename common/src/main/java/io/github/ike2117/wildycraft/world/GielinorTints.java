@@ -16,6 +16,9 @@ public final class GielinorTints {
     public static final String PAINTED = "wildycraft:painted";
     /** The same with teal patches, as in Isafdar: "wildycraft:mystic". */
     public static final String MYSTIC = "wildycraft:mystic";
+    /** Where the wind blows to in the cold lands: trees lean that way, and snow flies. */
+    public static final double LEE_X = 0.86;
+    public static final double LEE_Z = 0.5;
     private static final int TEAL = 0x2B8C78;
     private static final double GLADE = 1 / 85.0;
     private static final double GLADE_AT = 317;
