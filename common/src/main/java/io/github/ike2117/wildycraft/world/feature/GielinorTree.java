@@ -119,7 +119,19 @@ enum GielinorTree implements StringRepresentable {
     boolean growPlanted(WorldGenLevel level, RandomSource random, BlockPos pos) {
         TreePlan plan = new TreePlan(random);
         shape.accept(plan, random);
-        return plan.growUp(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
+        return plan.growUp(level, pos, sapling(), wood.get().defaultBlockState(), crown.get().defaultBlockState());
+    }
+
+    /** What people plant to get it. The trees without a sapling, which only a data pack can plant, make do with air. */
+    private Block sapling() {
+        return switch (this) {
+            case WILLOW -> GielinorBlocks.WILLOW_SAPLING.get();
+            case YEW -> GielinorBlocks.YEW_SAPLING.get();
+            case MAPLE -> GielinorBlocks.MAPLE_SAPLING.get();
+            case JUNGLE_PALM, DATE_PALM, COAST_PALM -> GielinorBlocks.PALM_SAPLING.get();
+            case MAGIC_TREE -> GielinorBlocks.MAGIC_SAPLING.get();
+            default -> Blocks.AIR;
+        };
     }
 
     /** Whether the ground is right for it, whatever else grows there already. */

@@ -146,6 +146,7 @@ tasks.register(taskName) {
         command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }
         command += ["-javaagent:${file(':', 'qaAgentJar')}".toString(),
                     "-Dwildycraft.qa.bridge=${file(':', 'qaBridgeJar')}".toString(),
+                    "-Dwildycraft.qa.other_woods=${otherWoods ?: 'none'}".toString(),
                     "-Dwildycraft.qa.jar=${file(commonNode, 'qaJar')}".toString(),
                     '-cp', run.internalClasspath.files*.absolutePath.join(File.pathSeparator),
                     run.mainClass.get()]

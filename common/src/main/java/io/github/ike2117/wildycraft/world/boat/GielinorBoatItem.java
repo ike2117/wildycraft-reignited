@@ -45,7 +45,10 @@ final class GielinorBoatItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
-            level.addFreshEntity(placed);
+            if (!level.addFreshEntity(placed)) {
+                // Another mod has forbidden it, for example in a protected place.
+                return InteractionResultHolder.fail(stack);
+            }
             level.gameEvent(player, GameEvent.ENTITY_PLACE, target.getLocation());
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
@@ -66,10 +69,7 @@ final class GielinorBoatItem extends Item {
 
     static Boat create(EntityType<? extends Boat> type, Level level, Vec3 place, float direction, ItemStack stack, @Nullable Player player) {
         Boat made = Objects.requireNonNull(type.create(level), "boats are part of every world");
-        made.setPos(place);
-        made.xo = place.x;
-        made.yo = place.y;
-        made.zo = place.z;
+        move(made, place);
         //? if >=1.21 {
         if (level instanceof ServerLevel server) {
             EntityType.<Boat>createDefaultStackConfig(server, stack, player).accept(made);
@@ -77,6 +77,13 @@ final class GielinorBoatItem extends Item {
         //?}
         made.setYRot(direction);
         return made;
+    }
+
+    static void move(Boat boat, Vec3 place) {
+        boat.setPos(place);
+        boat.xo = place.x;
+        boat.yo = place.y;
+        boat.zo = place.z;
     }
 }
 *///?}

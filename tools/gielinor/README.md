@@ -38,7 +38,7 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - Emeralds have step 5 (`strongholds`) to themselves, before the other ores, as no biome used it. They only go into
   `MOUNTAINS` in `biomes.py`: lands with at least a quarter of their ground above Y 105.
 - Saplings grow the features `planted_<tree>` (`PlantedTreeFeature` in Java), which use the same shapes as the worldgen but none of its
-  features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings under the tree's own trunk.
+  features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings of the same kind under the tree's own trunk.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
 - `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.

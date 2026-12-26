@@ -7,6 +7,7 @@ import io.github.ike2117.wildycraft.forge.client.WildycraftForgeClient; // check
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -30,7 +31,8 @@ public final class WildycraftForge {
             // The class cannot be loaded without that mod.
             EveryCompatHook.register();
         }
-        modEventBus.addListener(ForgeWoods::onRegister);
+        // Architectury makes the blocks at the same event, and the lists of woods come before them.
+        modEventBus.addListener(EventPriority.HIGHEST, ForgeWoods::onRegister);
         modEventBus.addListener(ForgeWoods::onSetup);
         ForgePrayer.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {

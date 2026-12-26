@@ -3,6 +3,8 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.CameraType;
@@ -20,8 +22,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
+//? if >=26.1
+import net.minecraft.world.level.block.ShelfBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+//? if >=26.1
+import net.minecraft.world.level.block.entity.ShelfBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
@@ -104,7 +110,11 @@ final class WoodUseTests {
                     q.discardMobs();
                 }
                 falls(q, wood);
+                for (String kind : List.of("_boat", "_chest_boat")) {
+                    q.server(() -> reloadedAndBroken(q, wood, kind));
+                }
             }
+            forbidden(q);
         } finally {
             q.server(() -> q.player().stopRiding());
             q.discardMobs();
@@ -190,6 +200,146 @@ final class WoodUseTests {
         QaContext.equal(left.get(0), left.get(1), "what is left of a " + wood + " boat that fell");
         q.note(wood + ": " + left.get(0));
     }
+
+    /**
+     * A boat with cargo is the same after the world has been loaded again. A fall onto land breaks it into planks of its own wood
+     * before 26.1. The game's own check for that never comes true for a boat that really falls, so the test calls it on one that lies.
+     */
+    private static void reloadedAndBroken(QaContext q, String wood, String kind) {
+        String name = wood + kind;
+        BlockPos place = new BlockPos(6, GROUND + 1, -7);
+        q.cmd("summon wildycraft:" + name + " 6.5 " + (GROUND + 1) + " -6.5 {Rotation:[90f,0f]}");
+        Entity first = onlyBoat(q, name);
+        List<String> cargo = new ArrayList<>();
+        if (first instanceof Container chest) {
+            for (int slot : List.of(0, 13, CHEST - 1)) {
+                ItemStack stack = QaItems.stack(wood + "_planks");
+                stack.setCount(slot + 1);
+                chest.setItem(slot, stack);
+                cargo.add(QaItems.label(stack));
+            }
+        }
+        Entity loaded = QaCompat.reload(first);
+        if (first instanceof Container chest) {
+            chest.clearContent();
+        }
+        first.discard();
+        QaContext.check(loaded.getClass() == first.getClass() && loaded.getType() == first.getType(), name + " is loaded as " + loaded);
+        QaContext.equal(loaded.getYRot(), 90F, "where " + name + " points after it is loaded");
+        QaContext.check(q.level().addFreshEntity(loaded), name + " cannot be loaded");
+        if (loaded instanceof Container chest) {
+            for (int slot = 0; slot < CHEST; slot++) {
+                QaContext.equal(chest.getItem(slot).getCount(), slot % 13 == 0 ? slot + 1 : 0, "items in slot " + slot + " of " + name);
+            }
+        }
+        //? if >=26.1 {
+        loaded.hurtServer(q.level(), q.level().damageSources().generic(), 100);
+        List<String> left = List.of("1 wildycraft:" + name);
+        //?} else {
+        /*try {
+            QaReflect.set(loaded, "status", net.minecraft.world.entity.vehicle.Boat.Status.ON_LAND);
+            loaded.fallDistance = 9;
+            QaReflect.call(loaded, "checkFallDamage", -0.5, true, q.level().getBlockState(place.below()), place.below());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("boats fall in another way", e);
+        }
+        String planks = "1 wildycraft:" + wood + "_planks";
+        List<String> left = List.of(planks, planks, planks, "1 minecraft:stick", "1 minecraft:stick");
+        *///?}
+        QaContext.check(loaded.isRemoved(), name + " does not break");
+        QaContext.equal(split(drops(q)), split(Stream.concat(cargo.stream(), left.stream()).toList()), "what is left of " + name);
+        q.entities(ItemEntity.class, 24, item -> true).forEach(Entity::discard);
+    }
+
+    /** How many there are of each item, as chests drop theirs in several heaps. */
+    private static Map<String, Integer> split(List<String> labels) {
+        Map<String, Integer> counts = new TreeMap<>();
+        labels.forEach(label -> counts.merge(label.substring(label.indexOf(' ') + 1), Integer.parseInt(label.substring(0, label.indexOf(' '))), Integer::sum));
+        return counts;
+    }
+
+    /** Where a mod allows no boat, nobody loses one. Since 26.1 the items are vanilla's, which do not care. */
+    private static void forbidden(QaContext q) {
+        //? if <26.1 {
+        /*q.gameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        q.cmd("tp @s 0.5 " + (GROUND + 1) + " -0.5 0 25");
+        q.ticks(2);
+        q.server(() -> {
+            BlockPos pos = new BlockPos(0, GROUND + 1, 0);
+            q.level().setBlockAndUpdate(pos.above(3), Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.SOUTH));
+            BlockPos.betweenClosed(-1, GROUND + 3, 1, 1, GROUND + 3, 3).forEach(water -> set(q, water, Blocks.WATER));
+            DispenserBlockEntity dispenser = (DispenserBlockEntity) q.level().getBlockEntity(pos.above(3));
+            dispenser.setItem(0, QaItems.stack("yew_boat"));
+            ItemStack held = QaItems.stack("yew_boat");
+            q.player().setItemInHand(InteractionHand.MAIN_HAND, held);
+            try {
+                Runnable allow = QaCompat.forbidEntities();
+                try {
+                    QaContext.check(!held.use(q.level(), q.player(), InteractionHand.MAIN_HAND).getResult().consumesAction(), "the boat is not refused");
+                    q.level().getBlockState(pos.above(3)).tick(q.level(), pos.above(3), q.level().getRandom());
+                } finally {
+                    allow.run();
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            QaContext.check(boatsNear(q).isEmpty(), "a boat is there although it is forbidden");
+            QaContext.equal(held.getCount(), 1, "boats in the hand");
+            QaContext.equal(dispenser.getItem(0).getCount(), 1, "boats in the dispenser");
+            QaContext.check(held.use(q.level(), q.player(), InteractionHand.MAIN_HAND).getResult().consumesAction(), "the boat is still refused");
+            QaContext.equal(held.getCount(), 0, "boats in the hand of somebody who has put one down");
+            BlockPos.betweenClosed(-1, GROUND + 3, 1, 1, GROUND + 3, 3).forEach(water -> set(q, water, Blocks.AIR));
+            dispenser.clearContent();
+            set(q, pos.above(3), Blocks.AIR);
+        });
+        q.gameMode(net.minecraft.world.level.GameType.CREATIVE);
+        *///?}
+    }
+
+    // ---- Shelves ----
+
+    /** Each third of a shelf takes and gives back what somebody holds, the shelf keeps it when it is saved, and drops it when it breaks. */
+    static void shelves(QaContext q) {
+        //? if >=26.1 {
+        q.server(() -> WoodSetTests.WOODS.forEach(wood -> shelf(q, wood)));
+        q.clearDrops();
+        //?} else {
+        /*q.note("there are no shelves before 26.1");
+        *///?}
+    }
+
+    //? if >=26.1 {
+    private static void shelf(QaContext q, String wood) {
+        String name = wood + "_shelf";
+        q.level().setBlockAndUpdate(BENCH, QaItems.block(name).defaultBlockState());
+        List<ItemStack> items = List.of(QaItems.stack(wood + "_log"), new ItemStack(Items.APPLE), new ItemStack(Items.DIAMOND_SWORD));
+        for (int slot = 0; slot < items.size(); slot++) {
+            click(q, slot, items.get(slot).copy());
+        }
+        BlockEntity shelf = q.level().getBlockEntity(BENCH);
+        QaContext.check(shelf instanceof ShelfBlockEntity && shelf.getType().isValid(shelf.getBlockState()), name + " holds nothing");
+        BlockEntity loaded = BlockEntity.loadStatic(BENCH, shelf.getBlockState(), shelf.saveWithFullMetadata(q.level().registryAccess()),
+                q.level().registryAccess());
+        QaContext.check(loaded instanceof ShelfBlockEntity, name + " is loaded as " + loaded);
+        q.level().setBlockEntity(loaded);
+        QaContext.equal(((ShelfBlockEntity) loaded).getItems().stream().map(QaItems::label).toList(), items.stream().map(QaItems::label).toList(),
+                "what is on " + name + " after it is loaded");
+        click(q, 1, ItemStack.EMPTY);
+        QaContext.equal(QaItems.label(q.player().getMainHandItem()), "1 minecraft:apple", "what is taken from " + name);
+        q.level().destroyBlock(BENCH, true);
+        QaContext.equal(drops(q), Stream.of(items.get(0), items.get(2), QaItems.stack(name)).map(QaItems::label).sorted().toList(),
+                "drops of " + name);
+        q.entities(ItemEntity.class, 24, item -> true).forEach(Entity::discard);
+    }
+
+    /** Uses an item on one third of the front, counted from the left. */
+    private static void click(QaContext q, int slot, ItemStack stack) {
+        Direction front = q.level().getBlockState(BENCH).getValue(ShelfBlock.FACING);
+        q.player().setItemInHand(InteractionHand.MAIN_HAND, stack);
+        Vec3 point = Vec3.atCenterOf(BENCH).relative(front, 0.5).relative(front.getCounterClockWise(), (slot - 1) / 3.0);
+        q.player().gameMode.useItemOn(q.player(), q.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(point, front, BENCH, false));
+    }
+    //?}
 
     // ---- Altars ----
 

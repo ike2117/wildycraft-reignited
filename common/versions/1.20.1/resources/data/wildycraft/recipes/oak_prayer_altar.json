@@ -1,6 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
+  "group": "wooden_prayer_altar",
   "key": {
     "G": {
       "item": "minecraft:gold_ingot"

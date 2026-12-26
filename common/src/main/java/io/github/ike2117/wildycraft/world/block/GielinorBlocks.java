@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -42,7 +43,7 @@ public final class GielinorBlocks {
     public static final RegistrySupplier<Block> YEW_LEAVES = add("yew_leaves", GielinorLeavesBlock::new,
             leaves(MapColor.COLOR_GREEN));
     public static final RegistrySupplier<Block> CHARRED_LOG = add("charred_log", GielinorLogBlock::new,
-            log(MapColor.COLOR_BLACK, SoundType.BASALT, 2));
+            burntLog(MapColor.COLOR_BLACK, SoundType.BASALT, 2));
     public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", GielinorLogBlock::new,
             log(MapColor.SAND, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> MAPLE_LOG = add("maple_log", GielinorLogBlock::new,
@@ -59,13 +60,13 @@ public final class GielinorBlocks {
             leaves(MapColor.PLANT));
 
     public static final RegistrySupplier<Block> YELLOW_CAP = add("yellow_mushroom_cap", Block::new,
-            log(MapColor.SAND, SoundType.WOOD, 0.35F));
+            cap(MapColor.SAND, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> SLATE_CAP = add("slate_mushroom_cap", Block::new,
-            log(MapColor.CLAY, SoundType.WOOD, 0.35F));
+            cap(MapColor.CLAY, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TERRACOTTA_CAP = add("terracotta_mushroom_cap", Block::new,
-            log(MapColor.TERRACOTTA_RED, SoundType.WOOD, 0.35F));
+            cap(MapColor.TERRACOTTA_RED, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TEAL_CAP = add("teal_mushroom_cap", Block::new,
-            log(MapColor.COLOR_CYAN, SoundType.WOOD, 0.35F));
+            cap(MapColor.COLOR_CYAN, SoundType.WOOD, 0.35F));
     public static final RegistrySupplier<Block> TOADSTOOLS = addPlant("fossil_toadstools", FossilToadstoolsBlock::new,
             plant(MapColor.SAND));
 
@@ -136,8 +137,17 @@ public final class GielinorBlocks {
         return BLOCKS.register(id, () -> kind.apply(properties));
     }
 
-    private static BlockBehaviour.Properties log(MapColor color, SoundType sound, float hardness) {
+    private static BlockBehaviour.Properties cap(MapColor color, SoundType sound, float hardness) {
         return BlockBehaviour.Properties.of().mapColor(color).sound(sound).strength(hardness);
+    }
+
+    /** A log that fire does not take, as the stems of the Nether. */
+    private static BlockBehaviour.Properties burntLog(MapColor color, SoundType sound, float hardness) {
+        return cap(color, sound, hardness).instrument(NoteBlockInstrument.BASS);
+    }
+
+    private static BlockBehaviour.Properties log(MapColor color, SoundType sound, float hardness) {
+        return burntLog(color, sound, hardness).ignitedByLava();
     }
 
     /** As vanilla's leaves, but for the mobs that may stand on them. */

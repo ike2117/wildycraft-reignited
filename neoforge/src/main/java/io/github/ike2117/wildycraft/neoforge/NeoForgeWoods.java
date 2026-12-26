@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
@@ -18,7 +19,8 @@ final class NeoForgeWoods {
     }
 
     static void init(IEventBus modEventBus) {
-        modEventBus.addListener(NeoForgeWoods::onRegister);
+        // Architectury makes the blocks at the same event, and the lists of woods come before them.
+        modEventBus.addListener(EventPriority.HIGHEST, NeoForgeWoods::onRegister);
         modEventBus.addListener(NeoForgeWoods::onBlockEntities);
         // Other mods write to the same tables, and setup runs for several mods at once.
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(GielinorWood::afterRegistration));

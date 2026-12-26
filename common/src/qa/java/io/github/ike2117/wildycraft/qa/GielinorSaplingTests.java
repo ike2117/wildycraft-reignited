@@ -26,12 +26,13 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.ObserverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
-//? if <26.1 {
-/*import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
-*///?}
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -206,8 +207,56 @@ final class GielinorSaplingTests {
                 underTheSky(level, wood);
             }
             neighbours(level);
+            strangers(level);
             clear(level);
+            WOODS.forEach(wood -> noticed(level, wood));
         });
+    }
+
+    /** Saplings of other kinds stand in the way of a trunk two blocks wide, whichever of the four places they have. */
+    private static void strangers(ServerLevel level) {
+        List<BlockPos> places = List.of(PLACE.east(), PLACE.south(), PLACE.south().east());
+        for (String wood : List.of("yew", "magic")) {
+            for (Block other : List.of(sapling("maple"), sapling(wood.equals("yew") ? "magic" : "yew"), Blocks.OAK_SAPLING)) {
+                for (BlockPos place : places) {
+                    clear(level);
+                    GielinorTreeTests.lay(level, 40);
+                    set(level, PLACE, sapling(wood));
+                    places.forEach(pos -> set(level, pos, pos.equals(place) ? other : sapling(wood)));
+                    Map<BlockPos, BlockState> before = around(level);
+                    before.put(PLACE, sapling(wood).defaultBlockState().setValue(SaplingBlock.STAGE, 1));
+                    RandomSource random = RandomSource.create(5);
+                    for (int i = 0; i < 100; i++) {
+                        advance(level, PLACE, random);
+                    }
+                    QaContext.check(before.equals(around(level)), "a " + wood + " tree has grown over " + other);
+                }
+            }
+        }
+    }
+
+    /** What people have built beside a sapling notices the tree: fences hold on to it, observers see it, and lamps look for power. */
+    private static void noticed(ServerLevel level, String wood) {
+        clear(level);
+        GielinorTreeTests.lay(level, 40);
+        BlockPos observer = PLACE.offset(-1, 1, 0);
+        level.setBlock(PLACE.north(), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(PLACE.west(), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true), Block.UPDATE_CLIENTS);
+        level.setBlock(observer, Blocks.OBSERVER.defaultBlockState().setValue(ObserverBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+        set(level, PLACE, sapling(wood));
+        // Those of the tree before, and of what has just been built.
+        level.getBlockTicks().clearArea(new BoundingBox(PLACE).inflatedBy(3));
+        QaContext.check(!level.getBlockTicks().hasScheduledTick(observer, Blocks.OBSERVER)
+                && !level.getBlockTicks().hasScheduledTick(PLACE.west(), Blocks.REDSTONE_LAMP), "something has been noticed before the " + wood + " tree grew");
+        RandomSource random = RandomSource.create(6);
+        for (int i = 0; i < 400 && stands(level, PLACE, wood); i++) {
+            advance(level, PLACE, random);
+        }
+        QaContext.check(level.getBlockState(PLACE).is(BlockTags.LOGS), "no " + wood + " tree has grown");
+        QaContext.check(level.getBlockState(PLACE.north()).getValue(FenceBlock.SOUTH), "a fence does not hold on to a " + wood + " tree");
+        QaContext.check(level.getBlockTicks().hasScheduledTick(observer, Blocks.OBSERVER), "an observer has missed a " + wood + " tree");
+        QaContext.check(level.getBlockTicks().hasScheduledTick(PLACE.west(), Blocks.REDSTONE_LAMP), "a lamp has missed a " + wood + " tree");
+        clear(level);
     }
 
     private static Map<BlockPos, BlockState> around(ServerLevel level) {
@@ -397,12 +446,7 @@ final class GielinorSaplingTests {
         q.server(() -> WOODS.forEach(wood -> {
             ItemStack stack = QaItems.stack(wood + "_sapling");
             QaContext.check(stack.is(ItemTags.SAPLINGS) && sapling(wood).defaultBlockState().is(BlockTags.SAPLINGS), "tags of " + wood);
-            //? if >=26.1 {
-            boolean burns = q.level().fuelValues().burnDuration(stack) == 100;
-            //?} else {
-            /*boolean burns = AbstractFurnaceBlockEntity.isFuel(stack);
-            *///?}
-            QaContext.check(burns, "a " + wood + " sapling is no fuel");
+            QaContext.equal(QaItems.burnTime(q, stack), 100, "how long a " + wood + " sapling burns");
             BlockState empty = Blocks.COMPOSTER.defaultBlockState();
             q.level().setBlockAndUpdate(BENCH, empty);
             // The first always counts.

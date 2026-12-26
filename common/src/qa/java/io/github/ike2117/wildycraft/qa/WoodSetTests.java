@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -112,9 +113,12 @@ final class WoodSetTests {
         QaContext.equal(state.getPistonPushReaction(), like.getPistonPushReaction(), "what pistons do to " + what);
         QaContext.equal(state.canOcclude(), like.canOcclude(), "whether light passes " + what);
         QaContext.equal(state.getLightEmission(), 0, "light of " + what);
-        if (!name.equals("S_log")) {
-            QaContext.equal(state.ignitedByLava(), burns(wood), "whether lava lights " + what);
-            QaContext.equal(state.instrument(), like.instrument(), "note above " + what);
+        QaContext.equal(state.ignitedByLava(), burns(wood), "whether lava lights " + what);
+        QaContext.equal(state.instrument(), like.instrument(), "note above " + what);
+        if (LOGS.contains(name)) {
+            QaContext.check(sound(ours) == sound(ours("S_log", wood)), what + " does not sound like its log");
+        } else if (burns(wood) && !name.equals("S_shelf")) {
+            QaContext.check(sound(ours) == sound(spruce), what + " does not sound like wood, as its log does");
         }
         for (BlockState each : ours.getStateDefinition().getPossibleStates()) {
             BlockState same = copy(each, like);
@@ -127,6 +131,10 @@ final class WoodSetTests {
         }
         QaContext.equal(fireOdds(q, state), burns(wood) ? fireOdds(q, like) : List.of(0, 0), "how fast fire lights and eats " + what);
         QaContext.equal(GielinorTreeTests.burns(q.level(), state), BURNING.contains(name) && burns(wood), "whether fire eats " + what);
+    }
+
+    private static SoundType sound(Block block) {
+        return block.defaultBlockState().getSoundType();
     }
 
     /** What fire asks of a block, which the loaders add to it. */

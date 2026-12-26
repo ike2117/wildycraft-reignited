@@ -66,8 +66,9 @@ final class TreePlan {
     private int fallenLength;
     /** Whether this tree is one of a {@link GroveFeature grove}. See {@link #plant}. */
     private boolean inGrove;
-    /** Whether this tree grows from a sapling. See {@link #growUp}. */
-    private boolean planted;
+    /** The sapling this tree grows from; null in the wild. See {@link #growUp}. */
+    @Nullable
+    private Block sapling;
     /** Whether pieces of wood that only touch at an edge hang together, as in vanilla's acacias. */
     private boolean slender;
 
@@ -274,10 +275,11 @@ final class TreePlan {
 
     /**
      * Places the tree where a sapling was, without its vines. It has to fit below the top of the world. A trunk that is two blocks
-     * wide also takes the place of saplings beside that one, as people plant four of them for the wide trees of vanilla.
+     * wide also takes the place of saplings of its own kind beside that one, as people plant four of them for the wide trees of
+     * vanilla. Those of any other kind are in its way.
      */
-    boolean growUp(WorldGenLevel level, BlockPos origin, BlockState wood, BlockState crown) {
-        planted = true;
+    boolean growUp(WorldGenLevel level, BlockPos origin, Block kind, BlockState wood, BlockState crown) {
+        sapling = kind;
         Arrays.fill(vines, (byte) 0);
         return !level.isOutsideBuildHeight(origin.getY() + top()) && build(level, origin, wood, crown);
     }
@@ -293,7 +295,8 @@ final class TreePlan {
 
     private boolean put(WorldGenLevel level, BlockPos pos, BlockState state) {
         if (!inGrove) {
-            return level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+            // What people have built beside a sapling has to notice the tree. Nothing does yet when a world is made.
+            return level.setBlock(pos, state, sapling == null ? Block.UPDATE_CLIENTS : Block.UPDATE_ALL);
         }
         BlockState old = level.getBlockState(pos);
         // Large mushrooms lose the sides at which another block of theirs is put later, which would tell the order.
@@ -535,7 +538,7 @@ final class TreePlan {
 
     /** The same for a piece of wood over a foot. */
     private boolean hasPlace(BlockState state, int foot, boolean throughLeaves) {
-        return isFree(state, throughLeaves) || planted && feet[foot] == TRUNK && state.is(BlockTags.SAPLINGS);
+        return isFree(state, throughLeaves) || sapling != null && feet[foot] == TRUNK && state.is(sapling);
     }
 
     private static BlockState wood(BlockState wood, byte part) {

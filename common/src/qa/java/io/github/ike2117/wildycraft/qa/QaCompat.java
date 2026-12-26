@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -36,6 +37,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.lwjgl.glfw.GLFW;
 //?} else {
@@ -89,6 +91,22 @@ final class QaCompat {
      * code is not compiled against. Returns what ends that.
      */
     static Runnable onEquipmentChange(Runnable reaction) throws ReflectiveOperationException {
+        return listen("living.LivingEquipmentChangeEvent", posted -> reaction.run());
+    }
+
+    /** Lets no new entity into any world, as mods that protect places do, until what this returns is run. */
+    static Runnable forbidEntities() throws ReflectiveOperationException {
+        return listen("EntityJoinLevelEvent", posted -> {
+            try {
+                posted.getClass().getMethod("setCanceled", boolean.class).invoke(posted, true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** Listens to one of the loader's events about entities. */
+    private static Runnable listen(String name, Consumer<Object> listener) throws ReflectiveOperationException {
         String loader;
         String bus;
         if (Platform.isModLoaded("neoforge")) {
@@ -103,8 +121,7 @@ final class QaCompat {
         Object events = Class.forName(loader).getField("EVENT_BUS").get(null);
         Class<?> api = Class.forName(bus + "IEventBus");
         Class<?> priority = Class.forName(bus + "EventPriority");
-        Class<?> event = Class.forName(loader.substring(0, loader.indexOf("common.")) + "event.entity.living.LivingEquipmentChangeEvent");
-        Consumer<Object> listener = posted -> reaction.run();
+        Class<?> event = Class.forName(loader.substring(0, loader.indexOf("common.")) + "event.entity." + name);
         api.getMethod("addListener", priority, boolean.class, Class.class, Consumer.class)
                 .invoke(events, priority.getField("NORMAL").get(null), false, event, listener);
         return () -> {
@@ -336,6 +353,20 @@ final class QaCompat {
         return "minecraft:" + path;
         //?} else {
         /*return "minecraft:generic." + path;
+        *///?}
+    }
+
+    /** A second entity, made from what the game would write to the world's files about this one. */
+    static Entity reload(Entity entity) {
+        //? if >=26.1 {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
+        QaContext.check(entity.save(output), entity + " is not saved");
+        return EntityType.create(TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), output.buildResult()), entity.level(),
+                EntitySpawnReason.LOAD).orElseThrow();
+        //?} else {
+        /*CompoundTag saved = new CompoundTag();
+        QaContext.check(entity.save(saved), entity + " is not saved");
+        return EntityType.create(saved, entity.level()).orElseThrow();
         *///?}
     }
 

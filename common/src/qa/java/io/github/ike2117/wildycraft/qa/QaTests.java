@@ -52,7 +52,9 @@ final class QaTests {
         tests.put("woods.names", WoodSetTests::names);
         tests.put("woods.signs", WoodUseTests::signs);
         tests.put("woods.boats", WoodUseTests::boats);
+        tests.put("woods.shelves", WoodUseTests::shelves);
         tests.put("woods.altars", WoodUseTests::altars);
+        tests.put("woods.altar_recipe", AltarRecipeTests::other);
         tests.put("woods.other_mods", OtherWoodTests::altars);
         tests.put("woods.look_sets", WoodUseTests::sets);
         tests.put("woods.look_others", WoodUseTests::look);

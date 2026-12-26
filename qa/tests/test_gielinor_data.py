@@ -52,15 +52,32 @@ class GielinorData(unittest.TestCase):
         import woods
         for wood in woods.WOODS:
             self.assertIn("block.wildycraft.%s_planks" % wood, names)
-        for path in (assets / "models").rglob("*.json"):
-            if path.stem.endswith("_prayer_altar") or any(wood + "_" in path.stem for wood in woods.WOODS):
-                textures = json.loads(path.read_text(encoding="utf-8")).get("textures", {}).values()
-                for texture in (t.split(":")[1] for t in textures if t.startswith("wildycraft:")):
-                    self.assertTrue((assets / "textures" / (texture + ".png")).is_file(), "%s in %s" % (texture, path))
-                    used.add("wildycraft:" + texture)
+        self.check_models(assets, [assets], woods.WOODS, used)
+        # Shelves and pale oak are only in the newest version.
+        import generate
+        for version in generate.VERSIONS:
+            own = ROOT / ("common/versions/%s/resources/assets/wildycraft" % version)
+            found = set()
+            self.check_models(own, [own, assets], woods.WOODS, found)
+            for kind in ("*_shelf.png", "*_prayer_altar.png"):
+                pictures = {"wildycraft:block/" + path.stem for path in (own / "textures/block").glob(kind)}
+                self.assertEqual(pictures - found, set())
+                self.assertEqual(bool(pictures), version == "26.1.2", kind)
+            if version == "26.1.2":
+                self.assertEqual({"wildycraft:block/%s_shelf" % wood for wood in woods.WOODS} - found, set())
+                self.assertIn("wildycraft:block/pale_oak_prayer_altar", found)
         for kind in ("*_log*.png", "*_leaves.png", "*_mushroom_*.png", "*_planks.png", "*door*.png", "*_shelf.png", "*_prayer_altar.png"):
             for path in (assets / "textures/block").glob(kind):
                 self.assertIn("wildycraft:block/" + path.stem, used)
+
+    def check_models(self, folder, assets, woods, used):
+        """Whether the models of the woods in a folder have their textures in one of some others. Adds those to a set."""
+        for path in (folder / "models").rglob("*.json"):
+            if path.stem.endswith("_prayer_altar") or any(wood + "_" in path.stem for wood in woods):
+                textures = json.loads(path.read_text(encoding="utf-8")).get("textures", {}).values()
+                for texture in (t.split(":")[1] for t in textures if t.startswith("wildycraft:")):
+                    self.assertTrue(any((root / "textures" / (texture + ".png")).is_file() for root in assets), "%s in %s" % (texture, path))
+                    used.add("wildycraft:" + texture)
 
     def test_some_charred_logs_smoulder(self):
         """Whichever way they lie. Their ends stay as they are, the glow moves slowly, and the item is a cold one."""

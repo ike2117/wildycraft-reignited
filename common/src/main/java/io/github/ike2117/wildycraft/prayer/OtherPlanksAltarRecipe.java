@@ -15,7 +15,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 *///?}
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.function.Predicate;
 //? if >=26.1 {
 import net.minecraft.server.level.ServerLevel;
 //?}
@@ -27,6 +27,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 //?}
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 //? if >=1.21 {
 import net.minecraft.world.item.crafting.RecipeHolder;
 //?}
@@ -34,12 +35,16 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 //? if <26.1 {
 /*import net.minecraft.world.item.crafting.RecipeType;
 *///?}
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An oak prayer altar from planks that no other altar is made of: those of other mods, and any mix. It has the pattern of the
- * altars' own recipes, and steps back as soon as any other recipe takes the same grid. So planks always make exactly one
- * altar, whichever mods add altars of their own.
+ * altars' own recipes, and steps back as soon as a recipe with set ingredients takes the same grid. So planks always make
+ * exactly one altar, whichever mods add altars of their own. It does not ask recipes that are code as it is: one of those
+ * might step back for others too, and the two would ask each other forever.
  */
 public final class OtherPlanksAltarRecipe extends CustomRecipe {
     private static final int SIDE = 3;
@@ -63,7 +68,7 @@ public final class OtherPlanksAltarRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingInput input, Level level) {
         return input.width() == SIDE && input.height() == SIDE && isPattern(input.items())
-                && others(level).noneMatch(recipe -> recipe.matches(input, level));
+                && isLeft(level, recipe -> recipe.matches(input, level));
     }
 
     @Override
@@ -83,7 +88,7 @@ public final class OtherPlanksAltarRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingInput input, Level level) {
         return input.width() == SIDE && input.height() == SIDE && isPattern(input.items())
-                && others(level).noneMatch(recipe -> recipe.matches(input, level));
+                && isLeft(level, recipe -> recipe.matches(input, level));
     }
 
     @Override
@@ -108,7 +113,7 @@ public final class OtherPlanksAltarRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingContainer container, Level level) {
         return container.getWidth() == SIDE && container.getHeight() == SIDE && isPattern(container.getItems())
-                && others(level).noneMatch(recipe -> recipe.matches(container, level));
+                && isLeft(level, recipe -> recipe.matches(container, level));
     }
 
     @Override
@@ -145,17 +150,26 @@ public final class OtherPlanksAltarRecipe extends CustomRecipe {
         };
     }
 
-    /** Every other crafting recipe there is. Only a grid with the whole pattern in it gets as far as asking them all. */
-    private static Stream<CraftingRecipe> others(Level level) {
+    /**
+     * Whether no recipe takes the grid. A recipe is looked up each time, as the data packs can change, but only for a grid with
+     * the whole pattern in it. Where the recipes are not known, as on a client from 26.1 on, nobody can tell, and the answer is no.
+     */
+    private static boolean isLeft(@Nullable Level level, Predicate<CraftingRecipe> takes) {
         //? if >=26.1 {
-        Stream<CraftingRecipe> all = level instanceof ServerLevel server ? server.recipeAccess().getRecipes().stream()
-                .map(RecipeHolder::value).filter(CraftingRecipe.class::isInstance).map(CraftingRecipe.class::cast) : Stream.empty();
+        return level instanceof ServerLevel server && server.recipeAccess().getRecipes().stream().map(RecipeHolder::value)
+                .noneMatch(recipe -> isPlain(recipe) && takes.test((CraftingRecipe) recipe));
         //?} elif >=1.21 {
-        /*Stream<CraftingRecipe> all = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream().map(RecipeHolder::value);
+        /*return level != null && level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream().map(RecipeHolder::value)
+                .noneMatch(recipe -> isPlain(recipe) && takes.test(recipe));
         *///?} else {
-        /*Stream<CraftingRecipe> all = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream();
+        /*return level != null && level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
+                .noneMatch(recipe -> isPlain(recipe) && takes.test(recipe));
         *///?}
-        return all.filter(recipe -> !(recipe instanceof OtherPlanksAltarRecipe));
+    }
+
+    /** Whether it is a list of ingredients. */
+    private static boolean isPlain(Recipe<?> recipe) {
+        return recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe;
     }
 
     private static ItemStack altar() {

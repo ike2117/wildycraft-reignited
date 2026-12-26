@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
@@ -31,11 +32,23 @@ final class OtherWoodTests {
     private static final int GROUND = QaSuite.FLOOR;
     private static final int PER_ROW = 6;
 
+    /** What gradle/qa.gradle has been asked to add: none, planks or compat. */
+    private static final String MODS = System.getProperty("wildycraft.qa.other_woods", "none");
+    /** All the woods of Biomes O' Plenty, the mod that is added. */
+    private static final List<String> WOODS = List.of("dead", "empyreal", "fir", "hellbark", "jacaranda", "magic", "mahogany", "maple",
+            //? if >=26.1
+            "origin_oak",
+            "palm", "pine", "redwood", "umbran", "willow");
+
     private OtherWoodTests() {
     }
 
     private static String name(Item item) {
         return BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+
+    private static List<String> sorted(Stream<String> names) {
+        return names.sorted().toList();
     }
 
     private static List<Item> otherPlanks() {
@@ -77,13 +90,17 @@ final class OtherWoodTests {
         Set<String> woods = foundWoods();
         List<Block> made = madeAltars();
         q.note(planks.size() + " other planks, " + made.size() + " altars of them, woods found: " + (woods == null ? "no Every Compat" : woods.size()));
-        if (woods == null) {
-            QaContext.check(made.isEmpty(), "altars without Every Compat: " + made);
-        } else {
+        // By what the run was asked for, so that a mod that is missing or has stopped to work cannot pass.
+        QaContext.equal(sorted(planks.stream().map(OtherWoodTests::name)),
+                sorted(MODS.equals("none") ? Stream.of() : WOODS.stream().map(wood -> "biomesoplenty:" + wood + "_planks")), "planks of other mods");
+        QaContext.equal(woods != null, MODS.equals("compat"), "whether Every Compat is there");
+        QaContext.equal(sorted(made.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).getPath())),
+                sorted(MODS.equals("compat") ? WOODS.stream().map(wood -> MADE + "biomesoplenty/" + wood + ALTAR) : Stream.of()),
+                "altars that Every Compat has made");
+        if (woods != null) {
             q.note(String.join(", ", woods));
             WoodSetTests.WOODS.forEach(wood -> QaContext.check(woods.stream().anyMatch(found -> found.contains("wildycraft:" + wood)),
                     "Every Compat does not know " + wood + " as a wood: " + woods));
-            QaContext.check(planks.isEmpty() || !made.isEmpty(), "Every Compat has made no altar");
         }
         Set<String> crafted = new HashSet<>();
         q.server(() -> planks.forEach(item -> crafted.add(altarOf(q, item))));
@@ -111,8 +128,7 @@ final class OtherWoodTests {
         List<String> results = QaItems.craftAll(q, 3, 3, grid).stream().map(QaItems::label).toList();
         String id = name(planks);
         String own = "wildycraft:" + MADE + id.replace(':', '/').replaceFirst("_planks$", "") + ALTAR;
-        boolean exists = madeAltars().stream().anyMatch(block -> BuiltInRegistries.BLOCK.getKey(block).toString().equals(own));
-        QaContext.equal(results, List.of("1 " + (exists ? own : "wildycraft:oak_prayer_altar")), "the altars that " + id + " makes");
+        QaContext.equal(results, List.of("1 " + (MODS.equals("compat") ? own : "wildycraft:oak_prayer_altar")), "the altars that " + id + " makes");
         q.note(id + " -> " + results.get(0));
         return results.get(0);
     }

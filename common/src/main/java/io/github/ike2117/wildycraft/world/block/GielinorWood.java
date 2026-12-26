@@ -73,28 +73,31 @@ public final class GielinorWood {
     public static final GielinorWood PALM = new GielinorWood("palm", GielinorBlocks.PALM_LOG, 2, MapColor.SAND,
             MapColor.SAND, Sound.PLAIN);
     public static final GielinorWood MAGIC = new GielinorWood("magic", GielinorBlocks.MAGIC_LOG, 3, MapColor.TERRACOTTA_YELLOW,
-            MapColor.RAW_IRON, Sound.BRIGHT);
+            MapColor.RAW_IRON, Sound.PLAIN);
 
     public static final List<GielinorWood> ALL = List.of(WILLOW, YEW, CHARRED, BLEACHED, MAPLE, PALM, MAGIC);
 
-    /** What a wood sounds like. The logs keep the sounds they had. */
+    /** What a wood sounds like: as its log, which was there first. */
     private enum Sound {
-        PLAIN, BURNT, BRIGHT;
+        PLAIN, BURNT;
 
         /** Vanilla's wood whose sounds it has. */
         BlockSetType set() {
             return switch (this) {
                 case PLAIN -> BlockSetType.OAK;
                 case BURNT -> BlockSetType.CRIMSON;
-                case BRIGHT -> BlockSetType.CHERRY;
             };
+        }
+
+        /** That of the log and all that is cut from it. As in the Nether, only the boards sound like wood where the log does not. */
+        SoundType log() {
+            return this == BURNT ? SoundType.BASALT : SoundType.WOOD;
         }
 
         WoodType wood() {
             return switch (this) {
                 case PLAIN -> WoodType.OAK;
                 case BURNT -> WoodType.CRIMSON;
-                case BRIGHT -> WoodType.CHERRY;
             };
         }
     }
@@ -136,9 +139,9 @@ public final class GielinorWood {
         this.sound = set.soundType();
         this.log = log;
         CreativeTabRegistry.appendStack(CreativeModeTabs.BUILDING_BLOCKS, () -> new ItemStack(log.get()));
-        wood = building("%s_wood", RotatedPillarBlock::new, () -> pillar(bark, logHardness));
-        strippedLog = building("stripped_%s_log", RotatedPillarBlock::new, () -> pillar(color, logHardness));
-        strippedWood = building("stripped_%s_wood", RotatedPillarBlock::new, () -> pillar(color, logHardness));
+        wood = building("%s_wood", RotatedPillarBlock::new, () -> pillar(bark, sound, logHardness));
+        strippedLog = building("stripped_%s_log", RotatedPillarBlock::new, () -> pillar(color, sound, logHardness));
+        strippedWood = building("stripped_%s_wood", RotatedPillarBlock::new, () -> pillar(color, sound, logHardness));
         planks = building("%s_planks", Block::new, () -> board().strength(2, 3));
         stairs = building("%s_stairs", properties -> new StairBlock(planks.get().defaultBlockState(), properties),
                 () -> board().strength(2, 3));
@@ -211,8 +214,8 @@ public final class GielinorWood {
         return burns ? properties.ignitedByLava() : properties;
     }
 
-    private BlockBehaviour.Properties pillar(MapColor side, float hardness) {
-        return board().mapColor(side).strength(hardness);
+    private BlockBehaviour.Properties pillar(MapColor side, Sound like, float hardness) {
+        return board().mapColor(side).sound(like.log()).strength(hardness);
     }
 
     private BlockBehaviour.Properties signs() {
@@ -256,6 +259,9 @@ public final class GielinorWood {
             Supplier<BlockBehaviour.Properties> properties) {
         String path = id.formatted(name);
         return BLOCKS.register(path, () -> {
+            if (WoodType.values().noneMatch(type::equals)) {
+                throw new IllegalStateException("The loader makes " + path + " before it has listed its wood");
+            }
             BlockBehaviour.Properties own = properties.get();
             //? if >=26.1
             own.setId(ResourceKey.create(Registries.BLOCK, WildycraftMod.id(path)));

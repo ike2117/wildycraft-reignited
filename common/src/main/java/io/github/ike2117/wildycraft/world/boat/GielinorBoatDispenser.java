@@ -1,7 +1,8 @@
 package io.github.ike2117.wildycraft.world.boat;
 
 //? if <26.1 {
-/*import net.minecraft.core.BlockPos;
+/*import io.github.ike2117.wildycraft.world.boat.platform.BoatPlatform;
+import net.minecraft.core.BlockPos;
 //? if <1.21 {
 /^import net.minecraft.core.BlockSource;
 ^///?}
@@ -11,7 +12,6 @@ import net.minecraft.core.dispenser.BlockSource;
 //?}
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
@@ -42,14 +42,17 @@ final class GielinorBoatDispenser extends DefaultDispenseItemBehavior {
         BlockPos front = source.getPos().relative(facing);
         Vec3 center = new Vec3(source.x(), source.y(), source.z());
         ^///?}
-        boolean inWater = level.getFluidState(front).is(FluidTags.WATER);
-        if (!inWater && !(level.getBlockState(front).isAir() && level.getFluidState(front.below()).is(FluidTags.WATER))) {
+        Boat made = GielinorBoatItem.create(boat, level, center, facing.toYRot(), stack, null);
+        boolean afloat = BoatPlatform.floatsOn(made, level.getFluidState(front));
+        if (!afloat && !(level.getBlockState(front).isAir() && BoatPlatform.floatsOn(made, level.getFluidState(front.below())))) {
             return thrown.dispense(source, stack);
         }
         double out = GAP + boat.getWidth() / 2;
-        Vec3 place = center.add(facing.getStepX() * out, facing.getStepY() * UP + (inWater ? 1 : 0), facing.getStepZ() * out);
-        level.addFreshEntity(GielinorBoatItem.create(boat, level, place, facing.toYRot(), stack, null));
-        stack.shrink(1);
+        GielinorBoatItem.move(made, center.add(facing.getStepX() * out, facing.getStepY() * UP + (afloat ? 1 : 0), facing.getStepZ() * out));
+        // It stays in the dispenser if another mod forbids the boat.
+        if (level.addFreshEntity(made)) {
+            stack.shrink(1);
+        }
         return stack;
     }
 
