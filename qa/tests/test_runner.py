@@ -365,6 +365,40 @@ class LogScan(unittest.TestCase):
         for text in cases:
             self.assertTrue(self.scan(text), text)
 
+    SPAWNS = ("[1:0:0] [Server thread/ERROR] [ne.ne.ne.se.ServerLifecycleHooks/]: %s\n\t - minecraft:allay\n"
+              % logscan.OTHER_MODS_ERRORS["planks"][0][0])
+    ONLY_IN = "[1:0:0] [modloading-worker-0/ERROR] (OnlyInWarningsHandler) %s\n"
+
+    def scan_with(self, mods, extra):
+        return logscan.scan((self.NOISE + extra).splitlines(), mods)
+
+    def test_errors_of_other_mods(self):
+        """Only with those mods, and only word for word."""
+        compat = self.SPAWNS + "".join(self.ONLY_IN % message for message, _ in logscan.OTHER_MODS_ERRORS["compat"][1:])
+        self.assertEqual(self.scan_with("planks", self.SPAWNS), [])
+        self.assertEqual(self.scan_with("compat", compat), [])
+        self.assertEqual(len(self.scan_with("planks", compat)), 4)
+        for mods in ("none", "", "other"):
+            self.assertEqual(len(self.scan_with(mods, compat)), 5, mods)
+        self.assertEqual(len(self.scan(compat)), 5)
+        for bad in (self.SPAWNS + "\t - wildycraft:green_dragon\n",
+                    self.SPAWNS + "\t - minecraft:vex\n",
+                    self.SPAWNS.replace("allay", "vex"),
+                    self.SPAWNS.replace("ERROR", "FATAL"),
+                    self.SPAWNS.replace("[ne.ne.ne.se.ServerLifecycleHooks/]:", "(wildycraft)"),
+                    self.SPAWNS + "\tat io.github.ike2117.wildycraft.X.y(X.java:1)\n",
+                    self.ONLY_IN % "@OnlyIn used on class net.mehvahdjukaar.every_compat.misc.Other",
+                    self.ONLY_IN % "The mod wildycraft uses the @OnlyIn annotation; the runtime member-stripping behaviour of this "
+                                   "annotation is no longer present, which may lead to issues if that behaviour was relied upon",
+                    "[1:0:0] [Render thread/ERROR] (biomesoplenty) Real failure\n",
+                    "[1:0:0] [Render thread/ERROR] (Minecraft) Real failure\n"):
+            for mods in ("none", "planks", "compat"):
+                self.assertTrue(self.scan_with(mods, bad), (mods, bad))
+
+    def test_which_other_mods(self):
+        self.assertEqual(client.other_mods(["java", "-Dwildycraft.qa.other_woods=compat", "Main"]), "compat")
+        self.assertEqual(client.other_mods(["java", "Main"]), "none")
+
     def test_mipmaps(self):
         no_atlas = self.NOISE.replace("blocks.png-atlas", "other.png-atlas")
         self.assertTrue(any("no blocks atlas" in i for i in logscan.scan(no_atlas.splitlines())))

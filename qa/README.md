@@ -165,8 +165,8 @@ ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
     :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 ```
 
-Do this after a change to the altars or to the version of Every Compat. The other mods log errors of their own, so `./qa/run` can
-report a failure although the test has passed. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
+Do this after a change to the altars or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
 and with `planks` they all make the oak one. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an

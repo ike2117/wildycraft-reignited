@@ -8,6 +8,8 @@ Unprefixed lines (stack traces) belong to the entry above them.
 A test that makes the mod log a problem on purpose puts QaContext.expectLog around it, which logs
   QA expect begin <name> <token>  ...  QA expect end <name> <token>
 In between, the server thread may log the messages listed under that name in EXPECTED.
+
+A client with other mods in it (-PqaOtherWoods, see gradle/qa.gradle) may also log what is in OTHER_MODS_ERRORS.
 """
 from __future__ import annotations
 
@@ -57,6 +59,29 @@ EXPECTED = {
         ("ERROR", re.compile(r"^Could not read " + _SCYTHE_FILE + r": ")),
     ),
 }
+# Errors of the mods that -PqaOtherWoods adds, by what it was given: the whole message, and the lines below it. They are about
+# code and data of theirs, and nothing else of those mods is accepted.
+_SPAWNS = (
+    # The biome mystic_grove of Biomes O' Plenty has allays, for which nobody has said where they can spawn. NeoForge looks for that.
+    "The following entities have not registered to the RegisterSpawnPlacementsEvent, but a spawn entry was found. This will "
+    "mean that the entity doesn't have restrictions on its spawn location, please register a spawn placement for the entity, "
+    "you can register with NO_RESTRICTIONS if you don't want any restrictions.", ("- minecraft:allay",))
+_ONLY_IN = "net.mehvahdjukaar.every_compat."
+OTHER_MODS_ERRORS = {
+    "none": (),
+    "planks": (_SPAWNS,),
+    "compat": (
+        _SPAWNS,
+        # Every Compat has annotations in it that NeoForge no longer reads.
+        ("The mod everycomp uses the @OnlyIn annotation; the runtime member-stripping behaviour of this annotation is no longer "
+         "present, which may lead to issues if that behaviour was relied upon", ()),
+        ("@OnlyIn used on method " + _ONLY_IN + "api.SimpleEntrySet$ITileHolder.registerRenderer("
+         "Lnet/mehvahdjukaar/moonlight/api/platform/ClientHelper$BlockEntityRendererEvent;"
+         "Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V", ()),
+        ("@OnlyIn used on class " + _ONLY_IN + "common_classes.CompatChestBlockRenderer", ()),
+        ("@OnlyIn used on class " + _ONLY_IN + "misc.BlockTypeCycleItemModel", ()),
+    ),
+}
 _MARKER = re.compile(r"^QA expect (begin|end) (\S+) (\S+)$")
 _SERVER_THREAD = "Server thread"
 
@@ -77,8 +102,9 @@ ALWAYS_BAD = (
 )
 
 
-def scan(lines):
+def scan(lines, other_mods="none"):
     """Return a list of human-readable issues (empty when the log looks healthy)."""
+    accepted = OTHER_MODS_ERRORS.get(other_mods, ())
     issues, atlases = [], []
     entry = None  # [level, message, extra lines, Wildycraft logger, thread]
     expected = None  # (name, token) between a test's markers
@@ -106,6 +132,8 @@ def scan(lines):
         if level == "ERROR" and not extra and any(p.search(message) for p in MOD_BENIGN_ERRORS):
             return
         if level == "ERROR" and _is_closed_connection(message, extra):
+            return
+        if level == "ERROR" and not mod_logger and (message, tuple(x.strip() for x in extra if x.strip())) in accepted:
             return
         mod_message = mod_logger or _MOD.search(message)
         if level == "FATAL" or (level == "ERROR" and
@@ -162,9 +190,9 @@ def _dedupe(items):
     return out
 
 
-def scan_file(path):
+def scan_file(path, other_mods="none"):
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
-            return scan(f)
+            return scan(f, other_mods)
     except OSError as e:
         return ["cannot read client log: %s" % e]
