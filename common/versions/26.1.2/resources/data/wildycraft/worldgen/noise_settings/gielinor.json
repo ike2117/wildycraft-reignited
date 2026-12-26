@@ -1718,7 +1718,7 @@
                                   "type": "minecraft:noise_threshold",
                                   "noise": "minecraft:surface",
                                   "min_threshold": -10,
-                                  "max_threshold": -0.42
+                                  "max_threshold": -0.36
                                 },
                                 "then_run": {
                                   "type": "minecraft:sequence",
@@ -1755,22 +1755,7 @@
                                 "if_true": {
                                   "type": "minecraft:noise_threshold",
                                   "noise": "minecraft:surface",
-                                  "min_threshold": -0.42,
-                                  "max_threshold": -0.3
-                                },
-                                "then_run": {
-                                  "type": "minecraft:block",
-                                  "result_state": {
-                                    "Name": "minecraft:coarse_dirt"
-                                  }
-                                }
-                              },
-                              {
-                                "type": "minecraft:condition",
-                                "if_true": {
-                                  "type": "minecraft:noise_threshold",
-                                  "noise": "minecraft:surface",
-                                  "min_threshold": -0.3,
+                                  "min_threshold": -0.36,
                                   "max_threshold": 0.1
                                 },
                                 "then_run": {

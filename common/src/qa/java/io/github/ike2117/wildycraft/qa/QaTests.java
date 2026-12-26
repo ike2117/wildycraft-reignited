@@ -54,6 +54,7 @@ final class QaTests {
         tests.put("gielinor.lakes_sink", GielinorGroundTests::lakesSink);
         tests.put("gielinor.crater_elsewhere", GielinorGroundTests::craterElsewhere);
         tests.put("gielinor.mixed_biomes", GielinorGroundTests::mixedBiomes);
+        tests.put("gielinor.steady_seeds", GielinorGroundTests::steadySeeds);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);

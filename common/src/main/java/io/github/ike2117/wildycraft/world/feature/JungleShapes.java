@@ -13,19 +13,22 @@ final class JungleShapes {
 
     /** A tall palm, a bent one, two that share a foot, or a young one. Vines climb about half of them. */
     static void palm(TreePlan plan, RandomSource random) {
-        plan.joinBends();
         int kind = random.nextInt(10);
         double angle = random.nextDouble() * TURN;
-        int height = 8 + random.nextInt(6);
+        int height;
         if (kind < 3) {
+            height = 8 + random.nextInt(6);
             RegionShapes.leaningPalm(plan, random, height, 0.4 + random.nextDouble(), angle);
         } else if (kind < 6) {
-            RegionShapes.leaningPalm(plan, random, 7 + random.nextInt(4), 1.8 + random.nextDouble(), angle);
+            height = 7 + random.nextInt(4);
+            RegionShapes.leaningPalm(plan, random, height, 1.8 + random.nextDouble(), angle);
         } else if (kind < 8) {
+            height = 8 + random.nextInt(6);
             RegionShapes.leaningPalm(plan, random, height, 1.4 + random.nextDouble(), angle);
             RegionShapes.leaningPalm(plan, random, height - 3 - random.nextInt(2), 2.2 + 0.6 * random.nextDouble(), angle + 2.6);
         } else {
-            RegionShapes.leaningPalm(plan, random, 4 + random.nextInt(2), 0.9, angle);
+            height = 4 + random.nextInt(2);
+            RegionShapes.leaningPalm(plan, random, height, 0.9, angle);
         }
         if (random.nextInt(2) == 0) {
             climb(plan, random, height - 2);
@@ -35,15 +38,14 @@ final class JungleShapes {
     /** Vines on one or two sides, up to different heights. */
     private static void climb(TreePlan plan, RandomSource random, int highest) {
         Direction side = Direction.from2DDataValue(random.nextInt(4));
-        plan.vine(side, random.nextInt(2), Mth.clamp(3 + random.nextInt(6), 2, highest), 10);
+        plan.vine(side, random.nextInt(2), Mth.clamp(3 + random.nextInt(6), 2, highest));
         if (random.nextBoolean()) {
-            plan.vine(side.getClockWise(), 2, Mth.clamp(4 + random.nextInt(6), 2, highest), 25);
+            plan.vine(side.getClockWise(), 2, Mth.clamp(4 + random.nextInt(6), 2, highest));
         }
     }
 
     /** A young tree in the shade: a crooked stem no thicker than an arm, with loose tufts of leaves over a player's head. */
     static void sapling(TreePlan plan, RandomSource random) {
-        plan.joinBends();
         int height = 4 + random.nextInt(3);
         double angle = random.nextDouble() * TURN;
         double x = 1.2 * Math.cos(angle);
@@ -56,7 +58,7 @@ final class JungleShapes {
         plan.twig(x * 0.3, height - 2, z * 0.3, outX, height - 1, outZ);
         tuft(plan, outX, height - 1, outZ, 1.2);
         if (random.nextInt(3) == 0) {
-            plan.vine(Direction.from2DDataValue(random.nextInt(4)), 1, height - 1, 20);
+            plan.vine(Direction.from2DDataValue(random.nextInt(4)), 1, height - 1);
         }
     }
 
@@ -71,8 +73,9 @@ final class JungleShapes {
         double x = 0.6 * Math.cos(angle);
         double z = 0.6 * Math.sin(angle);
         plan.post(0, 0, 0, 0);
-        plan.disc(x, 0, z, 1.5, 0.5);
-        plan.disc(x, 1, z, 1.1 + 0.4 * random.nextDouble(), 0.4);
+        plan.disc(x, 0, z, 1.1, 0.5);
+        // Wide enough that some of it is always whole.
+        plan.disc(x, 1, z, 1.3 + 0.3 * random.nextDouble(), 0.4);
         if (random.nextInt(3) == 0) {
             plan.disc(x, 2, z, 0.6, 0);
         }

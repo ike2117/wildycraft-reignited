@@ -101,11 +101,12 @@ def grove(biome, cell, chance, trees, rocks=(), **more):
     """All trees of a biome, and the rocks between them: see the Java class GroveFeature.
 
     ``cell`` is the width of the square that has at most one tree, and ``chance`` how many of 100 have one. Trees are
-    (kind, weight) pairs, or (kind, weight, {where it grows}). Rocks are (kind, width of a square, chance)."""
+    (kind, weight) pairs, or (kind, weight, {where it grows}). Rocks are (kind, width of a square, chance), and may have
+    the lowest ground they stand on in the same way."""
     return {"type": "wildycraft:grove", "config": {
         "biome": "wildycraft:" + biome, "cell": cell, "chance": chance, **more,
         "trees": [{"tree": entry[0], "weight": entry[1], **(entry[2] if len(entry) > 2 else {})} for entry in trees],
-        "rocks": [{"kind": kind, "cell": width, "chance": part} for kind, width, part in rocks]}}
+        "rocks": [{"kind": entry[0], "cell": entry[1], "chance": entry[2], **(entry[3] if len(entry) > 3 else {})} for entry in rocks]}}
 
 
 # "clearings" is the value of the noise gielinor_groves above which there are no trees. "bare" is the weight of nothing.
@@ -133,7 +134,7 @@ GROVES = {
         clearings=0.45),
     # What grows between and below them, with room to walk.
     "grove_karamja_undergrowth": grove("karamja_jungle", 8, 78, (
-        ("jungle_sapling", 40), ("jungle_bush", 26), ("palm_shrub", 14)),
+        ("jungle_sapling", 40), ("jungle_bush", 34, {"from": 66})),
         (("bamboo", 21, 70), ("undergrowth", 9, 88)), clearings=0.5, bare=14),
     # Its upper slopes are bare but for a dead tree here and there.
     "grove_karamja_volcano": grove("karamja_volcano", 13, 70, (
@@ -142,7 +143,9 @@ GROVES = {
         ("arctic_pine", 72), ("wind_pine", 14), ("wind_pine", 30, {"below": 68}), ("driftwood", 50, {"below": 65})),
         (("dark", 20, 60),), clearings=0.12),
     "grove_troll_country": grove("troll_country", 11, 60, (
-        ("arctic_pine", 45, {"below": 100}), ("wind_pine", 14, {"below": 112})), (("crag", 25, 62), ("trollish", 18, 75)), bare=60),
+        ("arctic_pine", 45, {"below": 100}), ("wind_pine", 14, {"below": 112})), 
+        # The crags stand on the ledges, and not in the valleys below them.
+        (("crag", 25, 62, {"from": 74}), ("trollish", 18, 75)), bare=60),
     "grove_varlamore": grove("varlamore_savannah", 13, 70, (
         ("umbrella", 66), ("cypress", 10), ("shrub", 24)), (("sunlit", 32, 40),), clearings=0.35),
     "grove_beach": grove("gielinor_beach", 9, 80, (
@@ -317,26 +320,32 @@ def placed():
 UNDERGROUND = ("ore_dirt", "ore_gravel", "ore_coal", "ore_iron", "ore_gold", "ore_redstone", "ore_diamond",
                "ore_lapis", "ore_copper")
 
+UNDERGROWTH = "grove_karamja_undergrowth"
 SUGAR_CANE, PUMPKIN = "minecraft:patch_sugar_cane", "minecraft:patch_pumpkin"
 
 # By decoration step. A biome picks from these lists and keeps their order: the game refuses to load biomes that
 # disagree about which of two features comes first. Vanilla's own features are in an order that vanilla's biomes agree
 # with, so that a data pack can put both in one dimension. The test gielinor.mixed_biomes checks it.
+# A feature's place in its list is also part of the seed that it gets, in all biomes. One more in the middle of a list would
+# change every land that uses a later one, also in worlds that exist. The test gielinor.steady_seeds checks it. So the
+# newer ones have the steps that were empty.
 STEPS = (
-    (),
+    # Before the ores, which would otherwise be cut off at the borders of chunks.
+    ("troll_rock",),
     ("crater_lava", "lava_river", "lake_water", "lake_lava", "lake_lava_high", "lake_lava_wilderness", "lake_lava_volcanic",
      "lava_crack"),
     ("minecraft:amethyst_geode", "minecraft:forest_rock"),
     ("minecraft:fossil_upper",),
-    ("troll_rock", "war_craters", "basalt_columns", "warzone", "minecraft:ice_patch"),
+    ("war_craters", "basalt_columns", "warzone", "minecraft:ice_patch"),
     (),
     UNDERGROUND + ("ore_coal_rich", "ore_iron_rich", "ore_gold_rich", "ore_mithril", "ore_mithril_rich",
                    "ore_adamantite", "ore_adamantite_rich", "ore_runite", "ore_runite_rich",
                    "minecraft:disk_sand", "minecraft:disk_clay", "minecraft:disk_gravel"),
-    (),
+    # Groves come out the same in any order, so this one can come before the trees.
+    (UNDERGROWTH,),
     ("spring_water", "spring_lava"),
     ("minecraft:glow_lichen",
-     "trees_misthalin_plains", "trees_misthalin_woods", "trees_wilderness", *GROVES, "willows", "shrubs",
+     "trees_misthalin_plains", "trees_misthalin_woods", "trees_wilderness", *(name for name in GROVES if name != UNDERGROWTH), "willows", "shrubs",
      "trees_wilderness_volcanic", "fossil_island",
      "flowers_misthalin", "fossil_toadstools", "flax_kandarin", "flowers_kandarin", "flowers_tirannwn", "flowers_karamja",
      "flowers_oasis", "flowers_fremennik", "flowers_varlamore", "sunflowers",

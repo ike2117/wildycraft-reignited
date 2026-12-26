@@ -30,7 +30,9 @@
     ]
   },
   "features": [
-    [],
+    [
+      "wildycraft:troll_rock"
+    ],
     [
       "wildycraft:lake_water",
       "wildycraft:lake_lava",
@@ -38,9 +40,7 @@
     ],
     [],
     [],
-    [
-      "wildycraft:troll_rock"
-    ],
+    [],
     [],
     [
       "wildycraft:ore_dirt",

@@ -301,6 +301,15 @@ final class QaCompat {
         *///?}
     }
 
+    /** A key's name without its namespace. */
+    static String path(ResourceKey<?> key) {
+        //? if >=26.1 {
+        return key.identifier().getPath();
+        //?} else {
+        /*return key.location().getPath();
+        *///?}
+    }
+
     /** The /gamerule name of a rule known by its pre-26.1 name. */
     static String gameRule(String name) {
         //? if >=26.1 {

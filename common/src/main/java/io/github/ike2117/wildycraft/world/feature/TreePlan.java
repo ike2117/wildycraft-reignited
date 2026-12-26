@@ -68,8 +68,6 @@ final class TreePlan {
     private boolean inGrove;
     /** Whether pieces of wood that only touch at an edge hang together, as in vanilla's acacias. */
     private boolean slender;
-    /** Whether twigs get one more block where they bend, so that no gap shows between two of a thick log. */
-    private boolean joined;
 
     TreePlan(RandomSource random) {
         this.random = random;
@@ -185,12 +183,12 @@ final class TreePlan {
         }
     }
 
-    /** A vine that climbs one side of all wood between two heights, with gaps here and there. */
-    void vine(Direction side, int from, int to, int gaps) {
+    /** A vine that climbs one side of all wood between two heights, without a gap. */
+    void vine(Direction side, int from, int to) {
         int step = side.getStepX() + side.getStepZ() * WIDTH;
         for (int index = (from + BELOW) * LAYER; index < Math.min((to + BELOW + 1) * LAYER, parts.length); index++) {
             int beside = parts[index] >= WOOD ? neighbor(index, step) : -1;
-            if (beside >= 0 && parts[beside] < WOOD && random.nextInt(100) >= gaps) {
+            if (beside >= 0 && parts[beside] < WOOD) {
                 vines[beside] = (byte) (1 + side.getOpposite().get2DDataValue());
             }
         }
@@ -220,10 +218,6 @@ final class TreePlan {
         }
     }
 
-    void joinBends() {
-        joined = true;
-    }
-
     /** The same one block thin: where the line bends, two blocks may touch at an edge only, but never at a corner. */
     void twig(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
         slender = true;
@@ -240,10 +234,6 @@ final class TreePlan {
             int y = Mth.floor(Mth.lerp(part, fromY, toY) + 0.5);
             int z = Mth.floor(Mth.lerp(part, fromZ, toZ) + 0.5);
             if (x != lastX && y != lastY && z != lastZ) {
-                wood(x, lastY, z, axis);
-            }
-            if (joined && y != lastY && (x != lastX || z != lastZ)) {
-                wood(x, lastY, lastZ, axis);
                 wood(x, lastY, z, axis);
             }
             wood(x, y, z, axis);
@@ -333,8 +323,8 @@ final class TreePlan {
             Direction side = Direction.from2DDataValue(vines[index] - 1);
             int wood = neighbor(index, side.getStepX() + side.getStepZ() * WIDTH);
             boolean held = wood >= 0 && parts[wood] >= WOOD;
-            if (held && (inGrove || level.getBlockState(at(pos, origin, index)).isAir())) {
-                at(pos, origin, index);
+            BlockState old = level.getBlockState(at(pos, origin, index));
+            if (held && (inGrove ? TreeMerge.isOpen(old) : old.isAir())) {
                 placed |= put(level, pos, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side), true));
             }
         }

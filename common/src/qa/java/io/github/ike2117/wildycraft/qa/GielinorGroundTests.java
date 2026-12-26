@@ -3,16 +3,20 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.feature.TrollRock;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.LongFunction;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +32,14 @@ import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
+//? if >=1.21 {
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseRouter;
@@ -75,7 +87,41 @@ final class GielinorGroundTests {
     /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
     private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-1888, -400);
     private static final int TROLL_CHUNKS = 6;
+    /** Chunks between two places in Troll Country, and how many walls to look at. */
+    private static final int APART = 9;
+    private static final int ENOUGH_WALLS = 60;
     private static final Set<Block> BANDS = Set.of(Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK);
+    /**
+     * All features of Gielinor in the order in which the game counts them, one line for each step of decoration. A feature's place in
+     * its line is part of its seed, so one that moves grows elsewhere in every world and every land that has it. New ones belong at
+     * the end of a line, or in one of their own.
+     */
+    private static final String SEEDS = """
+            troll_rock
+            crater_lava lava_river lake_water lake_lava lake_lava_high lake_lava_volcanic lake_lava_wilderness lava_crack
+            minecraft:amethyst_geode
+            minecraft:fossil_upper
+            war_craters basalt_columns warzone
+            -
+            ore_dirt ore_gravel ore_coal ore_iron ore_gold ore_redstone ore_diamond ore_lapis ore_copper ore_gold_rich \
+            ore_coal_rich ore_iron_rich ore_mithril_rich ore_mithril ore_adamantite_rich ore_runite_rich ore_adamantite ore_runite \
+            minecraft:disk_sand minecraft:disk_clay minecraft:disk_gravel
+            grove_karamja_undergrowth
+            spring_water spring_lava
+            grove_beach fossil_island fossil_toadstools grove_varlamore flowers_varlamore sunflowers minecraft:patch_tall_grass \
+            minecraft:patch_grass_savanna minecraft:glow_lichen grove_tirannwn flowers_tirannwn grove_troll_country \
+            grove_fremennik flowers_fremennik minecraft:patch_grass_taiga_2 minecraft:patch_berry_common grove_karamja_volcano \
+            grove_karamja_jungle flowers_karamja grove_kharidian_oasis flowers_oasis grove_kharidian_desert \
+            minecraft:patch_dead_bush_2 minecraft:patch_sugar_cane_desert grove_morytania_forest grove_morytania_swamp \
+            trees_wilderness_volcanic trees_wilderness grove_kandarin flax_kandarin flowers_kandarin trees_misthalin_woods \
+            trees_misthalin_plains willows shrubs flowers_misthalin minecraft:patch_large_fern minecraft:patch_grass_jungle \
+            minecraft:patch_grass_normal minecraft:patch_dead_bush minecraft:brown_mushroom_taiga minecraft:patch_pumpkin \
+            minecraft:patch_waterlily minecraft:brown_mushroom_swamp minecraft:patch_sugar_cane_swamp minecraft:seagrass_swamp \
+            minecraft:patch_tall_grass_2 minecraft:patch_grass_forest minecraft:patch_grass_plain minecraft:brown_mushroom_normal \
+            minecraft:red_mushroom_normal minecraft:patch_sugar_cane minecraft:seagrass_normal minecraft:kelp_cold \
+            minecraft:patch_melon minecraft:seagrass_river minecraft:patch_berry_rare
+            minecraft:freeze_top_layer snow_drift
+            """;
 
     private GielinorGroundTests() {
     }
@@ -125,6 +171,25 @@ final class GielinorGroundTests {
             return biomes.size();
         });
         QaContext.check(count > GielinorBiome.ALL.size() + 50, "only " + count + " biomes");
+    }
+
+    /** A new feature for one land does not change where trees, ruins and flowers are in the others. */
+    static void steadySeeds(QaContext q) {
+        List<String> found = q.server(() -> {
+            ServerLevel level = GielinorMap.level(q);
+            Map<PlacedFeature, String> names = new IdentityHashMap<>();
+            level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).listElements()
+                    .forEach(feature -> names.put(feature.value(), QaCompat.path(feature.key())));
+            // The same call as in the game's ChunkGenerator.
+            List<Holder<Biome>> biomes = List.copyOf(level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes());
+            return FeatureSorter.buildFeaturesPerStep(biomes, biome -> biome.value().getGenerationSettings().features(), true).stream()
+                    .map(step -> step.features().stream().map(names::get).collect(Collectors.joining(" "))).toList();
+        });
+        List<String> expected = SEEDS.lines().map(line -> line.replace("minecraft:", "").replace("-", "")).toList();
+        QaContext.equal(found.size(), expected.size(), "steps of decoration");
+        for (int step = 0; step < expected.size(); step++) {
+            QaContext.equal(found.get(step), expected.get(step), "features and their seeds in step " + step);
+        }
     }
 
     /** Cinder is what most of the Wilderness is made of, and no other land. A pickaxe gets it whole, with or without Silk Touch. */
@@ -195,6 +260,7 @@ final class GielinorGroundTests {
 
     /** The slopes of Troll Country are stairs of steep walls and ledges, and the walls show level bands of several rocks. */
     static void trollRock(QaContext q) {
+        q.server(() -> bandsFirst(q));
         int side = 16 * TROLL_CHUNKS;
         int[] heights = new int[side * side];
         BlockState[] tops = new BlockState[side * side];
@@ -229,6 +295,59 @@ final class GielinorGroundTests {
         QaContext.check(counts[3] * 100 > counts[2] * 80, "the bands are not level: " + counts[3] + " of " + counts[2]);
     }
 
+    /**
+     * Ore replaces stone, but not tuff. So a chunk's features may only come once its neighbours have their bands wherever its
+     * veins can reach, also if those chunks are not finished yet. Otherwise the order of the chunks would show.
+     */
+    private static void bandsFirst(QaContext q) {
+        ServerLevel level = GielinorMap.level(q);
+        int[] counts = new int[2];
+        // An earlier test may have been at some of these places. There, no chunk is unfinished any more.
+        for (int i = 0; i < 25 && counts[0] < ENOUGH_WALLS; i++) {
+            countBands(level, (TROLLS.x() >> 4) + (i % 5 - 2) * APART, (TROLLS.z() >> 4) + (i / 5 - 2) * APART, counts);
+        }
+        q.note(counts[1] + " of " + counts[0] + " walls beside a finished chunk have their bands");
+        QaContext.check(counts[0] >= ENOUGH_WALLS && counts[1] * 100 > counts[0] * 90, "only " + counts[1] + " of " + counts[0]
+                + " walls beside a finished chunk have their bands before its ore");
+    }
+
+    /** Finishes one chunk, and counts the walls close to it in those around that are not finished. */
+    private static void countBands(ServerLevel level, int chunkX, int chunkZ, int[] counts) {
+        level.getChunk(chunkX, chunkZ, ChunkStatus.FEATURES);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            ChunkAccess chunk = level.getChunk(chunkX + side.getStepX(), chunkZ + side.getStepZ(), ChunkStatus.CARVERS);
+            BlockPos corner = chunk.getPos().getWorldPosition();
+            boolean fresh = !(chunk instanceof LevelChunk) && !(chunk instanceof ImposterProtoChunk)
+                    && level.getBiome(corner.offset(8, 100, 8)).is(GielinorBiome.TROLL_COUNTRY.key());
+            for (int column = 0; fresh && column < 256; column++) {
+                int x = column & 15;
+                int z = column >> 4;
+                // Of the half of the chunk that is closer to the finished one. The game looks at a column beyond its edge, too.
+                int off = side.getAxis() == Direction.Axis.X ? x : z;
+                boolean close = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? off < 8 : off > 7;
+                if (close && x > 0 && x < 15 && z > 0 && z < 15 && isWall(chunk, x, z)) {
+                    BlockPos pos = corner.offset(x, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z), z);
+                    counts[0]++;
+                    counts[1] += chunk.getBlockState(pos).equals(TrollRock.at(pos.getX(), pos.getY(), pos.getZ())) ? 1 : 0;
+                }
+            }
+        }
+    }
+
+    /** Whether a column without water is two blocks higher than one beside it, as the carvers left the ground. */
+    private static boolean isWall(ChunkAccess chunk, int x, int z) {
+        int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        if (top != chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z)) {
+            return false;
+        }
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (top - chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + side.getStepX(), z + side.getStepZ()) > 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The ground of one chunk without what stands on it. */
     private static void survey(ServerLevel level, int chunkX, int chunkZ, int[] heights, BlockState[] tops) {
         int minX = TROLLS.x() + 16 * chunkX;
@@ -237,9 +356,11 @@ final class GielinorGroundTests {
         for (int column = 0; column < 256; column++) {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(minX + (column & 15), 0, minZ + (column >> 4));
             int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ()) - 1;
-            for (int y = top; y > top - DROP && !GroundBlocks.isEarth(level.getBlockState(pos.setY(y))); y--) {
-                top = y - 1;
+            int lowest = top - DROP;
+            while (top > lowest && !GroundBlocks.isEarth(level.getBlockState(pos.setY(top)))) {
+                top--;
             }
+            QaContext.check(top > lowest, "no ground within " + DROP + " blocks of the top at " + pos.toShortString());
             int index = (16 * chunkZ + (column >> 4)) * 16 * TROLL_CHUNKS + 16 * chunkX + (column & 15);
             heights[index] = top;
             tops[index] = level.getBlockState(pos.setY(top));

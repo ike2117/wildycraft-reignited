@@ -21,7 +21,8 @@
       {
         "kind": "crag",
         "cell": 25,
-        "chance": 62
+        "chance": 62,
+        "from": 74
       },
       {
         "kind": "trollish",

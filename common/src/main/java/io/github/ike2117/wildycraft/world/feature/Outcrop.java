@@ -94,7 +94,7 @@ enum Outcrop implements StringRepresentable {
         return placed;
     }
 
-    /** One high spire and two or three lower ones beside it. All lean the same way and end in a jagged point. */
+    /** One high spire and two or three lower ones beside it. All lean the same way, and none ends in a needle. */
     private static boolean crag(Ground ground, RandomSource random, int x, int y, int z) {
         double angle = random.nextDouble() * 2 * Math.PI;
         double slant = 0.5 + 0.5 * random.nextDouble();
@@ -103,7 +103,7 @@ enum Outcrop implements StringRepresentable {
         for (int i = 0; i < spires; i++) {
             double out = i == 0 ? 0 : 1.9;
             double turned = angle + 1 + i * 2.1;
-            shape[i] = new double[] {out * Math.cos(turned), out * Math.sin(turned), i == 0 ? 7 + random.nextInt(5) : 3 + random.nextInt(3)};
+            shape[i] = new double[] {out * Math.cos(turned), out * Math.sin(turned), i == 0 ? 5 + random.nextInt(3) : 3 + random.nextInt(2)};
         }
         boolean placed = false;
         for (int dx = -REACH; dx <= REACH; dx++) {
@@ -112,7 +112,7 @@ enum Outcrop implements StringRepresentable {
                 double lean = slant * (dx * Math.cos(angle) + dz * Math.sin(angle));
                 for (double[] spire : shape) {
                     double off = Math.hypot(dx - spire[0], dz - spire[1]);
-                    height = Math.max(height, off > REACH ? 0 : spire[2] - 2.6 * off + lean);
+                    height = Math.max(height, off > REACH ? 0 : spire[2] - 1.6 * off + lean);
                 }
                 placed |= height >= 1 && banded(ground, x + dx, y, z + dz, Mth.floor(height + random.nextDouble()));
             }

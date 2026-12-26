@@ -53,7 +53,8 @@ final class SnowCover {
         }
     }
 
-    private static boolean isFinished(ChunkAccess chunk) {
+    /** Whether a chunk has all its features. */
+    static boolean isFinished(ChunkAccess chunk) {
         //? if >=1.21 {
         return chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES);
         //?} else {

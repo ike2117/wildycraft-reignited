@@ -29,6 +29,9 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 
 - A new feature goes into `STEPS` once. If two biomes placed the same two features in opposite orders, the world would
   not load.
+- A feature's place within its step is part of its seed in every biome. A new one in the middle of a step changes the plants and
+  ruins of all lands that use a later one. Give it a step that is empty, or put it at the end if the biomes' own orders allow
+  that. The test `gielinor.steady_seeds` has the places of all features.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
@@ -39,9 +42,10 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   alone. That keeps a wood the same in whatever order its chunks are finished. The test `gielinor.groves` checks it.
   Misthalin, the Wilderness and Fossil Island still place theirs one by one, as `GielinorTreeFeature` does.
 - A grove's undergrowth (`Thicket` in Java) tries each column once, with a plant that depends on the column alone, and
-  `TreeMerge` takes out the whole plant if a tree needs any part of it. Vines give way to everything.
+  `TreeMerge` takes out the whole plant if a tree or its vine needs any part of it. Vines give way to all of a tree's other parts.
 - Troll Country's steps are the channel `terraces` of `landform`, which follows the density function `slopes`. The bands on its
-  walls come from the feature `troll_rock`, as the surface rule `steep` only knows slopes to the north and the east.
+  walls come from the feature `troll_rock`, as the surface rule `steep` only knows slopes to the north and the east. It is the
+  very first feature, and also does the edges of the chunks beside its own, or veins of ore would depend on their order.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
   `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
 - A new log needs a stripped one in `stripped()` in `blocks.py`, for NeoForge's data maps, and in `ForgeWoods` for 1.20.1. New

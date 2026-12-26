@@ -59,6 +59,12 @@ final class GielinorSeedTests {
     private static final int PANEL = GielinorMap.SIZE * 2;
     private static final int ACROSS = 3;
     private static final int QUART = 4;
+    /** A height at which a step of Troll Country moves the ground. */
+    private static final double STEPPED = 94;
+    private static final int STEPS = 2800;
+    private static final int STEPS_GRID = 20;
+    /** With these, two parts of Troll Country once outweighed Misthalin beside them, and its ground had a trace of the steps. */
+    private static final long[] ONCE_STEPPED = {102, 161, 172, 86};
 
     private static final int SEEDS = 48;
     /** All those that can border on Misthalin. */
@@ -251,6 +257,10 @@ final class GielinorSeedTests {
             islands(worlds.apply(seed).sampler(), seed);
             return seed;
         }, seed -> { });
+        QaWork.inOrder(q, list(LongStream.of(ONCE_STEPPED)), seed -> {
+            steps(worlds.apply(seed).sampler(), seed);
+            return seed;
+        }, seed -> { });
     }
 
     private static GielinorMap near(Climate.Sampler sampler, long seed) {
@@ -261,7 +271,23 @@ final class GielinorSeedTests {
         }
         neighbours(map, sampler, seed);
         islands(sampler, seed);
+        steps(sampler, seed);
         return map;
+    }
+
+    /** The steps of Troll Country are in no other land, however close, so the ground there is what it would be without them. */
+    private static void steps(Climate.Sampler sampler, long seed) {
+        GielinorChart chart = GielinorChart.of(sampler);
+        int stepped = 0;
+        for (int x = -STEPS; x <= STEPS; x += STEPS_GRID) {
+            for (int z = -STEPS; z <= STEPS; z += STEPS_GRID) {
+                double moved = chart.terrace(x, z, STEPPED);
+                stepped += moved == 0 ? 0 : 1;
+                QaContext.check(moved == 0 || region(x, z, sampler) == TROLL_COUNTRY, "a step of Troll Country moves "
+                        + region(x, z, sampler).path() + " by " + moved + " blocks at " + x + ", " + z + " with seed " + seed);
+            }
+        }
+        QaContext.check(stepped > 100, "only " + stepped + " places in Troll Country have steps with seed " + seed);
     }
 
     /** Refines every suspicious pair of samples, as there may be other land between the two. */

@@ -142,6 +142,8 @@ final class GielinorAtlas {
     private static final double TERRACE_FULL = 82;
     /** How much of the steps' shape the land takes on. The rest is its own slope. */
     private static final double TERRACE_SHARE = 0.9;
+    /** How much closer than any other land Troll Country has to be for full steps, in radii of its regions. */
+    private static final double TERRACE_LEAD = 0.2;
     /** Beyond this many radii from its middle a region's {@link #share} is nothing. It fades out before that. */
     private static final double REACH = 1.7;
     private static final double FADING = 1.4;
@@ -657,7 +659,7 @@ final class GielinorAtlas {
 
     /**
      * What makes Troll Country's slopes go up like stairs, as Trollheim does: a wall of rock, a broad ledge, and the next wall.
-     * On the whole the land is as high as it was, and none of it changes at the borders.
+     * On the whole the land is as high as it was. No other land changes at all: the steps fade out before Troll Country ends.
      *
      * @param offset the land's own offset
      */
@@ -666,7 +668,7 @@ final class GielinorAtlas {
         if (height <= TERRACE_FOOT) {
             return 0;
         }
-        double troll = smoothstep(0.55, 0.95, share(GielinorBiome.TROLL_COUNTRY, wx, wz));
+        double troll = trollCountry(wx, wz);
         if (troll <= 0) {
             return 0;
         }
@@ -674,6 +676,28 @@ final class GielinorAtlas {
         double part = height / TERRACE - step;
         double moved = (smoothstep(0.32, 0.68, part) - part) * TERRACE * TERRACE_SHARE;
         return troll * openLand(wx, wz) * smoothstep(TERRACE_FOOT, TERRACE_FULL, height) * moved / BLOCKS_PER_OFFSET;
+    }
+
+    /**
+     * 0 wherever the {@link #region} is not Troll Country, and up to 1 farther in. A {@link #share} would not do: it adds up all
+     * anchors of a region, so that two of them outweigh a closer one of the land that a position is in.
+     */
+    private double trollCountry(double wx, double wz) {
+        double own = Double.MAX_VALUE;
+        double other = Double.MAX_VALUE;
+        for (Anchor anchor : anchors) {
+            double distance = anchor.distanceTo(wx, wz);
+            if (anchor.biome() == GielinorBiome.TROLL_COUNTRY) {
+                own = Math.min(own, distance);
+            } else {
+                other = Math.min(other, distance);
+            }
+        }
+        double inside = own >= other ? 0 : smoothstep(0, TERRACE_LEAD, other - own) * smoothstep(-REACH, -FADING, -own);
+        for (Cone cone : cones) {
+            inside *= inside <= 0 ? 0 : smoothstep(cone.radius(), 1.2 * cone.radius(), cone.distanceTo(wx, wz));
+        }
+        return inside;
     }
 
     /** 0 at the sea, by a river, in a crater and off the map, 1 elsewhere. */

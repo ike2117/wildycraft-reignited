@@ -16,7 +16,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
  * The plants of a jungle's floor. Each column is tried once only, with a plant that depends on nothing that grows there: a tree
- * of the next chunk may come first or later, and either way it leaves out the same ones. See {@link TreeMerge#uproot}.
+ * of the next chunk may come first or later, and either way it leaves out the same ones, those in the way of its vines
+ * included. See {@link TreeMerge#uproot}.
  */
 final class Thicket {
     private static final int SIDE = 2 * Outcrop.REACH + 1;
@@ -54,7 +55,7 @@ final class Thicket {
             return false;
         }
         int grown = 0;
-        while (grown < height && isOpen(level.getBlockState(pos.setY(floor + 1 + grown)))) {
+        while (grown < height && level.getBlockState(pos.setY(floor + 1 + grown)).isAir()) {
             BambooLeaves leaves = grown < height - LEAFY ? BambooLeaves.NONE : grown < height - 2 ? BambooLeaves.SMALL : BambooLeaves.LARGE;
             level.setBlock(pos, stalk.setValue(BambooStalkBlock.LEAVES, leaves), Block.UPDATE_CLIENTS);
             grown++;
@@ -107,7 +108,7 @@ final class Thicket {
         BlockState top = parts[parts.length - 1];
         BlockState asked = top.hasProperty(DoublePlantBlock.HALF) ? parts[0] : top;
         for (int i = 0; i < parts.length; i++) {
-            if (!isOpen(level.getBlockState(pos.above(i)))) {
+            if (!level.getBlockState(pos.above(i)).isAir()) {
                 return false;
             }
         }
@@ -118,10 +119,5 @@ final class Thicket {
             level.setBlock(pos.above(i), parts[i], Block.UPDATE_CLIENTS);
         }
         return true;
-    }
-
-    /** Air, or a vine: these give way to all other plants. */
-    private static boolean isOpen(BlockState state) {
-        return state.isAir() || state.is(Blocks.VINE);
     }
 }

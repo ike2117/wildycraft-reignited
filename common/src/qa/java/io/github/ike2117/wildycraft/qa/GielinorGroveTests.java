@@ -7,14 +7,16 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GroundBlocks;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
@@ -38,6 +40,8 @@ final class GielinorGroveTests {
     private static final int SIDE = 6;
     private static final int FLOOR = -30;
     private static final int TOP = FLOOR + 34;
+    /** The width of the part of a field that has all its trees. */
+    private static final int WALK = 16 * (SIDE - 2);
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
     private static final String JUNGLE = "karamja_jungle";
     /** Every region's grove on the ground it stands on. The rest are places where two things once met in the wrong way. */
@@ -101,6 +105,7 @@ final class GielinorGroveTests {
     }
 
     static void sameInAnyOrder(QaContext q) {
+        crowded(q);
         for (Field field : FIELDS) {
             // The clock goes on without a test that works for ten seconds and lets no tick pass.
             q.ticks(1);
@@ -117,8 +122,61 @@ final class GielinorGroveTests {
         }
     }
 
+    /**
+     * A jungle of nothing but palms, bushes and bamboo, as close as they can be. Everywhere in it a bush takes out bamboo that
+     * a vine of a palm runs into, which is rare elsewhere.
+     */
+    private static void crowded(QaContext q) {
+        Field field = Field.of(JUNGLE, Blocks.GRASS_BLOCK).at(40, 20);
+        try {
+            Map<BlockPos, BlockState> found = inAnyOrder(q, field, q.server(() ->
+                    List.of(crowd(q.level(), "karamja_undergrowth", "jungle_bush"), crowd(q.level(), JUNGLE, "jungle_palm"))));
+            for (Block part : List.of(Blocks.BAMBOO, Blocks.VINE, Blocks.JUNGLE_LEAVES)) {
+                QaContext.check(found.values().stream().filter(state -> state.is(part)).count() > 100, "too little of " + part + " in a crowded jungle");
+            }
+        } finally {
+            q.server(() -> lay(q.level(), field, Blocks.AIR));
+        }
+    }
+
+    /** A grove of only one kind of tree, with only the first kind of its rocks and plants. */
+    private static ConfiguredFeature<?, ?> crowd(ServerLevel level, String name, String only) {
+        JsonObject json = json(level, name);
+        JsonObject config = json.getAsJsonObject("config");
+        config.addProperty("cell", 5);
+        config.addProperty("chance", 100);
+        config.addProperty("bare", 0);
+        JsonArray trees = new JsonArray();
+        config.getAsJsonArray("trees").forEach(tree -> {
+            if (tree.getAsJsonObject().get("tree").getAsString().equals(only)) {
+                trees.add(tree);
+            }
+        });
+        config.add("trees", trees);
+        JsonArray rocks = config.getAsJsonArray("rocks");
+        while (rocks.size() > 1) {
+            rocks.remove(rocks.size() - 1);
+        }
+        rocks.forEach(kind -> {
+            kind.getAsJsonObject().addProperty("cell", 8);
+            kind.getAsJsonObject().addProperty("chance", 100);
+        });
+        return parse(level, json);
+    }
+
     private static void compare(QaContext q, Field field) {
-        List<ConfiguredFeature<?, ?>> grove = q.server(() -> together(q.level(), field.grove()));
+        Map<BlockPos, BlockState> first = inAnyOrder(q, field, q.server(() -> together(q.level(), field.grove())));
+        q.server(() -> sound(q.level(), field.grove(), first));
+        if (field.grove().equals(JUNGLE)) {
+            q.server(() -> thick(q.level(), field, first));
+        } else if (field.grove().equals("morytania_forest")) {
+            slim(first);
+        }
+        q.note(field.grove() + ": " + first.size() + " blocks");
+    }
+
+    /** Lets groves grow in chunks that are finished in several orders, and returns what is there each time. */
+    private static Map<BlockPos, BlockState> inAnyOrder(QaContext q, Field field, List<ConfiguredFeature<?, ?>> grove) {
         Map<BlockPos, BlockState> first = q.server(() -> grown(q.level(), field, grove, 0, 1));
         // Backwards, and in leaps from somewhere in the middle.
         for (int[] order : new int[][] {{inner() - 1, -1}, {5, 7}}) {
@@ -131,13 +189,7 @@ final class GielinorGroveTests {
                     + " depend on the order of the chunks: " + differ.stream().limit(5)
                     .map(pos -> pos.toShortString() + " " + first.get(pos) + " or " + other.get(pos)).toList());
         }
-        q.server(() -> sound(q.level(), field.grove(), first));
-        if (field.grove().equals(JUNGLE)) {
-            q.server(() -> thick(q.level(), field, first));
-        } else if (field.grove().equals("morytania_forest")) {
-            slim(first);
-        }
-        q.note(field.grove() + ": " + first.size() + " blocks");
+        return first;
     }
 
     private static int inner() {
@@ -163,11 +215,19 @@ final class GielinorGroveTests {
 
     /** All groves of a region, in the order in which each of its chunks gets them. */
     private static List<ConfiguredFeature<?, ?>> together(ServerLevel level, String name) {
-        return name.equals(JUNGLE) ? List.of(anywhere(level, name), anywhere(level, "karamja_undergrowth")) : List.of(anywhere(level, name));
+        return name.equals(JUNGLE) ? List.of(anywhere(level, "karamja_undergrowth"), anywhere(level, name)) : List.of(anywhere(level, name));
     }
 
     /** A region's grove from the data files, without the biomes it is bound to and without its clearings. */
     private static ConfiguredFeature<?, ?> anywhere(ServerLevel level, String name) {
+        return parse(level, json(level, name));
+    }
+
+    private static ConfiguredFeature<?, ?> parse(ServerLevel level, JsonObject json) {
+        return ConfiguredFeature.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, level.registryAccess()), json).result().orElseThrow();
+    }
+
+    private static JsonObject json(ServerLevel level, String name) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
         ResourceKey<ConfiguredFeature<?, ?>> key = ResourceKey.create(Registries.CONFIGURED_FEATURE, WildycraftMod.id("grove_" + name));
         ConfiguredFeature<?, ?> grove = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(key).value();
@@ -176,9 +236,11 @@ final class GielinorGroveTests {
         config.remove("biome");
         config.remove("clearings");
         config.getAsJsonArray("trees").forEach(tree -> tree.getAsJsonObject().remove("beside"));
-        // The field lies far below the heights that some trees grow at.
-        config.getAsJsonArray("trees").forEach(tree -> tree.getAsJsonObject().remove("from"));
-        return ConfiguredFeature.DIRECT_CODEC.parse(ops, json).result().orElseThrow();
+        // The field lies far below the heights that some trees and rocks are found at.
+        for (String list : List.of("trees", "rocks")) {
+            config.getAsJsonArray(list).forEach(entry -> entry.getAsJsonObject().remove("from"));
+        }
+        return json;
     }
 
     /** Lets it grow in each chunk of the field, from one of them on in steps of so many, and returns all that is there. */
@@ -264,27 +326,61 @@ final class GielinorGroveTests {
             QaContext.check(plants.getOrDefault(plant, 0) >= 20, "only " + plants.get(plant) + " of " + plant + " in " + field);
         }
         QaContext.check(plants.get(Blocks.BAMBOO) < 4 * plants.get(Blocks.VINE) + 2000, "more bamboo than jungle: " + plants);
-        int from = 16;
-        int to = 16 * (SIDE - 1);
-        Map<BlockPos, BlockState> open = new HashMap<>();
-        for (int i = 0; i < (to - from) * (to - from); i++) {
-            int x = (field.chunkX() << 4) + from + i % (to - from);
-            int z = (field.chunkZ() << 4) + from + i / (to - from);
-            BlockPos feet = new BlockPos(x, height(x, z) + 1, z);
-            if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
-                open.put(new BlockPos(x, 0, z), Blocks.AIR.defaultBlockState());
+        Map<BlockPos, Integer> feet = new HashMap<>();
+        for (int i = 0; i < WALK * WALK; i++) {
+            BlockPos column = new BlockPos((field.chunkX() << 4) + 16 + i % WALK, 0, (field.chunkZ() << 4) + 16 + i / WALK);
+            int y = height(column.getX(), column.getZ()) + 1;
+            if (canStand(level, column.atY(y))) {
+                feet.put(column, y);
             }
         }
-        // From the open place closest to the middle, on foot.
-        BlockPos middle = new BlockPos((field.chunkX() << 4) + 8 * SIDE, 0, (field.chunkZ() << 4) + 8 * SIDE);
-        Map<BlockPos, Integer> reached = new HashMap<>();
-        reached.put(open.keySet().stream().min(Comparator.comparingDouble(middle::distSqr)).orElseThrow(), 0);
-        GielinorTreeTests.spread(reached, open, Integer.MAX_VALUE);
-        int columns = (to - from) * (to - from);
-        QaContext.check(open.size() * 100 > columns * 65, "only " + open.size() + " of " + columns + " columns of " + field + " are open");
-        QaContext.check(reached.size() * 100 > open.size() * 95, "only " + reached.size() + " of " + open.size() + " open columns of "
-                + field + " can be reached on foot");
+        int columns = WALK * WALK;
+        QaContext.check(feet.size() * 100 > columns * 60, "one can stand on only " + feet.size() + " of " + columns + " columns of " + field);
+        cross(level, field, feet, Direction.SOUTH);
+        if (!field.wet()) {
+            // Otherwise the stream is in the way.
+            cross(level, field, feet, Direction.EAST);
+        }
+    }
+
+    /** Whether a player has ground under the feet, not a plant or water, and room above it. */
+    private static boolean canStand(ServerLevel level, BlockPos feet) {
+        BlockPos ground = feet.below();
+        BlockState footing = level.getBlockState(ground);
+        return GroundBlocks.isEarth(footing) && footing.isFaceSturdy(level, ground, Direction.UP) && isOpen(level, feet) && isOpen(level, feet.above());
+    }
+
+    private static boolean isOpen(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Walks from one whole side of a field towards the other, and along the way to nearly every place where one can stand. */
+    private static void cross(ServerLevel level, Field field, Map<BlockPos, Integer> feet, Direction towards) {
+        int start = towards == Direction.SOUTH ? field.chunkZ() : field.chunkX();
+        int near = (start << 4) + 16;
+        int far = near + WALK - 1;
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(feet.keySet().stream().filter(pos -> pos.get(towards.getAxis()) == near).toList());
+        Set<BlockPos> reached = new HashSet<>(queue);
+        // Every column is added once at most.
+        for (int i = 0; i < feet.size() && !queue.isEmpty(); i++) {
+            BlockPos from = queue.remove();
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos to = from.relative(side);
+                if (feet.containsKey(to) && canStep(level, from.atY(feet.get(from)), to.atY(feet.get(to))) && reached.add(to)) {
+                    queue.add(to);
+                }
+            }
+        }
+        QaContext.check(reached.stream().anyMatch(pos -> pos.get(towards.getAxis()) == far), "no way " + towards + " through " + field);
+        QaContext.check(reached.size() * 100 > feet.size() * 95, "only " + reached.size() + " of " + feet.size() + " places in " + field
+                + " can be reached on foot on the way " + towards);
+    }
+
+    /** One block up with a jump, for which there has to be room, or down. */
+    private static boolean canStep(ServerLevel level, BlockPos from, BlockPos to) {
+        int rise = to.getY() - from.getY();
+        return rise == 0 || rise == 1 && isOpen(level, from.above(2)) || rise == -1 && isOpen(level, to.above(2));
     }
 
     /** The dead trees of the Haunted Woods stay apart: nowhere above their roots does wood make up a thick pillar. */

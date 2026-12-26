@@ -40,21 +40,19 @@ final class HauntedShapes {
         }
     }
 
-    /** A trunk that opens into fingers, which spread and then rise, each to a height of its own. */
+    /** A tall trunk with fingers that leave it one above the other, all around, and sweep up. */
     private static void hand(TreePlan plan, RandomSource random, double turn) {
-        int palm = 4 + random.nextInt(3);
+        int palm = 6 + random.nextInt(3);
         double x = 0.7 * Math.cos(turn);
         double z = 0.7 * Math.sin(turn);
         plan.twig(0, 0, 0, x, palm, z);
         int fingers = 3 + random.nextInt(2);
         for (int i = 0; i < fingers; i++) {
             double angle = turn + TURN * i / fingers + (random.nextDouble() - 0.5) * 0.4;
-            double out = 3 + 0.8 * random.nextDouble();
-            finger(plan, random, new double[] {x, palm, z}, angle, out, 2 + random.nextInt(2), 3 + random.nextInt(4));
-        }
-        // A thumb below the others, between two of them.
-        if (random.nextInt(3) > 0) {
-            finger(plan, random, new double[] {x * 0.6, palm - 2, z * 0.6}, turn + TURN / (2 * fingers), 2.8, 1, 1 + random.nextInt(2));
+            double out = 2.2 + 0.7 * random.nextDouble();
+            // From one point, they would run together into a club of wood.
+            double part = (double) (palm - i) / palm;
+            finger(plan, random, new double[] {x * part, palm - i, z * part}, angle, out, 3 + random.nextInt(2), 2 + random.nextInt(3));
         }
     }
 
@@ -74,7 +72,7 @@ final class HauntedShapes {
 
     /** Two heavy limbs, one lower than the other, that each split again near the top. */
     private static void fork(TreePlan plan, RandomSource random, double turn) {
-        int crotch = 3 + random.nextInt(2);
+        int crotch = 5 + random.nextInt(2);
         plan.post(0, 0, crotch, 0);
         for (int i = 0; i < 2; i++) {
             double angle = turn + Math.PI * i + (random.nextDouble() - 0.5) * 0.6;
@@ -90,7 +88,7 @@ final class HauntedShapes {
         }
     }
 
-    /** A trunk that leans far over, with claws that hang from its end and one that stands up behind. */
+    /** A trunk that leans far over, with claws at its end that curl up again and one that stands up behind. */
     private static void hook(TreePlan plan, RandomSource random, double turn) {
         int bend = 5 + random.nextInt(2);
         double x = 1.4 * Math.cos(turn);
@@ -105,7 +103,8 @@ final class HauntedShapes {
             double tipX = endX + 2.2 * Math.cos(angle);
             double tipZ = endZ + 2.2 * Math.sin(angle);
             plan.twig(endX, top, endZ, tipX, top + 1 - Math.abs(side), tipZ);
-            plan.twig(tipX, top + 1 - Math.abs(side), tipZ, tipX, top - 1.0 - random.nextInt(2), tipZ);
+            plan.twig(tipX, top + 1 - Math.abs(side), tipZ, tipX + 0.8 * Math.cos(angle), top + 3 - Math.abs(side) + random.nextInt(2),
+                    tipZ + 0.8 * Math.sin(angle));
         }
         finger(plan, random, new double[] {x, bend, z}, turn + Math.PI, 2.6, 2, 3 + random.nextInt(3));
     }

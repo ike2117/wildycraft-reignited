@@ -75,6 +75,11 @@ public final class GielinorChart {
         return nearest;
     }
 
+    /** By how many blocks the steps of Troll Country would raise or lower ground at a height. 0 in all other lands. */
+    public double terrace(int x, int z, double height) {
+        return 128 * atlas.terraces(atlas.warpX(x, z), atlas.warpZ(x, z), height / 128 - 1);
+    }
+
     /** Whether a position is in the middle of White Wolf Mountain. */
     public boolean whiteWolf(int x, int z) {
         GielinorLayout.Oval mountain = atlas.whiteWolf();

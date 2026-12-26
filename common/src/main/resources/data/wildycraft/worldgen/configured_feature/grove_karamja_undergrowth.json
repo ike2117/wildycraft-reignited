@@ -13,11 +13,8 @@
       },
       {
         "tree": "jungle_bush",
-        "weight": 26
-      },
-      {
-        "tree": "palm_shrub",
-        "weight": 14
+        "weight": 34,
+        "from": 66
       }
     ],
     "rocks": [

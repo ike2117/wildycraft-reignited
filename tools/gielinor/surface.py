@@ -122,9 +122,8 @@ def tops():
                   block("snow_block")),
              # Snow lies in patches below the line.
              when(above(SNOW_LINE - 13, 2), when(noise(0.12), block("snow_block"))),
-             when(noise(-10, -0.42), GRASS),
-             when(noise(-0.42, -0.3), block("coarse_dirt")),
-             when(noise(-0.3, 0.1), block("gravel")),
+             when(noise(-10, -0.36), GRASS),
+             when(noise(-0.36, 0.1), block("gravel")),
              troll_rock()),
         when(biome("tirannwn_forest"),
              when(STEEP, first(when(noise(0.1), block("andesite")), block("stone"))),

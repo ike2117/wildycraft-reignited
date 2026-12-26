@@ -66,12 +66,13 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                 ResourceKey.codec(Registries.BIOME).optionalFieldOf("beside").forGetter(Kind::beside)).apply(instance, Kind::new));
     }
 
-    /** One group in some of the cells, which are larger than those of trees. The chance is in percent. */
-    record Rocks(Outcrop kind, int cell, int chance) {
+    /** One group in some of the cells, which are larger than those of trees. The chance is in percent, and {@code from} the lowest ground. */
+    record Rocks(Outcrop kind, int cell, int chance, int from) {
         private static final Codec<Rocks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Outcrop.CODEC.fieldOf("kind").forGetter(Rocks::kind),
                 Codec.intRange(OFF_ROCKS, WIDEST).fieldOf("cell").forGetter(Rocks::cell),
-                Codec.intRange(1, 100).fieldOf("chance").forGetter(Rocks::chance)).apply(instance, Rocks::new));
+                Codec.intRange(1, 100).fieldOf("chance").forGetter(Rocks::chance),
+                Codec.INT.optionalFieldOf("from", -64).forGetter(Rocks::from)).apply(instance, Rocks::new));
     }
 
     /**
@@ -282,7 +283,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
                     continue;
                 }
                 int y = ground.earth(place.x(), place.z());
-                if (y != Ground.WET && isWellIn(level, config, new BlockPos(place.x(), y + 1, place.z()))) {
+                if (y != Ground.WET && y >= rocks.from() && isWellIn(level, config, new BlockPos(place.x(), y + 1, place.z()))) {
                     SnowCover snow = new SnowCover(level, place.x(), place.z(), Outcrop.REACH);
                     placed |= rocks.kind().place(level, ground, place.random(), place.x(), y, place.z());
                     snow.renew();
