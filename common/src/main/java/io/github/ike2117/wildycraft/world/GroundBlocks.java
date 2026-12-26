@@ -27,6 +27,12 @@ public final class GroundBlocks {
     /** Whether a block is part of the ground, and not of a tree, a giant mushroom or a skeleton on it. */
     public static boolean isEarth(BlockState state) {
         return isSolid(state) && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS) && !GielinorBlocks.isMushroom(state)
-                && !state.is(Blocks.BONE_BLOCK);
+                && !state.is(Blocks.BONE_BLOCK) && !isThicket(state);
+    }
+
+    /** The undergrowth of a jungle that the game takes for something solid. */
+    private static boolean isThicket(BlockState state) {
+        return state.is(Blocks.BAMBOO) || state.is(Blocks.BIG_DRIPLEAF) || state.is(Blocks.BIG_DRIPLEAF_STEM) || state.is(Blocks.AZALEA)
+                || state.is(Blocks.FLOWERING_AZALEA);
     }
 }

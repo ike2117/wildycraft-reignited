@@ -2,10 +2,14 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GroundBlocks;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongFunction;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
@@ -68,6 +72,10 @@ final class GielinorGroundTests {
     private static final int PARTS = 8;
     private static final double LOWEST_MOUND = 1.5;
     private static final double HIGHEST_MOUND = 8;
+    /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
+    private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-1888, -400);
+    private static final int TROLL_CHUNKS = 6;
+    private static final Set<Block> BANDS = Set.of(Blocks.TUFF, Blocks.STONE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK);
 
     private GielinorGroundTests() {
     }
@@ -183,6 +191,59 @@ final class GielinorGroundTests {
         double highest = found.stream().mapToDouble(Double::doubleValue).max().orElse(0);
         q.note(String.format(Locale.ROOT, "%d places on top of mounds, the highest %.1f blocks above all around it", found.size(), highest));
         QaContext.check(found.size() > 60, "only " + found.size() + " places on top of mounds");
+    }
+
+    /** The slopes of Troll Country are stairs of steep walls and ledges, and the walls show level bands of several rocks. */
+    static void trollRock(QaContext q) {
+        int side = 16 * TROLL_CHUNKS;
+        int[] heights = new int[side * side];
+        BlockState[] tops = new BlockState[side * side];
+        for (int i = 0; i < TROLL_CHUNKS * TROLL_CHUNKS; i++) {
+            int chunk = i;
+            q.server(() -> survey(GielinorMap.level(q), chunk % TROLL_CHUNKS, chunk / TROLL_CHUNKS, heights, tops));
+        }
+        Map<Block, Integer> rocks = new HashMap<>();
+        int[] counts = new int[4];
+        for (int i = side + 1; i < side * (side - 1) - 1; i++) {
+            int drop = heights[i] - Math.min(Math.min(heights[i - 1], heights[i + 1]), Math.min(heights[i - side], heights[i + side]));
+            boolean edge = i % side == 0 || i % side == side - 1;
+            counts[0] += !edge && drop == 0 ? 1 : 0;
+            if (edge || drop < 2 || !BANDS.contains(tops[i].getBlock())) {
+                counts[1] += !edge && drop > 1 ? 1 : 0;
+                continue;
+            }
+            counts[1]++;
+            rocks.merge(tops[i].getBlock(), 1, Integer::sum);
+            if (heights[i + 1] == heights[i] && BANDS.contains(tops[i + 1].getBlock())) {
+                counts[2]++;
+                counts[3] += tops[i].is(tops[i + 1].getBlock()) ? 1 : 0;
+            }
+        }
+        int bare = rocks.values().stream().mapToInt(Integer::intValue).sum();
+        q.note(counts[0] + " level columns, " + counts[1] + " steep ones, " + bare + " of bare rock: " + rocks + "; " + counts[3] + " of "
+                + counts[2] + " neighbours at one height are alike");
+        QaContext.check(counts[0] > side * side / 5 && counts[1] > side * side / 10, "no ledges between walls: " + counts[0] + " level columns and "
+                + counts[1] + " steep ones of " + side * side);
+        QaContext.check(bare * 100 > counts[1] * 80, "only " + bare + " of " + counts[1] + " steep columns are bare rock");
+        QaContext.check(rocks.values().stream().filter(count -> count * 100 > bare * 4).count() >= 4, "too few bands of rock: " + rocks);
+        QaContext.check(counts[3] * 100 > counts[2] * 80, "the bands are not level: " + counts[3] + " of " + counts[2]);
+    }
+
+    /** The ground of one chunk without what stands on it. */
+    private static void survey(ServerLevel level, int chunkX, int chunkZ, int[] heights, BlockState[] tops) {
+        int minX = TROLLS.x() + 16 * chunkX;
+        int minZ = TROLLS.z() + 16 * chunkZ;
+        level.getChunk(minX >> 4, minZ >> 4);
+        for (int column = 0; column < 256; column++) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(minX + (column & 15), 0, minZ + (column >> 4));
+            int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ()) - 1;
+            for (int y = top; y > top - DROP && !GroundBlocks.isEarth(level.getBlockState(pos.setY(y))); y--) {
+                top = y - 1;
+            }
+            int index = (16 * chunkZ + (column >> 4)) * 16 * TROLL_CHUNKS + 16 * chunkX + (column & 15);
+            heights[index] = top;
+            tops[index] = level.getBlockState(pos.setY(top));
+        }
     }
 
     /** The ground in and around that part of the island, on the grid that all the places to compare are on. */

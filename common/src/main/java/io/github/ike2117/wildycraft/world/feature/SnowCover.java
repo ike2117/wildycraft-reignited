@@ -121,6 +121,7 @@ final class SnowCover {
     }
 
     private static boolean isRock(BlockState state) {
-        return state.is(Blocks.TUFF) || state.is(Blocks.ANDESITE) || state.is(Blocks.STONE) || state.is(Blocks.GRAVEL);
+        return state.is(Blocks.TUFF) || state.is(Blocks.ANDESITE) || state.is(Blocks.STONE) || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DRIPSTONE_BLOCK);
     }
 }

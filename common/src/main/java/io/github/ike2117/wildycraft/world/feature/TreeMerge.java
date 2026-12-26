@@ -32,6 +32,10 @@ final class TreeMerge {
 
     /** Whether a part of a tree takes the place of what is there. */
     static boolean wins(BlockState part, BlockState there) {
+        // Whatever else grows at a place also grows through a vine.
+        if (part.is(Blocks.VINE) && !there.isAir() && !there.is(Blocks.VINE)) {
+            return false;
+        }
         int difference = rank(part) - rank(there);
         if (difference != 0) {
             return difference > 0;
@@ -56,6 +60,7 @@ final class TreeMerge {
                 && level.getBlockState(other.move(Direction.DOWN)).is(old.getBlock())) {
             level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        uprootStem(level, other.set(pos), old);
         other.set(pos);
         for (int i = 0; i < TALLEST; i++) {
             BlockState above = level.getBlockState(other.move(Direction.UP));
@@ -63,6 +68,16 @@ final class TreeMerge {
                 return;
             }
             level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The stem below a part of a dripleaf, which cannot stay without its leaf. */
+    private static void uprootStem(WorldGenLevel level, BlockPos.MutableBlockPos pos, BlockState old) {
+        if (!old.is(Blocks.BIG_DRIPLEAF) && !old.is(Blocks.BIG_DRIPLEAF_STEM)) {
+            return;
+        }
+        for (int i = 0; i < TALLEST && level.getBlockState(pos.move(Direction.DOWN)).is(Blocks.BIG_DRIPLEAF_STEM); i++) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

@@ -57,6 +57,7 @@ final class QaTests {
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);
+        tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
         tests.put("gielinor.arrival", GielinorGroundTests::arrival);
         tests.put("gielinor.seamless", GielinorGroundTests::seamless);
         tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);

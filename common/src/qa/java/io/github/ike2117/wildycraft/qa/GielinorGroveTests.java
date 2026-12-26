@@ -8,6 +8,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +39,7 @@ final class GielinorGroveTests {
     private static final int FLOOR = -30;
     private static final int TOP = FLOOR + 34;
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
+    private static final String JUNGLE = "karamja_jungle";
     /** Every region's grove on the ground it stands on. The rest are places where two things once met in the wrong way. */
     private static final List<Field> FIELDS = List.of(Field.of("kandarin", Blocks.GRASS_BLOCK).withStream(),
             Field.of("tirannwn", Blocks.GRASS_BLOCK), Field.of("morytania_swamp", Blocks.MUD).withStream(),
@@ -48,10 +50,10 @@ final class GielinorGroveTests {
             // Snow under trees that reach over a finished chunk, and frozen water.
             Field.of("fremennik", Blocks.GRASS_BLOCK).at(24, 8).withStream().inIceLands(),
             // Two outcrops shared a column, and a log lay down in reeds.
-            Field.of("troll_country", Blocks.TUFF).at(-2, 53), Field.of("morytania_swamp", Blocks.MUD).at(2, 10).withStream());
+            Field.of("troll_country", Blocks.TUFF).at(-2, 53), Field.of("karamja_jungle", Blocks.GRASS_BLOCK).at(-9, 31).withStream(), Field.of("morytania_swamp", Blocks.MUD).at(2, 10).withStream());
     /** Groves of which one wood has to have a certain part, in percent. */
     private static final List<Share> SHARES = List.of(new Share("kandarin", "wildycraft:maple_log", 8, 45),
-            new Share("karamja_jungle", "wildycraft:palm_log", 60, 100), new Share("kharidian_oasis", "wildycraft:palm_log", 100, 100),
+            new Share(JUNGLE, "wildycraft:palm_log", 45, 90), new Share("kharidian_oasis", "wildycraft:palm_log", 100, 100),
             new Share("varlamore", "minecraft:oak_log", 70, 100), new Share("morytania_swamp", "wildycraft:willow_log", 100, 100));
 
     private record Share(String grove, String wood, int least, int most) {
@@ -100,6 +102,8 @@ final class GielinorGroveTests {
 
     static void sameInAnyOrder(QaContext q) {
         for (Field field : FIELDS) {
+            // The clock goes on without a test that works for ten seconds and lets no tick pass.
+            q.ticks(1);
             Holder<Biome> before = q.server(() -> q.level().getBiome(new BlockPos(field.chunkX() << 4, FLOOR, field.chunkZ() << 4)));
             try {
                 if (field.cold()) {
@@ -114,7 +118,7 @@ final class GielinorGroveTests {
     }
 
     private static void compare(QaContext q, Field field) {
-        ConfiguredFeature<?, ?> grove = q.server(() -> anywhere(q.level(), field.grove()));
+        List<ConfiguredFeature<?, ?>> grove = q.server(() -> together(q.level(), field.grove()));
         Map<BlockPos, BlockState> first = q.server(() -> grown(q.level(), field, grove, 0, 1));
         // Backwards, and in leaps from somewhere in the middle.
         for (int[] order : new int[][] {{inner() - 1, -1}, {5, 7}}) {
@@ -128,6 +132,11 @@ final class GielinorGroveTests {
                     .map(pos -> pos.toShortString() + " " + first.get(pos) + " or " + other.get(pos)).toList());
         }
         q.server(() -> sound(q.level(), field.grove(), first));
+        if (field.grove().equals(JUNGLE)) {
+            q.server(() -> thick(q.level(), field, first));
+        } else if (field.grove().equals("morytania_forest")) {
+            slim(first);
+        }
         q.note(field.grove() + ": " + first.size() + " blocks");
     }
 
@@ -152,6 +161,11 @@ final class GielinorGroveTests {
                 .getOrThrow(QaCompat.key(Registries.CONFIGURED_FEATURE, namespace, name)).value();
     }
 
+    /** All groves of a region, in the order in which each of its chunks gets them. */
+    private static List<ConfiguredFeature<?, ?>> together(ServerLevel level, String name) {
+        return name.equals(JUNGLE) ? List.of(anywhere(level, name), anywhere(level, "karamja_undergrowth")) : List.of(anywhere(level, name));
+    }
+
     /** A region's grove from the data files, without the biomes it is bound to and without its clearings. */
     private static ConfiguredFeature<?, ?> anywhere(ServerLevel level, String name) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
@@ -168,7 +182,7 @@ final class GielinorGroveTests {
     }
 
     /** Lets it grow in each chunk of the field, from one of them on in steps of so many, and returns all that is there. */
-    private static Map<BlockPos, BlockState> grown(ServerLevel level, Field field, ConfiguredFeature<?, ?> grove, int start, int step) {
+    private static Map<BlockPos, BlockState> grown(ServerLevel level, Field field, List<ConfiguredFeature<?, ?>> groves, int start, int step) {
         lay(level, field, field.ground());
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<ConfiguredFeature<?, ?>> after = !field.cold() ? List.of()
@@ -176,7 +190,8 @@ final class GielinorGroveTests {
         for (int i = 0; i < inner(); i++) {
             int chunk = Math.floorMod(start + i * step, inner());
             BlockPos corner = new BlockPos((field.chunkX() + 1 + chunk % (SIDE - 2)) << 4, 0, (field.chunkZ() + 1 + chunk / (SIDE - 2)) << 4);
-            grove.place(level, generator, RandomSource.create(i), corner);
+            RandomSource random = RandomSource.create(i);
+            groves.forEach(grove -> grove.place(level, generator, random, corner));
             after.forEach(snow -> snow.place(level, generator, RandomSource.create(1), corner));
         }
         Map<BlockPos, BlockState> found = new HashMap<>();
@@ -241,12 +256,51 @@ final class GielinorGroveTests {
         }
     }
 
+    /** A jungle is thick with plants of several kinds, and a player still gets through: around them, and never only over them. */
+    private static void thick(ServerLevel level, Field field, Map<BlockPos, BlockState> grove) {
+        Map<Block, Integer> plants = new HashMap<>();
+        grove.values().forEach(state -> plants.merge(state.getBlock(), 1, Integer::sum));
+        for (Block plant : List.of(Blocks.BAMBOO, Blocks.VINE, Blocks.FERN, Blocks.LARGE_FERN, Blocks.BIG_DRIPLEAF)) {
+            QaContext.check(plants.getOrDefault(plant, 0) >= 20, "only " + plants.get(plant) + " of " + plant + " in " + field);
+        }
+        QaContext.check(plants.get(Blocks.BAMBOO) < 4 * plants.get(Blocks.VINE) + 2000, "more bamboo than jungle: " + plants);
+        int from = 16;
+        int to = 16 * (SIDE - 1);
+        Map<BlockPos, BlockState> open = new HashMap<>();
+        for (int i = 0; i < (to - from) * (to - from); i++) {
+            int x = (field.chunkX() << 4) + from + i % (to - from);
+            int z = (field.chunkZ() << 4) + from + i / (to - from);
+            BlockPos feet = new BlockPos(x, height(x, z) + 1, z);
+            if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                open.put(new BlockPos(x, 0, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        // From the open place closest to the middle, on foot.
+        BlockPos middle = new BlockPos((field.chunkX() << 4) + 8 * SIDE, 0, (field.chunkZ() << 4) + 8 * SIDE);
+        Map<BlockPos, Integer> reached = new HashMap<>();
+        reached.put(open.keySet().stream().min(Comparator.comparingDouble(middle::distSqr)).orElseThrow(), 0);
+        GielinorTreeTests.spread(reached, open, Integer.MAX_VALUE);
+        int columns = (to - from) * (to - from);
+        QaContext.check(open.size() * 100 > columns * 65, "only " + open.size() + " of " + columns + " columns of " + field + " are open");
+        QaContext.check(reached.size() * 100 > open.size() * 95, "only " + reached.size() + " of " + open.size() + " open columns of "
+                + field + " can be reached on foot");
+    }
+
+    /** The dead trees of the Haunted Woods stay apart: nowhere above their roots does wood make up a thick pillar. */
+    private static void slim(Map<BlockPos, BlockState> grove) {
+        List<BlockPos> thick = grove.keySet().stream().filter(corner -> corner.getY() > FLOOR + 6
+                && BlockPos.betweenClosedStream(corner, corner.offset(1, 2, 1))
+                .allMatch(pos -> grove.containsKey(pos) && grove.get(pos).is(BlockTags.LOGS))).toList();
+        QaContext.check(thick.isEmpty(), "pillars of dead wood at " + thick);
+    }
+
     /** Two magic trees whose cells put them five blocks apart: only one of them grows. */
     static void lonelyTrees(QaContext q) {
         Field field = Field.of("tirannwn", Blocks.GRASS_BLOCK).at(148, -38);
         try {
             q.server(() -> {
-                Map<BlockPos, BlockState> grove = grown(q.level(), field, anywhere(q.level(), field.grove()), 0, 1);
+                Map<BlockPos, BlockState> grove = grown(q.level(), field, together(q.level(), field.grove()), 0, 1);
                 List<BlockPos> magic = grove.keySet().stream()
                         .filter(pos -> QaContext.id(grove.get(pos)).equals("wildycraft:magic_log")).toList();
                 QaContext.check(!magic.isEmpty(), "no magic tree grows where there should be one");

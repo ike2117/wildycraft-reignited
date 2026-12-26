@@ -169,39 +169,6 @@ final class RegionShapes {
         }
     }
 
-    /** A dead tree of the Haunted Woods: tall and slim, with a few boughs that reach out and then claw at the sky. */
-    static void hauntedTree(TreePlan plan, RandomSource random) {
-        int height = 7 + random.nextInt(4);
-        double lean = random.nextDouble() * 1.2;
-        double angle = random.nextDouble() * TURN;
-        double topX = lean * Math.cos(angle);
-        double topZ = lean * Math.sin(angle);
-        plan.twig(0, 0, 0, topX, height, topZ);
-        plan.foot(1);
-        int boughs = 3 + random.nextInt(2);
-        for (int i = 0; i < boughs; i++) {
-            double part = 0.6 + 0.4 * i / (boughs - 1);
-            claw(plan, random, topX * part, height * part, topZ * part, angle, 3.2 - part);
-            angle += TURN * (0.29 + 0.12 * random.nextDouble());
-        }
-        plan.twig(topX, height, topZ, topX, height + 2 + random.nextInt(3), topZ);
-    }
-
-    /** Outwards, then up, and now and then with a twig at the bend. */
-    private static void claw(TreePlan plan, RandomSource random, double x, double y, double z, double angle, double reach) {
-        double elbowX = x + reach * Math.cos(angle);
-        double elbowY = y + 1 + random.nextDouble();
-        double elbowZ = z + reach * Math.sin(angle);
-        plan.twig(x, y, z, elbowX, elbowY, elbowZ);
-        double tipX = elbowX + 0.9 * Math.cos(angle);
-        double tipZ = elbowZ + 0.9 * Math.sin(angle);
-        plan.twig(elbowX, elbowY, elbowZ, tipX, elbowY + 2.5 + 2 * random.nextDouble(), tipZ);
-        if (random.nextInt(3) == 0) {
-            double aside = angle + (random.nextBoolean() ? 1.3 : -1.3);
-            plan.twig(elbowX, elbowY, elbowZ, elbowX + 1.7 * Math.cos(aside), elbowY + 1.8, elbowZ + 1.7 * Math.sin(aside));
-        }
-    }
-
     /** A swollen trunk that tapers like a bottle, below one or two small round crowns. */
     static void bottleTree(TreePlan plan, RandomSource random) {
         int height = 6 + random.nextInt(3);
@@ -232,11 +199,6 @@ final class RegionShapes {
 
     // ---- Karamja and the desert ----
 
-    /** A tall palm of the jungle, nearly straight. */
-    static void junglePalm(TreePlan plan, RandomSource random) {
-        palm(plan, random, 7 + random.nextInt(7), 1.3 * random.nextDouble());
-    }
-
     /** A palm of an oasis. */
     static void datePalm(TreePlan plan, RandomSource random) {
         palm(plan, random, 6 + random.nextInt(4), 0.8 + 1.4 * random.nextDouble());
@@ -249,7 +211,11 @@ final class RegionShapes {
 
     /** A slim trunk that bends more the higher it is, and a star of fronds, no two crowns of which are alike. */
     private static void palm(TreePlan plan, RandomSource random, int height, double lean) {
-        double angle = random.nextDouble() * TURN;
+        leaningPalm(plan, random, height, lean, random.nextDouble() * TURN);
+    }
+
+    /** The same towards an angle. */
+    static void leaningPalm(TreePlan plan, RandomSource random, int height, double lean, double angle) {
         double x = lean * Math.cos(angle);
         double z = lean * Math.sin(angle);
         plan.twig(0, 0, 0, x * 0.2, height * 0.4, z * 0.2);

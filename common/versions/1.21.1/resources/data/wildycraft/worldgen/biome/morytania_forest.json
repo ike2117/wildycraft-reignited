@@ -3,12 +3,12 @@
   "temperature": 0.5,
   "downfall": 0.85,
   "effects": {
-    "fog_color": 4541762,
-    "sky_color": 2765108,
-    "water_color": 4283982,
-    "water_fog_color": 1186838,
-    "grass_color": 8224832,
-    "foliage_color": 6253619,
+    "fog_color": 7897967,
+    "sky_color": 5200983,
+    "water_color": 5074523,
+    "water_fog_color": 1713951,
+    "grass_color": 9673037,
+    "foliage_color": 7833407,
     "grass_color_modifier": "wildycraft:painted",
     "mood_sound": {
       "sound": "minecraft:ambient.soul_sand_valley.mood",

@@ -8,19 +8,19 @@
     "trees": [
       {
         "tree": "jungle_palm",
-        "weight": 60
+        "weight": 66
       },
       {
         "tree": "palm_shrub",
-        "weight": 26
+        "weight": 14
       },
       {
         "tree": "mahogany",
-        "weight": 5
+        "weight": 8
       },
       {
         "tree": "teak",
-        "weight": 7
+        "weight": 8
       },
       {
         "tree": "coast_palm",

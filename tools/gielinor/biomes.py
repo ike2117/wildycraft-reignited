@@ -76,13 +76,13 @@ BIOMES = {
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
         particle=("mycelium", 0.015), mood="ambient.crimson_forest.mood", clouds="#55323d38"),
     "morytania_forest": land(
-        (0.5, 0.85, True), ("#7d8040", "#5f6c33", "#415e4e", "#121c16", "#454d42", "#2a3134"),
+        (0.5, 0.85, True), ("#93994d", "#77873f", "#4d6e5b", "#1a271f", "#78836f", "#4f5c57"),
         ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
          "minecraft:brown_mushroom_taiga", "minecraft:patch_pumpkin"),
         (("wolf", 10, 4, 4),),
         (("zombie", 120, 4, 4), ("skeleton", 100, 4, 4), ("spider", 100, 4, 4), ("witch", 20, 1, 1),
          ("enderman", 15, 1, 4)),
-        particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood", clouds="#552c332e"),
+        particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood", clouds="#55485248"),
     "kharidian_desert": land(
         (2.0, 0.0, False), ("#c4b452", "#8f9c3a", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
         ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
@@ -99,7 +99,7 @@ BIOMES = {
         modern_creatures=CAMELS),
     "karamja_jungle": land(
         (0.95, 0.9, True), ("#7cb535", "#58a02a", "#3fa6ab", "#0b3d40", "#c4dfc8", "#7cbdea"),
-        ("grove_karamja_jungle", "flowers_karamja", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",
+        ("grove_karamja_jungle", "grove_karamja_undergrowth", "flowers_karamja", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",
          "minecraft:patch_sugar_cane", "minecraft:patch_melon", "ore_gold_rich") + SHORES,
         (("parrot", 30, 1, 2), ("chicken", 10, 4, 4), ("pig", 10, 4, 4), ("ocelot", 4, 1, 3), ("panda", 2, 1, 2))),
     "karamja_volcano": land(
@@ -117,7 +117,7 @@ BIOMES = {
          ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("snowflake", 0.004), clouds="#b8d4e0ed"),
     "troll_country": land(
         (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
-        ("grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
+        ("troll_rock", "grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
         (("goat", 10, 1, 3), ("polar_bear", 3, 1, 2)),
         (("stray", 90, 4, 4), ("zombie", 80, 4, 4), ("spider", 70, 4, 4), ("skeleton", 60, 4, 4),
          ("creeper", 60, 4, 4), ("enderman", 10, 1, 4)),

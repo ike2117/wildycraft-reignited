@@ -83,7 +83,9 @@ def density_functions():
         "ridges_folded": mul(-3.0, add(-0.3333333333333333,
                                        wrap("abs", add(-0.6666666666666666,
                                                        wrap("abs", "wildycraft:gielinor/ridges"))))),
-        "ground": cached(add(landform("offset", add(BASE_OFFSET, curve("offset"))),
+        "slopes": cached(landform("offset", add(BASE_OFFSET, curve("offset")))),
+        # The steps of Troll Country follow the height of its slopes.
+        "ground": cached(add(add("wildycraft:gielinor/slopes", landform("terraces", "wildycraft:gielinor/slopes")),
                              add(landform("dunes", flat_noise("wildycraft:gielinor_dunes")),
                                  landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
         "offset": cached(add("wildycraft:gielinor/ground", mounds())),
@@ -137,7 +139,7 @@ def carvers():
     # which a cave would end in a thin crust of them, or leave gravel hanging. Sand and sandstone still stop a cave, as
     # they did then.
     blocks = ["stone", "dirt", "grass_block", "coarse_dirt", "podzol", "mycelium", "moss_block", "mud", "snow_block",
-              "packed_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
+              "packed_ice", "tuff", "dripstone_block", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
               "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta", "black_terracotta",
               "cyan_terracotta", "cobbled_deepslate", "deepslate", "andesite", "mossy_cobblestone", "dirt_path"]
     replaceable = ["minecraft:" + block for block in blocks] + ["wildycraft:forinthry_cinder"]

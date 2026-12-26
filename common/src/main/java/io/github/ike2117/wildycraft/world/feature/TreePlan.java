@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +58,8 @@ final class TreePlan {
     private final byte[] parts = new byte[LAYER * HEIGHT];
     /** The columns that have to reach the ground: a {@link #TRUNK}, or else the tree falls, a {@link #ROOT} or a {@link #SPROUT}. */
     private final byte[] feet = new byte[LAYER];
+    /** Where a vine grows on the wood beside it: 1 plus the number of the side on which that is, or 0. */
+    private final byte[] vines = new byte[LAYER * HEIGHT];
     private final RandomSource random;
     private Direction fallen = Direction.UP;
     private int fallenFrom;
@@ -65,6 +68,8 @@ final class TreePlan {
     private boolean inGrove;
     /** Whether pieces of wood that only touch at an edge hang together, as in vanilla's acacias. */
     private boolean slender;
+    /** Whether twigs get one more block where they bend, so that no gap shows between two of a thick log. */
+    private boolean joined;
 
     TreePlan(RandomSource random) {
         this.random = random;
@@ -180,6 +185,17 @@ final class TreePlan {
         }
     }
 
+    /** A vine that climbs one side of all wood between two heights, with gaps here and there. */
+    void vine(Direction side, int from, int to, int gaps) {
+        int step = side.getStepX() + side.getStepZ() * WIDTH;
+        for (int index = (from + BELOW) * LAYER; index < Math.min((to + BELOW + 1) * LAYER, parts.length); index++) {
+            int beside = parts[index] >= WOOD ? neighbor(index, step) : -1;
+            if (beside >= 0 && parts[beside] < WOOD && random.nextInt(100) >= gaps) {
+                vines[beside] = (byte) (1 + side.getOpposite().get2DDataValue());
+            }
+        }
+    }
+
     /** Wood in a straight line, which lies along the axis it covers the most of. */
     void limb(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
         double dx = toX - fromX;
@@ -204,6 +220,10 @@ final class TreePlan {
         }
     }
 
+    void joinBends() {
+        joined = true;
+    }
+
     /** The same one block thin: where the line bends, two blocks may touch at an edge only, but never at a corner. */
     void twig(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
         slender = true;
@@ -220,6 +240,10 @@ final class TreePlan {
             int y = Mth.floor(Mth.lerp(part, fromY, toY) + 0.5);
             int z = Mth.floor(Mth.lerp(part, fromZ, toZ) + 0.5);
             if (x != lastX && y != lastY && z != lastZ) {
+                wood(x, lastY, z, axis);
+            }
+            if (joined && y != lastY && (x != lastX || z != lastZ)) {
+                wood(x, lastY, lastZ, axis);
                 wood(x, lastY, z, axis);
             }
             wood(x, y, z, axis);
@@ -296,7 +320,25 @@ final class TreePlan {
                 placed |= put(level, at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown);
             }
         }
-        return placed | layFallen(level, origin, pos, wood, laid);
+        return placed | layFallen(level, origin, pos, wood, laid) | placeVines(level, origin, pos);
+    }
+
+    /** Vines come last, as they need the wood they hold on to. */
+    private boolean placeVines(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos) {
+        boolean placed = false;
+        for (int index = 0; index < vines.length; index++) {
+            if (vines[index] == 0 || parts[index] != NONE) {
+                continue;
+            }
+            Direction side = Direction.from2DDataValue(vines[index] - 1);
+            int wood = neighbor(index, side.getStepX() + side.getStepZ() * WIDTH);
+            boolean held = wood >= 0 && parts[wood] >= WOOD;
+            if (held && (inGrove || level.getBlockState(at(pos, origin, index)).isAir())) {
+                at(pos, origin, index);
+                placed |= put(level, pos, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side), true));
+            }
+        }
+        return placed;
     }
 
     private static BlockPos.MutableBlockPos at(BlockPos.MutableBlockPos pos, BlockPos origin, int index) {
@@ -455,7 +497,7 @@ final class TreePlan {
     @Nullable
     private static Block bark(BlockState log) {
         return log.is(Blocks.OAK_LOG) ? Blocks.OAK_WOOD : log.is(Blocks.SPRUCE_LOG) ? Blocks.SPRUCE_WOOD
-                : log.is(Blocks.MANGROVE_LOG) ? Blocks.MANGROVE_WOOD : null;
+                : log.is(Blocks.MANGROVE_LOG) ? Blocks.MANGROVE_WOOD : log.is(Blocks.JUNGLE_LOG) ? Blocks.JUNGLE_WOOD : null;
     }
 
     /** Whether one end of a piece of wood is free, or has only leaves on it. What is below it has been placed before. */

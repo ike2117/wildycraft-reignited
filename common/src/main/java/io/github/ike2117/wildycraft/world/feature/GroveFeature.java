@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * in whatever order its chunks are finished. It runs once for each chunk.
  */
 public final class GroveFeature extends Feature<GroveFeature.Config> {
-    /** Two trees are at least this far apart. */
+    /** Two trees are at least this far apart, unless a grove wants them farther. */
     private static final int APART = 4;
     /** Two groups of rocks or reeds are at least this far apart, so that no column belongs to both. */
     private static final int ROCKS_APART = 2 * Outcrop.REACH + 1;
@@ -70,24 +70,26 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     record Rocks(Outcrop kind, int cell, int chance) {
         private static final Codec<Rocks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Outcrop.CODEC.fieldOf("kind").forGetter(Rocks::kind),
-                Codec.intRange(2 * OFF_ROCKS - 4, WIDEST).fieldOf("cell").forGetter(Rocks::cell),
+                Codec.intRange(OFF_ROCKS, WIDEST).fieldOf("cell").forGetter(Rocks::cell),
                 Codec.intRange(1, 100).fieldOf("chance").forGetter(Rocks::chance)).apply(instance, Rocks::new));
     }
 
     /**
      * @param biome     where it all grows, or everywhere
      * @param cell      the width of a tree's cell
+     * @param apart     the least distance between two trees
      * @param chance    how many cells have a tree, in percent
      * @param clearings from which value of the noise "gielinor_groves" on there are no trees
      * @param solitary  a rare tree
      * @param bare      how often nothing grows instead of a tree, compared to the trees' weights
      */
-    record Config(Optional<ResourceKey<Biome>> biome, int cell, int chance, double clearings, int bare, List<Kind> trees,
+    record Config(Optional<ResourceKey<Biome>> biome, int cell, int apart, int chance, double clearings, int bare, List<Kind> trees,
                   List<Rocks> rocks, Optional<Solitary> solitary)
             implements FeatureConfiguration {
         private static final Codec<Config> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceKey.codec(Registries.BIOME).optionalFieldOf("biome").forGetter(Config::biome),
                 Codec.intRange(APART + 1, WIDEST).fieldOf("cell").forGetter(Config::cell),
+                Codec.intRange(APART, WIDEST).optionalFieldOf("apart", APART).forGetter(Config::apart),
                 Codec.intRange(0, 100).fieldOf("chance").forGetter(Config::chance),
                 Codec.DOUBLE.optionalFieldOf("clearings", 9.0).forGetter(Config::clearings),
                 Codec.intRange(0, 1000).optionalFieldOf("bare", 0).forGetter(Config::bare),
@@ -157,7 +159,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         boolean placed = false;
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
-                Seedling seedling = Seedling.in(level.getSeed(), cell, cell, APART, cellX, cellZ);
+                Seedling seedling = Seedling.in(level.getSeed(), cell, cell, config.apart(), cellX, cellZ);
                 if (seedling.isIn(corner) && seedling.random().nextInt(100) < config.chance()
                         && groves.getValue(seedling.x(), 0, seedling.z()) < config.clearings()
                         && !isByRocks(level, config, seedling) && !isBySolitary(level, config, seedling)) {

@@ -26,8 +26,14 @@ enum Outcrop implements StringRepresentable {
     /** Varlamore's. */
     SUNLIT(false, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
     SHORE(false, Blocks.STONE, Blocks.ANDESITE, Blocks.COBBLESTONE),
+    /** A tall one of Trollheim's banded rock, broken into a few leaning spires. */
+    CRAG(false),
     CACTI(false),
-    REEDS(false);
+    REEDS(false),
+    /** A thicket of bamboo, highest in the middle. */
+    BAMBOO(false),
+    /** Ferns, broad leaves and low bushes in the shade of a jungle. */
+    UNDERGROWTH(false);
 
     static final Codec<Outcrop> CODEC = StringRepresentable.fromEnum(Outcrop::values);
     /** No part is farther from the middle than this along X or Z. */
@@ -53,7 +59,7 @@ enum Outcrop implements StringRepresentable {
 
     /** Whether trees keep away from it. A cactus breaks when leaves touch it. */
     boolean isApart() {
-        return this != REEDS;
+        return this != REEDS && this != BAMBOO && this != UNDERGROWTH;
     }
 
     /** Places a group around a column whose ground is at {@code y}. */
@@ -61,6 +67,9 @@ enum Outcrop implements StringRepresentable {
         return switch (this) {
             case CACTI -> cacti(level, ground, random, x, z);
             case REEDS -> reeds(level, ground, random, x, z);
+            case CRAG -> crag(ground, random, x, y, z);
+            case BAMBOO -> Thicket.bamboo(level, ground, random, x, z);
+            case UNDERGROWTH -> Thicket.undergrowth(level, ground, random, x, z);
             default -> stones(ground, random, x, y, z);
         };
     }
@@ -81,6 +90,45 @@ enum Outcrop implements StringRepresentable {
                 }
                 placed |= height > 0 && column(ground, random, x + dx, y, z + dz, Mth.floor(height + 0.5));
             }
+        }
+        return placed;
+    }
+
+    /** One high spire and two or three lower ones beside it. All lean the same way and end in a jagged point. */
+    private static boolean crag(Ground ground, RandomSource random, int x, int y, int z) {
+        double angle = random.nextDouble() * 2 * Math.PI;
+        double slant = 0.5 + 0.5 * random.nextDouble();
+        int spires = 3 + random.nextInt(2);
+        double[][] shape = new double[spires][];
+        for (int i = 0; i < spires; i++) {
+            double out = i == 0 ? 0 : 1.9;
+            double turned = angle + 1 + i * 2.1;
+            shape[i] = new double[] {out * Math.cos(turned), out * Math.sin(turned), i == 0 ? 7 + random.nextInt(5) : 3 + random.nextInt(3)};
+        }
+        boolean placed = false;
+        for (int dx = -REACH; dx <= REACH; dx++) {
+            for (int dz = -REACH; dz <= REACH; dz++) {
+                double height = 0;
+                double lean = slant * (dx * Math.cos(angle) + dz * Math.sin(angle));
+                for (double[] spire : shape) {
+                    double off = Math.hypot(dx - spire[0], dz - spire[1]);
+                    height = Math.max(height, off > REACH ? 0 : spire[2] - 2.6 * off + lean);
+                }
+                placed |= height >= 1 && banded(ground, x + dx, y, z + dz, Mth.floor(height + random.nextDouble()));
+            }
+        }
+        return placed;
+    }
+
+    /** A column of Trollheim's rock. Crags stand on ledges, and may reach over the edge of one. */
+    private static boolean banded(Ground ground, int x, int middle, int z, int height) {
+        int floor = ground.earth(x, z);
+        if (floor == Ground.WET || Math.abs(floor - middle) > 2 * UNEVEN) {
+            return false;
+        }
+        boolean placed = false;
+        for (int y = floor + 1; y <= middle + height; y++) {
+            placed |= ground.fill(x, y, z, TrollRock.at(x, y, z));
         }
         return placed;
     }

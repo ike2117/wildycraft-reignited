@@ -36,14 +36,14 @@ import net.minecraft.world.phys.Vec3;
 /** Gielinor's trees and giant mushrooms: how they stand, what becomes of their leaves, and what their wood is good for. */
 final class GielinorTreeTests {
     private static final List<String> LEAFY = List.of("common", "oak", "great_oak", "shrub", "willow", "yew", "teak", "palm",
-            "maple", "elven_pine", "magic_tree", "bottle_tree", "jungle_palm", "date_palm", "coast_palm", "palm_shrub", "mahogany",
+            "maple", "elven_pine", "magic_tree", "bottle_tree", "jungle_palm", "date_palm", "coast_palm", "palm_shrub", "jungle_sapling", "jungle_bush", "mahogany",
             "arctic_pine", "wind_pine", "umbrella", "cypress");
     private static final List<String> OTHERS = List.of("charred_snag", "bleached_snag", "charred_stump", "bleached_stump",
             "tall_mushroom", "yellow_bell", "slate_bell", "terracotta_bell", "small_mushroom", "mushtree", "sulliuscep",
             "elven_snag", "isafdar_mushrooms", "mire_snag", "mire_log", "mire_root", "mire_mushroom", "haunted_tree");
     /** Thin ones, whose blocks may touch at an edge only. */
     private static final Set<String> SLENDER = Set.of("elven_snag", "mire_snag", "haunted_tree", "jungle_palm", "date_palm",
-            "coast_palm", "wind_pine", "umbrella");
+            "coast_palm", "jungle_sapling", "wind_pine", "umbrella");
     /** What planks each log makes. */
     private static final Map<String, String> PLANKS = Map.of("willow_log", "spruce", "yew_log", "mangrove",
             "charred_log", "dark_oak", "bleached_log", "birch", "maple_log", "jungle", "palm_log", "acacia", "magic_log", "birch");

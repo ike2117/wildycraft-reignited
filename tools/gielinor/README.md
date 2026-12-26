@@ -38,6 +38,10 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   stands, and it looks only at the ground and never at other trees. Where two meet, `TreeMerge` decides by the blocks
   alone. That keeps a wood the same in whatever order its chunks are finished. The test `gielinor.groves` checks it.
   Misthalin, the Wilderness and Fossil Island still place theirs one by one, as `GielinorTreeFeature` does.
+- A grove's undergrowth (`Thicket` in Java) tries each column once, with a plant that depends on the column alone, and
+  `TreeMerge` takes out the whole plant if a tree needs any part of it. Vines give way to everything.
+- Troll Country's steps are the channel `terraces` of `landform`, which follows the density function `slopes`. The bands on its
+  walls come from the feature `troll_rock`, as the surface rule `steep` only knows slopes to the north and the east.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
   `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
 - A new log needs a stripped one in `stripped()` in `blocks.py`, for NeoForge's data maps, and in `ForgeWoods` for 1.20.1. New
