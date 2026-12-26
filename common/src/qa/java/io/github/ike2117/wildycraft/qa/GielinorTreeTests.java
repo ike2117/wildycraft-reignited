@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.qa;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +23,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -49,9 +49,9 @@ final class GielinorTreeTests {
      * Places with many trees in the seed of the tests' world: Misthalin's woods and river, Fossil Island's valley and coast,
      * Kandarin, Tirannwn around a magic tree, and Karamja.
      */
-    private static final List<GielinorMap.Spot> WOODS = List.of(new GielinorMap.Spot(52, -364), new GielinorMap.Spot(-270, 190),
-            new GielinorMap.Spot(-952, 334), new GielinorMap.Spot(-1100, -60), new GielinorMap.Spot(1900, 1560),
-            new GielinorMap.Spot(-2395, 1177), new GielinorMap.Spot(-700, 1350));
+    private static final List<GielinorMap.Spot> WOODS = List.of(new GielinorMap.Spot(-80, 360), new GielinorMap.Spot(-150, -360),
+            new GielinorMap.Spot(1700, 1100), new GielinorMap.Spot(1330, 1250), new GielinorMap.Spot(-1600, 1220),
+            new GielinorMap.Spot(1970, 64), new GielinorMap.Spot(450, -2560));
 
     private GielinorTreeTests() {
     }
@@ -220,11 +220,8 @@ final class GielinorTreeTests {
 
     static void falls(ServerLevel level, String name) {
         List<BlockPos> leaves = leavesOf(level);
-        List<BlockPos> ends = grown(level).entrySet().stream()
-                .filter(log -> log.getValue().is(BlockTags.LOGS) && QaContext.id(log.getValue()).startsWith("minecraft:")
-                        && !QaContext.id(log.getValue()).endsWith("_wood") && showsEnds(level, log.getKey(), log.getValue()))
-                .map(Map.Entry::getKey).toList();
-        QaContext.check(ends.isEmpty(), name + " shows the cut ends of logs at " + ends);
+        List<BlockState> barked = grown(level).values().stream().filter(GielinorTreeTests::hasBarkAllRound).toList();
+        QaContext.check(barked.isEmpty(), name + " has wood with bark on its ends: " + barked);
         QaContext.check(!leaves.isEmpty(), name + " has " + leaves.size() + " leaves");
         QaContext.check(leaves.stream().noneMatch(pos -> level.getBlockState(pos).getValue(LeavesBlock.PERSISTENT)),
                 name + " has leaves that never fall");
@@ -240,15 +237,10 @@ final class GielinorTreeTests {
         QaContext.equal(grown(level).size(), 0, "leaves and vines of " + name + " after it was felled");
     }
 
-    private static boolean showsEnds(ServerLevel level, BlockPos pos, BlockState log) {
-        for (Direction side : Direction.values()) {
-            BlockState beside = level.getBlockState(pos.relative(side));
-            boolean closed = beside.is(BlockTags.LOGS) || beside.is(Blocks.GRASS_BLOCK) || beside.is(Blocks.DIRT);
-            if (side.getAxis() == log.getValue(RotatedPillarBlock.AXIS) && !closed) {
-                return true;
-            }
-        }
-        return false;
+    /** Trees are made of ordinary logs, as Minecraft's are. The blocks with bark on all six sides are for builders. */
+    static boolean hasBarkAllRound(BlockState state) {
+        return state.is(BlockTags.LOGS) && (QaContext.id(state).endsWith("_wood")
+                || state.hasProperty(GielinorLogBlock.BARK) && state.getValue(GielinorLogBlock.BARK));
     }
 
     private static List<BlockPos> leavesOf(ServerLevel level) {
@@ -276,17 +268,20 @@ final class GielinorTreeTests {
     static void woods(QaContext q) {
         for (GielinorMap.Spot spot : WOODS) {
             Map<BlockPos, BlockState> leaves = new HashMap<>();
-            Map<BlockPos, Integer> alive = new HashMap<>();
+            Map<BlockPos, BlockState> logs = new HashMap<>();
             for (int i = 0; i < 25; i++) {
                 int chunkX = (spot.x() >> 4) + i % 5 - 2;
                 int chunkZ = (spot.z() >> 4) + i / 5 - 2;
-                q.server(() -> collect(GielinorMap.level(q), chunkX << 4, chunkZ << 4, leaves, alive));
+                q.server(() -> collect(GielinorMap.level(q), chunkX << 4, chunkZ << 4, leaves, logs));
             }
+            Map<BlockPos, Integer> alive = new HashMap<>();
+            logs.keySet().forEach(pos -> alive.put(pos, 0));
             spread(alive, leaves, LIVING);
             List<BlockPos> inner = leaves.keySet().stream().filter(pos -> Math.abs((pos.getX() >> 4) - (spot.x() >> 4)) < 2
                     && Math.abs((pos.getZ() >> 4) - (spot.z() >> 4)) < 2).toList();
             List<BlockPos> dying = inner.stream().filter(pos -> !alive.containsKey(pos)).toList();
             long persistent = inner.stream().filter(pos -> leaves.get(pos).getValue(LeavesBlock.PERSISTENT)).count();
+            QaContext.check(logs.values().stream().noneMatch(GielinorTreeTests::hasBarkAllRound), "wood with bark on its ends around " + spot);
             QaContext.check(inner.size() > 200, "only " + inner.size() + " leaves around " + spot);
             QaContext.check(dying.isEmpty(), dying.size() + " leaves around " + spot + " are too far from wood: "
                     + dying.stream().limit(5).toList());
@@ -295,14 +290,14 @@ final class GielinorTreeTests {
         }
     }
 
-    private static void collect(ServerLevel level, int minX, int minZ, Map<BlockPos, BlockState> leaves, Map<BlockPos, Integer> logs) {
+    private static void collect(ServerLevel level, int minX, int minZ, Map<BlockPos, BlockState> leaves, Map<BlockPos, BlockState> logs) {
         level.getChunk(minX >> 4, minZ >> 4);
         for (BlockPos pos : BlockPos.betweenClosed(minX, 50, minZ, minX + 15, 170, minZ + 15)) {
             BlockState state = level.getBlockState(pos);
             if (state.is(BlockTags.LEAVES)) {
                 leaves.put(pos.immutable(), state);
             } else if (state.is(BlockTags.LOGS)) {
-                logs.put(pos.immutable(), 0);
+                logs.put(pos.immutable(), state);
             }
         }
     }

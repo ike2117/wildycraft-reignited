@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * A log. One that grew has bark on its ends, too, as nobody has cut it: else every bend of a limb would show rings. It is the
- * same item either way, and one that is placed by hand has its ends cut.
+ * A log. Trees that grew in earlier versions have bark on its ends, too. Those worlds still have such logs, and nothing makes new
+ * ones. It is the same item either way.
  */
 public final class GielinorLogBlock extends RotatedPillarBlock {
     public static final BooleanProperty BARK = BooleanProperty.create("bark");

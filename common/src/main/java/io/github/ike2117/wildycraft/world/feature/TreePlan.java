@@ -2,7 +2,6 @@ package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
-import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,8 +46,7 @@ final class TreePlan {
     private static final byte OTHER = 2;
     /** Wood along an axis: this plus the axis's ordinal. */
     private static final byte WOOD = 3;
-    /** The same with its ends cut. */
-    private static final byte CUT = 6;
+    private static final byte UPRIGHT = (byte) (WOOD + Direction.Axis.Y.ordinal());
 
     private static final byte ROOT = 1;
     private static final byte TRUNK = 2;
@@ -87,13 +85,10 @@ final class TreePlan {
     }
 
     void wood(int x, int y, int z, Direction.Axis axis) {
-        set(x, y, z, WOOD, axis);
-    }
-
-    private void set(int x, int y, int z, byte kind, Direction.Axis axis) {
         int index = index(x, y, z);
-        if (index >= 0) {
-            parts[index] = (byte) (kind + axis.ordinal());
+        // A limb begins inside its trunk, which goes on past it: the trunk would show rings on its side otherwise.
+        if (index >= 0 && parts[index] != UPRIGHT) {
+            parts[index] = (byte) (WOOD + axis.ordinal());
         }
     }
 
@@ -112,7 +107,7 @@ final class TreePlan {
     /** What is left of a trunk that broke off. */
     void stump(int top) {
         for (int y = 0; y <= top; y++) {
-            set(0, y, 0, CUT, Direction.Axis.Y);
+            wood(0, y, 0, Direction.Axis.Y);
         }
     }
 
@@ -125,7 +120,7 @@ final class TreePlan {
 
     /** Only a trunk that lies there, with both its ends broken off. */
     void lying(Direction direction, int length) {
-        set(0, 0, 0, CUT, direction.getAxis());
+        wood(0, 0, 0, direction.getAxis());
         fallen = direction;
         fallenFrom = 1;
         fallenLength = length;
@@ -329,7 +324,7 @@ final class TreePlan {
         for (int index = 0; index < parts.length; index++) {
             byte part = parts[index];
             if (part >= WOOD) {
-                placed |= placeWood(level, origin, pos, index, wood);
+                placed |= put(level, at(pos, origin, index), wood(wood, part));
             } else if (part == CROWN && distances[index] >= 0) {
                 placed |= put(level, at(pos, origin, index), leaves ? leaf(crown, distances[index]) : crown);
             }
@@ -492,42 +487,9 @@ final class TreePlan {
         boolean placed = false;
         for (int i = fallenFrom; (length > 1 || fallenFrom == 1) && i < fallenFrom + length; i++) {
             pos.setWithOffset(origin, fallen.getStepX() * i, 0, fallen.getStepZ() * i);
-            placed |= put(level, pos, wood(wood, (byte) (CUT + fallen.getAxis().ordinal())));
+            placed |= put(level, pos, wood(wood, (byte) (WOOD + fallen.getAxis().ordinal())));
         }
         return placed;
-    }
-
-    private boolean placeWood(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, int index, BlockState wood) {
-        BlockState state = wood(wood, parts[index]);
-        // Vanilla's logs have no bark on their ends. Where those would show, it is the block that has it all around.
-        Block bark = bark(wood);
-        if (bark != null && parts[index] < CUT && showsEnds(level, origin, pos, index)) {
-            state = wood(bark.defaultBlockState(), parts[index]);
-        }
-        return put(level, at(pos, origin, index), state);
-    }
-
-    /** The block with bark on all sides that belongs to one of vanilla's logs, or null for other blocks. */
-    @Nullable
-    private static Block bark(BlockState log) {
-        return log.is(Blocks.OAK_LOG) ? Blocks.OAK_WOOD : log.is(Blocks.SPRUCE_LOG) ? Blocks.SPRUCE_WOOD
-                : log.is(Blocks.MANGROVE_LOG) ? Blocks.MANGROVE_WOOD : log.is(Blocks.JUNGLE_LOG) ? Blocks.JUNGLE_WOOD : null;
-    }
-
-    /** Whether one end of a piece of wood is free, or has only leaves on it. What is below it has been placed before. */
-    private boolean showsEnds(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos, int index) {
-        int step = switch (Direction.Axis.values()[parts[index] - WOOD]) {
-            case X -> 1;
-            case Y -> LAYER;
-            case Z -> WIDTH;
-        };
-        int before = neighbor(index, -step);
-        int after = neighbor(index, step);
-        if (after < 0 || parts[after] < WOOD) {
-            return true;
-        }
-        return (before < 0 || parts[before] < WOOD)
-                && (step != LAYER || !GroundBlocks.isEarth(level.getBlockState(at(pos, origin, index).move(0, -1, 0))));
     }
 
     /** Air and small plants, but neither water nor lava. */
@@ -542,12 +504,8 @@ final class TreePlan {
     }
 
     private static BlockState wood(BlockState wood, byte part) {
-        BlockState state = wood;
-        boolean cut = part >= CUT;
-        if (state.hasProperty(RotatedPillarBlock.AXIS)) {
-            state = state.setValue(RotatedPillarBlock.AXIS, Direction.Axis.values()[part - (cut ? CUT : WOOD)]);
-        }
-        return state.hasProperty(GielinorLogBlock.BARK) ? state.setValue(GielinorLogBlock.BARK, !cut) : state;
+        return wood.hasProperty(RotatedPillarBlock.AXIS)
+                ? wood.setValue(RotatedPillarBlock.AXIS, Direction.Axis.values()[part - WOOD]) : wood;
     }
 
     private static BlockState leaf(BlockState leaves, int distance) {

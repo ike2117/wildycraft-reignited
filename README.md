@@ -90,15 +90,15 @@ Reignited adds a quick-prayer system with a Prayer skill from level 1 to 99.
 
 ## Gielinor
 
-A dimension with the caves of Minecraft 1.6.4 and 19 biomes after RuneScape's regions. You always arrive in Misthalin. The seed decides which two to five of the ten other lands border on it, whether it has a coast, and what lies behind. Beyond them the mainland goes on into wide lands grouped by climate. The [wiki](docs/wiki/Gielinor.md) has maps.
+A dimension with the caves of Minecraft 1.6.4 and 21 biomes after RuneScape's regions. You always arrive in Misthalin. The seed decides which two to five of eight other lands border on it, whether it has a coast, and what lies behind. Beyond them the mainland goes on into wide lands grouped by climate. The [wiki](docs/wiki/Gielinor.md) has maps.
 
 - **Getting there.** There is no portal yet. Use `/execute in wildycraft:gielinor run tp @s 0 100 0`, and `/execute in minecraft:overworld run tp @s 0 100 0` to go back. Switch to Creative mode first: both drop you from Y 100, and the fall can kill.
-- **Regions.** Misthalin is at the origin in every world. Around it, the seed decides the order, direction and distance of the regions, as well as their borders, coasts and rivers. Regions that belong together stay together, and cold lands never border on hot ones. Karamja and Fossil Island are islands, in seas that open to the ocean, wherever they do not border on Misthalin. The other lands are parts of the mainland, but for the small Fremennik Isles. All 19 biomes are within about 2,800 blocks. Farther out the climate decides, in lands that are usually 900 to 2,700 blocks wide.
+- **Regions.** Misthalin is at the origin in every world. Around it, the seed decides the order, direction and distance of the regions, as well as their borders, coasts and rivers. Regions that belong together stay together, and cold lands never border on hot ones. Karamja and Fossil Island are always islands, in seas that open to the ocean and are a boat trip wide. The other lands are parts of the mainland, but for the small Fremennik Isles. All 21 biomes are within about 2,800 blocks. Farther out the climate decides, in lands that are usually 900 to 2,700 blocks wide.
 - **Caves.** The carvers repeat the 1.6.4 generator draw for draw. With the same seed, caves are in the same places as in 1.6.4, as far as the terrain allows. Ravines have the same shapes and frequency but different places, because current versions of the game give each carver its own seed. Terrain is 0 to 255 blocks high, without noise caves, aquifers, deepslate or ore veins.
 - **Ores.** 1.6.4's amounts and heights for the old ores, plus copper, Mithril, Adamantite and Runite, with more in some regions. Veins get their shape from the current game, which differs a little from 1.6.4.
 - **Existing worlds** get the dimension when they are next opened. Minecraft can warn once about experimental settings, as with any modded dimension.
 - There are no structures yet, not even monster rooms. The [plan](docs/design/gielinor-structures.md) lists what is meant to come.
-- Data packs can use the biome tags `#wildycraft:is_gielinor`, `is_misthalin`, `is_wilderness`, `is_morytania`, `is_kharidian` and `is_karamja`. The data files come from [a generator](tools/gielinor/README.md).
+- Data packs can use the biome tags `#wildycraft:is_gielinor`, `is_misthalin`, `is_wilderness`, `is_morytania`, `is_kharidian`, `is_karamja` and `is_fossil_island`. The data files come from [a generator](tools/gielinor/README.md).
 
 ## Project layout
 

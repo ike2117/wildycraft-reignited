@@ -66,12 +66,13 @@ CLIFF_FOOT = 66
 # Snow falls on Troll Country from about here up, too, by its temperature.
 SNOW_LINE = 102
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
-TRACKS, SWAMP = "wildycraft:gielinor_tracks", "wildycraft:gielinor_fossil_swamp"
+TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
 # Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
 TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
-# The Java enum FossilZone has the same numbers.
-FOSSIL_BEACH = 65
-FOSSIL_LOWLAND, FOSSIL_SWAMP = 71, 0.22
+# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorAtlas has the numbers of the water.
+TAR_RIM, TAR_POOL = 0.105, 0.47
+# Nothing of the sea's or a beach's sand is higher than this.
+SAND_TOP = 66
 
 
 def pools():
@@ -148,13 +149,17 @@ def tops():
              when(DRY, track(), when(noise(0.45), block("coarse_dirt"))),
              GRASS),
         when(biome("fossil_mushroom_forest"),
-             in_swamp(tar()),
-             when(negate(above(FOSSIL_BEACH + 1)), sand()),
              when(STEEP, crag()),
-             when(DRY, track(), when(noise(0.4), block("moss_block")), when(noise(-10, -0.55), block("podzol"))),
+             when(DRY, track(), when(noise(0.4), block("moss_block"))),
              GRASS),
-        when(biome("gielinor_beach"), sand()),
+        when(biome("fossil_valley"),
+             when(STEEP, crag()),
+             when(DRY, track()),
+             GRASS),
+        when(biome("fossil_tar_swamp"), swamp()),
+        when(biome("gielinor_beach"), when(above(SAND_TOP), crag()), sand()),
         when(biome("gielinor_ocean"),
+             when(above(SAND_TOP), crag()),
              when(DRY, sand()),
              bed()),
         when(biome("gielinor_river"),
@@ -195,13 +200,18 @@ def crag():
     return first(when(noise(0.2), block("andesite")), when(noise(-10, -0.35), block("mossy_cobblestone")), block("stone"))
 
 
-def in_swamp(rule):
-    return when(negate(above(FOSSIL_LOWLAND + 1)), when(noise(FOSSIL_SWAMP, name=SWAMP), rule))
+def swamp():
+    """Mud with tussocks of grass, and tar that has dried in patches along the water."""
+    return first(
+        when(DRY,
+             when(noise(0.12), first(when(noise(-TAR_RIM, TAR_RIM, TAR), tar()), when(noise(TAR_POOL, name=TAR), tar()),
+                                     when(noise(-10, -TAR_POOL, TAR), tar()))),
+             when(noise(-10, -0.25), GRASS)),
+        block("mud"))
 
 
 def tar():
-    """The deepest of it is black."""
-    return first(when(noise(0.36, name=SWAMP), block("black_terracotta")), block("mud"))
+    return block("black_terracotta")
 
 
 def strata(*layers):
@@ -233,11 +243,9 @@ def fillers():
         when(biome("morytania_swamp"), when(noise(0.4), block("mud")), block("dirt")),
         when(biome("morytania_forest"), when(negate(DRY), block("mud")), block("dirt")),
         when(biome("kharidian_desert"), when(STEEP, when(above(CLIFF_FOOT), desert_strata())), sand()),
-        when(biome("gielinor_beach"), sand()),
-        when(biome("fossil_mushroom_forest"),
-             in_swamp(block("mud")),
-             when(negate(above(FOSSIL_BEACH + 1)), sand()),
-             when(STEEP, crag())),
+        when(biome("gielinor_beach", "gielinor_ocean"), when(above(SAND_TOP), crag()), sand()),
+        when(biome("fossil_tar_swamp"), block("mud")),
+        when(biome("fossil_mushroom_forest", "fossil_valley"), when(STEEP, crag())),
         when(biome("troll_country"), when(negate(STEEP), when(above(SNOW_LINE, 2), block("snow_block"))), block("stone")),
         when(biome("varlamore_savannah"), when(above(CLIFF_FOOT), savannah_strata())),
         block("dirt"))
@@ -264,10 +272,9 @@ def rules():
              when(FILLED,
                   when(UNDER, fillers()),
                   when(sandy, when(DEEP, block("sandstone"))),
-                  # Under the beaches, and not under the tar.
-                  when(biome("fossil_mushroom_forest"), when(negate(above(FOSSIL_BEACH + 1)),
-                       when(negate(noise(FOSSIL_SWAMP, name=SWAMP)), when(DEEP, block("sandstone"))))),
                   when(CLIFF, when(above(CLIFF_FOOT),
                                    when(biome("kharidian_desert"), desert_strata()),
                                    when(biome("varlamore_savannah"), savannah_strata())))),
-             when(TOP, when(biome("morytania_swamp", "morytania_forest"), block("mud")), bed())))
+             when(TOP, when(biome("morytania_swamp", "morytania_forest"), block("mud")),
+                  # The beds of its pools and runs.
+                  when(biome("fossil_tar_swamp"), when(noise(0.15), tar()), block("mud")), bed())))

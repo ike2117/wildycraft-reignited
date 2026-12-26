@@ -32,6 +32,8 @@ final class GielinorSurvey {
     private static final int BORDER = 4;
     /** The least dry land of each region, in cells. */
     private static final int LEAST_LAND = 40;
+    /** The same for each part of Fossil Island: some 300 by 300 blocks. */
+    private static final int LEAST_DISTRICT = 60;
     /** So many cells of sea are no pond. */
     private static final int LEAST_SEA = 60;
     /** The part of the Salve that has to be on land. Its mouths are in the sea, and in some worlds the border is short. */
@@ -41,6 +43,8 @@ final class GielinorSurvey {
     private static final double BANKS = 110;
     /** Snow is no closer to heat than this, in cells. */
     private static final int APART = 2;
+    /** No other land is closer to Karamja or Fossil Island than this, in cells. */
+    private static final int STRAIT = 4;
     /** The middle of an island and of White Wolf Mountain, in their radii. */
     private static final double MIDDLE = 0.4;
     /** The least there is of an island's middle, in cells. */
@@ -80,12 +84,13 @@ final class GielinorSurvey {
     }
 
     /**
-     * Whether a map has these lands around Misthalin, land for every region and island, no snow beside a hot land, both
+     * Whether a map has these lands around Misthalin, land for every region and island, a strait around
+     * Karamja and Fossil Island, no snow beside a hot land, both
      * rivers and White Wolf Mountain.
      */
     boolean holds(GielinorAtlas atlas, Set<GielinorBiome> neighbours) {
         Walk walk = new Walk(atlas);
-        return walk.sizes() && walk.climates() && walk.isles() && walk.neighbours(neighbours) && walk.salve() && walk.whiteWolf()
+        return walk.sizes() && walk.climates() && walk.isles() && walk.overseas() && walk.neighbours(neighbours) && walk.salve() && walk.whiteWolf()
                 && walk.lum();
     }
 
@@ -95,6 +100,7 @@ final class GielinorSurvey {
             case WILDERNESS_VOLCANIC -> GielinorBiome.WILDERNESS;
             case MORYTANIA_FOREST -> GielinorBiome.MORYTANIA_SWAMP;
             case KARAMJA_VOLCANO -> GielinorBiome.KARAMJA_JUNGLE;
+            case FOSSIL_TAR_SWAMP, FOSSIL_VALLEY -> GielinorBiome.FOSSIL_MUSHROOM_FOREST;
             default -> biome;
         };
     }
@@ -173,10 +179,16 @@ final class GielinorSurvey {
 
         boolean sizes() {
             int[] sizes = new int[GielinorBiome.ALL.size()];
+            int[] parts = new int[sizes.length];
             for (GielinorBiome biome : dry) {
                 if (biome != null) {
                     sizes[whole(biome).ordinal()]++;
+                    parts[biome.ordinal()]++;
                 }
+            }
+            if (Math.min(parts[GielinorBiome.FOSSIL_MUSHROOM_FOREST.ordinal()], Math.min(parts[GielinorBiome.FOSSIL_TAR_SWAMP.ordinal()],
+                    parts[GielinorBiome.FOSSIL_VALLEY.ordinal()])) < LEAST_DISTRICT) {
+                return false;
             }
             for (GielinorBiome biome : atlas.regions()) {
                 if (whole(biome) == biome && sizes[biome.ordinal()] < LEAST_LAND) {
@@ -219,6 +231,33 @@ final class GielinorSurvey {
                 }
                 if (found < LEAST_ISLE) {
                     return false;
+                }
+            }
+            return true;
+        }
+
+        /** Whether there is a wide strait between Karamja, Fossil Island and all other land, however high the noise raises it. */
+        boolean overseas() {
+            for (int cell = 0; cell < dry.length; cell++) {
+                GielinorBiome own = land[cell] == null ? null : whole(land[cell]);
+                if ((own == GielinorBiome.KARAMJA_JUNGLE || own == GielinorBiome.FOSSIL_MUSHROOM_FOREST) && !isAlone(cell, own)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private boolean isAlone(int middle, GielinorBiome own) {
+            for (int i = 0; i < (2 * STRAIT + 1) * (2 * STRAIT + 1); i++) {
+                int dx = i / (2 * STRAIT + 1) - STRAIT;
+                int dz = i % (2 * STRAIT + 1) - STRAIT;
+                int column = middle / CELLS + dx;
+                int row = middle % CELLS + dz;
+                if (dx * dx + dz * dz <= STRAIT * STRAIT && column >= 0 && row >= 0 && column < CELLS && row < CELLS) {
+                    GielinorBiome other = land[column * CELLS + row];
+                    if (other != null && whole(other) != own) {
+                        return false;
+                    }
                 }
             }
             return true;

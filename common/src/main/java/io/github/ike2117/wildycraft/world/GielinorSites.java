@@ -10,12 +10,15 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Where land for ten groups of regions lies around Misthalin, before anyone knows which group gets which. Two to five of the
  * sites are put beside Misthalin, each along a stretch of its own length, and in some worlds the sea has a stretch, too. The
- * others are strewn over the land behind them.
+ * others are strewn over the land behind them. The last two are for islands: they lie in wide seas that are open to the ocean,
+ * and all other land keeps away from those.
  *
  * <p>Angles are in radians, distances in blocks from the origin.
  */
 final class GielinorSites {
     static final int SITES = 10;
+    /** The sites from this number on are islands. */
+    static final int MAINLAND = 8;
     private static final double TURN = 2 * Math.PI;
     /** How likely it is that Misthalin has a coast, by the number of its neighbours. */
     private static final double[] COAST = {1, 1, 0.9, 0.65, 0.5, 0.3};
@@ -25,18 +28,22 @@ final class GielinorSites {
     private static final double STEP = 25;
     /** The least distance to Misthalin of the sites that are not beside it. */
     private static final double BEHIND = 210;
-    /** Karamja and Fossil Island are no narrower than this when they are islands. */
-    private static final double ISLAND = 430;
-    /** An island's sea begins this far on its near side and is this much wider than the island on either side. */
-    private static final double STRAIT = 60;
-    private static final double SOUND = 480;
+    /** The least and the most that an island's main part measures from its middle to the shore. */
+    private static final double ISLAND = 490;
+    private static final double WIDEST_ISLAND = 640;
+    /** An island's sea is this wide before it comes to any mainland, and that much wider than the island on its way to the ocean. */
+    private static final double STRAIT = 260;
+    private static final double SOUND = 420;
+    /** No other island is closer than this. */
+    private static final double BETWEEN_ISLANDS = 420;
+    /** The part of its narrower radius by which a neighbour of Misthalin may reach into that sea, and a site behind it. */
+    private static final double SHORE = 0.2;
+    private static final double SHORE_BEHIND = 0.3;
     /** It goes on to this distance from the origin, or into Misthalin's sea if that is no farther from the island than this. */
     private static final double OCEAN = 3700;
     private static final double SAME_SEA = 2300;
     /** The directions it may open in, from the one away from the origin. */
     private static final double[] OPENINGS = {0, 0.35, -0.35, 0.7, -0.7};
-    /** The part of its narrower radius by which another site may reach into it. */
-    private static final double SHORE = 0.3;
     /** How far the middles of sites can be from the origin. */
     private static final double FARTHEST = 2350;
 
@@ -59,6 +66,9 @@ final class GielinorSites {
     private final List<Oval> home = new ArrayList<>();
     private final List<Site> sites = new ArrayList<>();
     private final List<Oval> seas = new ArrayList<>();
+    private final List<Site> islands = new ArrayList<>();
+    /** Those of the seas that are around the islands. */
+    private final List<Oval> straits = new ArrayList<>();
     /** The direction in which the sea comes closest to Misthalin. */
     private double seaward;
 
@@ -71,9 +81,12 @@ final class GielinorSites {
         GielinorSites sites = new GielinorSites(random);
         sites.settle();
         sites.surround(near);
-        boolean room = true;
-        for (int i = sites.sites.size(); i < SITES && room; i++) {
+        boolean room = sites.island() && sites.island();
+        for (int i = sites.sites.size(); i < MAINLAND && room; i++) {
             room = sites.behind();
+        }
+        if (room) {
+            sites.sites.addAll(sites.islands);
         }
         return sites;
     }
@@ -94,21 +107,46 @@ final class GielinorSites {
         return seaward;
     }
 
-    /** The main part of the island on a site. */
-    Oval shore(int site) {
-        Oval body = sites.get(site).body();
-        return new Oval(body.x(), body.z(), body.cos(), body.sin(), Math.max(body.along(), ISLAND), Math.max(body.across(), ISLAND));
+    /** Puts an island where a wide sea around it opens to the ocean. False if there is no room left. */
+    private boolean island() {
+        for (int i = 0; i < MAX_PLACES; i++) {
+            double angle = range(0, TURN);
+            Oval body = oval(range(1350, FARTHEST), angle, range(0, TURN), range(ISLAND, WIDEST_ISLAND), range(ISLAND, WIDEST_ISLAND));
+            List<Oval> ovals = new ArrayList<>(List.of(body));
+            lobe(ovals, angle, Math.PI / 2);
+            if (islands.stream().anyMatch(other -> isClose(ovals, other.ovals(), BETWEEN_ISLANDS))) {
+                continue;
+            }
+            Oval sea = strait(body);
+            List<Oval> around = ovals.stream().map(oval -> widened(oval, STRAIT)).toList();
+            if (sea != null && around.stream().allMatch(this::isOpen)) {
+                islands.add(new Site(ovals));
+                straits.add(sea);
+                straits.addAll(around);
+                seas.add(sea);
+                seas.addAll(around);
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** The sea for an island on a site. It is open to the ocean on the far side, or null if there is other land all around. */
-    @Nullable Oval strait(int site) {
-        Oval shore = shore(site);
+    private static boolean isClose(List<Oval> some, List<Oval> others, double least) {
+        return some.stream().anyMatch(one -> others.stream().anyMatch(other -> gap(one, other) < least));
+    }
+
+    private static Oval widened(Oval oval, double by) {
+        return new Oval(oval.x(), oval.z(), oval.cos(), oval.sin(), oval.along() + by, oval.across() + by);
+    }
+
+    /** The way from an island to the ocean on its far side or into Misthalin's sea, or null if there is land on all of them. */
+    private @Nullable Oval strait(Oval shore) {
         Oval bay = seas.get(1);
         double towards = StrictMath.atan2(bay.z() - shore.z(), bay.x() - shore.x());
         double away = Math.sqrt(Mth.square(bay.x() - shore.x()) + Mth.square(bay.z() - shore.z()));
         if (away < SAME_SEA) {
             Oval strait = strait(shore, towards, away);
-            if (isOpen(strait, site)) {
+            if (isOpen(strait)) {
                 return strait;
             }
         }
@@ -119,7 +157,7 @@ final class GielinorSites {
             double beside = middle * StrictMath.sin(opening);
             double length = Math.sqrt(OCEAN * OCEAN - beside * beside) - middle * StrictMath.cos(opening);
             Oval strait = strait(shore, outward + opening, length);
-            if (isOpen(strait, site)) {
+            if (isOpen(strait)) {
                 return strait;
             }
         }
@@ -135,20 +173,10 @@ final class GielinorSites {
                 shore.reach(angle + Math.PI / 2) + SOUND);
     }
 
-    private boolean isOpen(Oval strait, int own) {
-        for (Oval part : home) {
-            if (gap(part, strait) < 0) {
-                return false;
-            }
-        }
-        for (int i = 0; i < sites.size(); i++) {
-            for (Oval part : sites.get(i).ovals()) {
-                if (i != own && gap(part, strait) < -SHORE * part.narrowest()) {
-                    return false;
-                }
-            }
-        }
-        return true;
+    /** Whether a sea leaves Misthalin and its neighbours alone. */
+    private boolean isOpen(Oval sea) {
+        return home.stream().allMatch(part -> gap(part, sea) > 0) && sites.stream()
+                .allMatch(site -> site.ovals().stream().allMatch(part -> gap(part, sea) > -SHORE * part.narrowest()));
     }
 
     static double distance(List<Oval> ovals, double x, double z) {
@@ -274,6 +302,11 @@ final class GielinorSites {
         }
         for (Oval sea : seas) {
             if (sea.distanceTo(oval.x(), oval.z()) < 1.12) {
+                return false;
+            }
+        }
+        for (Oval strait : straits) {
+            if (gap(oval, strait) < -SHORE_BEHIND * oval.narrowest()) {
                 return false;
             }
         }

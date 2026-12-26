@@ -14,7 +14,7 @@ import net.minecraft.world.level.biome.Climate;
 
 /**
  * Follows Misthalin's borders from up close, where {@link GielinorMainland} only sees the long ones, and looks for what the
- * other lands owe to them: rivers, mountains and islands.
+ * other lands owe to them: rivers and mountains.
  */
 final class GielinorBorders {
     /** Blocks between two samples, and the distance along each axis that Misthalin does not reach. */
@@ -57,7 +57,7 @@ final class GielinorBorders {
         this.chart = GielinorChart.of(sampler);
         walk();
         number();
-        islands();
+        overseas();
         salve();
         whiteWolf();
         lum();
@@ -126,20 +126,11 @@ final class GielinorBorders {
         }
     }
 
-    /** Karamja and Fossil Island are islands if, and only if, they do not border on Misthalin. */
-    private void islands() {
-        Set<GielinorBiome> islands = EnumSet.noneOf(GielinorBiome.class);
-        for (int place = 0; place < SIZE * SIZE; place += 1 + 3 * (place % SIZE == SIZE - 1 ? 0 : 1)) {
-            int x = block(place / SIZE) * 3 / 2;
-            int z = block(place % SIZE) * 3 / 2;
-            if (place / SIZE % 4 == 0 && chart.island(x, z) >= 0) {
-                islands.add(GielinorMainland.land(x, z, sampler));
-            }
-        }
+    /** Karamja and Fossil Island are far out at sea. {@link GielinorIslands} looks at the islands themselves. */
+    private void overseas() {
         for (GielinorBiome biome : OVERSEAS) {
-            if (islands.contains(biome) == borders.containsKey(biome)) {
-                flaws.add(biome.path() + (borders.containsKey(biome) ? " is an island and borders on Misthalin at "
-                        + where(borders.get(biome).get(0)) : " is no island and does not border on Misthalin"));
+            if (close.contains(biome)) {
+                flaws.add(biome.path() + " is beside Misthalin");
             }
         }
     }

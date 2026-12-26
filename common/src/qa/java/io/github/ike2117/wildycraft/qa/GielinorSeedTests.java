@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.qa;
 
 import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_MUSHROOM_FOREST;
+import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_TAR_SWAMP;
+import static io.github.ike2117.wildycraft.world.GielinorBiome.FOSSIL_VALLEY;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.FREMENNIK_ICELANDS;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.GIELINOR_BEACH;
 import static io.github.ike2117.wildycraft.world.GielinorBiome.GIELINOR_OCEAN;
@@ -69,7 +71,12 @@ final class GielinorSeedTests {
     private static final int SEEDS = 48;
     /** All those that can border on Misthalin. */
     private static final List<GielinorBiome> GROUPS = List.of(TROLL_COUNTRY, FREMENNIK_ICELANDS, WILDERNESS, MORYTANIA_SWAMP,
-            KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST, KHARIDIAN_DESERT, KARAMJA_JUNGLE, VARLAMORE_SAVANNAH);
+            KANDARIN_WOODLANDS, TIRANNWN_FOREST, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH);
+    /** Those that are only ever islands of the map, and never part of the lands beyond. */
+    private static final Set<GielinorBiome> OVERSEAS = EnumSet.of(KARAMJA_JUNGLE, KARAMJA_VOLCANO, FOSSIL_MUSHROOM_FOREST,
+            FOSSIL_TAR_SWAMP, FOSSIL_VALLEY);
+    /** No island of the map reaches this far from the origin. */
+    private static final double BEYOND = 5000;
     private static final int FEWEST_NEIGHBOURS = 2;
     private static final int MOST_NEIGHBOURS = 5;
     /** Misthalin lies by the sea if this many blocks of its border are coast. */
@@ -83,8 +90,8 @@ final class GielinorSeedTests {
      */
     private static final long KNOWN_SEED = 5;
     private static final List<GielinorBiome> KNOWN_ORDER =
-            List.of(FREMENNIK_ICELANDS, MORYTANIA_SWAMP, KARAMJA_JUNGLE, FOSSIL_MUSHROOM_FOREST, TIRANNWN_FOREST);
-    private static final double KNOWN_ANGLE = 2;
+            List.of(KANDARIN_WOODLANDS, MORYTANIA_SWAMP, FREMENNIK_ICELANDS, TIRANNWN_FOREST, VARLAMORE_SAVANNAH);
+    private static final double KNOWN_ANGLE = 102.6;
     /** What the maps of some seeds follow from. If these change, see GielinorAtlas.source. */
     private static final Map<Long, Long> FINGERPRINTS = Map.of(
             0L, -4677437881314361106L,
@@ -169,7 +176,8 @@ final class GielinorSeedTests {
 
     /**
      * In any world, the origin is on dry land in Misthalin, two to five lands border on that, and the mainland goes on behind
-     * them on several sides. Any land may be one of them, and in some worlds the sea is.
+     * them on several sides. Any land may be one of them but Karamja and Fossil Island,
+     * and in some worlds the sea is.
      */
     static void anySeed(QaContext q) {
         FINGERPRINTS.forEach((seed, print) -> QaContext.equal(GielinorChart.of(state(q, seed).sampler()).seed(), print,
@@ -538,6 +546,9 @@ final class GielinorSeedTests {
     private static void count(GielinorMap map, GielinorBiome[][] owners, Map<GielinorBiome, Integer> land) {
         for (int column = 0; column < GielinorMap.SIZE; column++) {
             for (int row = 0; row < GielinorMap.SIZE; row++) {
+                GielinorMap.Spot spot = new GielinorMap.Spot(map.block(column), map.block(row));
+                QaContext.check(spot.distance() < BEYOND || !OVERSEAS.contains(owners[column][row]),
+                        owners[column][row].path() + " beyond the map at " + spot);
                 if (isFar(map, column, row) && map.at(column, row) != GIELINOR_OCEAN) {
                     land.merge(owners[column][row], 1, Integer::sum);
                 }
@@ -558,9 +569,9 @@ final class GielinorSeedTests {
                 100 * cold / all, 100 * hot / all, 100 * (all - cold - hot) / all);
         q.note("land beyond the map: " + shares);
         QaContext.check(cold > 0.08 * all && hot > 0.15 * all && all - cold - hot > 0.25 * all, "one-sided climate: " + shares);
-        // All but those that are part of another one's land.
+        // All but those that are part of another one's land, or islands of the map.
         for (GielinorBiome biome : GielinorBiome.values()) {
-            boolean own = !WET.contains(biome) && biome != MISTHALIN_WOODS && biome != KHARIDIAN_OASIS;
+            boolean own = !WET.contains(biome) && biome != MISTHALIN_WOODS && biome != KHARIDIAN_OASIS && !OVERSEAS.contains(biome);
             QaContext.check(!own || land.containsKey(biome), "no " + biome.path() + " beyond the map");
         }
     }
@@ -582,7 +593,7 @@ final class GielinorSeedTests {
 
         GielinorMap map = GielinorMap.sample(q);
         int compared = 0;
-        for (GielinorBiome biome : GROUPS) {
+        for (GielinorBiome biome : GielinorBiome.values()) {
             compared += chunk(q, map.inside(biome));
         }
         compared += chunk(q, map.crater());

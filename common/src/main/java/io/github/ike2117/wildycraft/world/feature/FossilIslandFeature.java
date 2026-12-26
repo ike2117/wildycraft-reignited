@@ -1,16 +1,19 @@
 package io.github.ike2117.wildycraft.world.feature;
 
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** One of the large things that grow or lie on Fossil Island: which one depends on the {@link FossilZone}. */
+/** One of the large things that grow or lie on Fossil Island: which one depends on the part of the island. */
 public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration> {
     /** How far a boulder reaches into the ground, and the most that this may be uneven. */
     private static final int SUNK = 2;
@@ -32,65 +35,43 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
         }
         BlockPos above = new BlockPos(origin.getX(), y + 1, origin.getZ());
         int kind = random.nextInt(100);
-        return switch (FossilZone.at(level, origin.getX(), y, origin.getZ())) {
-            case COAST -> coast(level, ground, random, above, kind);
-            case SWAMP -> swamp(level, ground, random, above, kind);
-            case MUSHROOMS -> mushrooms(level, random, above, kind);
-            case VALLEY -> valley(level, ground, random, above, kind);
-        };
-    }
-
-    private static boolean coast(WorldGenLevel level, Ground ground, RandomSource random, BlockPos pos, int kind) {
-        if (kind < 20) {
-            return GielinorTree.PALM.grow(level, random, pos);
+        Holder<Biome> part = level.getBiome(above);
+        if (part.is(GielinorBiome.FOSSIL_TAR_SWAMP.key())) {
+            return swamp(level, ground, random, above, kind);
         }
-        if (kind < 27) {
-            return boulder(ground, random, pos, false);
-        }
-        if (kind < 29 && ground.isEven(pos.getX(), pos.getZ(), 5, 2)) {
-            return Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
-        }
-        return false;
+        return part.is(GielinorBiome.FOSSIL_VALLEY.key()) ? valley(level, ground, random, above, kind)
+                : part.is(GielinorBiome.FOSSIL_MUSHROOM_FOREST.key()) && mushrooms(level, random, above, kind);
     }
 
     private static boolean swamp(WorldGenLevel level, Ground ground, RandomSource random, BlockPos pos, int kind) {
-        if (kind < 8) {
+        if (kind < 7) {
             return GielinorTree.SULLIUSCEP.grow(level, random, pos);
         }
-        if (kind < 34) {
-            return (kind < 24 ? GielinorTree.CHARRED_SNAG : GielinorTree.BLEACHED_SNAG).grow(level, random, pos);
+        if (kind < 15) {
+            return GielinorTree.BLEACHED_SNAG.grow(level, random, pos);
         }
-        if (kind < 39 && ground.isEven(pos.getX(), pos.getZ(), 5, 2)) {
-            return Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
-        }
-        return kind < 47 && GielinorTree.SLATE_BELL.grow(level, random, pos);
+        return kind < 21 && ground.isEven(pos.getX(), pos.getZ(), 5, 2) && Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
     }
 
     private static boolean mushrooms(WorldGenLevel level, RandomSource random, BlockPos pos, int kind) {
-        GielinorTree tree = kind < 16 ? GielinorTree.TALL_MUSHROOM : kind < 26 ? GielinorTree.YELLOW_BELL
-                : kind < 35 ? GielinorTree.TERRACOTTA_BELL : kind < 46 ? GielinorTree.SLATE_BELL
-                : kind < 64 ? GielinorTree.SMALL_MUSHROOM : kind < 70 ? GielinorTree.MUSHTREE : GielinorTree.TEAK;
+        GielinorTree tree = kind < 18 ? GielinorTree.TALL_MUSHROOM : kind < 30 ? GielinorTree.YELLOW_BELL
+                : kind < 40 ? GielinorTree.TERRACOTTA_BELL : kind < 52 ? GielinorTree.SLATE_BELL
+                : kind < 70 ? GielinorTree.SMALL_MUSHROOM : GielinorTree.MUSHTREE;
         return kind < 76 && tree.grow(level, random, pos);
     }
 
     private static boolean valley(WorldGenLevel level, Ground ground, RandomSource random, BlockPos pos, int kind) {
-        if (kind < 24) {
+        if (kind < 26) {
             return GielinorTree.TEAK.grow(level, random, pos);
         }
-        if (kind < 32) {
+        if (kind < 35) {
             return GielinorTree.OAK.grow(level, random, pos);
         }
-        if (kind < 35) {
-            return GielinorTree.MUSHTREE.grow(level, random, pos);
-        }
-        if (kind < 42) {
-            return boulder(ground, random, pos, true);
-        }
-        return false;
+        return kind < 37 && boulder(ground, random, pos);
     }
 
-    /** A rounded rock, sunk into the ground, with moss on it where it is damp. */
-    private static boolean boulder(Ground ground, RandomSource random, BlockPos pos, boolean mossy) {
+    /** A rounded rock, sunk into the ground, with moss on it. */
+    private static boolean boulder(Ground ground, RandomSource random, BlockPos pos) {
         if (!ground.isEven(pos.getX(), pos.getZ(), 3, SUNK)) {
             return false;
         }
@@ -103,7 +84,7 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
                 double left = 1 - Mth.square(dx / wideX) - Mth.square(dz / wideZ);
                 int height = left <= 0 ? -SUNK - 1 : Mth.floor(tall * Math.sqrt(left) + 0.4);
                 placed |= stack(ground, pos.getX() + dx, pos.getY(), pos.getZ() + dz, height, random);
-                if (height >= 1 && mossy && random.nextInt(4) > 0) {
+                if (height >= 1 && random.nextInt(4) > 0) {
                     placed |= ground.fill(pos.getX() + dx, pos.getY() + height, pos.getZ() + dz, Blocks.MOSS_CARPET.defaultBlockState());
                 }
             }

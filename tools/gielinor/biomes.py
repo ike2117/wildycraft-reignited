@@ -7,6 +7,7 @@ NIGHT = (("spider", 100, 4, 4), ("zombie", 95, 4, 4), ("zombie_villager", 5, 1, 
          ("creeper", 100, 4, 4), ("slime", 100, 4, 4), ("enderman", 10, 1, 4), ("witch", 5, 1, 1))
 FARM = (("sheep", 12, 4, 4), ("pig", 10, 4, 4), ("chicken", 10, 4, 4), ("cow", 8, 4, 4))
 BATS = (("bat", 10, 8, 8),)
+FOSSIL_NIGHT = (("zombie", 60, 4, 4), ("skeleton", 60, 4, 4), ("spider", 60, 4, 4))
 GLOW_SQUID = (("glow_squid", 10, 4, 6),)
 # Vanilla deserts got camels after 1.21.1. Older versions have no rule about where one may appear.
 CAMELS = (("camel", 4, 1, 1),)
@@ -141,11 +142,17 @@ BIOMES = {
          ("rabbit", 4, 2, 3))),
     "fossil_mushroom_forest": land(
         (0.85, 0.9, True), ("#97b544", "#74a337", "#3f9ba3", "#0c363b", "#b9d0c0", "#86b9d2"),
-        ("fossil_island", "fossil_toadstools", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle",
-         "minecraft:fossil_upper", "minecraft:seagrass_normal"),
-        (("frog", 8, 2, 5), ("turtle", 6, 2, 4), ("parrot", 8, 1, 2)),
-        (("zombie", 60, 4, 4), ("skeleton", 60, 4, 4), ("spider", 60, 4, 4)),
-        particle=("spore_blossom_air", 0.008)),
+        ("fossil_island", "fossil_toadstools", "minecraft:patch_grass_jungle", "minecraft:fossil_upper"),
+        (("parrot", 8, 1, 2), ("rabbit", 6, 2, 3)), FOSSIL_NIGHT, particle=("spore_blossom_air", 0.008), lakes=()),
+    "fossil_tar_swamp": land(
+        (0.85, 0.9, True), ("#7d8440", "#6b7434", "#5d6347", "#23251a", "#9fa88f", "#8aa7ab"),
+        ("fossil_island", "minecraft:patch_dead_bush", "minecraft:patch_waterlily", "minecraft:patch_sugar_cane_swamp",
+         "minecraft:seagrass_swamp", "minecraft:fossil_upper"),
+        (("frog", 8, 2, 5),), FOSSIL_NIGHT, lakes=()),
+    "fossil_valley": land(
+        (0.85, 0.9, True), ("#8fc04a", "#66a838", "#3f9ba3", "#0c363b", "#bcd6c4", "#86b9d2"),
+        ("fossil_island", "minecraft:patch_large_fern", "minecraft:patch_grass_jungle", "minecraft:fossil_upper"),
+        (("parrot", 8, 1, 2), ("rabbit", 6, 2, 3)), FOSSIL_NIGHT, lakes=()),
     "gielinor_beach": land(
         (0.8, 0.4, True), ("#a2b84c", "#749c36", "#5288b0", "#132a3d", "#d6e0cf", "#86b4dc"),
         ("grove_beach", "minecraft:patch_sugar_cane", "minecraft:seagrass_normal") + SHORES, (("turtle", 5, 2, 5),)),
@@ -186,6 +193,9 @@ def spawners(data, modern):
 def placed_features(name, data, modern):
     names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
     names |= {"ore_emerald"} if name in MOUNTAINS else set()
+    if name == "troll_country":
+        # They would leave holes in the bands of rock on its walls.
+        names -= {"ore_dirt", "ore_gravel"}
     names |= set(data.get("lakes", ("lake_water", "lake_lava", "lake_lava_high")))
     return features.ordered(names | set(data["metals"]) | set(data["plants"]), modern)
 
@@ -239,6 +249,7 @@ def tags():
         "wildycraft:is_morytania": ids("morytania_swamp", "morytania_forest"),
         "wildycraft:is_kharidian": ids("kharidian_desert", "kharidian_oasis"),
         "wildycraft:is_karamja": ids("karamja_jungle", "karamja_volcano"),
+        "wildycraft:is_fossil_island": ids("fossil_mushroom_forest", "fossil_tar_swamp", "fossil_valley"),
         "minecraft:allows_surface_slime_spawns": ids("morytania_swamp"),
         "minecraft:more_frequent_drowned_spawns": ids("gielinor_river"),
         "minecraft:spawns_cold_variant_frogs": ids("fremennik_icelands", "troll_country"),
@@ -248,5 +259,5 @@ def tags():
         "minecraft:spawns_gold_rabbits": ids("kharidian_desert", "kharidian_oasis"),
         "minecraft:spawns_cold_variant_farm_animals": ids("fremennik_icelands", "troll_country"),
         "minecraft:spawns_warm_variant_farm_animals": ids("varlamore_savannah", "karamja_jungle", "kharidian_oasis"),
-        "minecraft:water_on_map_outlines": ids("gielinor_ocean", "gielinor_river", "morytania_swamp"),
+        "minecraft:water_on_map_outlines": ids("gielinor_ocean", "gielinor_river", "morytania_swamp", "fossil_tar_swamp"),
     }

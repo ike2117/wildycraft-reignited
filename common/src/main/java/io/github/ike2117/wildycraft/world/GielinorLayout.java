@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
+import java.util.Map;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,12 +13,15 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param seas ellipses that no land but an island rises from
  * @param wilds ellipses of land that is on no region's ground: what grows there follows from the climate
+ * @param isles whose the islands are that have a region of their own, by the number of the island. The others belong to the
+ *        region that they lie closest to.
+ * @param districts the middles of the parts of Fossil Island. A place there is in the part whose middle is the closest.
  * @param volcano the one on Karamja, which is also among the {@code cones}
  * @param whiteWolf the spur of Troll Country into Misthalin, which is also among the {@code anchors}, or null if the two
  *        have no border
  */
-record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> wilds, List<Anchor> anchors, List<Cone> cones,
-                      Cone volcano, @Nullable Oval whiteWolf, List<Reach> rivers) {
+record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> wilds, List<Anchor> anchors,
+                      Map<Integer, GielinorBiome> isles, List<District> districts, List<Cone> cones, Cone volcano, @Nullable Oval whiteWolf, List<Reach> rivers) {
     /** The depth function has the ground at Y = 128 + 128 * offset. */
     private static final double BLOCKS_PER_OFFSET = 128;
     /** The part of a crater's radius that is flat. */
@@ -30,6 +34,8 @@ record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> w
         seas = List.copyOf(seas);
         wilds = List.copyOf(wilds);
         anchors = List.copyOf(anchors);
+        isles = Map.copyOf(isles);
+        districts = List.copyOf(districts);
         cones = List.copyOf(cones);
         rivers = List.copyOf(rivers);
     }
@@ -110,6 +116,13 @@ record GielinorLayout(long seed, List<Land> lands, List<Oval> seas, List<Oval> w
     record Anchor(GielinorBiome biome, Oval oval, double erosion, double variety, double uplift, double dryness) {
         double distanceTo(double wx, double wz) {
             return oval.distanceTo(wx, wz);
+        }
+    }
+
+    /** The middle of a part of Fossil Island. */
+    record District(GielinorBiome biome, double x, double z) {
+        double distanceTo(double wx, double wz) {
+            return Math.sqrt(Mth.square(wx - x) + Mth.square(wz - z));
         }
     }
 

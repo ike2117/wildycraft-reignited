@@ -28,10 +28,10 @@ final class GielinorLookTests {
     /** Chunks to each side of the place where lava is looked at. */
     private static final int LAVA_CHUNKS = 4;
     /** The end of a river of lava, its bends, where it falls from the volcano, and a web of cracks. */
-    private static final GielinorMap.Spot POOL = new GielinorMap.Spot(-1125, 1790);
-    private static final GielinorMap.Spot RIVER = new GielinorMap.Spot(-1080, 1860);
-    private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1085, 1985);
-    private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1290, 1200);
+    private static final GielinorMap.Spot POOL = new GielinorMap.Spot(-1070, -675);
+    private static final GielinorMap.Spot RIVER = new GielinorMap.Spot(-1160, -734);
+    private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1282, -804);
+    private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1360, -1164);
     private static final int FLOWS = 100;
     private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log", "maple_log", "palm_log", "magic_log");
     private static final int LAVA_DEPTH = 6;
@@ -54,57 +54,57 @@ final class GielinorLookTests {
 
     static void misthalin(QaContext q) {
         shoot(q, "misthalin", Shot.over("plains", 0, 14, -32, 0, 22), Shot.over("plains_eye", 6, 2, -30, -40, 4),
-                Shot.over("river_lum", -250, 12, 170, 45, 14), Shot.over("woods", 52, 26, -396, 0, 30),
-                Shot.over("woods_eye", 64, 2, -376, 0, 0));
+                Shot.over("river_lum", -150, 12, -400, 20, 14), Shot.over("woods", -80, 26, 328, 0, 30),
+                Shot.over("woods_eye", -120, 2, 340, 0, 0));
     }
 
     static void wilderness(QaContext q) {
-        shoot(q, "wilderness", Shot.over("overview", -1300, 14, 1164, 0, 22), Shot.over("eye", -1300, 2, 1180, 0, 4),
-                Shot.at("charred_tree", -1291, 75, 1168, -170, 0),
-                Shot.at("lava_river", -1135, 96, 1700, 0, 18), Shot.at("volcano", -1080, 120, 1860, 0, 8));
+        shoot(q, "wilderness", Shot.over("overview", -960, 14, -1030, 0, 22), Shot.over("eye", -960, 2, -1014, 0, 4),
+                Shot.over("charred_tree", -946, 3, -988, 180, -8),
+                Shot.at("lava_river", -1040, 110, -650, 120, 18), Shot.at("volcano", -1200, 120, -755, 126, 8));
     }
 
     static void fossilIsland(QaContext q) {
-        shoot(q, "fossil_island", Shot.at("overview", -1000, 170, 150, 0, 55), Shot.over("coast", -1100, 10, -100, 0, 12),
-                Shot.over("valley", -900, 18, 380, 0, 20), Shot.over("eye", -952, 4, 334, 25, 4),
-                Shot.over("mushrooms", -1010, 4, 262, 45, -3), Shot.at("mushroom_underside", -1032, 78, 256, -45, -48),
-                Shot.at("mounds", -936, 88, 258, 45, 28),
-                Shot.at("mounds_eye", -950, 71, 308, 135, 5), Shot.at("mounds_meadow", -1078, 71, 440, -135, 5),
-                Shot.at("mounds_grove", -1038, 70, 408, 45, 5));
+        shoot(q, "fossil_island", Shot.at("overview", 1985, 190, 1170, 0, 45), Shot.over("coast", 1318, 10, 1230, 0, 12),
+                Shot.over("valley", 1700, 18, 1100, 0, 20), Shot.over("eye", 1700, 4, 1130, 25, 4),
+                Shot.over("mounds", 1600, 18, 1000, 45, 28), Shot.over("mounds_eye", 1650, 4, 1200, 135, 5));
+        shoot(q, "fossil_island", Shot.over("mushrooms", 2190, 3, 1085, 45, -3), Shot.over("mushroom_underside", 2180, 3, 1100, -45, -48),
+                Shot.over("swamp", 1950, 18, 1540, 0, 22), Shot.over("swamp_eye", 1930, 5, 1640, 90, 8),
+                Shot.over("tar", 1960, 9, 1680, 150, 18));
     }
 
     static void kandarin(QaContext q) {
-        shoot(q, "kandarin", Shot.over("overview", 1900, 16, 1528, 0, 22), Shot.over("road", 1250, 16, 1218, 0, 22),
-                Shot.over("eye", 1560, 3, 1144, 90, 3));
+        shoot(q, "kandarin", Shot.over("overview", -1600, 16, 868, 0, 22), Shot.over("road", -1600, 16, 1200, 0, 22),
+                Shot.over("eye", -1480, 3, 1620, 90, 3));
     }
 
     static void tirannwn(QaContext q) {
-        shoot(q, "tirannwn", Shot.over("overview", 884, 16, 384, 0, 22), Shot.over("eye", 884, 3, 416, 90, 3),
-                Shot.over("magic_tree", -2401, 4, 1190, -160, -8));
+        shoot(q, "tirannwn", Shot.over("overview", 1800, 16, -832, 0, 22), Shot.over("eye", 1800, 3, -800, 90, 3),
+                Shot.over("magic_tree", 1973, 4, 84, 180, -8));
     }
 
     static void morytania(QaContext q) {
-        shoot(q, "morytania", Shot.over("swamp", 234, 16, -994, 0, 22), Shot.over("swamp_eye", 600, 3, -1400, 0, 3),
-                Shot.over("forest", 1180, 16, -482, 0, 22), Shot.over("forest_eye", 1180, 3, -450, 90, 3));
+        shoot(q, "morytania", Shot.over("swamp", 1200, 16, 208, 0, 22), Shot.over("swamp_eye", 1200, 3, 240, 0, 3),
+                Shot.over("forest", 640, 16, 1168, 0, 22), Shot.over("forest_eye", 640, 3, 1200, 90, 3));
     }
 
     static void desert(QaContext q) {
-        shoot(q, "desert", Shot.over("overview", 1950, 16, -1382, 0, 22), Shot.over("oasis", 2420, 16, -282, 0, 22),
-                Shot.over("oasis_eye", 2420, 3, -250, 0, 3));
+        shoot(q, "desert", Shot.over("overview", 400, 16, -1312, 0, 22), Shot.over("oasis", 850, 16, -1320, 0, 22),
+                Shot.over("oasis_eye", 850, 3, -1290, 0, 3));
     }
 
     static void karamja(QaContext q) {
-        shoot(q, "karamja", Shot.over("overview", -700, 16, 1318, 0, 22), Shot.over("eye", -700, 3, 1350, 0, 3),
-                Shot.over("beach", -960, 3, 1130, 0, 3), Shot.over("volcano", -400, 22, 1160, 180, 8));
+        shoot(q, "karamja", Shot.over("overview", 450, 16, -2592, 0, 22), Shot.over("eye", 450, 3, -2560, 0, 3),
+                Shot.over("beach", 705, 3, -2408, -90, 6), Shot.over("volcano", 136, 45, -2030, 180, 8));
     }
 
     static void north(QaContext q) {
-        shoot(q, "north", Shot.over("fremennik", -234, 16, -1956, 0, 22), Shot.over("fremennik_eye", -700, 3, -1130, 90, 3),
-                Shot.over("trolls", -1846, 16, -370, 0, 22), Shot.over("trolls_eye", -2330, 3, 440, 0, 3));
+        shoot(q, "north", Shot.over("fremennik", 240, 16, 2368, 0, 22), Shot.over("fremennik_eye", 250, 3, 2400, 90, 3),
+                Shot.over("trolls", -480, 16, 928, 0, 22), Shot.over("trolls_eye", -480, 3, 1000, 0, 3));
     }
 
     static void varlamore(QaContext q) {
-        shoot(q, "varlamore", Shot.over("overview", 700, 16, 1668, 0, 22), Shot.over("eye", 1000, 3, 1800, 0, 3));
+        shoot(q, "varlamore", Shot.over("overview", 1760, 16, -1792, 0, 22), Shot.over("eye", 1800, 3, -1700, 0, 3));
     }
 
     /**
@@ -166,7 +166,7 @@ final class GielinorLookTests {
     }
 
     /**
-     * Charred logs of every state: grown ones with bark all round on the left and cut ones on the right, each along X, Y and Z.
+     * Charred logs of every state: ones with bark all round on the right, as older worlds have them, and cut ones on the left, each along X, Y and Z.
      * Some of each smoulder, slowly, and none gives light. The one in the hotbar is cold.
      */
     static void charred(QaContext q) {

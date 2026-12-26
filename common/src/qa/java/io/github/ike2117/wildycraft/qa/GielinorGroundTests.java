@@ -1,5 +1,8 @@
 package io.github.ike2117.wildycraft.qa;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
@@ -21,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -28,6 +32,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
@@ -71,11 +76,12 @@ final class GielinorGroundTests {
     private static final int EDGE_SEEDS = 10;
     private static final int EDGE_RAYS = 24;
     private static final String CINDER = "forinthry_cinder";
-    /** A corner and the size of the land around the middle of Fossil Island, in the seed of the tests' world. */
-    private static final int ISLAND_X = -1250;
-    private static final int ISLAND_Z = -200;
+    /** A corner and the size of the land in the valley and the mushroom forest of Fossil Island, in the seed of the tests' world. */
+    private static final int ISLAND_X = 1350;
+    private static final int ISLAND_Z = 800;
     private static final int ISLAND = 700;
     private static final int BEACH = 66;
+    private static final Set<GielinorBiome> MOUNDED = Set.of(GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_VALLEY);
     /** A mound ends within so many blocks of its top, and is so many blocks higher than all of the ground there. */
     private static final int MOUND = 12;
     /** Blocks between two places where the ground is looked at. */
@@ -84,7 +90,7 @@ final class GielinorGroundTests {
     private static final double LOWEST_MOUND = 1.5;
     private static final double HIGHEST_MOUND = 8;
     /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
-    private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-1888, -400);
+    private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-608, 800);
     private static final int TROLL_CHUNKS = 6;
     /** Chunks between two places in Troll Country, and how many of them there are at most along each side of a square. */
     private static final int APART = 9;
@@ -181,6 +187,17 @@ final class GielinorGroundTests {
         QaContext.check(count > GielinorBiome.ALL.size() + 50, "only " + count + " biomes");
     }
 
+    /** Worlds from before Fossil Island had its parts have a list of biomes in them, without two of today's. They still open. */
+    static void oldWorlds(QaContext q) {
+        q.server(() -> {
+            ServerLevel level = GielinorMap.level(q);
+            RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
+            String old = "{\"type\":\"wildycraft:gielinor\",\"biomes\":[\"wildycraft:misthalin_plains\",\"wildycraft:misthalin_woods\"]}";
+            BiomeSource source = BiomeSource.CODEC.parse(ops, JsonParser.parseString(old)).result().orElseThrow();
+            QaContext.equal(source.possibleBiomes().size(), GielinorBiome.ALL.size(), "biomes of Gielinor in an old world");
+        });
+    }
+
     /** A new feature for one land does not change where trees, ruins and flowers are in the others. */
     static void steadySeeds(QaContext q) {
         List<String> found = q.server(() -> {
@@ -266,9 +283,9 @@ final class GielinorGroundTests {
             q.level().setBlock(air.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             QaContext.check(grows, "a dead bush cannot stand on cinder");
         });
-        int wilderness = q.server(() -> cinderAround(q, -1300, 1180));
+        int wilderness = q.server(() -> cinderAround(q, -960, -1014));
         QaContext.check(wilderness > 40, "only " + wilderness + " of 100 columns in the Wilderness are cinder");
-        for (GielinorMap.Spot spot : List.of(new GielinorMap.Spot(0, 0), new GielinorMap.Spot(-952, 334))) {
+        for (GielinorMap.Spot spot : List.of(new GielinorMap.Spot(0, 0), new GielinorMap.Spot(1700, 1100))) {
             QaContext.equal(q.server(() -> cinderAround(q, spot.x(), spot.z())), 0, "cinder around " + spot);
         }
         q.note(wilderness + " of 100 columns in the Wilderness are cinder");
@@ -302,7 +319,7 @@ final class GielinorGroundTests {
             for (int z = ISLAND_Z; z < ISLAND_Z + ISLAND; z += GRID) {
                 double top = height(heights, x, z);
                 double rise = rise(x, z, top, heights);
-                if (rise > LOWEST_MOUND && top > BEACH && GielinorMap.biome(x, z, sampler) == GielinorBiome.FOSSIL_MUSHROOM_FOREST) {
+                if (rise > LOWEST_MOUND && top > BEACH && MOUNDED.contains(GielinorMap.biome(x, z, sampler))) {
                     QaContext.check(rise < HIGHEST_MOUND, "a mound of " + rise + " blocks at " + x + ", " + z);
                     found.add(rise);
                 }

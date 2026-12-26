@@ -5,6 +5,10 @@ MIN_Y, HEIGHT, SEA_LEVEL = 0, 256, 63
 BASE_OFFSET = -0.5037500262260437
 # Mounds stand on ground from this height, and are as high as they get on ground this much higher.
 MOUNDS_FROM, MOUNDS_RISE = 65.2, 0.7
+# The same as in the Java class GielinorClimate: lower ground is under water.
+WATERLINE = 61.5
+# The land may rise steeply from so many blocks behind the shore.
+COAST = 13
 
 
 def add(a, b):
@@ -51,12 +55,29 @@ def cached(value):
 
 
 def mounds():
-    """Fossil Island's mounds. None by the water or on a beach, where they would move the shore, and none in the tar."""
+    """Fossil Island's mounds. None by the water or on a beach, where they would move the shore."""
     dry = add(-offset_of(MOUNDS_FROM), "wildycraft:gielinor/ground")
-    tar = {"type": "minecraft:max", "argument1": 0.0,
-           "argument2": add(-0.16, flat_noise("wildycraft:gielinor_fossil_swamp"))}
-    return mul(landform("mounds", add(flat_noise("wildycraft:gielinor_mounds"), mul(-4.0, tar))),
+    return mul(landform("mounds", flat_noise("wildycraft:gielinor_mounds")),
                {"type": "minecraft:clamp", "input": mul(128.0 / MOUNDS_RISE, dry), "min": 0.0, "max": 1.0})
+
+
+def coast():
+    """How high the land may be planned, as an offset: it rises gently from the shore for some 13 blocks and then as it likes, and
+    falls away under the sea. Without this, mountains stand in the sea, where the ground is raised as it is on land."""
+    # In blocks from the shore, on land. At sea a block counts for more.
+    inland = add(150.0, mul(1000.0, "wildycraft:gielinor/continents"))
+    return {"type": "minecraft:max",
+            "argument1": add(offset_of(63.5), mul(0.2 / 128, inland)),
+            "argument2": add(offset_of(63.5 - 4 * COAST), mul(4.0 / 128, inland))}
+
+
+def shallows():
+    """Air above the water wherever the ground is planned to be below it. The 3D noise would raise some of that out of the sea and the
+    rivers, and biomes only know the plan. Just beside the water the ground may be somewhat higher, and soon as high as any."""
+    # How far the plan has the ground above the height at which GielinorClimate takes it for water.
+    over = {"type": "minecraft:max", "argument1": 0.0, "argument2": add(-offset_of(WATERLINE), "wildycraft:gielinor/offset")}
+    # In blocks: that height, plus so many for each of those, minus Y.
+    return mul(0.25, add(add(WATERLINE - 0.6, mul(128.0 * 8, over)), gradient(MIN_Y, MIN_Y + HEIGHT, -float(MIN_Y), -float(MIN_Y + HEIGHT))))
 
 
 def offset_of(y):
@@ -88,7 +109,8 @@ def density_functions():
         "ground": cached(add(add("wildycraft:gielinor/slopes", landform("terraces", "wildycraft:gielinor/slopes")),
                              add(landform("dunes", flat_noise("wildycraft:gielinor_dunes")),
                                  landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
-        "offset": cached(add("wildycraft:gielinor/ground", mounds())),
+        "offset": cached({"type": "minecraft:min", "argument1": coast(), "argument2":
+                          add(add("wildycraft:gielinor/ground", mounds()), landform("tar", flat_noise("wildycraft:gielinor_tar")))}),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(-64, 320, 1.5, -1.5), "wildycraft:gielinor/offset"),
@@ -101,7 +123,8 @@ def density_functions():
     slope = wrap("quarter_negative", mul(add("wildycraft:gielinor/depth", jagged), "wildycraft:gielinor/factor"))
     functions["sloped_cheese"] = {
         "type": "minecraft:max",
-        "argument1": add(mul(4.0, slope), "minecraft:overworld/base_3d_noise"),
+        "argument1": {"type": "minecraft:min", "argument1": add(mul(4.0, slope), "minecraft:overworld/base_3d_noise"),
+                      "argument2": shallows()},
         "argument2": "wildycraft:gielinor/heartland",
     }
     return functions
@@ -130,9 +153,8 @@ def noises():
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
         "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},
         "gielinor_cracks": {"firstOctave": -4, "amplitudes": [1.0, 0.6]},
-        # The parts of Fossil Island: see the Java enum FossilZone.
-        "gielinor_fossil_swamp": {"firstOctave": -7, "amplitudes": [1.0, 0.45, 0.2]},
-        "gielinor_fossil_fungus": {"firstOctave": -8, "amplitudes": [1.0, 0.7, 0.3]},
+        # The water in Fossil Island's tar swamp: runs where it is 0, pools where it is far from that.
+        "gielinor_tar": {"firstOctave": -6, "amplitudes": [1.0, 0.45, 0.15]},
     }
 
 
@@ -151,13 +173,13 @@ def carvers():
     }
 
 
-def dimension(biome_names):
+def dimension():
     return {
         "type": "wildycraft:gielinor",
         "generator": {
             "type": "minecraft:noise",
             "settings": "wildycraft:gielinor",
-            "biome_source": {"type": "wildycraft:gielinor", "biomes": ["wildycraft:" + name for name in biome_names]},
+            "biome_source": {"type": "wildycraft:gielinor"},
         },
     }
 

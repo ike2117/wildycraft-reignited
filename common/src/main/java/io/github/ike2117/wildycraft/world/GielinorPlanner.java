@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.world;
 import io.github.ike2117.wildycraft.world.GielinorFrontier.Post;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Anchor;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Cone;
+import io.github.ike2117.wildycraft.world.GielinorLayout.District;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Land;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Oval;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
@@ -11,18 +12,20 @@ import io.github.ike2117.wildycraft.world.GielinorSites.Site;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Arranges the regions, differently for each seed. There are ten groups of regions that belong together, and
- * {@link GielinorSites} for them around Misthalin and farther out. Any group may get any site, but a cold and a hot one
- * never get two that meet. {@link GielinorProof} looks at the plan and {@link GielinorSurvey} at the world that would come
+ * {@link GielinorSites} for them around Misthalin and farther out. Karamja and Fossil Island get the two that are islands. Any
+ * other group may get any other site, but a cold and a hot one never get two that meet. {@link GielinorProof} looks at the plan and {@link GielinorSurvey} at the world that would come
  * of it, and if either finds a flaw the next arrangement is tried.
  */
 final class GielinorPlanner {
@@ -70,6 +73,9 @@ final class GielinorPlanner {
     /** From the middle of Karamja's volcano to the end of its jungle, at the least. */
     private static final double KARAMJA_JUNGLE = 380;
 
+    private static final List<GielinorBiome> DISTRICTS =
+            List.of(GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_VALLEY);
+
     enum Climate { COLD, TEMPERATE, HOT }
 
     /** Regions that belong together. */
@@ -80,7 +86,7 @@ final class GielinorPlanner {
         MORYTANIA(Climate.TEMPERATE, GielinorBiome.MORYTANIA_SWAMP, 0.8, 0.1, 0.02, 0.16),
         KANDARIN(Climate.TEMPERATE, GielinorBiome.KANDARIN_WOODLANDS, 0, 0.5, 0.03, 0),
         TIRANNWN(Climate.TEMPERATE, GielinorBiome.TIRANNWN_FOREST, -0.25, 0.4, 0.03, 0),
-        FOSSIL(Climate.TEMPERATE, GielinorBiome.FOSSIL_MUSHROOM_FOREST, 0.35, 0.3, 0.01, 0.05),
+        FOSSIL(Climate.TEMPERATE, GielinorBiome.FOSSIL_MUSHROOM_FOREST, 0.75, 0.1, 0.02, 0.22),
         DESERT(Climate.HOT, GielinorBiome.KHARIDIAN_DESERT, 0.3, 0.4, 0.04, 0.25),
         KARAMJA(Climate.HOT, GielinorBiome.KARAMJA_JUNGLE, 0, 0.4, 0.02, 0.12),
         VARLAMORE(Climate.HOT, GielinorBiome.VARLAMORE_SAVANNAH, 0.1, 0.5, 0.04, 0.08);
@@ -105,7 +111,7 @@ final class GielinorPlanner {
             return climate == Climate.COLD && other.climate == Climate.HOT || climate == Climate.HOT && other.climate == Climate.COLD;
         }
 
-        /** Whether it is an island in RuneScape, too. */
+        /** Whether it is an island, as in RuneScape. */
         boolean overseas() {
             return this == KARAMJA || this == FOSSIL;
         }
@@ -126,6 +132,9 @@ final class GielinorPlanner {
     private final List<Oval> seas = new ArrayList<>();
     private final List<Oval> wilds = new ArrayList<>();
     private final List<Anchor> anchors = new ArrayList<>();
+    /** Whose the islands with a region of their own are, by their numbers. */
+    private final Map<Integer, GielinorBiome> names = new HashMap<>();
+    private final List<District> districts = new ArrayList<>();
     private final List<Cone> cones = new ArrayList<>();
     private final List<Reach> rivers = new ArrayList<>();
     private @Nullable Cone volcano;
@@ -174,19 +183,18 @@ final class GielinorPlanner {
             return null;
         }
         GielinorFrontier frontier = frontier(sites);
-        if (!frontier.clear() || frontier.neighbours() != neighbours) {
+        if (!frontier.clear() || frontier.neighbours() != neighbours || frontier.borders(GielinorSites.MAINLAND)
+                || frontier.borders(GielinorSites.MAINLAND + 1)) {
             return null;
         }
         boolean[][] meet = GielinorProof.meetings(sites);
-        boolean[] island = new boolean[GielinorSites.SITES];
-        for (int i = 0; i < island.length; i++) {
-            island[i] = !frontier.borders(i) && sites.strait(i) != null;
-        }
-        List<Group> groups = new ArrayList<>(List.of(Group.values()));
+        List<Group> groups = new ArrayList<>(Stream.of(Group.values()).filter(group -> !group.overseas()).toList());
+        Stream.of(Group.values()).filter(Group::overseas).forEach(groups::add);
         int drafts = 0;
         for (int i = 0; i < MAX_ORDERS && drafts < MAX_DRAFTS; i++) {
-            Collections.shuffle(groups, random);
-            if (fits(groups, meet) && afloat(groups, frontier, island) && wanted(groups, frontier, random)) {
+            Collections.shuffle(groups.subList(0, GielinorSites.MAINLAND), random);
+            Collections.shuffle(groups.subList(GielinorSites.MAINLAND, GielinorSites.SITES), random);
+            if (fits(groups, meet) && wanted(groups, frontier, random)) {
                 GielinorLayout layout = new GielinorPlanner(seed, random, sites, frontier, List.copyOf(groups)).layout();
                 GielinorAtlas atlas = layout == null || !GielinorProof.holds(layout) ? null : survey.map(layout);
                 if (atlas != null && survey.holds(atlas, neighbours(groups, frontier))) {
@@ -224,29 +232,13 @@ final class GielinorPlanner {
         return new Land(oval, Land.MAINLAND);
     }
 
-    /** Whether Karamja and Fossil Island either border on Misthalin or have a site with an open sea. */
-    private static boolean afloat(List<Group> groups, GielinorFrontier frontier, boolean[] island) {
-        for (int i = 0; i < island.length; i++) {
-            if (groups.get(i).overseas() && !frontier.borders(i) && !island[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Temperate groups fit in most places, so without this they would nearly always be the ones beside Misthalin, and Fossil
-     * Island would seldom be an island.
-     */
+    /** Temperate groups fit in most places, so without this they would nearly always be the only ones beside Misthalin. */
     private static boolean wanted(List<Group> groups, GielinorFrontier frontier, Random random) {
         boolean mild = true;
-        boolean fossil = false;
         for (int i = 0; i < groups.size(); i++) {
-            boolean near = frontier.borders(i);
-            mild &= !near || groups.get(i).climate == Climate.TEMPERATE;
-            fossil |= near && groups.get(i) == Group.FOSSIL;
+            mild &= !frontier.borders(i) || groups.get(i).climate == Climate.TEMPERATE;
         }
-        return !(mild || fossil) || random.nextInt(3) == 0;
+        return !mild || random.nextInt(3) == 0;
     }
 
     private static boolean fits(List<Group> groups, boolean[][] meet) {
@@ -279,24 +271,22 @@ final class GielinorPlanner {
         if (volcano == null || wilds.size() < MIN_WILDS || !lum() || !whiteWolfMountain() || !isles() || !salve()) {
             return null;
         }
-        return new GielinorLayout(seed, lands, seas, wilds, anchors, cones, volcano, whiteWolf, rivers);
+        return new GielinorLayout(seed, lands, seas, wilds, anchors, names, districts, cones, volcano, whiteWolf, rivers);
     }
 
     private boolean isIsland(int site) {
-        return groups.get(site).overseas() && !frontier.borders(site);
+        return groups.get(site).overseas();
     }
 
-    /** An island in a sea that is open to the ocean. */
+    /** An island. Its sea is one of the sites' own. */
     private void island(int index, Site site) {
-        Oval shore = sites.shore(index);
         isles++;
-        lands.add(new Land(shore, isles));
-        List<Oval> ovals = new ArrayList<>(List.of(shore.scaled(1.1)));
-        for (Oval part : site.ovals().subList(1, site.ovals().size())) {
+        names.put(isles, groups.get(index).biome);
+        List<Oval> ovals = new ArrayList<>();
+        for (Oval part : site.ovals()) {
             lands.add(new Land(part, isles));
             ovals.add(part.scaled(1.1));
         }
-        seas.add(Objects.requireNonNull(sites.strait(index), "no sea for an island"));
         details(groups.get(index), new Site(ovals));
     }
 
@@ -337,6 +327,7 @@ final class GielinorPlanner {
             case MORYTANIA -> morytania(site);
             case DESERT -> elid(site);
             case KARAMJA -> mountKaramja(site);
+            case FOSSIL -> districts(site);
             default -> {
                 // One region without landmarks.
             }
@@ -515,6 +506,17 @@ final class GielinorPlanner {
         double off = Math.max(30, range(0.3, 1) * (body.reach(angle) - KARAMJA_JUNGLE));
         volcano = new Cone(body.x() + off * StrictMath.cos(angle), body.z() + off * StrictMath.sin(angle), 270, 74, 109, 62, 36);
         cones.add(volcano);
+    }
+
+    /** Fossil Island's three parts lie around its middle, each about as large as the next. */
+    private void districts(Site site) {
+        Oval body = site.body();
+        double from = range(0, 2 * Math.PI);
+        for (int i = 0; i < DISTRICTS.size(); i++) {
+            double angle = from + i * 2 * Math.PI / DISTRICTS.size();
+            double off = 0.5 * body.reach(angle);
+            districts.add(new District(DISTRICTS.get(i), body.x() + off * StrictMath.cos(angle), body.z() + off * StrictMath.sin(angle)));
+        }
     }
 
     /** The Fremennik Isles, two islets off the coast. False if there is no water for them. */

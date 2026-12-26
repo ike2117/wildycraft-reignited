@@ -40,6 +40,8 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         MESAS,
         /** And what small mounds add to it. */
         MOUNDS,
+        /** What the pools and runs of the tar swamp take away from it. */
+        TAR,
         /** What the steps of Trollheim add to it, or take away. This one looks at the offset itself and not at a noise. */
         TERRACES,
         /** 1 around the origin, 0 elsewhere. */
@@ -49,7 +51,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
 
         /** Whether this is something that the map adds to the land, so that there is none beyond the map. */
         private boolean isAdded() {
-            return this == DUNES || this == MESAS || this == MOUNDS || this == TERRACES;
+            return this == DUNES || this == MESAS || this == MOUNDS || this == TAR || this == TERRACES;
         }
 
         @Override
@@ -85,6 +87,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             case DUNES -> atlas.dunes(wx, wz, value);
             case MESAS -> atlas.mesas(wx, wz, value);
             case MOUNDS -> atlas.mounds(wx, wz, value);
+            case TAR -> atlas.tar(wx, wz, value);
             case TERRACES -> atlas.terraces(wx, wz, value);
             case HEART -> throw new IllegalStateException("handled above");
         };

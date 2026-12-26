@@ -11,6 +11,8 @@ final class GielinorClimate {
     /** Continentalness of the shore and of the land right behind it, on the vanilla scale. */
     private static final double SHORE = -0.11;
     private static final double BEHIND_SHORE = -0.075;
+    /** The same on Fossil Island, which is so low that its beaches would be very wide. */
+    private static final double FOSSIL_SHORE = -0.118;
     /** Rivers run where weirdness is near zero, unless erosion is so low that the valley is a mountain pass. */
     private static final double RIVER = 0.05;
     private static final double MOUNTAIN = -0.375;
@@ -46,7 +48,7 @@ final class GielinorClimate {
         if (height < WATERLINE) {
             return river ? GielinorBiome.GIELINOR_RIVER : drowned(land);
         }
-        if (continents < BEHIND_SHORE && height < BEACH_TOP && !hasOwnShore(land)) {
+        if (continents < (isFossilIsland(land) ? FOSSIL_SHORE : BEHIND_SHORE) && height < BEACH_TOP && !hasOwnShore(land)) {
             return GielinorBiome.GIELINOR_BEACH;
         }
         if (land == GielinorBiome.KHARIDIAN_DESERT) {
@@ -59,9 +61,14 @@ final class GielinorClimate {
         return land;
     }
 
-    /** Low ground away from the coast and the rivers: the swamp has pools, elsewhere it is a lake. */
+    static boolean isFossilIsland(GielinorBiome land) {
+        return land == GielinorBiome.FOSSIL_MUSHROOM_FOREST || land == GielinorBiome.FOSSIL_TAR_SWAMP || land == GielinorBiome.FOSSIL_VALLEY;
+    }
+
+    /** Low ground away from the coast and the rivers: the swamps have pools, elsewhere it is a lake. */
     private static GielinorBiome drowned(GielinorBiome land) {
-        return land == GielinorBiome.MORYTANIA_SWAMP ? land : GielinorBiome.GIELINOR_RIVER;
+        boolean swamp = land == GielinorBiome.MORYTANIA_SWAMP || land == GielinorBiome.FOSSIL_TAR_SWAMP;
+        return swamp ? land : GielinorBiome.GIELINOR_RIVER;
     }
 
     private static boolean wooded(double humidity, double weirdness) {
@@ -72,12 +79,12 @@ final class GielinorClimate {
     private static boolean hasOwnShore(GielinorBiome land) {
         return switch (land) {
             case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_SWAMP, MORYTANIA_FOREST, FREMENNIK_ICELANDS, TROLL_COUNTRY,
-                    FOSSIL_MUSHROOM_FOREST, KHARIDIAN_DESERT -> true;
+                    KHARIDIAN_DESERT -> true;
             default -> false;
         };
     }
 
-    /** The temperature at which {@link #land} chooses a biome. */
+    /** The temperature at which {@link #land} chooses a biome, or its like for the islands, which have no part in that. */
     static double warmth(GielinorBiome biome) {
         return switch (biome) {
             case FREMENNIK_ICELANDS, TROLL_COUNTRY -> -0.6;
@@ -107,7 +114,7 @@ final class GielinorClimate {
     /**
      * Whose land it is beyond the map. Temperature changes over several thousand blocks and splits the world into wide
      * belts, so that cold and hot lands never meet, and humidity splits a belt into lands. Erosion, which changes much
-     * faster, only tells apart biomes that belong together.
+     * faster, only tells apart biomes that belong together. Karamja and Fossil Island are islands on the map and nowhere else.
      */
     static GielinorBiome land(double temperature, double humidity, double erosion) {
         if (temperature < COLD) {
@@ -117,7 +124,10 @@ final class GielinorClimate {
         if (temperature < MILD) {
             return coolLand(temperature, humidity, erosion);
         }
-        return temperature <= HOT ? warmLand(humidity) : hotLand(temperature, humidity, erosion);
+        if (temperature <= HOT) {
+            return warmLand(humidity);
+        }
+        return humidity < -0.12 ? GielinorBiome.KHARIDIAN_DESERT : GielinorBiome.VARLAMORE_SAVANNAH;
     }
 
     private static GielinorBiome coolLand(double temperature, double humidity, double erosion) {
@@ -137,20 +147,6 @@ final class GielinorClimate {
         if (humidity < -0.1) {
             return GielinorBiome.MISTHALIN_PLAINS;
         }
-        if (humidity < 0.2) {
-            return GielinorBiome.KANDARIN_WOODLANDS;
-        }
-        return humidity < 0.5 ? GielinorBiome.TIRANNWN_FOREST : GielinorBiome.FOSSIL_MUSHROOM_FOREST;
-    }
-
-    private static GielinorBiome hotLand(double temperature, double humidity, double erosion) {
-        if (humidity < -0.12) {
-            return GielinorBiome.KHARIDIAN_DESERT;
-        }
-        if (humidity < 0.18) {
-            return GielinorBiome.VARLAMORE_SAVANNAH;
-        }
-        boolean volcano = temperature > 0.36 && humidity > 0.27 && erosion < -0.3;
-        return volcano ? GielinorBiome.KARAMJA_VOLCANO : GielinorBiome.KARAMJA_JUNGLE;
+        return humidity < 0.2 ? GielinorBiome.KANDARIN_WOODLANDS : GielinorBiome.TIRANNWN_FOREST;
     }
 }

@@ -146,7 +146,12 @@ final class Ground {
         return level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1 == floor ? floor : WET;
     }
 
-    /** The same, but powder snow does not count as water. */
+    /** The same for a column that may be under water: the Y of the bed. */
+    int bareUnderWater(int x, int z) {
+        return level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+    }
+
+    /** The same as {@link #bare}, but powder snow does not count as water. */
     int bareBelowSnow(int x, int z) {
         int bare = bare(x, z);
         boolean snowy = bare == WET && get(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z).is(Blocks.POWDER_SNOW);

@@ -12,7 +12,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 
 | File | What it holds |
 | --- | --- |
-| `biomes.py` | The 19 biomes: climate, colours, sounds, plants, mobs, tags |
+| `biomes.py` | The 21 biomes: climate, colours, sounds, plants, mobs, tags |
 | `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot and tags. `GielinorBlocks` in Java registers them |
 | `woods.py` | What each wood is made into, from planks to boats, and the prayer altars of all woods. `GielinorWood`, `GielinorBoats` and `WoodenAltars` in Java register them |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
@@ -33,6 +33,7 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - A feature's place within its step is part of its seed in every biome. A new one in the middle of a step changes the plants and
   ruins of all lands that use a later one. Give it a step that is empty, or put it at the end if the biomes' own orders allow
   that. The test `gielinor.steady_seeds` has the places of all features.
+- Troll Country has no `ore_dirt` and `ore_gravel`, which would leave holes in its bands of rock.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.
 - Emeralds have step 5 (`strongholds`) to themselves, before the other ores, as no biome used it. They only go into
@@ -41,7 +42,13 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings of the same kind under the tree's own trunk.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
-- `FossilZone` in Java and `surface.py` have the same numbers for the parts of Fossil Island. Change both.
+- The three parts of Fossil Island are biomes, and `GielinorPlanner.districts` decides where each lies. The pools and channels of its tar
+  swamp are the channel `tar` of `landform`, which follows the noise `gielinor_tar`. `surface.py` has numbers for the same noise. Change both.
+- The biome source sees only the planned height of the ground, which the 3D noise then changes. So `terrain.py` keeps ground that is planned
+  under water under water (`shallows`) and lets no land rise steeply out of the sea (`coast`). Without that there was dry sand in the
+  biome of the sea below Troll Country. The test `gielinor.dry_sea` checks it.
+- Trees are made of ordinary logs with rings on their ends, as Minecraft's are. The blocks with bark on all sides are for builders, and
+  the state `bark` of the mod's logs is only there for trees that older versions grew.
 - The trees of most regions are a "grove" (`GROVES` in `features.py`, `GroveFeature` in Java). The seed decides where each
   stands, and it looks only at the ground and never at other trees. Where two meet, `TreeMerge` decides by the blocks
   alone. That keeps a wood the same in whatever order its chunks are finished. The test `gielinor.groves` checks it.

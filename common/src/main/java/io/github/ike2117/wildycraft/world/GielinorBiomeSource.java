@@ -3,15 +3,18 @@ package io.github.ike2117.wildycraft.world;
 import com.mojang.datafixers.util.Pair;
 //? if <1.21
 //import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
@@ -24,8 +27,12 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * {@link GielinorAtlas the map} near the origin and from the climate far from it. Biomes do not change with height.
  */
 public final class GielinorBiomeSource extends BiomeSource {
-    private static final MapCodec<GielinorBiomeSource> MAP_CODEC = Biome.CODEC.listOf().fieldOf("biomes")
-            .flatXmap(GielinorBiomeSource::create, source -> DataResult.success(source.biomes));
+    /**
+     * Finds its biomes itself. The data files and worlds of earlier versions have a list of them, which is ignored: it would lack
+     * those that came later.
+     */
+    private static final MapCodec<GielinorBiomeSource> MAP_CODEC = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(RegistryOps.<Biome, GielinorBiomeSource>retrieveGetter(Registries.BIOME)).apply(instance, GielinorBiomeSource::of));
     //? if >=1.21 {
     static final MapCodec<GielinorBiomeSource> CODEC = MAP_CODEC;
     //?} else {
@@ -43,18 +50,8 @@ public final class GielinorBiomeSource extends BiomeSource {
         this.biomes = biomes;
     }
 
-    private static DataResult<GielinorBiomeSource> create(List<Holder<Biome>> biomes) {
-        if (biomes.size() != GielinorBiome.ALL.size()) {
-            return DataResult.error(() -> "Gielinor needs " + GielinorBiome.ALL.size() + " biomes, not " + biomes.size());
-        }
-        for (GielinorBiome biome : GielinorBiome.ALL) {
-            Holder<Biome> holder = biomes.get(biome.ordinal());
-            if (!holder.is(biome.key())) {
-                return DataResult.error(() -> "Biome " + biome.ordinal() + " of Gielinor has to be " + biome.path()
-                        + ", not " + holder);
-            }
-        }
-        return DataResult.success(new GielinorBiomeSource(List.copyOf(biomes)));
+    private static GielinorBiomeSource of(HolderGetter<Biome> registry) {
+        return new GielinorBiomeSource(GielinorBiome.ALL.stream().<Holder<Biome>>map(biome -> registry.getOrThrow(biome.key())).toList());
     }
 
     @Override

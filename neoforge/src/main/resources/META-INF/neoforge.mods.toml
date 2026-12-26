@@ -7,6 +7,7 @@ modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
 logoFile = "wildycraft_icon.png"
+iconFile = "wildycraft_icon.png"
 logoBlur = false
 enumExtensions = "META-INF/enumextensions.json"
 authors = "ike2117"

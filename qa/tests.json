@@ -458,6 +458,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.islands",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.dry_sea",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.seeds_near",
       "screenshots": [
         "gielinor-seeds-near.png"
@@ -490,6 +498,10 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.old_worlds",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.steady_seeds",
       "screenshots": []
     },
@@ -507,6 +519,18 @@
     },
     {
       "id": "gielinor.troll_rock",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.troll_bands",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fossil_parts",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.tar_stays",
       "screenshots": []
     },
     {
@@ -634,6 +658,8 @@
         "gielinor-tirannwn_forest.png",
         "gielinor-varlamore_savannah.png",
         "gielinor-fossil_mushroom_forest.png",
+        "gielinor-fossil_tar_swamp.png",
+        "gielinor-fossil_valley.png",
         "gielinor-varlamore_savannah_cliffs.png"
       ]
     },
@@ -674,12 +700,13 @@
         "look-fossil_island_coast.png",
         "look-fossil_island_valley.png",
         "look-fossil_island_eye.png",
-        "look-fossil_island_mushrooms.png",
-        "look-fossil_island_mushroom_underside.png",
         "look-fossil_island_mounds.png",
         "look-fossil_island_mounds_eye.png",
-        "look-fossil_island_mounds_meadow.png",
-        "look-fossil_island_mounds_grove.png"
+        "look-fossil_island_mushrooms.png",
+        "look-fossil_island_mushroom_underside.png",
+        "look-fossil_island_swamp.png",
+        "look-fossil_island_swamp_eye.png",
+        "look-fossil_island_tar.png"
       ]
     },
     {

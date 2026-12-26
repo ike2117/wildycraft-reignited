@@ -48,7 +48,7 @@ final class GielinorTourTests {
 
     static void islands(QaContext q) {
         tour(q, GielinorBiome.KARAMJA_JUNGLE, GielinorBiome.TIRANNWN_FOREST, GielinorBiome.VARLAMORE_SAVANNAH,
-                GielinorBiome.FOSSIL_MUSHROOM_FOREST);
+                GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_VALLEY);
         cliffs(q, GielinorBiome.VARLAMORE_SAVANNAH);
     }
 
@@ -142,8 +142,7 @@ final class GielinorTourTests {
 
     /**
      * Every animal or monster a biome lists finds somewhere it may appear, by its own rules. If that is not at the stop, it
-     * can be on lower ground: polar bears need grass, and the snow of high mountains has none. Frogs need mud, of which
-     * Fossil Island has a patch here and there.
+     * can be on lower ground: polar bears need grass, and the snow of high mountains has none.
      */
     private static void lives(QaContext q, GielinorBiome stop, GielinorMap.Spot spot, GielinorMap map, boolean day) {
         List<String> homeless = homeless(q, stop, spot, day);

@@ -2,10 +2,12 @@ package io.github.ike2117.wildycraft.world;
 
 import io.github.ike2117.wildycraft.world.GielinorLayout.Anchor;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Cone;
+import io.github.ike2117.wildycraft.world.GielinorLayout.District;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Land;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Oval;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -82,6 +84,9 @@ final class GielinorAtlas {
      */
     private static final double CALM_REACH = 700;
 
+    /** Over Fossil Island it weakens by this much, so that none of its parts is torn into pieces or squeezed thin. */
+    private static final double ISLE_CALM = 0.55;
+
     /** The heartland's land is fixed up to the first distance and free from the second. */
     private static final double HEART = 96;
     private static final double HEART_EDGE = 460;
@@ -149,6 +154,20 @@ final class GielinorAtlas {
     private static final double FADING = 1.4;
     private static final double BLOCKS_PER_OFFSET = 128;
     private static final double LAVA_FROM_SEA = 110;
+    /** An island's region reaches this far beyond its shores, unless another land is closer. */
+    private static final double ISLE_SHORE = 130;
+    /** The tar swamp's height, how much of its own hills and hollows it loses, and how deep its pools and runs are. */
+    private static final double TAR = 62.9;
+    private static final double TAR_FLATNESS = 0.93;
+    private static final double TAR_DEPTH = 3.6;
+    /** The land falls to the swamp over so many blocks around it, and its pools begin so many blocks inside it. */
+    private static final double TAR_BANKS = 60;
+    private static final double TAR_EDGE = 24;
+    /** Runs follow the lines on which their noise is 0, up to the first of these, and pools fill its peaks from the last. */
+    private static final double TAR_RUN = 0.035;
+    private static final double TAR_RUN_BANK = 0.075;
+    private static final double TAR_POOL_BANK = 0.5;
+    private static final double TAR_POOL = 0.58;
     /** Where the slopes of Karamja's volcano are too high for the jungle, in blocks above its foot. */
     private static final double BARE_SLOPES = 34;
     /**
@@ -169,6 +188,13 @@ final class GielinorAtlas {
     private final Oval[] seas;
     private final Oval[] wilds;
     private final Anchor[] anchors;
+    /** Whose the islands with a region of their own are, by the number of the island. */
+    private final Map<Integer, GielinorBiome> isles;
+    private final District[] districts;
+    /** The main part of Fossil Island. */
+    private final @Nullable Oval fossils;
+    /** All land on those islands. */
+    private final Land[] overseas;
     private final Cone[] cones;
     private final Reach[] rivers;
     private final Cone volcano;
@@ -187,6 +213,11 @@ final class GielinorAtlas {
         this.seas = layout.seas().toArray(Oval[]::new);
         this.wilds = layout.wilds().toArray(Oval[]::new);
         this.anchors = layout.anchors().toArray(Anchor[]::new);
+        this.isles = layout.isles();
+        this.districts = layout.districts().toArray(District[]::new);
+        this.fossils = layout.lands().stream().filter(land -> isles.get(land.isle()) == GielinorBiome.FOSSIL_MUSHROOM_FOREST)
+                .map(Land::oval).findFirst().orElse(null);
+        this.overseas = layout.lands().stream().filter(land -> isles.containsKey(land.isle())).toArray(Land[]::new);
         this.cones = layout.cones().toArray(Cone[]::new);
         this.rivers = layout.rivers().toArray(Reach[]::new);
         this.volcano = layout.volcano();
@@ -342,6 +373,9 @@ final class GielinorAtlas {
             double off = smoothstep(cone.radius(), cone.radius() + CALM_REACH, cone.distanceTo(x, z));
             strength *= 1 - CALM * (1 - off);
         }
+        if (fossils != null) {
+            strength *= 1 - ISLE_CALM * (1 - smoothstep(0, CALM_REACH, -fossils.inside(x, z)));
+        }
         return WARP * strength;
     }
 
@@ -390,16 +424,7 @@ final class GielinorAtlas {
         }
         GielinorBiome land = GielinorClimate.land(Mth.lerp(felt, temperature, warmth / weights),
                 Mth.lerp(felt, humidity, wetness / weights), erosion);
-        return beyond < NO_VOLCANO ? extinct(land) : land;
-    }
-
-    /** The land around a volcano instead of the volcano. */
-    private static GielinorBiome extinct(GielinorBiome land) {
-        return switch (land) {
-            case KARAMJA_VOLCANO -> GielinorBiome.KARAMJA_JUNGLE;
-            case WILDERNESS_VOLCANIC -> GielinorBiome.WILDERNESS;
-            default -> land;
-        };
+        return beyond < NO_VOLCANO && land == GielinorBiome.WILDERNESS_VOLCANIC ? GielinorBiome.WILDERNESS : land;
     }
 
     /** 1 around the origin, 0 outside the heartland. */
@@ -508,8 +533,10 @@ final class GielinorAtlas {
         if (authority <= 0) {
             return noise;
         }
-        // Well inside the bog, which is levelled anyway, the ground may be flatter than the broken land is.
-        double bog = smoothstep(0.6, 0.9, share(GielinorBiome.MORYTANIA_SWAMP, wx, wz));
+        // Well inside the bog, which is levelled anyway, and on Fossil Island, which only has sea around it, the ground may be
+        // flatter than the broken land is.
+        double bog = smoothstep(0.6, 0.9, Math.max(share(GielinorBiome.MORYTANIA_SWAMP, wx, wz),
+                share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz)));
         double mapped = unshattered(Math.min(regional(wx, wz, Channel.EROSION, noise), Mth.lerp(bog, UNBROKEN, 1)));
         for (Cone cone : cones) {
             mapped = Mth.lerp(1 - smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz)), mapped, CONE_EROSION);
@@ -600,6 +627,7 @@ final class GielinorAtlas {
             swamp *= BOG_FLATNESS * smoothstep(0, SHORE_STRIP, parted(wx, wz));
             mapped = Mth.lerp(swamp, mapped, GielinorLayout.offsetOf(BOG));
         }
+        mapped = levelTar(wx, wz, mapped);
         for (Cone cone : cones) {
             if (cone.distanceTo(wx, wz) < cone.radius()) {
                 mapped = cone.shape(wx, wz, mapped);
@@ -651,7 +679,9 @@ final class GielinorAtlas {
         if (noise <= MOUND_FOOT) {
             return 0;
         }
-        // None at its borders, where the land already belongs to another region.
+        if (insideTar(wx, wz) > -TAR_BANKS) {
+            return 0;
+        }
         double island = smoothstep(0.5, 0.9, share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz));
         double open = authority(wx, wz) * smoothstep(0, MOUND_SHORE, parted(wx, wz)) * smoothstep(0.3, 0.55, acrossValley(wx, wz));
         return island * open * MOUND * smoothstep(MOUND_FOOT, MOUND_TOP, noise) / BLOCKS_PER_OFFSET;
@@ -669,7 +699,8 @@ final class GielinorAtlas {
             return 0;
         }
         double troll = trollCountry(wx, wz);
-        if (troll <= 0) {
+        // Beyond a strait, the closest anchor may still be one of Troll Country's.
+        if (troll <= 0 || isles.containsKey(isle(wx, wz))) {
             return 0;
         }
         double step = Math.floor(height / TERRACE);
@@ -740,6 +771,90 @@ final class GielinorAtlas {
         return best;
     }
 
+    /** The number of the island with its own region that a position is on or just off, or {@link Land#MAINLAND}. */
+    private int isle(double wx, double wz) {
+        double nearest = -ISLE_SHORE;
+        int isle = Land.MAINLAND;
+        for (Land land : overseas) {
+            double inland = land.inland(wx, wz);
+            if (inland > nearest) {
+                nearest = inland;
+                isle = land.isle();
+            }
+        }
+        if (isle == Land.MAINLAND) {
+            return isle;
+        }
+        double sea = -inside(seas, wx, wz);
+        for (Land land : lands) {
+            if (land.isle() != isle && Math.min(land.inland(wx, wz), land.island() ? Double.MAX_VALUE : sea) > nearest) {
+                return Land.MAINLAND;
+            }
+        }
+        return isle;
+    }
+
+    /** The part of Fossil Island whose middle is the closest. */
+    private GielinorBiome district(double wx, double wz) {
+        GielinorBiome biome = GielinorBiome.FOSSIL_MUSHROOM_FOREST;
+        double nearest = Double.MAX_VALUE;
+        for (District district : districts) {
+            double distance = district.distanceTo(wx, wz);
+            if (distance < nearest) {
+                nearest = distance;
+                biome = district.biome();
+            }
+        }
+        return biome;
+    }
+
+    /** Roughly how many blocks a position is inside the tar swamp; negative elsewhere on Fossil Island, and endless off it. */
+    private double insideTar(double wx, double wz) {
+        double tar = Double.POSITIVE_INFINITY;
+        double other = Double.POSITIVE_INFINITY;
+        for (District district : districts) {
+            double distance = district.distanceTo(wx, wz);
+            if (district.biome() == GielinorBiome.FOSSIL_TAR_SWAMP) {
+                tar = distance;
+            } else {
+                other = Math.min(other, distance);
+            }
+        }
+        // Between the two middles, a step changes the one distance as much as the other.
+        double inside = (other - tar) / 2;
+        return inside < -TAR_BANKS || isles.get(isle(wx, wz)) != GielinorBiome.FOSSIL_MUSHROOM_FOREST
+                ? Double.NEGATIVE_INFINITY : inside;
+    }
+
+    /** Lowers or raises the ground of the tar swamp to just above the water. */
+    private double levelTar(double wx, double wz, double offset) {
+        double inside = insideTar(wx, wz);
+        if (inside == Double.NEGATIVE_INFINITY) {
+            return offset;
+        }
+        double level = TAR_FLATNESS * smoothstep(-TAR_BANKS, 0, inside) * smoothstep(0, MOUND_SHORE, parted(wx, wz));
+        return Mth.lerp(level, offset, GielinorLayout.offsetOf(TAR));
+    }
+
+    /**
+     * What the pools and winding runs in the tar swamp take off the offset. Their beds are below the level of the sea, and so
+     * is the water in them, which has nowhere to flow.
+     */
+    double tar(double wx, double wz, double noise) {
+        double run = 1 - smoothstep(TAR_RUN, TAR_RUN_BANK, Math.abs(noise));
+        double pool = smoothstep(TAR_POOL_BANK, TAR_POOL, Math.abs(noise));
+        double deep = Math.max(run, pool);
+        if (deep <= 0) {
+            return 0;
+        }
+        double inside = insideTar(wx, wz);
+        if (inside <= 0) {
+            return 0;
+        }
+        double open = smoothstep(0, TAR_EDGE, inside) * smoothstep(MOUND_SHORE / 2, MOUND_SHORE, parted(wx, wz));
+        return -TAR_DEPTH * deep * open / BLOCKS_PER_OFFSET;
+    }
+
     /** The biome of the region a position is in. */
     GielinorBiome region(double wx, double wz) {
         for (Cone cone : cones) {
@@ -749,11 +864,15 @@ final class GielinorAtlas {
                 return karamja ? GielinorBiome.KARAMJA_VOLCANO : GielinorBiome.WILDERNESS_VOLCANIC;
             }
         }
+        GielinorBiome own = isles.get(isle(wx, wz));
+        if (own != null) {
+            return own == GielinorBiome.FOSSIL_MUSHROOM_FOREST ? district(wx, wz) : own;
+        }
         GielinorBiome biome = GielinorBiome.MISTHALIN_PLAINS;
         double nearest = Double.MAX_VALUE;
         for (Anchor anchor : anchors) {
             double distance = anchor.oval().squareTo(wx, wz);
-            if (distance < nearest) {
+            if (distance < nearest && !isles.containsValue(anchor.biome())) {
                 nearest = distance;
                 biome = anchor.biome();
             }

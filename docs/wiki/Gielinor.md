@@ -1,6 +1,6 @@
 # Gielinor
 
-Gielinor is a dimension of its own, with 19 biomes laid out like the regions of
+Gielinor is a dimension of its own, with 21 biomes laid out like the regions of
 RuneScape and with the caves of Minecraft 1.6.4.
 
 ![Maples among the oaks of Kandarin](images/gielinor-kandarin.jpg)
@@ -29,7 +29,7 @@ You can sleep in Gielinor and set your spawn there. Nether portals do not work.
 ## The map
 
 You always arrive in Misthalin. What lies around it depends on the world's seed.
-Two to five of ten lands border on it, some with a long border and some with a
+Two to five of eight lands border on it, some with a long border and some with a
 short one, and in about two of five worlds one side of Misthalin is open
 coast. The other lands lie behind the neighbours, within some 2,800 blocks of
 the arrival point, and beyond them the mainland goes on into the wild lands on
@@ -38,7 +38,8 @@ long walk through Kandarin and Varlamore in the next.
 
 One rule holds everywhere: cold lands and hot ones are never side by side. Regions
 that belong together, such as the two halves of the Wilderness or of Morytania,
-stay together.
+stay together. Another holds for Karamja and Fossil Island: they are always islands in the open
+sea, a boat trip away from any other land.
 
 ![Six worlds, each 7,200 blocks across, with the arrival point in the middle](images/gielinor-seeds-near.png)
 
@@ -56,9 +57,9 @@ from closer up.
 | Teal | **Tirannwn** | Tall, misty evergreens around olive and teal glades, with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Mort Myre, a wide bog of shallow pools with fallen logs and reeds, and the Haunted Woods, whose dead trees stand well apart and claw at the sky. Where the two meet, the River Salve runs all along the border to Misthalin. |
 | Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, extra gold, and green banks with date palms along the River Elid. |
-| Bright green with a red dot | **Karamja** | A thick jungle around an almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. An island in open sea, unless it borders on Misthalin. |
+| Bright green with a red dot | **Karamja** | A thick jungle around an almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. Always an island in open sea. |
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses and sunflowers, horses and llamas, and tablelands with cliffs of red and white bands. |
-| Purple | **Fossil Island** | Beaches with palms, green valleys full of small mounds, forests of giant mushrooms, and dark swamps with bones in them. An island, unless it borders on Misthalin. |
+| Purple, pink and near black | **Fossil Island** | Always an island, with a narrow beach with palms around three large parts: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
 
 Oaks here have shapes of their own, but are made of Minecraft's oak. All leaves can be composted.
 
@@ -99,7 +100,7 @@ light, so monsters can still appear below them. Shears or Silk Touch bring the l
 ### The lands beyond
 
 The mapped lands pass into the wild lands without a border: on most sides you can
-walk there, and on others there is a sea to cross. The same biomes return there as lands of their own,
+walk there, and on others there is a sea to cross. The same biomes return there as lands of their own, but for those of Karamja and Fossil Island,
 typically some 750 blocks wide and often several thousand. The climate groups them:
 ice and snow in one direction, desert, savannah and jungle in another, and woods,
 swamps and plains between the two. Close to the mapped lands the climate is that of the
@@ -116,7 +117,7 @@ Where new chunks meet them, the ground can change abruptly.
 
 To find a biome, use `/locate biome wildycraft:karamja_volcano` while you are in
 Gielinor. Data packs and other mods can use the tag `#wildycraft:is_gielinor`
-and those for single regions, such as `#wildycraft:is_wilderness`.
+and those for single regions, such as `#wildycraft:is_wilderness` or `#wildycraft:is_fossil_island`.
 
 ## Caves
 

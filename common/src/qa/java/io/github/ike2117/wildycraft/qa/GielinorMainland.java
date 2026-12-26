@@ -27,7 +27,9 @@ final class GielinorMainland {
             GielinorBiome.WILDERNESS_VOLCANIC, GielinorBiome.WILDERNESS,
             GielinorBiome.MORYTANIA_FOREST, GielinorBiome.MORYTANIA_SWAMP,
             GielinorBiome.KHARIDIAN_OASIS, GielinorBiome.KHARIDIAN_DESERT,
-            GielinorBiome.KARAMJA_VOLCANO, GielinorBiome.KARAMJA_JUNGLE);
+            GielinorBiome.KARAMJA_VOLCANO, GielinorBiome.KARAMJA_JUNGLE,
+            GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_MUSHROOM_FOREST,
+            GielinorBiome.FOSSIL_VALLEY, GielinorBiome.FOSSIL_MUSHROOM_FOREST);
 
     private final GielinorBiome[] lands = new GielinorBiome[SIZE * SIZE];
     private final boolean[] misthalin;
@@ -87,6 +89,11 @@ final class GielinorMainland {
             return GielinorBiome.GIELINOR_OCEAN;
         }
         GielinorBiome region = GielinorBiomeSource.region(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler);
+        return group(region);
+    }
+
+    /** The one that stands for all regions that belong together with one. */
+    static GielinorBiome group(GielinorBiome region) {
         return PART_OF.getOrDefault(region, region);
     }
 

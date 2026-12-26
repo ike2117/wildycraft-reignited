@@ -141,7 +141,7 @@ six worlds of other seeds, about 7,200 and 24,000 blocks across. Misthalin shoul
 always be at the cross, with two to five lands around it that differ in size and in shape. No two worlds should look like
 the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
 mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
-and Fossil Island are islands wherever they do not border on Misthalin. The seas should be open and irregular: no ring
+and Fossil Island are always islands, with open sea to every other land. The seas should be open and irregular: no ring
 of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
 should be large, with temperate ones between snow and desert. That sheet leaves out
 rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
@@ -176,6 +176,10 @@ cracks is enclosed, and still lies there after every block of it was told to flo
 `gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
 It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
+`gielinor.troll_bands` goes through all high walls on Troll Country's coasts and inland, and fails if a band of rock stops in the middle of one.
+`gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
+Karamja and Fossil Island are far from other land and that Fossil Island has three large parts. `gielinor.fossil_parts` checks what grows in
+each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
 `gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.
@@ -189,7 +193,8 @@ checks that the result is the same each time, that every plant can stay, that le
 It also checks that Karamja's jungle has bamboo, vines, ferns and broad leaves and that one can walk through it from side to side, and that the dead
 trees of the Haunted Woods do not grow into thick pillars.
 `gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree or vine floats or grows into water or a cave, that its
-leaves live as long as it stands, and that all of them fall once it is felled, vines included.
+leaves live as long as it stands, and that all of them fall once it is felled, vines included. They also check that trees are made of
+ordinary logs and not of those with bark on their ends.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
 

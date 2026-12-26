@@ -34,7 +34,7 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     private static final int STEEP = 2;
     /** Rock goes this far down at least, and no farther than the last. */
     private static final int THIN = 2;
-    private static final int THICK = 24;
+    private static final int THICK = 160;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     public TrollRockFeature() {
@@ -89,7 +89,11 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
 
     private static int height(Ground ground, int x, int z, int middle) {
         int height = ground.bareBelowSnow(x, z);
-        return height == Ground.WET ? middle : height;
+        if (height != Ground.WET) {
+            return height;
+        }
+        // A wall goes on below the water that it stands in.
+        return Math.min(middle, ground.bareUnderWater(x, z));
     }
 
     private static boolean column(Ground ground, int x, int z, int top, int foot) {

@@ -32,7 +32,7 @@ def build():
     def versioned(version, path, value):
         files["%s/data/%s.json" % (VERSIONED % version, path)] = value
 
-    shared("wildycraft/dimension/gielinor", terrain.dimension(list(biomes.BIOMES)))
+    shared("wildycraft/dimension/gielinor", terrain.dimension())
     for name, value in terrain.density_functions().items():
         shared("wildycraft/worldgen/density_function/gielinor/" + name, value)
     for name, value in terrain.noises().items():

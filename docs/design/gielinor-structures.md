@@ -37,7 +37,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 | P2 | `tirannwn_forest` | Crystal clearing and elven pavilion | Medium | Amethyst, quartz and calcite, enchanting loot |
 | P2 | `troll_country` | Stronghold gate | Large | War camp ruins, and later the God Wars Dungeon with Bandos armor |
 | P3 | `varlamore_savannah` | Colosseum ruin | Large | Calcite and terracotta amphitheatre |
-| P3 | `fossil_mushroom_forest` | Fossil dig camp | Small | Tents, pits and bone block skeletons |
+| P3 | `fossil_valley`, `fossil_tar_swamp` | Fossil dig camp | Small | Tents, pits and bone block skeletons |
 | P3 | `kharidian_oasis` | Wayfarer pavilion | Small | A well, beds and food on the way through the desert |
 
 ## Where to put them

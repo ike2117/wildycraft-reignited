@@ -7,8 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * Every biome of the dimension. The dimension's data file lists them in this order, and tools/gielinor/generate.py
- * writes their files. Keep the three in step.
+ * Every biome of the dimension. tools/gielinor/generate.py writes their files. Keep the two in step.
  */
 public enum GielinorBiome {
     MISTHALIN_PLAINS("misthalin_plains"),
@@ -27,6 +26,8 @@ public enum GielinorBiome {
     TIRANNWN_FOREST("tirannwn_forest"),
     VARLAMORE_SAVANNAH("varlamore_savannah"),
     FOSSIL_MUSHROOM_FOREST("fossil_mushroom_forest"),
+    FOSSIL_TAR_SWAMP("fossil_tar_swamp"),
+    FOSSIL_VALLEY("fossil_valley"),
     GIELINOR_BEACH("gielinor_beach"),
     GIELINOR_RIVER("gielinor_river"),
     GIELINOR_OCEAN("gielinor_ocean");

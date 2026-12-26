@@ -62,6 +62,8 @@ final class QaTests {
         tests.put("gielinor.atlas", GielinorTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
         tests.put("gielinor.borders", GielinorSeedTests::borders);
+        tests.put("gielinor.islands", GielinorShoreTests::islands);
+        tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);
@@ -69,11 +71,15 @@ final class QaTests {
         tests.put("gielinor.lakes_sink", GielinorGroundTests::lakesSink);
         tests.put("gielinor.crater_elsewhere", GielinorGroundTests::craterElsewhere);
         tests.put("gielinor.mixed_biomes", GielinorGroundTests::mixedBiomes);
+        tests.put("gielinor.old_worlds", GielinorGroundTests::oldWorlds);
         tests.put("gielinor.steady_seeds", GielinorGroundTests::steadySeeds);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);
         tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
+        tests.put("gielinor.troll_bands", GielinorShoreTests::trollBands);
+        tests.put("gielinor.fossil_parts", GielinorShoreTests::fossilParts);
+        tests.put("gielinor.tar_stays", GielinorShoreTests::tarStays);
         tests.put("gielinor.arrival", GielinorGroundTests::arrival);
         tests.put("gielinor.seamless", GielinorGroundTests::seamless);
         tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
