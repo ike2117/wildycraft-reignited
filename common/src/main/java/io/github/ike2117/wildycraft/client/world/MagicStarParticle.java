@@ -12,7 +12,7 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.util.Mth;
 
-/** A small star that sinks from a magic tree, twinkles and fades. It is as bright at night as by day. */
+/** One of the stars of a magic tree's leaves, as large as there, which sinks from it, twinkles and fades. It is as bright at night as by day. */
 //? if >=26.1 {
 public final class MagicStarParticle extends SingleQuadParticle {
 //?} else {
@@ -21,7 +21,8 @@ public final class MagicStarParticle extends SingleQuadParticle {
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final float FADE_IN = 8;
     private static final float FADE_OUT = 24;
-    private final float size;
+    /** Half as wide as the star in the leaves, which is three of the sixteen texels of a block. */
+    private static final float SIZE = 3 / 32F;
     private final float phase;
 
     private MagicStarParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
@@ -31,9 +32,8 @@ public final class MagicStarParticle extends SingleQuadParticle {
         /*super(level, x, y, z);
         pickSprite(sprites);
         *///?}
-        size = 0.1F + 0.06F * random.nextFloat();
         phase = random.nextFloat() * Mth.TWO_PI;
-        quadSize = size;
+        quadSize = SIZE;
         lifetime = 60 + random.nextInt(40);
         // Nothing has to be looked up in the world while it falls.
         hasPhysics = false;
@@ -60,7 +60,6 @@ public final class MagicStarParticle extends SingleQuadParticle {
     public void tick() {
         super.tick();
         float twinkle = 0.8F + 0.2F * Mth.sin(phase + age * 0.35F);
-        quadSize = size * twinkle;
         alpha = twinkle * Mth.clamp(Math.min(age / FADE_IN, (lifetime - age) / FADE_OUT), 0, 1);
     }
     //? if >=26.1 {
