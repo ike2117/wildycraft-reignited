@@ -278,7 +278,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     private static boolean isByRocks(WorldGenLevel level, Config config, Seedling tree) {
         for (int index = 0; index < config.rocks().size(); index++) {
             Rocks rocks = config.rocks().get(index);
-            for (int i = 0; rocks.kind().isRock() && i < 9; i++) {
+            for (int i = 0; rocks.kind().isApart() && i < 9; i++) {
                 Seedling place = outcrop(level, config, index, Math.floorDiv(tree.x(), rocks.cell()) + i % 3 - 1,
                         Math.floorDiv(tree.z(), rocks.cell()) + i / 3 - 1);
                 if (Math.max(Math.abs(place.x() - tree.x()), Math.abs(place.z() - tree.z())) < OFF_ROCKS

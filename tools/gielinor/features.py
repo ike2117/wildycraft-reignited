@@ -123,7 +123,8 @@ GROVES = {
     "grove_morytania_forest": grove("morytania_forest", 9, 78, (
         ("haunted_tree", 58), ("bottle_tree", 16), ("mire_snag", 10), ("shrub", 6), ("mire_mushroom", 6), ("mire_log", 4)),
         clearings=0.45),
-    "grove_kharidian_desert": grove("kharidian_desert", 16, 0, (), (("cacti", 18, 65),)),
+    "grove_kharidian_desert": grove("kharidian_desert", 13, 34, (("date_palm", 22), ("palm_shrub", 78)), (
+        ("cacti", 17, 75),)),
     "grove_kharidian_oasis": grove("kharidian_oasis", 6, 75, (("date_palm", 68), ("palm_shrub", 32))),
     "grove_karamja_jungle": grove("karamja_jungle", 6, 92, (
         ("jungle_palm", 64), ("palm_shrub", 24), ("mahogany", 3), ("teak", 4), ("coast_palm", 60, {"below": 66})),

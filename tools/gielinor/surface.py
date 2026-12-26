@@ -99,6 +99,7 @@ def tops():
              block("mud")),
         when(biome("kharidian_desert"),
              when(STEEP, when(above(CLIFF_FOOT), desert_strata())),
+             when(DRY, track("dirt_path", "smooth_sandstone")),
              sand()),
         when(biome("kharidian_oasis"),
              when(above(64, 0), GRASS),

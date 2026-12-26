@@ -84,7 +84,7 @@ BIOMES = {
          ("enderman", 15, 1, 4)),
         particle=("ash", 0.012), mood="ambient.soul_sand_valley.mood", clouds="#552c332e"),
     "kharidian_desert": land(
-        (2.0, 0.0, False), ("#c4b452", "#a8992f", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
+        (2.0, 0.0, False), ("#c4b452", "#8f9c3a", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
         ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
          "minecraft:fossil_upper", "ore_gold_rich"),
         (("rabbit", 6, 2, 3),),

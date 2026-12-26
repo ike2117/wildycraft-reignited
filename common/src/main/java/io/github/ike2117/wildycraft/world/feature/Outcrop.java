@@ -35,7 +35,7 @@ enum Outcrop implements StringRepresentable {
     private static final int UNEVEN = 2;
     private static final int STEMS = 14;
     /** Where the stems of a group of cacti stand. No two are side by side, as they would break each other. */
-    private static final int[][] CACTUS = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {2, 0}};
+    private static final int[][] CACTUS = {{0, 0}, {1, 1}, {-1, 1}, {1, -1}, {2, 0}, {-1, -1}, {0, 2}, {-2, 0}, {0, -2}};
 
     private final boolean mossy;
     private final List<Block> rocks;
@@ -50,9 +50,9 @@ enum Outcrop implements StringRepresentable {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** Whether trees keep away from it. */
-    boolean isRock() {
-        return !rocks.isEmpty();
+    /** Whether trees keep away from it. A cactus breaks when leaves touch it. */
+    boolean isApart() {
+        return this != REEDS;
     }
 
     /** Places a group around a column whose ground is at {@code y}. */
@@ -106,7 +106,7 @@ enum Outcrop implements StringRepresentable {
     }
 
     private static boolean cacti(WorldGenLevel level, Ground ground, RandomSource random, int x, int z) {
-        int stems = 2 + random.nextInt(CACTUS.length - 1);
+        int stems = 3 + random.nextInt(CACTUS.length - 2);
         boolean placed = false;
         for (int i = 0; i < stems; i++) {
             placed |= stem(level, ground, x + CACTUS[i][0], z + CACTUS[i][1], i == 0 ? 3 + random.nextInt(2) : 1 + random.nextInt(3),
