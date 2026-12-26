@@ -32,4 +32,17 @@ final class QaReflect {
         }
         throw new NoSuchFieldException(target.getClass().getName() + "." + name);
     }
+
+    static void set(Object target, String name, Object value) throws ReflectiveOperationException {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getName().equals(name)) {
+                    field.setAccessible(true);
+                    field.set(target, value);
+                    return;
+                }
+            }
+        }
+        throw new NoSuchFieldException(target.getClass().getName() + "." + name);
+    }
 }

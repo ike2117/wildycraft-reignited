@@ -17,6 +17,8 @@ final class QaTests {
         Map<String, Test> tests = new LinkedHashMap<>();
         tests.put("smoke.world", SmokeTests::world);
         tests.put("smoke.lockstep", SmokeTests::lockstep);
+        tests.put("creative.own_tab", CreativeTabTests::ownTab);
+        tests.put("creative.vanilla_tabs", CreativeTabTests::vanillaTabs);
         tests.put("prayer.progression", PrayerTests::progression);
         tests.put("prayer.altar_animations", PrayerTests::altarAnimations);
         tests.put("prayer.drops_and_loot", PrayerTests::dropsAndLoot);

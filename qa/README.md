@@ -148,6 +148,9 @@ rivers and beaches, which would only be specks. In the tour, each region should 
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes.
 
+`creative.own_tab` compares the Wildycraft tab with the item registry, so it fails for a new item until that is in a group of
+`WildycraftTab`. `creative-tab_1.png` to `_6.png` show the tab from top to bottom.
+
 The `woods` suite covers everything that Gielinor's woods are made into. `woods.like_vanilla` compares each part with vanilla's of spruce,
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.

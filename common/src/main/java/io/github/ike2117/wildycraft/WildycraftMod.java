@@ -81,5 +81,6 @@ public final class WildycraftMod {
         GielinorWood.register();
         WoodenAltars.register();
         GielinorWorld.register();
+        WildycraftTab.register();
     }
 }

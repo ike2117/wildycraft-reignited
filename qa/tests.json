@@ -11,6 +11,21 @@
       "screenshots": []
     },
     {
+      "id": "creative.own_tab",
+      "screenshots": [
+        "creative-tab_1.png",
+        "creative-tab_2.png",
+        "creative-tab_3.png",
+        "creative-tab_4.png",
+        "creative-tab_5.png",
+        "creative-tab_6.png"
+      ]
+    },
+    {
+      "id": "creative.vanilla_tabs",
+      "screenshots": []
+    },
+    {
       "id": "prayer.progression",
       "screenshots": [
         "prayer-altar.png"
