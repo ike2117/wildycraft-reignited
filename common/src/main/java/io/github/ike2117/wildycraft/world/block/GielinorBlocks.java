@@ -47,7 +47,7 @@ public final class GielinorBlocks {
     public static final RegistrySupplier<Block> BLEACHED_LOG = add("bleached_log", GielinorLogBlock::new,
             log(MapColor.SAND, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> MAPLE_LOG = add("maple_log", GielinorLogBlock::new,
-            log(MapColor.WOOD, SoundType.WOOD, 2));
+            log(MapColor.TERRACOTTA_ORANGE, SoundType.WOOD, 2));
     public static final RegistrySupplier<Block> MAPLE_LEAVES = add("maple_leaves", GielinorLeavesBlock::new,
             leaves(MapColor.COLOR_ORANGE));
     public static final RegistrySupplier<Block> PALM_LOG = add("palm_log", GielinorLogBlock::new,

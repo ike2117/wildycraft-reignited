@@ -68,12 +68,12 @@ public final class GielinorWood {
             MapColor.TERRACOTTA_GRAY, Sound.BURNT);
     public static final GielinorWood BLEACHED = new GielinorWood("bleached", GielinorBlocks.BLEACHED_LOG, 2, MapColor.SAND,
             MapColor.WOOL, Sound.PLAIN);
-    public static final GielinorWood MAPLE = new GielinorWood("maple", GielinorBlocks.MAPLE_LOG, 2, MapColor.WOOD,
+    public static final GielinorWood MAPLE = new GielinorWood("maple", GielinorBlocks.MAPLE_LOG, 2, MapColor.TERRACOTTA_ORANGE,
             MapColor.COLOR_ORANGE, Sound.PLAIN);
     public static final GielinorWood PALM = new GielinorWood("palm", GielinorBlocks.PALM_LOG, 2, MapColor.SAND,
             MapColor.SAND, Sound.PLAIN);
     public static final GielinorWood MAGIC = new GielinorWood("magic", GielinorBlocks.MAGIC_LOG, 3, MapColor.TERRACOTTA_YELLOW,
-            MapColor.RAW_IRON, Sound.PLAIN);
+            MapColor.WARPED_STEM, Sound.PLAIN);
 
     public static final List<GielinorWood> ALL = List.of(WILLOW, YEW, CHARRED, BLEACHED, MAPLE, PALM, MAGIC);
 
