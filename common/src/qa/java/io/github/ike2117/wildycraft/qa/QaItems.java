@@ -34,6 +34,9 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 //?} else {
 /*import net.minecraft.world.SimpleContainer;
 *///?}
+//? if >=26.1 {
+import net.minecraft.world.item.crafting.StonecutterRecipe;
+//?}
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.Block;
@@ -119,6 +122,26 @@ final class QaItems {
         /*return recipe.get().value().assemble(input, q.level().registryAccess());
         *///?} else {
         /*return recipe.get().assemble(input, q.level().registryAccess());
+        *///?}
+    }
+
+    /** Everything that a stonecutter makes of something. */
+    static List<ItemStack> carve(QaContext q, ItemStack stack) {
+        //? if >=1.21 {
+        SingleRecipeInput input = new SingleRecipeInput(stack);
+        //?} else {
+        /*SimpleContainer input = new SimpleContainer(stack);
+        *///?}
+        //? if >=26.1 {
+        return q.level().getServer().getRecipeManager().getRecipes().stream().map(recipe -> recipe.value())
+                .filter(StonecutterRecipe.class::isInstance).map(StonecutterRecipe.class::cast)
+                .filter(recipe -> recipe.matches(input, q.level())).map(recipe -> recipe.assemble(input)).toList();
+        //?} elif >=1.21 {
+        /*return q.level().getServer().getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, input, q.level()).stream()
+                .map(recipe -> recipe.value().assemble(input, q.level().registryAccess())).toList();
+        *///?} else {
+        /*return q.level().getServer().getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, input, q.level()).stream()
+                .map(recipe -> recipe.assemble(input, q.level().registryAccess())).toList();
         *///?}
     }
 

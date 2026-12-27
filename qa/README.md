@@ -155,6 +155,10 @@ The `woods` suite covers everything that Gielinor's woods are made into. `woods.
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
 
+The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
+embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
+`stone-walls.png` the courses and joints should run on from block to block, and the cracked bricks should be easy to tell from the whole ones.
+
 `woods.other_mods` looks at planks of other mods, of which a normal run has none. To run it with Biomes O' Plenty, with or without
 Every Compat, and to try the release jars with both of them on production servers:
 

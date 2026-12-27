@@ -71,6 +71,33 @@ class GielinorData(unittest.TestCase):
             for path in (assets / "textures/block").glob(kind):
                 self.assertIn("wildycraft:block/" + path.stem, used)
 
+    def test_stone_is_complete(self):
+        """Every block of Forinthry Stone has its pictures, its name and its place among what pickaxes dig, and no recipe hides another."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import stones
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+        names = json.loads((assets / "lang/en_us.json").read_text(encoding="utf-8"))
+        dug = [json.loads((ROOT / path).read_text(encoding="utf-8"))["values"] for path in (
+            "common/src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
+            "common/versions/1.20.1/resources/data/minecraft/tags/blocks/mineable/pickaxe.json")]
+        used = {stones.texture(name + layer) for name in stones.SMOULDERING for layer in ("", "_glow")}
+        for name in stones.BLOCKS:
+            self.assertIn("block.wildycraft." + name, names)
+            for tag in dug:
+                self.assertIn("wildycraft:" + name, tag)
+            if name not in stones.SMOULDERING:
+                used |= {texture for model in stones.models(name).values() for texture in model["textures"].values()}
+        pictures = {stones.texture(path.stem) for path in (assets / "textures/block").glob("*forinthry*.png")}
+        self.assertEqual(pictures - {stones.texture(stones.CINDER)}, used)
+        for name in stones.SMOULDERING:
+            size = (assets / ("textures/block/%s_glow.png" % name)).read_bytes()[16:24]
+            self.assertEqual(struct.unpack(">II", size), (16, 64))
+            self.assertTrue((assets / ("textures/block/%s_glow.png.mcmeta" % name)).is_file())
+        count = len(stones.SMELTED) + len(stones.CRAFTED) + sum(len(made) for made in stones.CARVED.values())
+        for version in stones.woods.VERSIONS:
+            self.assertEqual(len(stones.recipes(version)), count)
+
     def check_models(self, folder, assets, woods, used):
         """Whether the models of the woods in a folder have their textures in one of some others. Adds those to a set."""
         for path in (folder / "models").rglob("*.json"):

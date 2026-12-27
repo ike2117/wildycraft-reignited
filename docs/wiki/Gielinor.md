@@ -77,6 +77,27 @@ recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Al
 Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
 woods.
 
+### Forinthry Stone
+
+Smelt Forinthry Cinder from the Wilderness in a furnace to get Forinthry Stone, one for one. It is a warm, dark stone for
+building, and any pickaxe digs it.
+
+| Block | How to make it |
+| --- | --- |
+| Forinthry Stone | Smelt Forinthry Cinder |
+| Forinthry Bricks | 4 Forinthry Stone in a square make 4 |
+| Cracked Forinthry Bricks | Smelt Forinthry Bricks |
+| Forinthry Pillar | 2 Forinthry Stone, one above the other, make 2 |
+| Chiseled Forinthry Stone | 2 Forinthry Stone Slabs, one above the other, make 1 |
+| Smouldering Forinthry Bricks | 8 Forinthry Bricks around a Magma Block make 8 |
+| Smouldering Chiseled Forinthry Stone | 4 Chiseled Forinthry Stone beside a Magma Block, above, below, left and right, make 4 |
+
+The stone and the bricks each have stairs, slabs and walls with Minecraft's usual recipes. A stonecutter makes all but the cracked
+and smouldering blocks from Forinthry Stone, and stairs, slabs, walls and the chiseled stone from Forinthry Bricks. It takes no cinder.
+
+The embers of the smouldering blocks pulse slowly and can be seen in the dark. They give no light, so mobs still spawn around
+them, and they do not burn you. Magma lies in the Wilderness, too.
+
 ### Saplings
 
 Willow, yew, maple, palm and magic leaves drop saplings, and sticks, as often as Minecraft's oak leaves do. Fortune

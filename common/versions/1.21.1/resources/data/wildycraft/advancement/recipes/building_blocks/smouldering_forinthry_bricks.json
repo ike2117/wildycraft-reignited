@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_forinthry_bricks": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "wildycraft:forinthry_bricks"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "wildycraft:smouldering_forinthry_bricks"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_forinthry_bricks"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "wildycraft:smouldering_forinthry_bricks"
+    ]
+  }
+}

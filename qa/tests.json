@@ -439,6 +439,30 @@
       ]
     },
     {
+      "id": "stone.behavior",
+      "screenshots": []
+    },
+    {
+      "id": "stone.recipes",
+      "screenshots": []
+    },
+    {
+      "id": "stone.unlocks",
+      "screenshots": []
+    },
+    {
+      "id": "stone.look",
+      "screenshots": [
+        "stone-day.png",
+        "stone-day_close.png",
+        "stone-day_far.png",
+        "stone-night.png",
+        "stone-night_close.png",
+        "stone-night_far.png",
+        "stone-walls.png"
+      ]
+    },
+    {
       "id": "gielinor.classic_carvers",
       "screenshots": []
     },

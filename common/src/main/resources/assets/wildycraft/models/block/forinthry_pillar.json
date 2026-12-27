@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wildycraft:block/forinthry_pillar_top",
+    "side": "wildycraft:block/forinthry_pillar"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "wildycraft:block/forinthry_stone",
+    "side": "wildycraft:block/forinthry_stone",
+    "top": "wildycraft:block/forinthry_stone"
+  }
+}

@@ -1,8 +1,9 @@
 """Gielinor's own woods, saplings, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
-What the woods are made into, such as planks, is in woods.py.
+What the woods are made into, such as planks, is in woods.py, and what cinder is made into in stones.py.
 """
+import stones
 import woods
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
@@ -73,11 +74,11 @@ SAPLINGS = of("sapling", "starry_sapling")
 def item_tags(version):
     """The same as for blocks. Furnaces, recipes for charcoal, smokers and campfires go by these."""
     return merged({name: values for name, values in tags().items() if "mineable/" not in name and not name.endswith("flower_pots")},
-                  woods.tags(version, "item"))
+                  woods.tags(version, "item"), stones.tags())
 
 
 def block_tags(version):
-    return merged(tags(), woods.tags(version, "block"))
+    return merged(tags(), woods.tags(version, "block"), stones.tags())
 
 
 def merged(*parts):
@@ -153,8 +154,8 @@ UNLIT = {
 }
 
 
-def starry(texture, version):
-    """Leaves, and over them the same stars once more at full brightness. It gives no light."""
+def glowing(texture, version):
+    """A cube, and over it a second layer at full brightness: the stars of leaves or the embers of stone. It gives no light."""
     def cube(layer):
         return {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
             side: {"uv": [0, 0, 16, 16], "texture": layer, "cullface": side}
@@ -191,7 +192,7 @@ def model(name, look, version="26.1.2"):
         return {"parent": "minecraft:block/cube_bottom_top", "textures": {
             "bottom": "wildycraft:block/fossil_mushroom_gills", "side": texture, "top": texture}}
     if look == "starry_leaves":
-        return starry(texture, version)
+        return glowing(texture, version)
     if look == "tinted_leaves":
         return {"parent": "minecraft:block/leaves", "render_type": "minecraft:cutout_mipped",
                 "textures": {"all": texture}}
@@ -321,6 +322,7 @@ def files(shared, versioned):
         result[maps + "item/compostables.json"] = {"values": {plant: {"chance": COMPOST} for plant in LEAVES + SAPLINGS}}
         result[maps + "block/strippables.json"] = {"values": woods.strippables()}
     result.update(woods.files(shared, versioned))
+    result.update(stones.files(shared, versioned, glowing))
     # Bark all around, which looks different from block to block for some woods.
     for wood in woods.WOODS:
         result[shared + "/assets/wildycraft/blockstates/%s_wood.json" % wood] = {"variants": {

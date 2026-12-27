@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": "wildycraft:forinthry_bricks",
+    "M": "minecraft:magma_block"
+  },
+  "pattern": [
+    "SSS",
+    "SMS",
+    "SSS"
+  ],
+  "result": {
+    "id": "wildycraft:smouldering_forinthry_bricks",
+    "count": 8
+  }
+}

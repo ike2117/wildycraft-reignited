@@ -51,6 +51,10 @@ public final class WildycraftTab {
     private static final Set<String> LEAFLESS = Set.of("charred", "bleached");
     private static final List<String> NATURE = List.of("yellow_mushroom_cap", "slate_mushroom_cap", "terracotta_mushroom_cap",
             "teal_mushroom_cap", "forinthry_cinder");
+    private static final List<String> STONE = List.of("forinthry_stone", "forinthry_stone_stairs", "forinthry_stone_slab",
+            "forinthry_stone_wall", "forinthry_bricks", "cracked_forinthry_bricks", "smouldering_forinthry_bricks",
+            "forinthry_brick_stairs", "forinthry_brick_slab", "forinthry_brick_wall", "forinthry_pillar", "chiseled_forinthry_stone",
+            "smouldering_chiseled_forinthry_stone");
 
     private WildycraftTab() {
     }
@@ -104,6 +108,7 @@ public final class WildycraftTab {
             }
         }
         names.addAll(NATURE);
+        names.addAll(STONE);
         return names;
     }
 

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "wildycraft:forinthry_stone"
+  },
+  "result": {
+    "id": "wildycraft:forinthry_stone_stairs",
+    "count": 1
+  }
+}

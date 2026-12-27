@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildycraft:block/forinthry_brick_slab"
+    },
+    "type=double": {
+      "model": "wildycraft:block/forinthry_bricks"
+    },
+    "type=top": {
+      "model": "wildycraft:block/forinthry_brick_slab_top"
+    }
+  }
+}

@@ -11,6 +11,19 @@
     "wildycraft:mithril_block",
     "wildycraft:adamant_block",
     "wildycraft:rune_block",
-    "wildycraft:forinthry_cinder"
+    "wildycraft:forinthry_cinder",
+    "wildycraft:forinthry_stone",
+    "wildycraft:forinthry_stone_stairs",
+    "wildycraft:forinthry_stone_slab",
+    "wildycraft:forinthry_stone_wall",
+    "wildycraft:forinthry_bricks",
+    "wildycraft:cracked_forinthry_bricks",
+    "wildycraft:smouldering_forinthry_bricks",
+    "wildycraft:forinthry_brick_stairs",
+    "wildycraft:forinthry_brick_slab",
+    "wildycraft:forinthry_brick_wall",
+    "wildycraft:forinthry_pillar",
+    "wildycraft:chiseled_forinthry_stone",
+    "wildycraft:smouldering_chiseled_forinthry_stone"
   ]
 }

@@ -58,6 +58,10 @@ final class QaTests {
         tests.put("woods.other_mods", OtherWoodTests::altars);
         tests.put("woods.look_sets", WoodUseTests::sets);
         tests.put("woods.look_others", WoodUseTests::look);
+        tests.put("stone.behavior", StoneTests::behavior);
+        tests.put("stone.recipes", StoneTests::recipes);
+        tests.put("stone.unlocks", StoneTests::unlocks);
+        tests.put("stone.look", StoneTests::look);
         tests.put("gielinor.classic_carvers", GielinorTests::classicCarvers);
         tests.put("gielinor.atlas", GielinorTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
