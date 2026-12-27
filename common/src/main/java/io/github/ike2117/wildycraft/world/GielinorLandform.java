@@ -110,6 +110,10 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
 
     @Override
     public DensityFunction mapAll(Visitor visitor) {
+        return TerrainCopies.of(this, visitor, () -> copy(visitor));
+    }
+
+    private DensityFunction copy(Visitor visitor) {
         NoiseHolder seeds = visitor.visitNoise(layout);
         NoiseHolder bends = visitor.visitNoise(borders);
         // The game seeds the noises once per world and copies the functions for every chunk, so the seed is read once.

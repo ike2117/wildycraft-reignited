@@ -15,8 +15,8 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
  * One of the three curves that turn the overworld's climate into the shape of its ground, reading other noises. The
  * game makes them itself in {@link TerrainProvider}, so none of Minecraft's data has to be copied into this mod.
  *
- * <p>The curve is made once, when the data files are read. {@link #mapAll} leaves only the game's own function behind,
- * so sampling a chunk never comes through here.
+ * <p>The curve is made once, when the data files are read. {@link #mapAll} seeds it for a world. The copies of that, which
+ * chunks sample, are only the game's own function.
  */
 final class TerrainCurve implements DensityFunction {
     private static final MapCodec<TerrainCurve> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -50,6 +50,8 @@ final class TerrainCurve implements DensityFunction {
     private final Holder<DensityFunction> ridges;
     private final Holder<DensityFunction> ridgesFolded;
     private final DensityFunction curve;
+    /** Whether the noises behind the curve are those of a world. */
+    private final boolean seeded;
 
     private TerrainCurve(Kind kind, Holder<DensityFunction> continents, Holder<DensityFunction> erosion,
             Holder<DensityFunction> ridges, Holder<DensityFunction> ridgesFolded) {
@@ -61,6 +63,17 @@ final class TerrainCurve implements DensityFunction {
         this.curve = curve(kind, new DensityFunctions.Spline.Coordinate(continents),
                 new DensityFunctions.Spline.Coordinate(erosion), new DensityFunctions.Spline.Coordinate(ridges),
                 new DensityFunctions.Spline.Coordinate(ridgesFolded));
+        this.seeded = false;
+    }
+
+    private TerrainCurve(TerrainCurve original, DensityFunction curve) {
+        this.kind = original.kind;
+        this.continents = original.continents;
+        this.erosion = original.erosion;
+        this.ridges = original.ridges;
+        this.ridgesFolded = original.ridgesFolded;
+        this.curve = curve;
+        this.seeded = true;
     }
 
     private static DensityFunction curve(Kind kind, DensityFunctions.Spline.Coordinate continents,
@@ -85,7 +98,10 @@ final class TerrainCurve implements DensityFunction {
 
     @Override
     public DensityFunction mapAll(Visitor visitor) {
-        return curve.mapAll(visitor);
+        return TerrainCopies.of(this, visitor, () -> {
+            DensityFunction copy = curve.mapAll(visitor);
+            return seeded ? copy : new TerrainCurve(this, copy);
+        });
     }
 
     @Override
