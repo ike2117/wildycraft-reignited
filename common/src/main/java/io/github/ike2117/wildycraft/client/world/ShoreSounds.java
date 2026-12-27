@@ -36,6 +36,7 @@ public final class ShoreSounds {
 
     @Nullable
     private Loop loop;
+    private float aim;
     private int wait;
 
     /** Called once for every tick, after the air was asked about the player's place. */
@@ -43,7 +44,12 @@ public final class ShoreSounds {
         int land = onWater ? loudest(air) : NONE;
         float volume = land == NONE ? 0 : volume(air, land);
         SoundEvent sound = land == NONE ? null : loop(air.biome(land));
-        if (loop != null && (loop.isStopped() || loop.event != sound)) {
+        aim = volume;
+        if (loop != null && !mc.getSoundManager().isActive(loop)) {
+            // The game has dropped it, as it does with all sounds when it loads its resources again, or has never played it.
+            loop = null;
+        }
+        if (loop != null && loop.event != sound) {
             // It goes on by itself until it has faded out.
             loop.aim(0);
             loop = null;
@@ -58,6 +64,13 @@ public final class ShoreSounds {
         if (land != NONE) {
             add(mc, air.biome(land), volume, random);
         }
+    }
+
+    /** Called where there is no world. The game has stopped all sounds, and does not tell them. */
+    public void leave() {
+        loop = null;
+        aim = 0;
+        wait = 0;
     }
 
     /** Only when the player comes onto the water, or from one land's sound to another's. */
@@ -124,7 +137,12 @@ public final class ShoreSounds {
 
     /** How loud the sound of the lands is meant to be on the water now, for the tests. */
     public float volume() {
-        return loop == null ? 0 : loop.aim;
+        return aim;
+    }
+
+    /** Whether the game plays that sound now, for the tests. */
+    public boolean isPlaying(Minecraft mc) {
+        return loop != null && mc.getSoundManager().isActive(loop);
     }
 
     /** One sound that goes on until it has been silent for a moment. */

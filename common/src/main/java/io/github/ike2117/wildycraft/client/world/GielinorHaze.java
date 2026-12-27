@@ -44,9 +44,10 @@ public final class GielinorHaze {
 
     /^* Looks at a place. Returns whether the fog there has distances of its own. ^/
     public boolean fog(ClientLevel level, Vec3 eye) {
-        if (level.dimension() == GielinorWorld.GIELINOR) {
-            air.lookAround(level, level.getGameTime(), GielinorAir.range(Minecraft.getInstance()), eye.x, eye.z);
+        if (level.dimension() != GielinorWorld.GIELINOR) {
+            return false;
         }
+        air.lookAround(level, level.getGameTime(), GielinorAir.range(Minecraft.getInstance()), eye.x, eye.z);
         return distances.look(level, level.getGameTime(), eye.x, eye.y, eye.z);
     }
 

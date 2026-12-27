@@ -15,6 +15,11 @@ import net.minecraft.world.phys.Vec3;
 public final class GielinorAirBlend {
     /** What the weights of the game's GaussianSampler add up to. */
     private static final double ALL = 16 * 16 * 16;
+    /**
+     * The water keeps a trace of its part. The game divides by the sum of the weights so far, so two kinds of water that come first
+     * with nothing left would make every number of the air not a number.
+     */
+    private static final double MOVED = 1 - 1.0 / (1 << 16);
 
     private final GielinorAir air = new GielinorAir();
 
@@ -23,10 +28,15 @@ public final class GielinorAirBlend {
                 || !air.look(level, level.getGameTime(), GielinorAir.range(Minecraft.getInstance()), eye.x, eye.z)) {
             return;
         }
+        move(air, blended);
+    }
+
+    /** Moves the water's part of a blend, which the game has just made for the place that was looked at. Its sum stays the same. */
+    public static void move(GielinorAir air, SpatialAttributeInterpolator blended) {
         for (int i = 0; i < GielinorBiome.ALL.size(); i++) {
             double change = air.change(i);
             if (change != 0) {
-                blended.accumulate(change * ALL, air.biome(i).value().getAttributes());
+                blended.accumulate(change * MOVED * ALL, air.biome(i).value().getAttributes());
             }
         }
     }

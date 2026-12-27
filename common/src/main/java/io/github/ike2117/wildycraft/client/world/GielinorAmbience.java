@@ -31,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
  * in the lands around it: see {@link GielinorAir}. Nothing is allocated for it but the particles and the sounds.
  */
 public final class GielinorAmbience {
-    /** Places to look at in one tick, half of them close by. For the Wilderness that makes about as many as the shares in biomes.py do. */
+    //? if <26.1 {
+    /*/^* Places to look at in one tick, half of them close by. For the Wilderness that makes about as many as the shares in biomes.py do. ^/
     private static final int TRIES = 8;
+    *///?}
     private static final int NEAR = 16;
     private static final int FAR = 32;
     /** The same for the ground of Morytania, which is only found in a few of these. */
@@ -55,7 +57,11 @@ public final class GielinorAmbience {
     public void clientTick(Minecraft mc) {
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
-        if (level == null || player == null || mc.isPaused()) {
+        if (level == null) {
+            sounds.leave();
+            return;
+        }
+        if (player == null || mc.isPaused()) {
             return;
         }
         RandomSource random = level.getRandom();
@@ -69,14 +75,15 @@ public final class GielinorAmbience {
             drift(level, player, random, NEAR);
             drift(level, player, random, FAR);
         }
-        for (int i = 0; i < TRIES; i++) {
+        //? if <26.1 {
+        /*for (int i = 0; i < TRIES; i++) {
             int reach = i % 2 == 0 ? NEAR : FAR;
             pos.set(player.getBlockX() + random.nextInt(reach) - random.nextInt(reach),
                     player.getBlockY() + random.nextInt(reach) - random.nextInt(reach),
                     player.getBlockZ() + random.nextInt(reach) - random.nextInt(reach));
-            //? if <26.1
-            /*hang(level, random);*/
+            hang(level, random);
         }
+        *///?}
         for (int i = 0; i < LOW_TRIES; i++) {
             pos.set(player.getBlockX() + random.nextInt(2 * AROUND + 1) - AROUND, player.getBlockY() - BELOW + random.nextInt(HEIGHTS),
                     player.getBlockZ() + random.nextInt(2 * AROUND + 1) - AROUND);

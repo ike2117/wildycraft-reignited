@@ -1,6 +1,8 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.client.world.GielinorAir;
+//? if >=26.1
+import io.github.ike2117.wildycraft.client.world.GielinorAirBlend;
 import io.github.ike2117.wildycraft.client.world.ShoreSounds;
 //? if <26.1
 /*import io.github.ike2117.wildycraft.client.world.GielinorHaze;*/
@@ -9,9 +11,13 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundSource;
 //? if >=26.1
 import net.minecraft.world.attribute.EnvironmentAttributes;
+//? if >=26.1
+import net.minecraft.world.attribute.SpatialAttributeInterpolator;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -27,6 +33,8 @@ final class GielinorAirTests {
     private static final List<GielinorBiome> WATERS = List.of(GielinorBiome.GIELINOR_BEACH, GielinorBiome.GIELINOR_RIVER, GielinorBiome.GIELINOR_OCEAN);
     private static final int REACH = 2800;
     private static final int GRID = 32;
+    /** A sound that has ended is started again within so many ticks. */
+    private static final int RESTARTED = 40;
     /** The lands whose rivers are visited, and where their fog ends. As in biomes.py. */
     private static final Map<GielinorBiome, Integer> FOGS = Map.of(GielinorBiome.FREMENNIK_ICELANDS, 112, GielinorBiome.WILDERNESS, 102);
 
@@ -56,8 +64,44 @@ final class GielinorAirTests {
             before = share;
         }
         QaContext.check(before > 0 && before < 0.35, "Morytania has " + before + " of the air on the far side of its river");
+        newWorld(biomes);
+        //? if >=26.1
+        twoWaters(biomes);
         q.note((GielinorBiome.ALL.size() - WATERS.size()) + " lands keep their air on " + WATERS.size() + " kinds of water");
     }
+
+    /** The air of a place is that of the world it is asked in now, and of what can be seen now, even in the same tick. */
+    private static void newWorld(Map<GielinorBiome, Holder<Biome>> biomes) {
+        BiomeManager.NoiseBiomeSource one = (x, y, z) -> biomes.get(x < 0 ? GielinorBiome.MORYTANIA_SWAMP : GielinorBiome.GIELINOR_RIVER);
+        BiomeManager.NoiseBiomeSource other = (x, y, z) -> biomes.get(x < 0 ? GielinorBiome.WILDERNESS : GielinorBiome.GIELINOR_RIVER);
+        GielinorAir air = new GielinorAir();
+        air.look(one, 0, RANGE, CLOSE, 0);
+        QaContext.equal(air.share(GielinorBiome.MORYTANIA_SWAMP.ordinal()), 1.0, "the swamp's part of the air beside it");
+        double strength = air.strength();
+        air.look(other, 0, RANGE, CLOSE, 0);
+        QaContext.equal(air.share(GielinorBiome.WILDERNESS.ordinal()), 1.0, "the Wilderness's part of the air in another world");
+        air.look(other, 0, CLOSE + 8, CLOSE, 0);
+        QaContext.check(air.strength() < strength, "a shorter view changes nothing in the same tick: " + air.strength());
+    }
+
+    //? if >=26.1 {
+    /** Where a river meets the beach well inside a land, both give all of their part to it. The game must not divide by nothing then. */
+    private static void twoWaters(Map<GielinorBiome, Holder<Biome>> biomes) {
+        BiomeManager.NoiseBiomeSource level = (x, y, z) -> biomes.get(Math.abs(x) > 4 ? GielinorBiome.MORYTANIA_SWAMP
+                : x < 0 ? GielinorBiome.GIELINOR_RIVER : GielinorBiome.GIELINOR_BEACH);
+        GielinorAir air = new GielinorAir();
+        QaContext.check(air.look(level, 0, RANGE, 0, 0) && air.strength() == 1, "the water has " + air.strength() + " of the swamp's air");
+        // The game's own blend, with the water before the land as in the north-west of such a place.
+        SpatialAttributeInterpolator blended = new SpatialAttributeInterpolator();
+        for (GielinorBiome water : List.of(GielinorBiome.GIELINOR_RIVER, GielinorBiome.GIELINOR_BEACH)) {
+            blended.accumulate(-air.change(water.ordinal()) * 4096, biomes.get(water).value().getAttributes());
+        }
+        GielinorAirBlend.move(air, blended);
+        float end = blended.applyAttributeLayer(EnvironmentAttributes.FOG_END_DISTANCE, 1024F);
+        float swamp = biomes.get(GielinorBiome.MORYTANIA_SWAMP).value().getAttributes().applyModifier(EnvironmentAttributes.FOG_END_DISTANCE, 1024F);
+        QaContext.check(Math.abs(end - swamp) < 0.1, "the fog between river and beach ends at " + end + " and not at " + swamp);
+    }
+    //?}
 
     private static Map<GielinorBiome, Holder<Biome>> biomes(QaContext q) {
         Map<GielinorBiome, Holder<Biome>> found = new EnumMap<>(GielinorBiome.class);
@@ -132,11 +176,23 @@ final class GielinorAirTests {
     private static float volume(QaContext q) {
         GielinorAir air = new GielinorAir();
         ShoreSounds sounds = new ShoreSounds();
+        // The tests run in silence, in which older versions play nothing at all.
+        OptionInstance<Double> master = q.mc.options.getSoundSourceOptionInstance(SoundSource.MASTER);
+        double loudness = master.get();
+        master.set(1.0);
         air.lookAround(q.mc.level, q.mc.level.getGameTime(), GielinorAir.range(q.mc), q.mc.player.getX(), q.mc.player.getZ());
         sounds.tick(q.mc, air, true, q.mc.level.getRandom());
         float volume = sounds.volume();
+        QaContext.check(sounds.isPlaying(q.mc), "the game does not play the sound of the land on its river");
+        // What the game does when it loads its resources again.
+        q.mc.getSoundManager().stop();
+        for (int i = 0; i <= RESTARTED; i++) {
+            sounds.tick(q.mc, air, true, q.mc.level.getRandom());
+        }
+        QaContext.check(sounds.isPlaying(q.mc), "the sound of the land does not come back after the game has stopped all sounds");
         sounds.tick(q.mc, air, false, q.mc.level.getRandom());
         QaContext.equal(sounds.volume(), 0F, "the volume away from the water");
+        master.set(loudness);
         return volume;
     }
 

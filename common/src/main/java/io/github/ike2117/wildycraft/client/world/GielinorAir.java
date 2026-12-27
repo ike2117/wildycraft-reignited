@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.world;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.biome.BiomeManager;
  * sounds of a land would end at its shore. This finds the lands around a place in the water, and how much of their air is still
  * there: all of it in a river or near a coast, and none far out at sea. Only the client asks, so nothing else about the biomes changes.
  *
- * <p>One of these serves one camera or player. Once it has seen each biome, it allocates nothing.
+ * <p>One of these serves one camera or player. Once it has seen each biome of a world, it allocates nothing.
  */
 public final class GielinorAir {
     /** The first biome of the water. All after it are, too. */
@@ -65,9 +66,27 @@ public final class GielinorAir {
     private double farX = Double.NaN;
     private double farZ = Double.NaN;
     private long farTime;
+    private int farRange;
+    /** The world that all of this is about. This must not keep it alive after the player has left it. */
+    private WeakReference<BiomeManager.NoiseBiomeSource> world = new WeakReference<>(null);
 
     public GielinorAir() {
         known.defaultReturnValue(UNSEEN);
+    }
+
+    /** Forgets all that it has seen. Another world has other objects for its biomes, even at the same place and time. */
+    void forget() {
+        known.clear();
+        Collections.fill(biomes, null);
+        nearX = Double.NaN;
+        farX = Double.NaN;
+    }
+
+    private void enter(BiomeManager.NoiseBiomeSource level) {
+        if (world.get() != level) {
+            forget();
+            world = new WeakReference<>(level);
+        }
     }
 
     /** How far to look on this client: not much farther than it has chunks. */
@@ -80,6 +99,7 @@ public final class GielinorAir {
      * has there belongs to them.
      */
     public boolean look(BiomeManager.NoiseBiomeSource level, long time, int range, double x, double z) {
+        enter(level);
         if (x != nearX || z != nearZ || time != nearTime) {
             nearX = x;
             nearZ = z;
@@ -98,9 +118,11 @@ public final class GielinorAir {
 
     /** Finds the lands around a place, whether it is in the water or not. */
     public void lookAround(BiomeManager.NoiseBiomeSource level, long time, int range, double x, double z) {
-        if (!isStale(time, x, z)) {
+        enter(level);
+        if (range == farRange && !isStale(time, x, z)) {
             return;
         }
+        farRange = range;
         farX = x;
         farZ = z;
         farTime = time;
