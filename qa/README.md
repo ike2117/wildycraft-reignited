@@ -5,6 +5,7 @@ Run commands from the repository root.
 ```sh
 ./qa/run            # everything, before a merge
 ./qa/run --quick    # while developing
+./qa/run --pictures # once after changes to visuals, terrain or assets
 ./qa/run --list-tests
 ./qa/run --target neoforge:26.1.2 --test smoke.world
 ```
@@ -26,6 +27,31 @@ every test on every client. Combine it with `--suite` or `--test` to check
 one change in about a minute. Add `--packaged` to include the packaged jars
 of the selected targets, or `--skip-packaged` to leave them out of a full
 run.
+
+## Pictures
+
+A run only takes the pictures that a check needs, and a few of the most
+telling ones. Every other picture is for a person to judge, and costs more
+time than any check. `--pictures` takes them all. **Do that once per
+round of work after changing visuals, terrain, plants, fog or assets**, and look
+at them (see [Reading a run](#reading-a-run)). It adds:
+
+- the tests that do nothing but take pictures: the ten landscapes
+  `gielinor.look_…`, `gielinor.look_bark`, `look_charred`,
+  `look_magic_leaves` and `look_saplings`, `woods.look_sets`,
+  `woods.look_others` and `stone.look`
+- the views of the regions, cliffs and Karamja's volcano in
+  `gielinor.tour_…` and `gielinor.volcano`, and the pictures of
+  `gielinor.river_air`, with a longer view
+- the frame-by-frame animations and most of the angles in
+  `equipment.scythe_visuals`, `weapon_models`, `scythe_switch` and
+  `winged_armor`, among them the scythe in 3D
+
+It combines with every filter, as in `./qa/run --quick --suite stone
+--pictures`. A picture test also runs without it when `--test` or
+`--suite` names it. In [tests.json](tests.json), `pictures` lists what a
+test takes on top, and `only_with_pictures` marks a test that has nothing
+else to do. In both kinds of run, a picture that is missing or that is not listed fails its test.
 
 ## Environment
 
@@ -52,8 +78,9 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 12 virtual CPUs without a GPU, a full run takes about 10
-minutes (9:37 measured), most of it for the `gielinor` suite. The CPUs are the limit
+counts the same ticks. On 12 virtual CPUs without a GPU, a full run takes about 9
+minutes (8:49 measured), and with `--pictures` about twice as long (18:47 with only two clients at a time).
+The `gielinor` suite is the largest part of both. The CPUs are the limit
 there: two clients for each version, with the tests divided between them, took no less time and more
 memory than the machine had.
 
@@ -61,7 +88,8 @@ Two things differ from a game at normal speed:
 
 - While a test only lets time pass, one frame per tick is due, and one in
   four of those is drawn. The same goes for the whole wait for the land
-  after a teleport in Gielinor. Around every other action, check and
+  after a teleport in Gielinor. While the game loads its resources again, or a test only asks the server about a land that nobody is in
+  ([GielinorChunks](../common/src/qa/java/io/github/ike2117/wildycraft/qa/GielinorChunks.java)), it is one in sixteen. Around every other action, check and
   screenshot all frames are drawn, 30 per second of game time.
 - Races that depend on the wall clock are less likely to show up.
 
@@ -92,19 +120,22 @@ error and 130 on interruption.
 - Check `gradle.log` for build failures. For gameplay issues, start with
   the first failing assertion in the target's `results.jsonl` and read the
   surrounding events in `client.log`.
-- `client.log` says how many ticks each test took. Its last lines count how
+- `client.log` says how many ticks each test took, and how much of its
+  time went into drawing, and for each view of Gielinor how long the chunks, the
+  drawing and the search for more to draw took
+  ([QaTimes](../common/src/qa/java/io/github/ike2117/wildycraft/qa/QaTimes.java)). Its last lines count how
   often the clock had to go on without the client, the server or the test
   thread. That should be 0, and a test that fails after it says so.
 - The runner allows 240 seconds for the first test to start. Use
   `--test-timeout` (default 120 seconds between test events) and
-  `--target-timeout` (default 1200 seconds per client, some twice what the whole suite takes) to change the other
+  `--target-timeout` (default 1200 seconds per client, where all pictures take up to 900) to change the other
   limits. Each test also has a 110-second deadline inside the game.
 - Passing clients discard their worlds. Failed clients keep their game
   folders. Copy anything you want to keep out of `build/` before a clean.
 
-The runner rejects missing, corrupt or blank screenshots. Still look at
+The runner rejects missing, corrupt or blank screenshots, and looks at each while the client goes on with the next test. Still look at
 the pictures for missing textures and rendering mistakes, and compare the
-same view across loaders.
+same view across loaders. Most of what follows needs `--pictures`.
 
 For `prayer.drain_and_lifecycle`, check that the overhead appears in third
 person and disappears in the inventory portrait. The orb should clear the
@@ -124,7 +155,8 @@ on each shoulder, gems on the pauldrons and chest, waist lames, tassets, knee
 guards and stepped boots. The blades should stay below the crest and not read as
 horns, no plate should flicker, and left and right should mirror each other. Check both hands hang near the bottom of the first-person
 view at rest and both abyssal weapons lift, extend and settle in each view.
-The test also loads the old 3D Scythe selection before toggling the pack.
+The test also loads the old 3D Scythe selection before toggling the pack, and with the pack on takes a scythe in hand. Without `--pictures`
+it shows the front of both Torva looks, one scimitar, one whip and the husk.
 
 For `equipment.winged_armor`, check that both Neitiznot helms have a small white
 wing on each side and the Primordial boots one on each outer ankle, mirrored and
@@ -144,9 +176,9 @@ mainland goes on on several sides, and in some worlds Misthalin has a coast. Kar
 and Fossil Island are always islands, with open sea to every other land. The seas should be open and irregular: no ring
 of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
 should be large, with temperate ones between snow and desert. That sheet leaves out
-rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
+rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
-by day and by night, except for slimes.
+by day and by night, except for slimes. The server does that for itself, with nobody there.
 
 `creative.own_tab` compares the Wildycraft tab with the item registry, so it fails for a new item until that is in a group of
 `WildycraftTab`. `creative-tab_1.png` to `_6.png` show the tab from top to bottom.
@@ -175,7 +207,8 @@ and with `planks` they all make the oak one. The test lists the woods of Biomes 
 
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
-cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
+cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano. Nobody is there: the server keeps
+those chunks ticking, and the test fails if they do not tick.
 `gielinor.cinder` checks where Forinthry Cinder lies and what it drops, `gielinor.wasteland` that the ground of the Wilderness is calm, has obstacles and never traps anyone, `gielinor.crater_shapes` that no crater is round and
 one can walk out of each. `gielinor.crater_order` digs craters into even land that only the test has, one chunk after the other and the other way
 round, and checks that both come out the same, that no old ground stands in a molten core and that its lava has no way out, also above caves,
@@ -202,7 +235,7 @@ below the top, and `gielinor.summit` one real peak, and that the lowlands kept t
 `gielinor.arctic_wind` that the game finds the sounds and the snow of their storm. `gielinor.mire_air` does the same for Morytania's
 mist and bubbles.
 `gielinor.every_shore` walks from every land over every kind of water and checks that its air stays near the land and fades slowly farther out, and
-`gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers. In its pictures
+`gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers, with a short view. In its pictures
 `look-river_…`, the sky and the fog should be grey and dark brown, with nothing of the blue that the open sea has.
 `gielinor.distant_fog` looks into a dark land from outside and stands in it, each time with the fog that shows from afar and as with a
 shader pack, which turns it off. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
@@ -215,12 +248,12 @@ into it and while the ground of other places is not (`distant_fog_unknown.png`).
 keeps of the land around the camera when the view becomes shorter or the ground becomes known late.
 The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
 fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
-its resources again. On 1.20.1 and 1.21.1 it also adds resource packs with a broken shader and with one of an older version of the mod: the game has
-to go on without the fog and have it again after the pack is gone. The pictures `distant_fog_half….png` have both.
+its resources again. On 1.20.1 and 1.21.1 it also adds a resource pack with a broken shader, then with both shaders of an older version of the mod: the game has
+to go on without the fog and have it again after the pack is gone, which is also the time that its resources are loaded again. The pictures `distant_fog_half….png` have both.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
-In `look-charred.png`, about two in five charred logs should smoulder, whichever way they lie, and the one in the hotbar should be cold.
+`gielinor.fire` also checks that magic leaves and charred logs give no light. In `look-charred.png`, about two in five charred logs should smoulder, whichever way they lie, and the one in the hotbar should be cold.
 `look-charred_later.png` has the same embers at another point of their slow pulse.
 `gielinor.groves` lets the trees and rocks of each region grow on a field, chunk after chunk in three different orders, and
 checks that the result is the same each time, that every plant can stay, that leaves live and that nothing gives light.
@@ -295,7 +328,8 @@ add `--inject-failure` to a focused run and expect exit code 1.
 3. Register the method in `QaTests.all()` and add the same ID in the same
    position in [tests.json](tests.json). The prefix before the dot names
    the suite. List every screenshot by a unique filename and take it with
-   `q.screenshot`.
+   `q.screenshot`. Put those that no check needs under `pictures`: they are skipped without `--pictures`. If getting there takes time, ask
+   `q.spec.pictures()` first. Keep assertions out of a test that is `only_with_pictures`.
 
 The harness is never part of a release jar. `gradle/qa.gradle` builds it
 into separate jars that only the QA launch specs load.
