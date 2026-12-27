@@ -65,7 +65,7 @@ BIOMES = {
              ("enderman", 25, 1, 4), ("wither_skeleton", 15, 1, 3)),
         WILD_METALS, particle=("ash", 0.025), second=("smoke", 0.006), mood="ambient.nether_wastes.mood",
         loop="ambient.nether_wastes.loop", additions=("ambient.nether_wastes.additions", 0.008),
-        clouds="#aa2b2321", daylight=("#ead6c9", 0.85), mist=(18, 88, 88), cloud_end=140, lakes=("lake_lava", "lake_lava_high")),
+        clouds="#aa2b2321", daylight=("#ead6c9", 0.85), mist=(22, 102, 102), cloud_end=140, lakes=("lake_lava", "lake_lava_high")),
     "wilderness_volcanic": land(
         (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#472219", "#160c0b"),
         ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "war_craters", "warzone",
@@ -73,7 +73,7 @@ BIOMES = {
         (), (("skeleton", 80, 4, 4), ("wither_skeleton", 35, 1, 4), ("enderman", 20, 1, 4), ("magma_cube", 10, 1, 3)),
         WILD_METALS, particle=("white_ash", 0.055), second=("small_flame", 0.003), mood="ambient.basalt_deltas.mood",
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.011),
-        clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(12, 68, 68), cloud_end=112,
+        clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(15, 79, 79), cloud_end=112,
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
         (0.7, 0.9, True), ("#385343", "#334530", "#2b453e", "#091411", "#24312b", "#161e1b"),
