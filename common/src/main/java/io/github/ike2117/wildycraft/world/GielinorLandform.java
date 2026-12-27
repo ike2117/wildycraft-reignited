@@ -155,6 +155,15 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         }
     }
 
+    /**
+     * Only as much as tells the terrain's few functions of this kind apart. The game looks up every copy of each for every chunk, and the
+     * usual hash of a record would go through all of the noises and other functions below it each time.
+     */
+    @Override
+    public int hashCode() {
+        return 31 * channel.hashCode() + noise.getClass().hashCode();
+    }
+
     @Override
     public double minValue() {
         return -BOUND;
