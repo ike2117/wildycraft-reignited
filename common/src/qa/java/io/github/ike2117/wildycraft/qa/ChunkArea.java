@@ -23,12 +23,15 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 //? if >=1.21 {
+import net.minecraft.server.level.ChunkResult;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 //?} else {
-/*import net.minecraft.world.level.chunk.ChunkStatus;
+/*import com.mojang.datafixers.util.Either;
+import net.minecraft.world.level.chunk.ChunkStatus;
 *///?}
 
 /** A square of chunks that is generated and measured, or generated in a fixed order and hashed. */
@@ -59,13 +62,15 @@ final class ChunkArea {
         String order = step.get("order").getAsString();
         timings(level.registryAccess());
         Meter meter = new Meter();
+        List<CompletableFuture<?>> asked = List.of();
         if (order.equals("together")) {
-            together(grid(0));
+            asked = together(grid(0));
         } else {
             oneByOne(order);
         }
         JsonObject result = meter.read(step);
         result.add("stages", timings(level.registryAccess()));
+        result.addProperty("finished", finished(asked));
         if (step.has("hash")) {
             result.add("chunks", hash(Path.of(step.get("hash").getAsString())));
         }
@@ -94,18 +99,58 @@ final class ChunkArea {
     }
 
     /** As for a player who comes near: all are asked for at once, and the game's threads work on them. */
-    private void together(List<At> chunks) throws ReflectiveOperationException {
+    private List<CompletableFuture<?>> together(List<At> chunks) throws ReflectiveOperationException {
         ServerChunkCache source = level.getChunkSource();
         Method request = ServerChunkCache.class.getDeclaredMethod("getChunkFutureMainThread", int.class, int.class,
                 ChunkStatus.class, boolean.class);
         request.setAccessible(true);
-        CompletableFuture<?>[] futures = new CompletableFuture<?>[chunks.size()];
-        for (int i = 0; i < futures.length; i++) {
-            futures[i] = (CompletableFuture<?>) request.invoke(source, chunks.get(i).x, chunks.get(i).z, ChunkStatus.FULL, true);
+        List<CompletableFuture<?>> asked = new ArrayList<>();
+        for (At at : chunks) {
+            asked.add((CompletableFuture<?>) request.invoke(source, at.x, at.z, ChunkStatus.FULL, true));
         }
-        CompletableFuture<Void> all = CompletableFuture.allOf(futures);
+        CompletableFuture<Void> all = CompletableFuture.allOf(asked.toArray(new CompletableFuture<?>[0]));
         ((BlockableEventLoop<?>) QaReflect.get(source, "mainThreadProcessor")).managedBlock(all::isDone);
         all.join();
+        return asked;
+    }
+
+    /**
+     * How many chunks of the area are finished, which has to be all of them. The game does not throw when it gives up on a chunk
+     * that was asked for: its future is done too, and only what is in it tells.
+     */
+    private int finished(List<CompletableFuture<?>> asked) {
+        List<At> chunks = grid(0);
+        for (int i = 0; i < asked.size(); i++) {
+            check(chunks.get(i), given(asked.get(i).join()));
+        }
+        for (At at : chunks) {
+            check(at, level.getChunkSource().getChunkNow(at.x, at.z));
+        }
+        return chunks.size();
+    }
+
+    /** The chunk in the result of a request, or else what the game says about its failure. */
+    private static Object given(Object result) {
+        //? if >=1.21 {
+        ChunkResult<?> chunk = (ChunkResult<?>) result;
+        return chunk.isSuccess() ? chunk.orElse(null) : chunk.getError();
+        //?} else {
+        /*return ((Either<?, ?>) result).map(chunk -> chunk, failure -> failure);
+        *///?}
+    }
+
+    private static void check(At at, Object found) {
+        if (!(found instanceof LevelChunk chunk) || !chunk.getPos().equals(new ChunkPos(at.x, at.z)) || status(chunk) != ChunkStatus.FULL) {
+            throw new IllegalStateException("asked for the finished chunk " + at + " and got " + found);
+        }
+    }
+
+    private static ChunkStatus status(ChunkAccess chunk) {
+        //? if >=1.21 {
+        return chunk.getPersistedStatus();
+        //?} else {
+        /*return chunk.getStatus();
+        *///?}
     }
 
     /**

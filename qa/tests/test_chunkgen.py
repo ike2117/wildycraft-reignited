@@ -40,6 +40,20 @@ class ChunkGenTest(unittest.TestCase):
             self.assertEqual(0, chunkgen.main(["diff", str(before), str(before)]))
             self.assertEqual(1, chunkgen.main(["diff", str(before), str(after)]))
 
+    def test_unfinished_and_old_chunks_are_noticed(self):
+        stages = {"biomes": [196, 1], "noise": [144, 1], "surface": [144, 72], "carvers": [144, 1], "features": [100, 55], "mobs": [64, 0]}
+        area = {"label": "a", "size": 8, "finished": 64, "stages": stages, "unloadStages": {"save": [196, 64]}}
+        chunkgen.check_complete("any", [area])
+        for changed in ({**area, "finished": 63}, {**area, "stages": {**stages, "mobs": [63, 0]}}, {**area, "stages": {**stages, "noise": [0, 0]}}):
+            with self.assertRaises(server.ServerError):
+                chunkgen.check_complete("any", [changed])
+
+    def test_work_around_an_area_counts(self):
+        area = {"size": 8, "stages": {"surface": [144, 72], "features": [100, 56]}, "unloadStages": {"save": [196, 64]}}
+        self.assertEqual(2.0, chunkgen.per_finished(area, ["surface", "features"]))
+        self.assertEqual(0.5, chunkgen.average(area, "surface"))
+        self.assertEqual(1.0, chunkgen.per_finished(area, ["save"]))
+
     def test_every_border_is_checked_once(self):
         shares = chunkgen.shared_borders()
         all_borders = {name for of in chunkgen.load_spots().values() for name in of["borders"]}

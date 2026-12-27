@@ -24,6 +24,8 @@ TARGETS = ["forge:1.20.1", "neoforge:1.21.1", "neoforge:26.1.2"]
 SEEDS = ["42", "1337", "-7006652"]
 PARTS = ["blocks", "biomes", "heightmaps", "block entities", "ticks", "structures", "light"]  # As in ChunkPrint.
 STAGES = ["structures", "biomes", "noise", "surface", "carvers", "features", "mobs", "light", "save", "write"]
+# How many chunks beyond the edge of an area each stage reaches, for the chunks inside to be finished.
+RINGS = {"biomes": 3, "noise": 2, "surface": 2, "carvers": 2, "features": 1, "mobs": 0}
 SERIAL = ["structures", "surface", "carvers", "features", "mobs"]  # These take turns on one thread, for the whole dimension.
 AREA, VIEW, PRINT = 8, 20, 3  # Chunks along each side of a measured square, of the large one and of a hashed one.
 # Middles of the squares that the seed's spots do not name, in chunks.
@@ -128,6 +130,7 @@ def bench(args, out):
             say("%s run %d: %.0f s, other programs used %.2f CPUs before and %.2f during it" % (target, i + 1, wall, busy, others))
             if others > MAX_BUSY and not args.force:
                 sys.exit("Other programs used too much of the machine during this run. Start again.")
+            check_complete(target, results)
             runs.append([r for r in results if r["label"] != "warmup"])
         report[target] = runs
     (out / "bench.json").write_text(json.dumps(report))
@@ -141,14 +144,30 @@ def spread(values, digits=1):
     return "%.*f (%.*f to %.*f)" % (digits, middle, digits, min(values), digits, max(values))
 
 
-def per_chunk(result, stages=STAGES):
-    """Milliseconds of work for one chunk: each stage's average, so that the unfinished chunks around the area do not count."""
-    total = 0
-    for kind in ("stages", "unloadStages"):
-        for stage in stages:
-            calls, ms = result[kind].get(stage, (0, 0))
-            total += ms / calls if calls and (kind == "stages") == (stage not in ("save", "write")) else 0
-    return total
+def check_complete(target, results):
+    """Fails if a chunk was not finished, was there before, or did not get all of its neighbours: its time would mean nothing."""
+    for r in results:
+        found = {stage: r["stages"].get(stage, (0, 0))[0] for stage in RINGS}
+        expected = {stage: (r["size"] + 2 * ring) ** 2 for stage, ring in RINGS.items()}
+        if r["finished"] != r["size"] ** 2 or found != expected:
+            raise server.ServerError("%s, %s: %d finished chunks, and the stages ran for %s chunks instead of %s" % (
+                target, r["label"], r["finished"], found, expected))
+
+
+def taken(result, stage):
+    """How often a stage ran for an area and its surroundings, and the milliseconds of that."""
+    return result["unloadStages" if stage in ("save", "write") else "stages"].get(stage, (0, 0))
+
+
+def per_finished(result, stages=STAGES):
+    """Milliseconds of work for each finished chunk, with what the unfinished chunks around the area took."""
+    return sum(taken(result, stage)[1] for stage in stages) / result["size"] ** 2
+
+
+def average(result, stage):
+    """Milliseconds that a stage takes for one chunk, whether or not that is finished later."""
+    calls, ms = taken(result, stage)
+    return ms / max(1, calls)
 
 
 def pooled(results):
@@ -173,19 +192,23 @@ def bench_tables(target, runs):
     groups += [(name, lambda r, name=name: r["label"] == name) for name in names]
     rows = [(name, [pooled([r for r in run if of(r)]) for run in runs]) for name, of in groups]
     yield "## %s, %d runs, median (lowest to highest)\n" % (target, len(runs))
-    yield "| | finished chunks per second | work, ms per chunk | CPU ms per finished chunk | serial thread busy | MB per finished chunk |"
-    yield "|---|---|---|---|---|---|"
+    yield ("| | finished chunks per second | work, ms per finished chunk | CPU ms per finished chunk | serial work, ms per finished chunk "
+           "| serial thread busy | serial limit, chunks per second | MB per finished chunk |")
+    yield "|---|---|---|---|---|---|---|---|"
     for name, wholes in rows:
-        yield "| %s | %s | %s | %s | %.0f%% | %.1f |" % (
-            name, spread([w["size"] ** 2 / w["wallMs"] * 1000 for w in wholes]), spread([per_chunk(w) for w in wholes], 2),
-            spread([w["cpuMs"] / w["size"] ** 2 for w in wholes]),
-            100 * statistics.median(sum(w["stages"].get(s, (0, 0))[1] for s in SERIAL) / w["wallMs"] for w in wholes),
+        serial = [per_finished(w, SERIAL) for w in wholes]
+        yield "| %s | %s | %s | %s | %s | %.0f%% | %.0f | %.1f |" % (
+            name, spread([w["size"] ** 2 / w["wallMs"] * 1000 for w in wholes]), spread([per_finished(w) for w in wholes], 2),
+            spread([w["cpuMs"] / w["size"] ** 2 for w in wholes]), spread(serial, 2),
+            100 * statistics.median(s * w["size"] ** 2 / w["wallMs"] for s, w in zip(serial, wholes)), 1000 / statistics.median(serial),
             statistics.median(w["allocatedMb"] / w["size"] ** 2 for w in wholes))
-    yield "\n### Work by stage, ms per chunk\n"
-    yield "| | " + " | ".join(STAGES) + " |\n|---" + "|---" * len(STAGES) + "|"
-    for name, wholes in rows:
-        yield "| %s | %s |" % (name, " | ".join("%.2f" % statistics.median(per_chunk(w, [s]) for w in wholes) for s in STAGES))
-    yield "\n### Features of all lands, average ms per chunk and highest in one land\n"
+    for title, cost in (("Work by stage, ms per finished chunk", lambda w, s: per_finished(w, [s])),
+                        ("Average of each stage, ms for one chunk, finished or not", average)):
+        yield "\n### %s\n" % title
+        yield "| | " + " | ".join(STAGES) + " |\n|---" + "|---" * len(STAGES) + "|"
+        for name, wholes in rows:
+            yield "| %s | %s |" % (name, " | ".join("%.2f" % statistics.median(cost(w, s) for w in wholes) for s in STAGES))
+    yield "\n### Features of all lands, average ms per finished chunk and highest in one land\n"
     yield "| feature | average | highest |\n|---|---|---|"
     yield from feature_rows(rows)
     yield ""
@@ -193,7 +216,7 @@ def bench_tables(target, runs):
 
 def feature_rows(rows):
     def cost(whole, feature):
-        return whole["stages"].get(feature, (0, 0))[1] / max(1, whole["stages"].get("features", (1, 0))[0])
+        return per_finished(whole, [feature])
     wholes, lands = rows[0][1], rows[4:]
     features = {f for w in wholes for f in w["stages"] if f.startswith("feature ")}
     ranked = sorted(features, key=lambda f: -statistics.median(cost(w, f) for w in wholes))
@@ -209,7 +232,7 @@ def profile(args, out):
         quiet(args.force)
         folder = out / slug(target)
         new = target.endswith("26.1.2")
-        server.run(target, args.specs, folder, args.seed, timed_steps(args.seed, 0, "2ms" if new else "10 ms"), say)
+        check_complete(target, server.run(target, args.specs, folder, args.seed, timed_steps(args.seed, 0, "2ms" if new else "10 ms"), say))
         java = Path(json.loads((args.specs / "neoforge-26.1.2-server.json").read_text())["command"][0])
         subprocess.run([str(java), str(HERE / "ProfileReport.java"), str(folder / "chunkgen.jfr"), str(folder / "profile.tsv")], check=True)
         text = profile_text(target, folder / "profile.tsv")
