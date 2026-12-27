@@ -43,7 +43,7 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
 - The three parts of Fossil Island are biomes, and `GielinorPlanner.districts` decides where each lies. The pools and channels of its tar
-  swamp are the channel `tar` of `landform`, which follows the noise `gielinor_tar`. `surface.py` has numbers for the same noise. Change both.
+  swamp are the channel `tar` of `landform`, which follows the noise `gielinor_tar`. Its ground is tar (`tar` in `surface.py`), in which `FossilIslandFeature` leaves puddles.
 - The biome source sees only the planned height of the ground, which the 3D noise then changes. So `terrain.py` keeps ground that is planned
   under water under water (`shallows`) and lets no land rise steeply out of the sea (`coast`). Without that there was dry sand in the
   biome of the sea below Troll Country. The test `gielinor.dry_sea` checks it.

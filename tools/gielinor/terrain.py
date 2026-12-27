@@ -170,7 +170,7 @@ def carvers():
     # they did then.
     blocks = ["stone", "dirt", "grass_block", "coarse_dirt", "podzol", "mycelium", "moss_block", "mud", "snow_block",
               "packed_ice", "blue_ice", "tuff", "basalt", "smooth_basalt", "blackstone", "calcite", "powder_snow",
-              "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta", "black_terracotta",
+              "gravel", "smooth_sandstone", "terracotta", "white_terracotta", "orange_terracotta", "black_terracotta", "black_concrete",
               "cyan_terracotta", "cobbled_deepslate", "deepslate", "andesite", "mossy_cobblestone", "dirt_path"]
     replaceable = ["minecraft:" + block for block in blocks] + ["wildycraft:forinthry_cinder"]
     return {

@@ -167,7 +167,7 @@ BIOMES = {
         ("fossil_island", "fossil_toadstools", "minecraft:patch_grass_jungle", "minecraft:fossil_upper"),
         (("parrot", 8, 1, 2), ("rabbit", 6, 2, 3)), FOSSIL_NIGHT, particle=("spore_blossom_air", 0.008), lakes=()),
     "fossil_tar_swamp": land(
-        (0.85, 0.9, True), ("#7d8440", "#6b7434", "#5d6347", "#23251a", "#9fa88f", "#8aa7ab"),
+        (0.85, 0.9, True), ("#7d8440", "#6b7434", "#211e1a", "#0c0a08", "#9fa88f", "#8aa7ab"),
         ("fossil_island", "minecraft:patch_dead_bush", "minecraft:patch_waterlily", "minecraft:patch_sugar_cane_swamp",
          "minecraft:seagrass_swamp", "minecraft:fossil_upper"),
         (("frog", 8, 2, 5),), FOSSIL_NIGHT, lakes=()),
