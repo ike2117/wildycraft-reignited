@@ -63,6 +63,10 @@ from closer up.
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses, sunflowers, tulips and poppies, weathered standing stones, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple, pink and near black | **Fossil Island** | Always an island, with a narrow beach with palms around three large parts: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
 
+The Wilderness, Morytania, Tirannwn and the Fremennik lands have fog of their own. You can see it from outside too: it lies over
+the land up to some 40 blocks above the ground, thickens toward the inside, and drifts slowly. While a shader pack of Iris or Oculus is on,
+only the fog around you is there, as the pack draws its own. Sodium, or Iris without a pack, changes nothing.
+
 Oaks here have shapes of their own, but are made of Minecraft's oak. All leaves can be composted.
 
 ### Woods to build with

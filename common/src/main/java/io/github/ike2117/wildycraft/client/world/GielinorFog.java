@@ -18,7 +18,7 @@ public final class GielinorFog {
     private static final float ANY = Float.MAX_VALUE;
     /** It fades in over this many quarts to each side of a land's border, about as its colour does. */
     private static final int AROUND = 4;
-    private static final List<Mist> LANDS = List.of(
+    static final List<Mist> LANDS = List.of(
             new Mist(GielinorBiome.TIRANNWN_FOREST, 18, 88, 128, ANY),
             new Mist(GielinorBiome.MORYTANIA_SWAMP, 6, 56, 56, 10),
             new Mist(GielinorBiome.MORYTANIA_FOREST, 10, 74, 74, 14),
@@ -28,7 +28,7 @@ public final class GielinorFog {
             new Mist(GielinorBiome.FREMENNIK_PEAKS, 0, 84, 72, ANY));
 
     /** Where a land's fog begins and ends, where it ends in the sky, and how far one sees in water. */
-    private record Mist(GielinorBiome land, float start, float end, float skyEnd, float waterEnd) {
+    record Mist(GielinorBiome land, float start, float end, float skyEnd, float waterEnd) {
     }
 
     private final float[] shares = new float[LANDS.size()];
@@ -115,6 +115,15 @@ public final class GielinorFog {
             end += shares[i] * (Math.min(usual, sky ? mist.skyEnd() : mist.end()) - usual);
         }
         return end;
+    }
+
+    /** Where the lands' own fog begins, from the camera on where none of them has any. */
+    public float ownStart() {
+        float start = 0;
+        for (int i = 0; i < shares.length; i++) {
+            start += shares[i] * LANDS.get(i).start();
+        }
+        return start;
     }
 
     /** How far one sees under water. */

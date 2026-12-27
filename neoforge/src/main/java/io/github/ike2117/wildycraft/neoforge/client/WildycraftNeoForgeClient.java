@@ -5,11 +5,14 @@ import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
+import io.github.ike2117.wildycraft.client.world.DistantFog;
+import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
-/*import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+/*import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
 import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
 import io.github.ike2117.wildycraft.client.world.GielinorHaze;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
@@ -17,18 +20,20 @@ import io.github.ike2117.wildycraft.client.world.MagicStarParticle;
 import io.github.ike2117.wildycraft.client.world.MireParticle;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
+import java.io.IOException;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
-import io.github.ike2117.wildycraft.client.world.DistantFog;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -70,7 +75,9 @@ public final class WildycraftNeoForgeClient {
         //?}
         //? if <26.1 {
         /*modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
+        modEventBus.addListener(WildycraftNeoForgeClient::onShaders);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onRenderedLevel);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onFog);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onFogColour);
         modEventBus.addListener((RegisterParticleProvidersEvent event) -> {
@@ -82,7 +89,7 @@ public final class WildycraftNeoForgeClient {
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
-        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> event.registerPipeline(DistantFog.PIPELINE));
+        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> event.registerPipeline(DistantFogPass.PIPELINE));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel event) -> DistantFog.INSTANCE.render(
                 event.getLevelRenderState().cameraRenderState, Minecraft.getInstance().getMainRenderTarget()));
         //?}
@@ -128,6 +135,22 @@ public final class WildycraftNeoForgeClient {
             event.setRed(event.getRed() * GielinorHaze.INSTANCE.fogRed());
             event.setGreen(event.getGreen() * GielinorHaze.INSTANCE.fogGreen());
             event.setBlue(event.getBlue() * GielinorHaze.INSTANCE.fogBlue());
+        }
+    }
+
+    private static void onShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.SHADER, DefaultVertexFormat.POSITION),
+                    DistantFog.INSTANCE.pass()::use);
+        } catch (IOException missing) {
+            // A resource pack may have a broken one. The game goes on without this fog.
+            WildycraftMod.LOGGER.error("Cannot load the shader of the distant fog", missing);
+        }
+    }
+
+    private static void onRenderedLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            DistantFog.INSTANCE.render(Minecraft.getInstance(), event.getProjectionMatrix(), event.getModelViewMatrix());
         }
     }
 

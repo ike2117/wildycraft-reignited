@@ -637,6 +637,15 @@
       ]
     },
     {
+      "id": "gielinor.distant_fog",
+      "screenshots": [
+        "look-distant_fog.png",
+        "look-distant_fog_off.png",
+        "look-distant_fog_inside.png",
+        "look-distant_fog_inside_off.png"
+      ]
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },

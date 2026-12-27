@@ -5,8 +5,12 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
+//? if <26.1
+/*import net.minecraft.core.BlockPos;*/
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
+//? if <26.1
+/*import net.minecraft.world.level.chunk.ChunkAccess;*/
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -16,9 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 public final class FogMap {
     /** The lands with fog of their own. */
-    public static final List<GielinorBiome> LANDS = List.of(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.MORYTANIA_SWAMP,
-            GielinorBiome.MORYTANIA_FOREST, GielinorBiome.WILDERNESS, GielinorBiome.WILDERNESS_VOLCANIC, GielinorBiome.FREMENNIK_ICELANDS,
-            GielinorBiome.FREMENNIK_PEAKS);
+    public static final List<GielinorBiome> LANDS = GielinorFog.LANDS.stream().map(GielinorFog.Mist::land).toList();
     /** Cells along each side, and blocks along the side of a cell. The shader has the same numbers. */
     public static final int SIDE = 128;
     public static final int CELL = 8;
@@ -40,6 +42,20 @@ public final class FogMap {
     /** How many cells to each side a cell's fog reaches out. */
     private static final int BLUR = 2;
     private static final int BLURRED = 2 * BLUR + 1;
+
+    /** The places in a cell, from its middle. */
+    private static final int[] PLACES_X = {0, -3, 2, 3};
+    private static final int[] PLACES_Z = {0, 2, -3, 3};
+    //? if >=26.1 {
+    private static final Heightmap.Types HEIGHTS = Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+    //?} else {
+    /*/^* The server does not send the heights without leaves yet. ^/
+    private static final Heightmap.Types HEIGHTS = Heightmap.Types.MOTION_BLOCKING;
+    /^* From the top of a tree to the ground. ^/
+    private static final int TALLEST = 64;
+
+    private final BlockPos.MutableBlockPos spot = new BlockPos.MutableBlockPos();
+    *///?}
 
     private final GielinorAir air = new GielinorAir();
     private final int[] cellX = new int[CELLS];
@@ -115,15 +131,38 @@ public final class FogMap {
         }
         biome[place] = there ? air.index(level.getNoiseBiome(QuartPos.fromBlock(blockX), 0, QuartPos.fromBlock(blockZ))) : NOWHERE;
         if (there) {
-            // The lowest of four places is hardly ever the top of a tree.
-            int low = Math.min(ground(level, blockX, blockZ), ground(level, blockX - 3, blockZ + 2));
-            height[place] = Math.min(low, Math.min(ground(level, blockX + 2, blockZ - 3), ground(level, blockX + 3, blockZ + 3)));
+            height[place] = ground(level, blockX, blockZ);
         }
     }
 
-    private static int ground(ClientLevel level, int x, int z) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    /** The lowest of a few places in a cell, which is hardly ever the top of a tree. */
+    private int ground(ClientLevel level, int x, int z) {
+        int low = Integer.MAX_VALUE;
+        int lowest = 0;
+        for (int i = 0; i < PLACES_X.length; i++) {
+            int top = level.getHeight(HEIGHTS, x + PLACES_X[i], z + PLACES_Z[i]);
+            lowest = top < low ? i : lowest;
+            low = Math.min(low, top);
+        }
+        //? if >=26.1 {
+        return low;
+        //?} else {
+        /*return belowLeaves(level, x + PLACES_X[lowest], low, z + PLACES_Z[lowest]);
+        *///?}
     }
+    //? if <26.1 {
+
+    /*/^* Goes down from the top of a tree to what would be the height without leaves. ^/
+    private int belowLeaves(ClientLevel level, int x, int top, int z) {
+        ChunkAccess chunk = level.getChunk(x >> 4, z >> 4);
+        for (int y = top - 1; y >= top - TALLEST; y--) {
+            if (Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.isOpaque().test(chunk.getBlockState(spot.set(x, y, z)))) {
+                return y + 1;
+            }
+        }
+        return top;
+    }
+    *///?}
 
     /** What a cell should show: how much of the land around it each of the foggy ones has, and how high the ground is about there. */
     private void aim(int x, int z) {

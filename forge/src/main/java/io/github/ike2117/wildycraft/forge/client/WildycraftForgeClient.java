@@ -1,23 +1,29 @@
 package io.github.ike2117.wildycraft.forge.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.world.DistantFog;
+import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.GielinorHaze;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -28,6 +34,7 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -37,6 +44,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.forgespi.language.IModFileInfo;
 import net.minecraftforge.forgespi.locating.IModFile;
 import net.minecraftforge.resource.PathPackResources;
+import org.joml.Matrix4f;
 
 /** Client-only setup, called from the mod constructor on the physical client only. */
 public final class WildycraftForgeClient {
@@ -54,7 +62,10 @@ public final class WildycraftForgeClient {
         modEventBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register((stack, index) -> GielinorTints.LEAVES,
                 GielinorBlocks.WILLOW_LEAVES.get(), GielinorBlocks.PALM_LEAVES.get()));
         modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
+        modEventBus.addListener(WildycraftForgeClient::onShaders);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
+        Matrix4f viewRotation = new Matrix4f();
+        MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> onRenderedLevel(event, viewRotation));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFog);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFogColour);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
@@ -116,6 +127,24 @@ public final class WildycraftForgeClient {
             return;
         }
         event.addRepositorySource(packs -> packs.accept(pack));
+    }
+
+    private static void onShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.SHADER, DefaultVertexFormat.POSITION),
+                    DistantFog.INSTANCE.pass()::use);
+        } catch (IOException missing) {
+            // A resource pack may have a broken one. The game goes on without this fog.
+            WildycraftMod.LOGGER.error("Cannot load the shader of the distant fog", missing);
+        }
+    }
+
+    /** At this stage the event has no matrix for the way the camera looks, but the game still has the inverse of its rotation. */
+    private static void onRenderedLevel(RenderLevelStageEvent event, Matrix4f viewRotation) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            viewRotation.set(RenderSystem.getInverseViewRotationMatrix()).transpose();
+            DistantFog.INSTANCE.render(Minecraft.getInstance(), event.getProjectionMatrix(), viewRotation);
+        }
     }
 
     /** Overhead prayer icons are drawn after entities (from 26.1 the player renderer draws them instead). */

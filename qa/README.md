@@ -202,6 +202,10 @@ mist and bubbles.
 `gielinor.every_shore` walks from every land over every kind of water and checks that its air stays near the land and fades slowly farther out, and
 `gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers. In its pictures
 `look-river_…`, the sky and the fog should be grey and dark brown, with nothing of the blue that the open sea has.
+`gielinor.distant_fog` looks into a dark land from outside and stands in it, each time with the fog that shows from afar and as with a
+shader pack, which turns it off. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
+In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
+`ShaderPacks`, try a real pack with Iris or Oculus.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
