@@ -1,9 +1,7 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
-import io.github.ike2117.wildycraft.world.GroundBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -11,7 +9,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -20,8 +17,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration> {
     /** How far a boulder reaches into the ground, and the most that this may be uneven. */
     private static final int SUNK = 2;
-    /** The most that a puddle of the tar swamp is across. */
-    private static final int PUDDLE = 15;
 
     public FossilIslandFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -55,42 +50,7 @@ public final class FossilIslandFeature extends Feature<NoneFeatureConfiguration>
         if (kind < 15) {
             return GielinorTree.BLEACHED_SNAG.grow(level, random, pos);
         }
-        if (kind < 21) {
-            return ground.isEven(pos.getX(), pos.getZ(), 5, 2) && Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
-        }
-        return puddle(ground, random, pos);
-    }
-
-    /** A wet, uneven patch in the tar, one block deep. It leaves out grass, and any place from which its water could run. */
-    private static boolean puddle(Ground ground, RandomSource random, BlockPos pos) {
-        double wideX = 2.5 + random.nextDouble() * 3.5;
-        double wideZ = 2.5 + random.nextDouble() * 3.5;
-        double lean = random.nextDouble() - 0.5;
-        int y = pos.getY() - 1;
-        boolean placed = false;
-        for (int i = 0; i < PUDDLE * PUDDLE; i++) {
-            int dx = i % PUDDLE - PUDDLE / 2;
-            int dz = i / PUDDLE - PUDDLE / 2;
-            double off = Mth.square((dx + lean * dz) / wideX) + Mth.square(dz / wideZ);
-            if (off < 0.75 + random.nextDouble() * 0.25 && isTarAround(ground, pos.getX() + dx, y, pos.getZ() + dz)) {
-                placed |= ground.put(pos.getX() + dx, y, pos.getZ() + dz, Blocks.WATER);
-            }
-        }
-        return placed;
-    }
-
-    /** Whether a block is bare tar, on a solid one and with solid ones or still water on every side. */
-    private static boolean isTarAround(Ground ground, int x, int y, int z) {
-        if (!ground.get(x, y, z).is(Blocks.BLACK_CONCRETE) || !ground.get(x, y + 1, z).isAir() || !ground.isEarth(x, y - 1, z)) {
-            return false;
-        }
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            BlockState beside = ground.get(x + side.getStepX(), y, z + side.getStepZ());
-            if (!GroundBlocks.isSolid(beside) && !(beside.is(Blocks.WATER) && beside.getFluidState().isSource())) {
-                return false;
-            }
-        }
-        return true;
+        return kind < 21 && ground.isEven(pos.getX(), pos.getZ(), 5, 2) && Ribs.place(ground, random, pos.getX(), pos.getZ(), 4, 4);
     }
 
     private static boolean mushrooms(WorldGenLevel level, RandomSource random, BlockPos pos, int kind) {

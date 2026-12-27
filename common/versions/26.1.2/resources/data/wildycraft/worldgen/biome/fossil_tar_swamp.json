@@ -5,7 +5,7 @@
   "attributes": {
     "minecraft:visual/fog_color": "#9fa88f",
     "minecraft:visual/sky_color": "#8aa7ab",
-    "minecraft:visual/water_fog_color": "#0c0a08",
+    "minecraft:visual/water_fog_color": "#23251a",
     "minecraft:audio/ambient_sounds": {
       "mood": {
         "sound": "minecraft:ambient.cave",
@@ -16,7 +16,7 @@
     }
   },
   "effects": {
-    "water_color": "#211e1a",
+    "water_color": "#5d6347",
     "grass_color": "#7d8440",
     "foliage_color": "#6b7434",
     "grass_color_modifier": "wildycraft:painted"

@@ -84,11 +84,13 @@ SNOW_LINE = 102
 # From about here up the Fremennik's fells are rock and snow instead of earth.
 FELLS = 92
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
-TRACKS = "wildycraft:gielinor_tracks"
+TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
 # Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
 TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
 # The Wilderness's broad areas. MagmaVents in Java has the lower number, too.
 WASTELAND = "wildycraft:gielinor_wasteland"
+# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorAtlas has the numbers of the water.
+TAR_RIM, TAR_POOL = 0.105, 0.47
 # Nothing of the sea's or a beach's sand is higher than this.
 SAND_TOP = 66
 
@@ -246,15 +248,17 @@ def crag():
 
 
 def swamp():
-    """Tar, with tussocks of grass in a rim of mud. FossilIslandFeature lets it stand in puddles."""
+    """Mud with tussocks of grass, and tar that has dried in patches along the water."""
     return first(
-        when(DRY, when(noise(-10, -0.27), GRASS), when(noise(-10, -0.22), block("mud"))),
-        tar())
+        when(DRY,
+             when(noise(0.12), first(when(noise(-TAR_RIM, TAR_RIM, TAR), tar()), when(noise(TAR_POOL, name=TAR), tar()),
+                                     when(noise(-10, -TAR_POOL, TAR), tar()))),
+             when(noise(-10, -0.25), GRASS)),
+        block("mud"))
 
 
 def tar():
-    """The darkest and smoothest block that vanilla has."""
-    return block("black_concrete")
+    return block("black_terracotta")
 
 
 def strata(*layers):
@@ -295,7 +299,7 @@ def fillers():
         (("morytania_forest",), when(negate(DRY), block("mud")), block("dirt")),
         (("kharidian_desert",), when(STEEP, when(above(CLIFF_FOOT), desert_strata())), sand()),
         (("gielinor_beach", "gielinor_ocean"), when(above(SAND_TOP), crag()), sand()),
-        (("fossil_tar_swamp",), tar()),
+        (("fossil_tar_swamp",), block("mud")),
         (("fossil_mushroom_forest", "fossil_valley"), when(STEEP, crag())),
         (("fremennik_icelands",), when(STEEP, slate()), when(above(FELLS, 2), slate())),
         (("fremennik_peaks",), slate()),
@@ -329,4 +333,4 @@ def rules():
                                    when(biome("varlamore_savannah"), savannah_strata())))),
              when(TOP, when(biome("morytania_swamp", "morytania_forest"), block("mud")),
                   # The beds of its pools and runs.
-                  when(biome("fossil_tar_swamp"), tar()), bed())))
+                  when(biome("fossil_tar_swamp"), when(noise(0.15), tar()), block("mud")), bed())))
