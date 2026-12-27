@@ -130,6 +130,8 @@ public final class WildycraftForgeClient {
     }
 
     private static void onShaders(RegisterShadersEvent event) {
+        // The game closes all of its shaders before it loads them again. If this one fails now, the old one must not be drawn with.
+        DistantFog.INSTANCE.pass().use(null);
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.SHADER, DefaultVertexFormat.POSITION),
                     DistantFog.INSTANCE.pass()::use);

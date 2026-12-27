@@ -168,8 +168,8 @@ public final class DistantFogPass {
         }
     }
 
-    /^* Takes the shader, which the events of the loaders load. ^/
-    public void use(ShaderInstance loaded) {
+    /^* Takes the shader, which the events of the loaders load, or none while there is no usable one. ^/
+    public void use(@Nullable ShaderInstance loaded) {
         shader = loaded;
     }
 
