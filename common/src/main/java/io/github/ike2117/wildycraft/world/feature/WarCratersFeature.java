@@ -20,11 +20,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * The old war's craters along its front lines: wide ones, each with a few shell holes around it. A crater lies across several
- * chunks, and each of them digs its own part: see {@link Battlefield}. Its walls never rise faster than one block for each
- * block outwards, so that whoever falls in can walk out.
+ * chunks, and each of them digs its own part: see {@link Battlefield}. No two have the same {@link CraterShape}, and whoever falls
+ * into one can walk out on the side that has slid down.
  */
 public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     private static final long SALT = 0x4352415445525331L;
+    private static final long SHAPES = 0x4352415445525332L;
     /** Each cell of a grid has one wide crater at most. Nothing that belongs to it reaches farther than into the next cell. */
     private static final int CELL = 54;
     /** In percent. */
@@ -35,10 +36,10 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     private static final int HOLE_SIZES = 4;
     /** How far the noise may be from that of the front. */
     private static final double BESIDE_FRONT = 0.13;
-    /** In radii: how deep a crater is, and how high its rim. Together no more than a half, which keeps its walls walkable. */
-    private static final double DEPTH = 0.36;
-    private static final double RIM = 0.13;
-    private static final double SCORCHED = 0.55;
+    /** How far up its walls a crater is scorched, more or less. */
+    private static final double SCORCHED = 0.3;
+    /** Another height in the noise that bends the edges, for the floors. */
+    private static final int LUMPS = 9_000;
     /** The floor of a crater on a slope is level, but no wall is changed by more than this for it, in radii. */
     private static final double LEVELLED = 0.15;
     private static final double OFF_LAVA = 2;
@@ -54,13 +55,13 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** @param glow a number below 100: the crater has a molten core if it is low */
-    private record Crater(int x, int z, int radius, int glow) {
-        double apron() {
-            return 3 + RIM * radius;
+    private record Crater(int x, int z, int radius, int glow, CraterShape shape) {
+        static Crater of(Battlefield field, int x, int z, int radius, int glow) {
+            return new Crater(x, z, radius, glow, new CraterShape(field.random(SHAPES, x, z), radius));
         }
 
         int reach() {
-            return radius + Mth.ceil(apron());
+            return CraterShape.reach(radius);
         }
 
         double distance(int columnX, int columnZ) {
@@ -86,7 +87,7 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
             int cellX = Math.floorDiv(field.minX, CELL) + i % 3 - 1;
             int cellZ = Math.floorDiv(field.minZ, CELL) + i / 3 - 1;
             RandomSource random = field.random(SALT, cellX, cellZ);
-            Crater wide = new Crater(cellX * CELL + random.nextInt(CELL), cellZ * CELL + random.nextInt(CELL),
+            Crater wide = Crater.of(field, cellX * CELL + random.nextInt(CELL), cellZ * CELL + random.nextInt(CELL),
                     SMALLEST + random.nextInt(SIZES), random.nextInt(100));
             if (random.nextInt(100) >= CHANCE || Math.abs(field.scar(wide.x(), wide.z()) - Battlefield.FRONT) > BESIDE_FRONT) {
                 continue;
@@ -97,8 +98,8 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
             for (int j = 0; j < holes; j++) {
                 int radius = SMALLEST_HOLE + random.nextInt(HOLE_SIZES);
                 double out = wide.radius() + radius + 1 + random.nextInt(9);
-                add(field, found, new Crater(wide.x() + Mth.floor(out * Math.cos(angle)), wide.z() + Mth.floor(out * Math.sin(angle)),
-                        radius, 100));
+                add(field, found, Crater.of(field, wide.x() + Mth.floor(out * Math.cos(angle)),
+                        wide.z() + Mth.floor(out * Math.sin(angle)), radius, 100));
                 angle += 1.2 + random.nextDouble();
             }
         }
@@ -133,15 +134,19 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     /** Digs or raises one column. Where craters overlap, the deepest hole counts, and beside holes the highest rim. */
     private static boolean column(Battlefield field, List<Crater> craters, int x, int z) {
         int bare = field.ground.bare(x, z);
+        if (bare == Ground.WET || isAlone(craters, null, x, z)) {
+            return false;
+        }
+        double bend = field.bends.getValue(x, 0, z);
+        double lump = field.bends.getValue(x, LUMPS, z);
         double deepest = 0;
         double highest = 0;
         Crater own = null;
         for (Crater crater : craters) {
-            double distance = crater.distance(x, z);
-            if (distance >= crater.reach() || bare == Ground.WET) {
+            if (crater.distance(x, z) >= crater.reach()) {
                 continue;
             }
-            double rise = rise(field, crater, bare, distance);
+            double rise = rise(field, crater, bare, x, z, bend, lump);
             highest = Math.max(highest, rise);
             if (rise < deepest) {
                 deepest = rise;
@@ -152,27 +157,33 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         if (own == null || change >= 0) {
             return change > 0 && field.raise(x, z, change, field.soil(x, z));
         }
-        double part = own.distance(x, z) / own.radius();
         int floor = bare + change;
         if (isMolten(field, own, x, z)) {
             boolean still = isAlone(craters, own, x, z) && isEnclosed(field, x, floor, z);
             return field.sink(x, z, floor, still ? Blocks.LAVA : Blocks.MAGMA_BLOCK);
         }
-        Block wall = part < SCORCHED ? GroundBlocks.SCORCHED : Blocks.SMOOTH_BASALT;
-        return field.sink(x, z, floor, wall);
+        return field.sink(x, z, floor, lining(field, own, x, z, bend, lump));
     }
 
-    /** How much higher a crater makes the ground at a distance from its middle: a bowl up to the rim, and a slope down from there. */
-    private static double rise(Battlefield field, Crater crater, int bare, double distance) {
-        double radius = crater.radius();
-        if (distance >= radius) {
-            return RIM * radius * (1 - Battlefield.fade(radius, radius + crater.apron(), distance));
+    /** What a column inside a crater is made of: burnt on the floor, bare rock on steep walls, and loose earth where one has slid down. */
+    private static Block lining(Battlefield field, Crater crater, int x, int z, double bend, double lump) {
+        // Asks the shape about this column again, as it only knows the last one.
+        crater.shape().rise(x - crater.x(), z - crater.z(), bend, lump);
+        double part = crater.shape().part(crater.distance(x, z));
+        if (part < SCORCHED + 0.8 * lump) {
+            return GroundBlocks.SCORCHED;
         }
-        double bowl = radius * ((DEPTH + RIM) * Mth.square(distance / radius) - DEPTH);
-        double tilt = 1 - Battlefield.fade(0.3 * radius, 0.8 * radius, distance);
+        return crater.shape().isSlid() ? field.soil(x, z) : Blocks.SMOOTH_BASALT;
+    }
+
+    /** How much higher a crater makes the ground of a column: a hole up to the rim, and a slope down from there. */
+    private static double rise(Battlefield field, Crater crater, int bare, int x, int z, double bend, double lump) {
+        double radius = crater.radius();
+        double shaped = crater.shape().rise(x - crater.x(), z - crater.z(), bend, lump);
+        double tilt = 1 - Battlefield.fade(0.3 * radius, 0.8 * radius, crater.distance(x, z));
         // The middle is no farther away than in the next chunk wherever this counts.
         int middle = tilt > 0 ? field.ground.bare(crater.x(), crater.z()) : bare;
-        return bowl + (middle == Ground.WET ? 0 : tilt * Mth.clamp(middle - bare, -LEVELLED * radius, LEVELLED * radius));
+        return shaped + (middle == Ground.WET ? 0 : tilt * Mth.clamp(middle - bare, -LEVELLED * radius, LEVELLED * radius));
     }
 
     private static boolean isMolten(Battlefield field, Crater crater, int x, int z) {
@@ -180,7 +191,7 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         return distance < CORE && crater.glow() < (field.isVolcanic(x, z) ? VOLCANIC_GLOWING : GLOWING);
     }
 
-    /** Whether no other crater comes close enough to a column to open its side. */
+    /** Whether no other crater comes close enough to a column to open its side. Without one of its own, whether none reaches it. */
     private static boolean isAlone(List<Crater> craters, Crater own, int x, int z) {
         for (Crater other : craters) {
             if (other != own && other.distance(x, z) < other.reach()) {

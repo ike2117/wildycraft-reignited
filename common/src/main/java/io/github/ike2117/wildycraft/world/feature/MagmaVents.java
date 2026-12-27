@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -13,7 +12,10 @@ final class MagmaVents {
     private static final int CHANCE = 45;
     private static final double SMALLEST = 1.2;
     private static final double RIM = 1.2;
-    private static final int REACH = 4;
+    private static final int REACH = 6;
+    /** Another height in the noise, for ragged edges. */
+    private static final int RAGS = 14_000;
+    private static final double RAGGED = 1.6;
     private static final double OFF_LAVA = 3;
     /** Where the flats are scorched: below this value of the noise, as in surface.py. */
     private static final double FLATS = -0.3;
@@ -37,19 +39,28 @@ final class MagmaVents {
             int z = cellZ * CELL + random.nextInt(CELL);
             double radius = SMALLEST + 0.8 * random.nextDouble();
             if (random.nextInt(100) < CHANCE) {
-                placed |= vent(x, z, radius);
+                placed |= vent(random, x, z, radius);
             }
         }
         return placed;
     }
 
-    private boolean vent(int middleX, int middleZ, double radius) {
+    private boolean vent(RandomSource random, int middleX, int middleZ, double radius) {
+        // Longer one way than the other, and leaning.
+        double longer = 1.1 + 0.35 * random.nextDouble();
+        double turn = random.nextDouble() * Math.PI;
+        double cos = Math.cos(turn);
+        double sin = Math.sin(turn);
         boolean scorched = wasteland.getValue(middleX, 0, middleZ) < FLATS;
         boolean placed = false;
-        for (int x = middleX - REACH; x <= middleX + REACH; x++) {
-            for (int z = middleZ - REACH; z <= middleZ + REACH; z++) {
-                double off = Math.sqrt(Mth.square(x - middleX) + Mth.square(z - middleZ)) - radius;
-                boolean mine = off < RIM && field.contains(x, z) && field.isWild(x, z);
+        for (int x = Math.max(middleX - REACH, field.minX); x <= Math.min(middleX + REACH, field.minX + Battlefield.CHUNK - 1); x++) {
+            for (int z = Math.max(middleZ - REACH, field.minZ); z <= Math.min(middleZ + REACH, field.minZ + Battlefield.CHUNK - 1); z++) {
+                double along = ((x - middleX) * cos + (z - middleZ) * sin) / longer;
+                double across = ((z - middleZ) * cos - (x - middleX) * sin) * longer;
+                double off = Math.sqrt(along * along + across * across) - radius;
+                // The noise is never farther than this from 0 by much.
+                off += off < 2 * RIM ? RAGGED * field.bends.getValue(3 * x, RAGS, 3 * z) : 0;
+                boolean mine = off < RIM && field.isWild(x, z);
                 if (mine && (scorched || field.isVolcanic(x, z)) && field.isUntouched(x, z) && !field.lava.isNear(x, z, OFF_LAVA)) {
                     placed |= off < 0 ? field.sink(x, z, field.ground.bare(x, z) - 1, Blocks.MAGMA_BLOCK)
                             : field.face(x, z, 2, GroundBlocks.SCORCHED);

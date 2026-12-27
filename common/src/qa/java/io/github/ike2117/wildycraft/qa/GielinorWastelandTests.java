@@ -1,11 +1,13 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.feature.CraterShape;
 import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -21,6 +23,8 @@ final class GielinorWastelandTests {
     private static final int TRAPS = 6;
     /** In thousandths: steps higher than one block between two columns, without which there would be no obstacles. */
     private static final int WALLS = 15;
+    private static final int CRATERS = 160;
+    private static final int SIDES = 32;
     /** Cinder with fronts and badlands, a volcano's foot, and the dark rock of the volcanic land. */
     private static final List<GielinorMap.Spot> PLACES = List.of(new GielinorMap.Spot(-960, -1014), new GielinorMap.Spot(-1200, -700),
             new GielinorMap.Spot(-1360, -1164));
@@ -55,6 +59,52 @@ final class GielinorWastelandTests {
             QaContext.check(1000 * walls > WALLS * pairs, "too few obstacles around " + spot + ": " + 1000 * walls / pairs);
             QaContext.check(1000 * trapped < TRAPS * COLUMNS, trapped + " columns around " + spot + " are traps");
         }
+    }
+
+    /** No crater is round: neither its edge nor its rim, which is broken somewhere. And from everywhere in it one can walk out. */
+    static void craterShapes(QaContext q) {
+        int round = 0;
+        double[] blend = new double[2];
+        for (int seed = 0; seed < CRATERS; seed++) {
+            int radius = 4 + seed % 16;
+            CraterShape shape = new CraterShape(RandomSource.create(seed), radius);
+            double nearest = Double.MAX_VALUE;
+            double farthest = 0;
+            double lowest = Double.MAX_VALUE;
+            double highest = 0;
+            for (int side = 0; side < SIDES; side++) {
+                double cos = Math.cos(2 * Math.PI * side / SIDES);
+                double sin = Math.sin(2 * Math.PI * side / SIDES);
+                double edge = 0;
+                double rim = 0;
+                for (double out = 0; out < CraterShape.reach(radius); out += 0.25) {
+                    double rise = shape.rise(out * cos, out * sin, 0, 0);
+                    edge = rise < -0.1 * radius ? out : edge;
+                    rim = Math.max(rim, rise);
+                }
+                nearest = Math.min(nearest, edge);
+                farthest = Math.max(farthest, edge);
+                lowest = Math.min(lowest, rim);
+                highest = Math.max(highest, rim);
+            }
+            round += farthest < 1.25 * nearest ? 1 : 0;
+            QaContext.check(lowest < 0.07 * radius && highest > 2 * lowest, "the rim of crater " + seed + " is " + lowest + " to " + highest);
+            blend[0] += nearest / radius / CRATERS;
+            blend[1] += farthest / radius / CRATERS;
+            int trapped = COLUMNS - free(alone(shape));
+            QaContext.equal(trapped, 0, "columns without a way out of crater " + seed);
+        }
+        q.note("the edges of " + CRATERS + " craters are " + blend[0] + " to " + blend[1] + " radii from the middle, and " + round + " are nearly round");
+        QaContext.check(round * 20 < CRATERS, round + " of " + CRATERS + " craters are nearly round");
+    }
+
+    /** The heights of even land with one crater in its middle. */
+    private static int[] alone(CraterShape shape) {
+        int[] heights = new int[COLUMNS];
+        for (int i = 0; i < COLUMNS; i++) {
+            heights[i] = (int) Math.floor(shape.rise(i % SIDE - SIDE / 2, i / SIDE - SIDE / 2, 0, 0) + 0.5);
+        }
+        return heights;
     }
 
     private static Land survey(QaContext q, GielinorMap.Spot spot) {
