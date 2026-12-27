@@ -2555,7 +2555,7 @@
                                       "if_true": {
                                         "type": "minecraft:y_above",
                                         "anchor": {
-                                          "absolute": 112
+                                          "absolute": 102
                                         },
                                         "surface_depth_multiplier": 2,
                                         "add_stone_depth": false
@@ -2607,7 +2607,7 @@
                                       "if_true": {
                                         "type": "minecraft:y_above",
                                         "anchor": {
-                                          "absolute": 99
+                                          "absolute": 89
                                         },
                                         "surface_depth_multiplier": 2,
                                         "add_stone_depth": false
@@ -5964,7 +5964,7 @@
                                   "if_true": {
                                     "type": "minecraft:y_above",
                                     "anchor": {
-                                      "absolute": 112
+                                      "absolute": 102
                                     },
                                     "surface_depth_multiplier": 2,
                                     "add_stone_depth": false

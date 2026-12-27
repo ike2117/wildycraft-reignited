@@ -139,7 +139,7 @@ BIOMES = {
         ("ore_mithril_rich", "ore_adamantite", "ore_runite"), particle=("wildycraft:arctic_wind", 0.028), clouds="#c44f5c69",
         daylight=("#bccbdb", 0.86), mist=(0, 84, 72), **ARCTIC),
     "troll_country": land(
-        (0.19, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
+        (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
         ("troll_rock", "grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
         (("goat", 10, 1, 3), ("polar_bear", 3, 1, 2)),
         (("stray", 90, 4, 4), ("zombie", 80, 4, 4), ("spider", 70, 4, 4), ("skeleton", 60, 4, 4),

@@ -1,6 +1,6 @@
 {
   "has_precipitation": true,
-  "temperature": 0.19,
+  "temperature": 0.18,
   "downfall": 0.9,
   "attributes": {
     "minecraft:visual/fog_color": "#c9d3de",

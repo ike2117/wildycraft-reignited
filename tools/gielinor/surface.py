@@ -80,7 +80,7 @@ CINDER = block("wildycraft:forinthry_cinder")
 # Cliffs in the desert and the savannah show their layers from here up.
 CLIFF_FOOT = 66
 # Snow falls on Troll Country from about here up, too, by its temperature.
-SNOW_LINE = 112
+SNOW_LINE = 102
 # From about here up the Fremennik's fells are rock and snow instead of earth.
 FELLS = 92
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
