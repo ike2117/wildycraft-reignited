@@ -380,6 +380,8 @@ final class GielinorAtlas {
                 inner = marked.wrapped();
             } else if (inner instanceof DensityFunctions.HolderHolder holder) {
                 inner = holder.function().value();
+            } else if (inner instanceof PointMemo memo) {
+                inner = memo.function();
             } else {
                 return null;
             }

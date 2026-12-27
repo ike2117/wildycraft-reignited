@@ -20,6 +20,9 @@ final class BiomeColumns {
     private final @Nullable GielinorBiome[] biomes = new GielinorBiome[SIDE * SIDE];
     /** Weak, as a chunk's sampler holds on to all of its noise. */
     private WeakReference<Climate.Sampler> sampler = new WeakReference<>(null);
+    /** The last sampler without caches, and this thread's own copy of it. A thread goes back and forth between it and those of chunks. */
+    private WeakReference<Climate.Sampler> bare = new WeakReference<>(null);
+    private @Nullable Climate.Sampler remembering;
 
     GielinorBiome get(int x, int z, Climate.Sampler current) {
         if (!sampler.refersTo(current)) {
@@ -31,10 +34,23 @@ final class BiomeColumns {
         if (known != null && quartX[column] == x && quartZ[column] == z) {
             return known;
         }
-        GielinorBiome biome = GielinorBiomeSource.classify(x, z, current);
+        GielinorBiome biome = GielinorBiomeSource.classify(x, z, quick(current));
         quartX[column] = x;
         quartZ[column] = z;
         biomes[column] = biome;
         return biome;
+    }
+
+    private Climate.Sampler quick(Climate.Sampler current) {
+        if (!PointMemo.isBare(current)) {
+            return current;
+        }
+        Climate.Sampler copy = remembering;
+        if (copy == null || !bare.refersTo(current)) {
+            copy = PointMemo.remembering(current);
+            remembering = copy;
+            bare = new WeakReference<>(current);
+        }
+        return copy;
     }
 }
