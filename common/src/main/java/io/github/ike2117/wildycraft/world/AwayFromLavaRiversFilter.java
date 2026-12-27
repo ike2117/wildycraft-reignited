@@ -3,11 +3,9 @@ package io.github.ike2117.wildycraft.world;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
-import org.jetbrains.annotations.Nullable;
 
 /** Keeps lakes out of the banks of the Wilderness's rivers of lava, which would run into them. */
 final class AwayFromLavaRiversFilter extends PlacementFilter {
@@ -27,7 +25,7 @@ final class AwayFromLavaRiversFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        GielinorAtlas atlas = atlas(context.getLevel());
+        GielinorAtlas atlas = GielinorAtlas.find(context.getLevel().getLevel());
         if (atlas == null) {
             return true;
         }
@@ -38,9 +36,5 @@ final class AwayFromLavaRiversFilter extends PlacementFilter {
     @Override
     public PlacementModifierType<?> type() {
         return TYPE;
-    }
-
-    private static @Nullable GielinorAtlas atlas(WorldGenLevel level) {
-        return GielinorAtlas.find(level.getLevel().getChunkSource().randomState().sampler());
     }
 }

@@ -70,7 +70,7 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
-        GielinorAtlas atlas = GielinorAtlas.find(level.getLevel().getChunkSource().randomState().sampler());
+        GielinorAtlas atlas = GielinorAtlas.find(level.getLevel());
         if (atlas == null) {
             return false;
         }

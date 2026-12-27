@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
+import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import io.github.ike2117.wildycraft.WildycraftMod;
@@ -25,6 +26,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -109,5 +111,14 @@ public final class GielinorWorld {
             SOUNDS.register(sound, () -> SoundEvent.createVariableRangeEvent(WildycraftMod.id(sound)));
         }
         SOUNDS.register();
+        LifecycleEvent.SERVER_LEVEL_LOAD.register(GielinorWorld::check);
+    }
+
+    /** Says at the start what every chunk would fail with later. */
+    private static void check(ServerLevel level) {
+        String problem = GielinorAtlas.problem(level);
+        if (problem != null) {
+            WildycraftMod.LOGGER.error("{}: {}", level.dimension(), problem);
+        }
     }
 }

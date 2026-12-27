@@ -35,7 +35,7 @@ record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable G
     static LavaCracks of(WorldGenLevel level) {
         RandomState state = level.getLevel().getChunkSource().randomState();
         return new LavaCracks(new Seams(level.getSeed() ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"),
-                GielinorAtlas.find(state.sampler()));
+                GielinorAtlas.find(level.getLevel()));
     }
 
     private static NormalNoise noise(RandomState state, String name) {

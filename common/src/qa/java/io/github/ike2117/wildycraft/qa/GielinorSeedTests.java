@@ -601,6 +601,29 @@ final class GielinorSeedTests {
         q.note(compared + " biomes in chunks are where the map has them");
     }
 
+    /** Mods that compile or wrap the terrain's functions leave none that Gielinor's biomes know. They still have to find their map. */
+    static void replacedTerrain(QaContext q) {
+        Climate.Sampler sampler = state(q, 7).sampler();
+        Climate.Sampler replaced = ReplacedTerrain.all(sampler);
+        QaContext.equal(GielinorChart.of(replaced).seed(), GielinorChart.of(sampler).seed(), "the map behind replaced functions");
+        same(GielinorMap.sample(q, sampler, FAR_STEP), GielinorMap.sample(q, replaced, FAR_STEP), "with replaced functions");
+        // A thread that asks about two worlds in turns gets each one's own.
+        Climate.Sampler other = ReplacedTerrain.all(state(q, 8).sampler());
+        for (int i = 0; i < 4; i++) {
+            QaContext.equal(GielinorChart.of(i % 2 == 0 ? replaced : other).seed(),
+                    GielinorChart.of(i % 2 == 0 ? sampler : state(q, 8).sampler()).seed(), "the map in turn " + i);
+        }
+        Climate.Sampler foreign = ReplacedTerrain.only(sampler.temperature(), sampler);
+        try {
+            GielinorChart.of(foreign);
+        } catch (IllegalStateException e) {
+            QaContext.check(e.getMessage().contains(ReplacedTerrain.class.getName()), "the error does not name what is in the way: " + e);
+            q.note(e.getMessage());
+            return;
+        }
+        throw new AssertionError("found a map behind terrain that has none");
+    }
+
     private static int chunk(QaContext q, GielinorMap.Spot spot) {
         return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);

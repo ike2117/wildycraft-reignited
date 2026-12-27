@@ -2,7 +2,6 @@ package io.github.ike2117.wildycraft.world;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -27,8 +26,7 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
-        ServerChunkCache chunks = level.getLevel().getChunkSource();
-        GielinorAtlas atlas = GielinorAtlas.find(chunks.randomState().sampler());
+        GielinorAtlas atlas = GielinorAtlas.find(level.getLevel());
         if (atlas == null) {
             // A data pack or a single biome world may use the volcano's biome in a dimension without the volcano.
             return false;

@@ -10,9 +10,10 @@ import io.github.ike2117.wildycraft.world.GielinorLayout.Oval;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Reach;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Climate;
@@ -364,27 +365,53 @@ final class GielinorAtlas {
 
     /** The map that the terrain behind a sampler follows. It is the terrain's own, so the two cannot disagree. */
     static GielinorAtlas of(Climate.Sampler sampler) {
-        return Objects.requireNonNull(find(sampler), "Gielinor's biomes need the climate of Gielinor's own terrain. "
-                + "Another mod or a data pack has replaced or wrapped its density functions.");
+        GielinorAtlasSource source = behind(sampler);
+        if (source == null) {
+            throw new IllegalStateException(withoutMap(sampler));
+        }
+        return source.get();
     }
 
-    /** The same, or null if the sampler belongs to another dimension's terrain. */
-    static @Nullable GielinorAtlas find(Climate.Sampler sampler) {
-        GielinorAtlas atlas = behind(sampler.continentalness());
-        if (atlas == null) {
-            atlas = behind(sampler.erosion());
+    /**
+     * The map of a level, or null if it has another dimension's terrain. Fails if it has Gielinor's biomes without the map, as
+     * features would leave out lava without a word otherwise.
+     */
+    static @Nullable GielinorAtlas find(ServerLevel level) {
+        ServerChunkCache chunks = level.getChunkSource();
+        Climate.Sampler sampler = chunks.randomState().sampler();
+        if (chunks.getGenerator().getBiomeSource() instanceof GielinorBiomeSource) {
+            return of(sampler);
         }
-        if (atlas == null) {
-            atlas = behind(sampler.weirdness());
-        }
-        return atlas;
+        GielinorAtlasSource source = behind(sampler);
+        return source == null ? null : source.get();
     }
 
-    private static @Nullable GielinorAtlas behind(DensityFunction function) {
+    /** What to tell somebody whose level has Gielinor's biomes but not its map, or null if all is well. Does not draw the map yet. */
+    static @Nullable String problem(ServerLevel level) {
+        ServerChunkCache chunks = level.getChunkSource();
+        Climate.Sampler sampler = chunks.randomState().sampler();
+        boolean lost = chunks.getGenerator().getBiomeSource() instanceof GielinorBiomeSource && behind(sampler) == null;
+        return lost ? withoutMap(sampler) : null;
+    }
+
+    private static String withoutMap(Climate.Sampler sampler) {
+        return "Gielinor's biomes cannot find their map, so no chunk with them can generate. None of the terrain's functions for"
+                + " continents, erosion and ridges leads to a wildycraft:landform any more. Another mod or a data pack has replaced them with "
+                + sampler.continentalness().getClass().getName() + ", " + sampler.erosion().getClass().getName() + " and "
+                + sampler.weirdness().getClass().getName();
+    }
+
+    private static @Nullable GielinorAtlasSource behind(Climate.Sampler sampler) {
+        GielinorAtlasSource source = unwrapped(sampler.continentalness());
+        return source == null ? AtlasInquiry.ask(sampler) : source;
+    }
+
+    /** The quick way, for the functions as the game itself wraps them. */
+    private static @Nullable GielinorAtlasSource unwrapped(DensityFunction function) {
         DensityFunction inner = function;
         for (int i = 0; i < MAX_WRAPPERS; i++) {
             if (inner instanceof GielinorLandform landform) {
-                return landform.atlas();
+                return landform.source();
             }
             if (inner instanceof DensityFunctions.MarkerOrMarked marked) {
                 inner = marked.wrapped();

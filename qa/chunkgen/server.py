@@ -69,8 +69,8 @@ def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None, mods=(
         procs.stop(proc)
         shutil.rmtree(folder / "world", ignore_errors=True)
     issues = [i for i in logscan.scan_file(log) if not i.startswith("no blocks atlas")]
-    if mods:  # A server names every client class that another mod's mixins are for.
-        harmless = ("which is not present on the dedicated server", "for invalid dist DEDICATED_SERVER")
+    if mods:  # A server names every client class that another mod's mixins are for, and C2ME every function that it calls as it is.
+        harmless = ("which is not present on the dedicated server", "for invalid dist DEDICATED_SERVER", "Generating DelegateNode for type")
         issues = [i for i in issues if not any(text in i for text in harmless)]
     if issues:
         raise ServerError("%s: %s" % (log, issues[:5]))

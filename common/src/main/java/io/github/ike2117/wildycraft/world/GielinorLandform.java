@@ -84,6 +84,10 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             // The game asks for no terrain before it has seeded the noises, and until then they are all zero.
             return noise.compute(context);
         }
+        if (AtlasInquiry.isAbout(context.blockX())) {
+            AtlasInquiry.answer(source);
+            return noise.compute(context);
+        }
         GielinorAtlas atlas = source.get();
         if (atlas.offTheMap(x, z)) {
             return channel.isAdded() ? 0 : noise.compute(context);
@@ -110,11 +114,6 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             case TERRACES -> atlas.terraces(wx, wz, value);
             case HEART, OASES -> throw new IllegalStateException("handled above");
         };
-    }
-
-    /** The world's map, or null if this function belongs to no world. */
-    @Nullable GielinorAtlas atlas() {
-        return source == null ? null : source.get();
     }
 
     @Override
