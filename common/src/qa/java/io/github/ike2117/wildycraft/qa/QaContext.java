@@ -395,15 +395,22 @@ final class QaContext {
 
     /**
      * Saves the current view as {@code <output>/screenshots/<name>}. Waits a few rendered frames so the latest game
-     * state is on screen, then waits for the file to be written.
+     * state is on screen, then waits for the file to be written. Pictures that the manifest only lists for --pictures are not
+     * taken in other runs, here and in {@link #captureFrame}.
      */
     void screenshot(String name) {
+        if (spec.leftOut().contains(name)) {
+            return;
+        }
         client(() -> QaCompat.clearToasts(mc));
         captureFrame(name, 3);
     }
 
     /** Short animations need a capture on the next frame, without the usual UI settling delay. */
     void captureFrame(String name, int frames) {
+        if (spec.leftOut().contains(name)) {
+            return;
+        }
         CompletableFuture<String> written = new CompletableFuture<>();
         long asked = System.nanoTime();
         runtime.afterFrames(frames, () -> {

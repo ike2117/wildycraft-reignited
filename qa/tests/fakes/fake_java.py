@@ -51,7 +51,8 @@ if mode == "bad_log":
 os.makedirs(os.path.join(game, "saves", "qa-world"))
 open(os.path.join(game, "saves", "qa-world", "level.dat"), "wb").write(b"x" * 1000)
 
-manifest = {t["id"]: t["screenshots"] for t in json.load(open(os.environ["FAKE_MANIFEST"]))["tests"]}
+pictures = spec["pictures"] and mode != "no_pictures"
+manifest = {t["id"]: t["screenshots"] + (t.get("pictures", []) if pictures else []) for t in json.load(open(os.environ["FAKE_MANIFEST"]))["tests"]}
 log = open(os.path.join(out, "results.jsonl"), "a", encoding="utf-8")
 
 

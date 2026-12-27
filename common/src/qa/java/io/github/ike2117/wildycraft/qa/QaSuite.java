@@ -89,6 +89,9 @@ final class QaSuite {
             List<String> missing = new ArrayList<>(spec.manifest().get(id));
             missing.removeAll(q.screenshots());
             QaContext.check(missing.isEmpty(), "missing screenshots " + missing);
+            List<String> unlisted = new ArrayList<>(q.screenshots());
+            unlisted.removeAll(spec.manifest().get(id));
+            QaContext.check(unlisted.isEmpty(), "screenshots that tests.json does not list " + unlisted);
             passed = true;
             detail = q.detail();
             if (injectFailure) {

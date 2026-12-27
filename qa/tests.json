@@ -112,13 +112,15 @@
     {
       "id": "equipment.scythe_switch",
       "screenshots": [
+        "scythe-rise-2d-24.png"
+      ],
+      "pictures": [
         "scythe-rise-axe-2.png",
         "scythe-rise-axe-14.png",
         "scythe-rise-axe-24.png",
         "scythe-rise-axe-40.png",
         "scythe-rise-2d-2.png",
         "scythe-rise-2d-14.png",
-        "scythe-rise-2d-24.png",
         "scythe-rise-2d-40.png",
         "scythe-rise-3d-1.png",
         "scythe-rise-3d-4.png",
@@ -144,6 +146,13 @@
     {
       "id": "equipment.weapon_models",
       "screenshots": [
+        "dragon_scimitar-first.png",
+        "torva-default-front.png",
+        "torva-ornate-front.png",
+        "abyssal_whip-lash-first-4.png",
+        "baby-armor.png"
+      ],
+      "pictures": [
         "mithril_scimitar-flat-right.png",
         "mithril_scimitar-flat-left.png",
         "adamant_scimitar-flat-right.png",
@@ -174,17 +183,14 @@
         "adamant_scimitar-third.png",
         "rune_scimitar-first.png",
         "rune_scimitar-third.png",
-        "dragon_scimitar-first.png",
         "dragon_scimitar-third.png",
         "abyssal_whip-first.png",
         "abyssal_whip-third.png",
         "abyssal_tentacle-first.png",
         "abyssal_tentacle-third.png",
-        "torva-default-front.png",
         "torva-default-side.png",
         "torva-default-back.png",
         "torva-default-back-angle.png",
-        "torva-ornate-front.png",
         "torva-ornate-side.png",
         "torva-ornate-back.png",
         "torva-ornate-back-angle.png",
@@ -209,7 +215,6 @@
         "abyssal_whip-lash-first-1.png",
         "abyssal_whip-lash-first-2.png",
         "abyssal_whip-lash-first-3.png",
-        "abyssal_whip-lash-first-4.png",
         "abyssal_whip-lash-first-5.png",
         "abyssal_whip-lash-first-6.png",
         "abyssal_whip-lash-first-7.png",
@@ -228,20 +233,21 @@
         "abyssal_tentacle-lash-first-4.png",
         "abyssal_tentacle-lash-first-5.png",
         "abyssal_tentacle-lash-first-6.png",
-        "abyssal_tentacle-lash-first-7.png",
-        "baby-armor.png"
+        "abyssal_tentacle-lash-first-7.png"
       ]
     },
     {
       "id": "equipment.winged_armor",
       "screenshots": [
+        "wings-mixed.png"
+      ],
+      "pictures": [
         "wings-helm-front.png",
         "wings-helm-angle.png",
         "wings-helm-back.png",
         "wings-faceguard-front.png",
         "wings-faceguard-angle.png",
         "wings-faceguard-back.png",
-        "wings-mixed.png",
         "wings-enchanted.png",
         "small-wings.png"
       ]
@@ -249,6 +255,13 @@
     {
       "id": "equipment.scythe_visuals",
       "screenshots": [
+        "scythe-drops-mixed-8.png",
+        "scythe-pack-screen.png",
+        "scythe-2d-first.png",
+        "scythe-2d-third.png",
+        "scythe-swing-2d-first.png"
+      ],
+      "pictures": [
         "scythe-drops-distance.png",
         "scythe-swing-fast-1.png",
         "scythe-swing-fast-2.png",
@@ -273,7 +286,6 @@
         "scythe-drops-mixed-2.png",
         "scythe-drops-mixed-4.png",
         "scythe-drops-mixed-6.png",
-        "scythe-drops-mixed-8.png",
         "scythe-drops-mixed-10.png",
         "scythe-drops-mixed-12.png",
         "scythe-drops-mixed-14.png",
@@ -283,16 +295,12 @@
         "scythe-drops-mixed-22.png",
         "scythe-crossbow-third.png",
         "scythe-switch-first.png",
-        "scythe-pack-screen.png",
         "scythe-pack-off-again.png",
         "scythe-2d-inventory.png",
         "scythe-3d-inventory.png",
-        "scythe-2d-first.png",
         "scythe-3d-first.png",
-        "scythe-2d-third.png",
         "scythe-2d-walk-first.png",
         "scythe-2d-walk-third.png",
-        "scythe-swing-2d-first.png",
         "scythe-swing-2d-first-1.png",
         "scythe-swing-2d-first-3.png",
         "scythe-swing-2d-first-5.png",
@@ -428,7 +436,8 @@
         "woods-maple.png",
         "woods-palm.png",
         "woods-magic.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "woods.look_others",
@@ -436,7 +445,8 @@
         "woods-altars.png",
         "woods-doors.png",
         "woods-items.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "stone.behavior",
@@ -460,7 +470,8 @@
         "stone-night_close.png",
         "stone-night_far.png",
         "stone-walls.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.classic_carvers",
@@ -643,7 +654,8 @@
     },
     {
       "id": "gielinor.river_air",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "look-river_fremennik_icelands.png",
         "look-river_wilderness.png"
       ]
@@ -762,7 +774,8 @@
     },
     {
       "id": "gielinor.tour_heartland",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "gielinor-misthalin_plains.png",
         "gielinor-misthalin_woods.png",
         "gielinor-kandarin_woodlands.png"
@@ -770,7 +783,8 @@
     },
     {
       "id": "gielinor.tour_north",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "gielinor-wilderness.png",
         "gielinor-wilderness_volcanic.png",
         "gielinor-troll_country.png",
@@ -780,7 +794,8 @@
     },
     {
       "id": "gielinor.tour_east",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "gielinor-morytania_swamp.png",
         "gielinor-morytania_forest.png",
         "gielinor-kharidian_desert.png",
@@ -790,7 +805,8 @@
     },
     {
       "id": "gielinor.tour_islands",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "gielinor-karamja_jungle.png",
         "gielinor-tirannwn_forest.png",
         "gielinor-varlamore_savannah.png",
@@ -802,7 +818,8 @@
     },
     {
       "id": "gielinor.volcano",
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "gielinor-karamja_volcano.png"
       ]
     },
@@ -818,7 +835,8 @@
         "look-misthalin_river_lum.png",
         "look-misthalin_woods.png",
         "look-misthalin_woods_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_wilderness",
@@ -828,7 +846,8 @@
         "look-wilderness_charred_tree.png",
         "look-wilderness_lava_river.png",
         "look-wilderness_volcano.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_fossil_island",
@@ -844,7 +863,8 @@
         "look-fossil_island_swamp.png",
         "look-fossil_island_swamp_eye.png",
         "look-fossil_island_tar.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_kandarin",
@@ -852,7 +872,8 @@
         "look-kandarin_overview.png",
         "look-kandarin_road.png",
         "look-kandarin_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_tirannwn",
@@ -860,7 +881,8 @@
         "look-tirannwn_overview.png",
         "look-tirannwn_eye.png",
         "look-tirannwn_magic_tree.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_morytania",
@@ -869,7 +891,8 @@
         "look-morytania_swamp_eye.png",
         "look-morytania_forest.png",
         "look-morytania_forest_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_desert",
@@ -877,7 +900,8 @@
         "look-desert_overview.png",
         "look-desert_oasis.png",
         "look-desert_oasis_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_karamja",
@@ -886,7 +910,8 @@
         "look-karamja_eye.png",
         "look-karamja_beach.png",
         "look-karamja_volcano.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_north",
@@ -896,27 +921,31 @@
         "look-north_peaks.png",
         "look-north_trolls.png",
         "look-north_trolls_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_varlamore",
       "screenshots": [
         "look-varlamore_overview.png",
         "look-varlamore_eye.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_bark",
       "screenshots": [
         "look-bark.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_charred",
       "screenshots": [
         "look-charred.png",
         "look-charred_later.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_magic_leaves",
@@ -924,7 +953,8 @@
         "look-magic_leaves.png",
         "look-magic_leaves_later.png",
         "look-magic_leaves_night.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_saplings",
@@ -932,7 +962,8 @@
         "look-saplings.png",
         "look-saplings_night.png",
         "look-planted_trees.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.reopened_world",

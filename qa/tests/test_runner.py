@@ -38,6 +38,12 @@ TESTS = {"tests": [
     {"id": "m3.plants", "screenshots": ["plants.png"]},
 ]}
 IDS = [t["id"] for t in TESTS["tests"]]
+# The same with pictures that are only taken with --pictures, some of them by a test that does nothing else.
+OPTIONAL = {"tests": [
+    {"id": "m1.metals", "screenshots": ["metals.png"], "pictures": ["metals-back.png"]},
+    {"id": "m1.look", "screenshots": ["look.png"], "only_with_pictures": True},
+    {"id": "m3.hoes", "screenshots": [], "pictures": ["hoes.png"]},
+]}
 
 
 def alive(pid):
@@ -166,12 +172,34 @@ class Manifest(unittest.TestCase):
             {"tests": [{"id": "m1.a", "screenshots": ["../x.png"]}]},
             {"tests": [{"id": "m1.a", "screenshots": ["a.png"]}, {"id": "m1.b", "screenshots": ["a.png"]}]},
             {"tests": [{"id": "m1.a", "screenshots": ["a.jpg"]}]},
+            {"tests": [{"id": "m1.a", "pictures": "a.png"}]},
+            {"tests": [{"id": "m1.a", "pictures": ["../x.png"]}]},
+            {"tests": [{"id": "m1.a", "screenshots": ["a.png"], "pictures": ["a.png"]}]},
+            {"tests": [{"id": "m1.a", "screenshots": ["a.png"]}, {"id": "m1.b", "pictures": ["a.png"]}]},
+            {"tests": [{"id": "m1.a", "only_with_pictures": "yes"}]},
+            {"tests": [{"id": "m1.a", "pictures": ["a.png"], "only_with_pictures": True}]},
         ]
         for data in bad:
             with self.assertRaises(manifest.ManifestError, msg=data):
                 self.load(data)
         with self.assertRaises(manifest.ManifestError):
             manifest.load_manifest(Path("/nonexistent/tests.json"))
+
+    def test_pictures_only_when_asked(self):
+        def chosen(*args):
+            return {t["id"]: t["screenshots"] for t in manifest.select_tests(self.load(OPTIONAL), *args)}
+        self.assertEqual(chosen([], []), {"m1.metals": ["metals.png"], "m3.hoes": []})
+        self.assertEqual(chosen([], [], True), {"m1.metals": ["metals.png", "metals-back.png"], "m1.look": ["look.png"],
+                                                "m3.hoes": ["hoes.png"]})
+        # Naming a test or its suite is asking for it, but not for the pictures that others take on top.
+        self.assertEqual(chosen([], ["m1.look"]), {"m1.look": ["look.png"]})
+        self.assertEqual(chosen(["m1"], []), {"m1.metals": ["metals.png"], "m1.look": ["look.png"]})
+
+    def test_the_real_manifest(self):
+        tests = manifest.load_manifest(QA / "tests.json")
+        usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
+        self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
+        self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
 
     def test_unknown_selection(self):
         m = self.load(TESTS)
@@ -697,6 +725,26 @@ class EndToEnd(unittest.TestCase):
             d = Path(s["run_dir"]) / t["dir"]
             self.assertTrue(json.loads((d / "run-spec.json").read_text())["realtime"])
             self.assertIn("maxFps:30", (d / "game" / "options.txt").read_text())
+
+    def test_pictures(self):
+        """The spec tells the client, and with --pictures none of them may be missing."""
+        self.configure()
+        (self.root / "qa" / "tests.json").write_text(json.dumps(OPTIONAL))
+        for args, tests, shots in (([], 2, 1), (["--pictures"], 3, 4)):
+            code, out, s = self.qa("--target", "forge:1.20.1", *args)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(s["selection"]["pictures"], bool(args))
+            t = s["targets"][0]
+            self.assertEqual((len(t["tests"]), sum(len(x["screenshots"]) for x in t["tests"])), (tests, shots))
+            spec = json.loads((Path(s["run_dir"]) / t["dir"] / "run-spec.json").read_text())
+            self.assertEqual((spec["pictures"], len(spec["tests"])), (bool(args), tests))
+        self.assertIn("with all pictures", (Path(s["run_dir"]) / "summary.md").read_text())
+        self.configure(modes={"forge:1.20.1": "no_pictures"})
+        code, out, s = self.qa("--target", "forge:1.20.1", "--pictures")
+        self.assertEqual(code, 1, out)
+        self.assertEqual([t["status"] for t in s["targets"][0]["tests"]], ["failed", "passed", "failed"])
+        self.configure()
+        self.assertIn("1 more with --pictures", self.qa("--list-tests")[1])
 
     def test_little_memory(self):
         self.memory(7)

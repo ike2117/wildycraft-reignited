@@ -39,7 +39,10 @@ def suite_of(test_id: str) -> str:
 
 
 def load_manifest(path: Path) -> list:
-    """Return [{"id": str, "screenshots": [str]}] in manifest order, validated."""
+    """Return the tests in manifest order, validated.
+
+    Each is {"id": str, "screenshots": [str], "pictures": [str], "only_with_pictures": bool}: what it takes in every run, what
+    it takes on top with --pictures, and whether it only runs with that or when it is named."""
     if not path.is_file():
         raise ManifestError(
             "%s not found. The gameplay test manifest is created with the QA client "
@@ -62,24 +65,33 @@ def load_manifest(path: Path) -> list:
         if tid in seen_ids:
             raise ManifestError("%s duplicates id %s" % (where, tid))
         seen_ids.add(tid)
-        shots = entry.get("screenshots", [])
-        if not isinstance(shots, list):
-            raise ManifestError("%s screenshots must be a list" % where)
-        for name in shots:
+        shots, more, only = entry.get("screenshots", []), entry.get("pictures", []), entry.get("only_with_pictures", False)
+        if not isinstance(shots, list) or not isinstance(more, list):
+            raise ManifestError("%s screenshots and pictures must be lists" % where)
+        if not isinstance(only, bool) or only and more:
+            raise ManifestError("%s: only_with_pictures must be true or false, and leaves no use for pictures" % where)
+        for name in shots + more:
             if not isinstance(name, str) or not _PNG.match(name):
                 raise ManifestError("%s has invalid screenshot name %r (plain *.png basename)"
                                     % (where, name))
             if name in seen_shots:
                 raise ManifestError("%s reuses screenshot name %s" % (where, name))
             seen_shots.add(name)
-        out.append({"id": tid, "screenshots": list(shots)})
+        out.append({"id": tid, "screenshots": list(shots), "pictures": list(more), "only_with_pictures": only})
     return out
 
 
-def select_tests(manifest: list, suites: list, test_ids: list) -> list:
-    """Union of --suite and --test selections in manifest order; everything if neither."""
+def select_tests(manifest: list, suites: list, test_ids: list, pictures: bool = False) -> list:
+    """Union of --suite and --test selections in manifest order, each {"id", "screenshots"} with all that it has to take.
+
+    With neither, everything but the tests that need --pictures, unless that is given."""
+    chosen = _chosen(manifest, suites, test_ids, pictures)
+    return [{"id": t["id"], "screenshots": t["screenshots"] + (t["pictures"] if pictures else [])} for t in chosen]
+
+
+def _chosen(manifest, suites, test_ids, pictures):
     if not suites and not test_ids:
-        return list(manifest)
+        return [t for t in manifest if pictures or not t["only_with_pictures"]]
     known_ids = [t["id"] for t in manifest]
     known_suites = sorted({suite_of(t) for t in known_ids})
     for s in suites:
