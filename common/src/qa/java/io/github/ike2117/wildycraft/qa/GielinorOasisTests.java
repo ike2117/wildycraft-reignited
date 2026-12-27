@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +35,66 @@ final class GielinorOasisTests {
     /** The Y of the highest block of water. */
     private static final int WATER = 62;
     private static final int[] ENOUGH = {1200, 5000, 60};
+    /** As in GielinorOases: how far an oasis shapes the ground, in its radii. */
+    private static final double SHAPED = 2.1;
+    /** Places on the edge of that, a very short way across it, the height of the ground without oases, and what counts as a step. */
+    private static final int EDGE = 180;
+    private static final double HAIR = 0.01;
+    private static final double DUNE = 90;
+    private static final double STEEPEST = 0.05;
 
     private GielinorOasisTests() {
+    }
+
+    /** Where a second oasis begins to shape the ground, there is no step in it, although the first one does so there as well. */
+    static void meet(QaContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        int[] places = new int[1];
+        QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> steps(worlds.apply(seed).sampler()), steps -> {
+            places[0] += steps.length;
+            for (double step : steps) {
+                QaContext.check(step < STEEPEST, "a step of " + step + " blocks between two oases");
+            }
+        });
+        q.note(places[0] + " places are where one oasis ends within another");
+        QaContext.check(places[0] > 0, "no two oases of these worlds meet");
+    }
+
+    /** By how much the ground differs over a hair's breadth at places on the edge of all that an oasis shapes, within another one. */
+    private static double[] steps(Climate.Sampler sampler) {
+        try {
+            Method of = Class.forName("io.github.ike2117.wildycraft.world.GielinorAtlas").getDeclaredMethod("of", Climate.Sampler.class);
+            of.setAccessible(true);
+            Object atlas = of.invoke(null, sampler);
+            Object oases = QaReflect.get(atlas, "oases");
+            Object borders = QaReflect.get(atlas, "borders");
+            List<?> all = (List<?>) QaReflect.get(oases, "all");
+            List<Double> steps = new ArrayList<>();
+            for (int i = 0; i < all.size() * EDGE; i++) {
+                double[] own = oval(all.get(i / EDGE));
+                double angle = 2 * Math.PI * (i % EDGE) / EDGE;
+                double x = own[0] + own[2] * Math.cos(angle);
+                double z = own[1] + own[2] * Math.sin(angle);
+                boolean met = false;
+                for (Object other : all) {
+                    double[] oval = oval(other);
+                    met |= other != all.get(i / EDGE) && Math.hypot(x - oval[0], z - oval[1]) < oval[2];
+                }
+                if (met) {
+                    double inside = (double) QaReflect.call(oases, "shape", borders, x - HAIR * Math.cos(angle), z - HAIR * Math.sin(angle), DUNE);
+                    double outside = (double) QaReflect.call(oases, "shape", borders, x + HAIR * Math.cos(angle), z + HAIR * Math.sin(angle), DUNE);
+                    steps.add(Math.abs(inside - outside));
+                }
+            }
+            return steps.stream().mapToDouble(step -> step).toArray();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The middle of an oasis, and how far from there it shapes the ground. */
+    private static double[] oval(Object oasis) throws ReflectiveOperationException {
+        return new double[] {(double) QaReflect.get(oasis, "x"), (double) QaReflect.get(oasis, "z"), SHAPED * (double) QaReflect.get(oasis, "radius")};
     }
 
     static void oases(QaContext q) {

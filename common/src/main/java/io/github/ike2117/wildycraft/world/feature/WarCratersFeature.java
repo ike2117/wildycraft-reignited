@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     private static final long SALT = 0x4352415445525331L;
     private static final long SHAPES = 0x4352415445525332L;
-    /** Each cell of a grid has one wide crater at most. Nothing that belongs to it reaches farther than into the next cell. */
+    /** Each cell of a grid has one wide crater at most. */
     private static final int CELL = 54;
     /** In percent. */
     private static final int CHANCE = 90;
@@ -34,6 +34,11 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     private static final int SIZES = 9;
     private static final int SMALLEST_HOLE = 4;
     private static final int HOLE_SIZES = 4;
+    /** Between the edges of a wide crater and a hole beside it, one block at the least and fewer than so many more. */
+    private static final int BESIDE_WIDE = 9;
+    /** No block that belongs to a wide crater is farther from its middle: the far side of the largest hole. */
+    private static final int FARTHEST = SMALLEST + SIZES - 1 + 1 + BESIDE_WIDE - 1 + SMALLEST_HOLE + HOLE_SIZES - 1
+            + CraterShape.reach(SMALLEST_HOLE + HOLE_SIZES - 1);
     /** How far the noise may be from that of the front. */
     private static final double BESIDE_FRONT = 0.13;
     /** How far up its walls a crater is scorched, more or less. */
@@ -43,8 +48,9 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     /** The floor of a crater on a slope is level, but no wall is changed by more than this for it, in radii. */
     private static final double LEVELLED = 0.15;
     private static final double OFF_LAVA = 2;
-    /** Lava or magma in the middle has this radius, in so many of 100 craters, and of those in volcanic land. */
+    /** Lava or magma in the middle has this radius, more or less, in so many of 100 craters, and of those in volcanic land. */
     private static final double CORE = 2.3;
+    private static final double RAGGED_CORE = 0.8;
     private static final int GLOWING = 30;
     private static final int VOLCANIC_GLOWING = 65;
     /** Any height does, as Gielinor's biomes do not depend on it. */
@@ -83,9 +89,13 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     /** All that reach into a chunk. */
     private static List<Crater> craters(Battlefield field) {
         List<Crater> found = new ArrayList<>();
-        for (int i = 0; i < 9; i++) {
-            int cellX = Math.floorDiv(field.minX, CELL) + i % 3 - 1;
-            int cellZ = Math.floorDiv(field.minZ, CELL) + i / 3 - 1;
+        int west = Math.floorDiv(field.minX - FARTHEST, CELL);
+        int north = Math.floorDiv(field.minZ - FARTHEST, CELL);
+        int across = Math.floorDiv(field.minX + Battlefield.CHUNK - 1 + FARTHEST, CELL) - west + 1;
+        int along = Math.floorDiv(field.minZ + Battlefield.CHUNK - 1 + FARTHEST, CELL) - north + 1;
+        for (int i = 0; i < across * along; i++) {
+            int cellX = west + i % across;
+            int cellZ = north + i / across;
             RandomSource random = field.random(SALT, cellX, cellZ);
             Crater wide = Crater.of(field, cellX * CELL + random.nextInt(CELL), cellZ * CELL + random.nextInt(CELL),
                     SMALLEST + random.nextInt(SIZES), random.nextInt(100));
@@ -97,7 +107,7 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
             double angle = random.nextDouble() * 2 * Math.PI;
             for (int j = 0; j < holes; j++) {
                 int radius = SMALLEST_HOLE + random.nextInt(HOLE_SIZES);
-                double out = wide.radius() + radius + 1 + random.nextInt(9);
+                double out = wide.radius() + radius + 1 + random.nextInt(BESIDE_WIDE);
                 add(field, found, Crater.of(field, wide.x() + Mth.floor(out * Math.cos(angle)),
                         wide.z() + Mth.floor(out * Math.sin(angle)), radius, 100));
                 angle += 1.2 + random.nextDouble();
@@ -158,11 +168,13 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
             return change > 0 && field.raise(x, z, change, field.soil(x, z));
         }
         int floor = bare + change;
+        Block block = lining(field, own, x, z, bend, lump);
         if (isMolten(field, own, x, z)) {
-            boolean still = isAlone(craters, own, x, z) && isEnclosed(field, x, floor, z);
-            return field.sink(x, z, floor, still ? Blocks.LAVA : Blocks.MAGMA_BLOCK);
+            block = isAlone(craters, own, x, z) && isEnclosed(field, x, floor, z) ? Blocks.LAVA : Blocks.MAGMA_BLOCK;
         }
-        return field.sink(x, z, floor, lining(field, own, x, z, bend, lump));
+        // The first column of a core to be dug must not keep those beside it from being dug as well.
+        boolean byCore = own.glow() < VOLCANIC_GLOWING && own.distance(x, z) < CORE + 2 * RAGGED_CORE + 1;
+        return byCore ? field.sinkByLava(x, z, floor, block) : field.sink(x, z, floor, block);
     }
 
     /** What a column inside a crater is made of: burnt on the floor, bare rock on steep walls, and loose earth where one has slid down. */
@@ -187,7 +199,7 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean isMolten(Battlefield field, Crater crater, int x, int z) {
-        double distance = crater.distance(x, z) + 0.8 * field.bends.getValue(x, 0, z);
+        double distance = crater.distance(x, z) + RAGGED_CORE * field.bends.getValue(x, 0, z);
         return distance < CORE && crater.glow() < (field.isVolcanic(x, z) ? VOLCANIC_GLOWING : GLOWING);
     }
 

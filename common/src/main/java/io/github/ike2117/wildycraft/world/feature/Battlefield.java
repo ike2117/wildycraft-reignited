@@ -108,8 +108,12 @@ final class Battlefield {
         return bare != Ground.WET && ground.isEarth(x, bare, z) && !ground.isSolid(x, bare + 1, z);
     }
 
-    /** Whether a column can be dug down to a height: no root of a tree is on it, and no water or lava in or beside it. */
-    boolean isOpen(int x, int z, int floor) {
+    /**
+     * Whether a column can be dug down to a height: no root of a tree is on it, and no water or lava in or beside it.
+     *
+     * @param byLava whether there may be lava beside its floor, which stays solid and keeps it where it is
+     */
+    private boolean isOpen(int x, int z, int floor, boolean byLava) {
         int bare = ground.bare(x, z);
         if (bare == Ground.WET || ground.isSolid(x, bare + 1, z) && !ground.isEarth(x, bare + 1, z)) {
             return false;
@@ -117,7 +121,9 @@ final class Battlefield {
         for (int y = floor; y <= bare + 1; y++) {
             boolean wet = ground.isWet(x, y, z);
             for (Direction side : Direction.Plane.HORIZONTAL) {
-                wet |= ground.isWet(x + side.getStepX(), y, z + side.getStepZ());
+                int besideX = x + side.getStepX();
+                int besideZ = z + side.getStepZ();
+                wet |= ground.isWet(besideX, y, besideZ) && !(byLava && y == floor && ground.get(besideX, y, besideZ).is(Blocks.LAVA));
             }
             if (wet) {
                 return false;
@@ -126,11 +132,14 @@ final class Battlefield {
         return true;
     }
 
-    /** Whether a column is at the bottom of something steep already, such as the mouth of a cave. A hole there would be a trap. */
+    /**
+     * Whether a column is at the bottom of something steep already, such as the mouth of a cave. A hole there would be a trap. Water so
+     * close counts the same: a hole on its bank could let it in.
+     */
     private boolean isHollow(int x, int z, int bare) {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             int beside = ground.bare(x + BESIDE * side.getStepX(), z + BESIDE * side.getStepZ());
-            if (beside - bare > STEEP) {
+            if (beside == Ground.WET || beside - bare > STEEP) {
                 return true;
             }
         }
@@ -139,8 +148,17 @@ final class Battlefield {
 
     /** Digs a column down until {@code floor} is its highest block, unless something else has dug deeper. */
     boolean sink(int x, int z, int floor, Block block) {
+        return sink(x, z, floor, block, false);
+    }
+
+    /** The same for a column of or beside a molten core, which may have the core's lava beside its floor already. */
+    boolean sinkByLava(int x, int z, int floor, Block block) {
+        return sink(x, z, floor, block, true);
+    }
+
+    private boolean sink(int x, int z, int floor, Block block, boolean byLava) {
         int bare = ground.bare(x, z);
-        if (bare == Ground.WET || bare < floor || ground.floor(x, z) < floor || isHollow(x, z, bare) || !isOpen(x, z, floor)) {
+        if (bare == Ground.WET || bare < floor || ground.floor(x, z) < floor || isHollow(x, z, bare) || !isOpen(x, z, floor, byLava)) {
             return false;
         }
         boolean placed = false;

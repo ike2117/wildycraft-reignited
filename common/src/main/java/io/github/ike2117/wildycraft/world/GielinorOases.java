@@ -145,18 +145,29 @@ final class GielinorOases {
         return 1 + RAGGED * Mth.clamp(borders.getValue(x * FINER, RAGGED_AT, z * FINER), -1, 1);
     }
 
-    /** What an oasis adds to the terrain's height, or takes away, in blocks. */
+    /**
+     * What an oasis adds to the terrain's height, or takes away, in blocks. Two of them may be so close that both shape the ground
+     * between them: it is then at a height between theirs, closer to that of the nearer one, and never has a step.
+     */
     double shape(NormalNoise borders, double x, double z, double height) {
+        double most = 0;
+        double sum = 0;
+        double ground = 0;
         for (Oasis oasis : all) {
             double distance = oasis.distanceTo(x, z);
             if (distance < oasis.radius() * DESERT) {
                 double raggedness = raggedness(borders, x, z);
                 // The ragged part fades out with the oasis itself, or the ground would have a step where that ends.
                 double own = 1 - GielinorAtlas.smoothstep(HOLLOW, DESERT, Math.max(distance, distance / raggedness) / oasis.radius());
-                return own * (ground(oasis, x, z, raggedness) - height);
+                if (own > 0) {
+                    most = Math.max(most, own);
+                    sum += own;
+                    // The mean of all so far. With only one, this is exactly its own.
+                    ground += (ground(oasis, x, z, raggedness) - ground) * (own / sum);
+                }
             }
         }
-        return 0;
+        return most > 0 ? most * (ground - height) : 0;
     }
 
     /** The height of the ground in an oasis. */

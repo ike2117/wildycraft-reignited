@@ -69,6 +69,7 @@ final class QaTests {
         tests.put("gielinor.islands", GielinorShoreTests::islands);
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.oases", GielinorOasisTests::oases);
+        tests.put("gielinor.oases_meet", GielinorOasisTests::meet);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);
@@ -83,6 +84,7 @@ final class QaTests {
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
         tests.put("gielinor.crater_shapes", GielinorWastelandTests::craterShapes);
+        tests.put("gielinor.molten_craters", GielinorWastelandTests::moltenCraters);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);
         tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
         tests.put("gielinor.troll_bands", GielinorShoreTests::trollBands);
