@@ -130,14 +130,16 @@ public final class WildycraftForgeClient {
     }
 
     private static void onShaders(RegisterShadersEvent event) {
-        // The game closes all of its shaders before it loads them again. If this one fails now, the old one must not be drawn with.
-        DistantFog.INSTANCE.pass().use(null);
+        // The game closes all of its shaders before it loads them again. If one of these fails now, the old ones must not be drawn with.
+        DistantFog.INSTANCE.pass().forget();
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.SHADER, DefaultVertexFormat.POSITION),
                     DistantFog.INSTANCE.pass()::use);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.HALF_SHADER, DefaultVertexFormat.POSITION),
+                    DistantFog.INSTANCE.pass()::useHalf);
         } catch (IOException missing) {
             // A resource pack may have a broken one. The game goes on without this fog.
-            WildycraftMod.LOGGER.error("Cannot load the shader of the distant fog", missing);
+            WildycraftMod.LOGGER.error("Cannot load the shaders of the distant fog", missing);
         }
     }
 

@@ -104,6 +104,7 @@ public final class DistantFog {
         ClientLevel now = mc.level;
         if (now == null || now.dimension() != GielinorWorld.GIELINOR || packs.areInUse()) {
             level = null;
+            pass.release();
             return;
         }
         if (now != level) {

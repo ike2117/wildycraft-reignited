@@ -206,6 +206,9 @@ mist and bubbles.
 shader pack, which turns it off. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
 In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
 `ShaderPacks`, try a real pack with Iris or Oculus.
+The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
+fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
+its resources again. The pictures `distant_fog_half….png` have both.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.

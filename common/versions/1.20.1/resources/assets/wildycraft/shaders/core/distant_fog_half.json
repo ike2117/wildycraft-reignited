@@ -1,0 +1,14 @@
+{
+  "vertex": "wildycraft:distant_fog",
+  "fragment": "wildycraft:distant_fog_half",
+  "attributes": ["Position"],
+  "samplers": [
+    { "name": "DepthSampler" },
+    { "name": "LandSampler" },
+    { "name": "GroundSampler" },
+    { "name": "DriftSampler" }
+  ],
+  "uniforms": [
+    { "name": "Numbers", "type": "float", "count": 92, "values": [0.0] }
+  ]
+}

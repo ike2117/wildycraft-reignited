@@ -8,3 +8,4 @@ vec4 number(int i) {
 }
 
 #moj_import <wildycraft:distant_fog.glsl>
+#moj_import <wildycraft:distant_fog_screen.glsl>

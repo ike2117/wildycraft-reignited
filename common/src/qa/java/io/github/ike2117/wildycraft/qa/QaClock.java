@@ -50,7 +50,8 @@ final class QaClock {
     /** Whether a test closes the world, so that its server is no longer waited for. */
     private boolean detached;
     private boolean testBusy;
-    private boolean held;
+    /** How often {@link #hold} was called without a {@link #release} yet. */
+    private int held;
     /** Until then a frame may be a whole tick long. */
     private long coarseUntil;
     private int coarseFrames;
@@ -157,7 +158,7 @@ final class QaClock {
                 resync();
             }
             boolean coarse = unseen || gameNanos + TICK_NANOS <= coarseUntil;
-            if (!held) {
+            if (held == 0) {
                 gameNanos += coarse ? TICK_NANOS : FRAME_NANOS;
             }
             coarseFrames = coarse ? coarseFrames + 1 : 0;
@@ -339,7 +340,7 @@ final class QaClock {
     /** Frames go on but time stands still, while the test thread waits for a screenshot to be written. */
     void hold() {
         synchronized (lock) {
-            held = true;
+            held++;
             testBusy = false;
             lock.notifyAll();
         }
@@ -347,7 +348,7 @@ final class QaClock {
 
     void release() {
         synchronized (lock) {
-            held = false;
+            held--;
             testBusy = true;
         }
     }

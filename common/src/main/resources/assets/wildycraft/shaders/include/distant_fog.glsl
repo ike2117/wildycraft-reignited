@@ -60,10 +60,15 @@ vec2 crossing(vec3 way, float from, float to) {
     return clamp((vec2(max(near.x, near.y), min(far.x, far.y)) - from) / (to - from), 0.0, 1.0);
 }
 
-void main() {
-    float depth = textureLod(DepthSampler, texCoord, 0.0).r;
+// The random number from 0 to 1 of a pixel, by which the steps of its line of sight are moved.
+float grainOf(vec2 pixel) {
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+
+// The colour of the fog in front of a place on the screen, and how much of what is behind it hides. The latter is 0 where there is none.
+vec4 fogAt(vec2 screen, float depth, float grain) {
     bool sky = depth >= 1.0;
-    vec4 point = TO_WORLD * vec4(texCoord, depth, 1.0);
+    vec4 point = TO_WORLD * vec4(screen, depth, 1.0);
     vec3 seen = point.xyz / point.w;
     float dist = length(seen);
     vec3 way = seen / dist;
@@ -80,15 +85,14 @@ void main() {
         to = min(to, above / way.y);
     }
     if (from >= to) {
-        discard;
+        return vec4(0.0);
     }
 
     vec2 part = crossing(way, from, to);
     if (part.x >= part.y) {
-        discard;
+        return vec4(0.0);
     }
 
-    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     // The steps outside of the box are left out. The others stay where they are, or the grain of the fog would change with the box.
     vec2 steps = float(STEPS) * pow(part, vec2(2.0 / 3.0)) - grain;
     int first = max(int(ceil(steps.x)), 0);
@@ -148,7 +152,7 @@ void main() {
         colorEnd += share * ColorEnd(land);
     }
     if (all <= 0.0001) {
-        discard;
+        return vec4(0.0);
     }
     colorEnd /= all;
     light /= all;
@@ -166,11 +170,16 @@ void main() {
     }
     fog *= Look.x;
     if (fog <= 0.0) {
-        discard;
+        return vec4(0.0);
     }
     // Seen from outside, daylight falls on it. The closer the camera's air is to that of the land, the closer to its own colour it is.
     // Where the game's fog hides the edge of the view, the ground has become a part of the sky.
     float edge = sky ? 1.0 : clamp(10.0 * max(dist * flat_, abs(seen.y)) / EyeRange.w - 9.0, 0.0, 1.0);
     vec3 color = mix(colorEnd.rgb, CameraColorEnd.rgb, mix(Look.z, max(Look.z, light), edge) * outside);
-    fragColor = vec4(color, clamp(fog + (grain - 0.5) / 128.0, 0.0, 1.0));
+    return vec4(color, fog);
+}
+
+// Fine grain, without which the few colours of a screen would show as stripes.
+vec4 grainy(vec4 fog, float grain) {
+    return vec4(fog.rgb, clamp(fog.a + (grain - 0.5) / 128.0, 0.0, 1.0));
 }

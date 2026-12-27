@@ -89,7 +89,10 @@ public final class WildycraftNeoForgeClient {
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
-        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> event.registerPipeline(DistantFogPass.PIPELINE));
+        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> {
+            event.registerPipeline(DistantFogPass.HALF_PIPELINE);
+            event.registerPipeline(DistantFogPass.PIPELINE);
+        });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel event) -> DistantFog.INSTANCE.render(
                 event.getLevelRenderState().cameraRenderState, Minecraft.getInstance().getMainRenderTarget()));
         //?}
@@ -139,14 +142,16 @@ public final class WildycraftNeoForgeClient {
     }
 
     private static void onShaders(RegisterShadersEvent event) {
-        // The game closes all of its shaders before it loads them again. If this one fails now, the old one must not be drawn with.
-        DistantFog.INSTANCE.pass().use(null);
+        // The game closes all of its shaders before it loads them again. If one of these fails now, the old ones must not be drawn with.
+        DistantFog.INSTANCE.pass().forget();
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.SHADER, DefaultVertexFormat.POSITION),
                     DistantFog.INSTANCE.pass()::use);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), DistantFogPass.HALF_SHADER, DefaultVertexFormat.POSITION),
+                    DistantFog.INSTANCE.pass()::useHalf);
         } catch (IOException missing) {
             // A resource pack may have a broken one. The game goes on without this fog.
-            WildycraftMod.LOGGER.error("Cannot load the shader of the distant fog", missing);
+            WildycraftMod.LOGGER.error("Cannot load the shaders of the distant fog", missing);
         }
     }
 

@@ -105,6 +105,7 @@ final class QaTests {
         tests.put("gielinor.river_air", GielinorAirTests::rivers);
         tests.put("gielinor.distant_fog", DistantFogTests::fromOutside);
         tests.put("gielinor.distant_fog_cost", DistantFogCostTests::onlyWhereNeeded);
+        tests.put("gielinor.distant_fog_half", DistantFogHalfTests::looksLikeAllOfIt);
         tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);

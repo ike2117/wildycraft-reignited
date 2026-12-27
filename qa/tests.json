@@ -658,6 +658,20 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.distant_fog_half",
+      "screenshots": [
+        "distant_fog_half.png",
+        "distant_fog_half_reference.png",
+        "distant_fog_half_again.png",
+        "distant_fog_half_resized.png",
+        "distant_fog_half_resized_reference.png",
+        "distant_fog_half_resized_again.png",
+        "distant_fog_half_reloaded.png",
+        "distant_fog_half_reloaded_reference.png",
+        "distant_fog_half_reloaded_again.png"
+      ]
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },

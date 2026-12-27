@@ -112,7 +112,7 @@ final class DistantFogTests {
         return ground;
     }
 
-    private static int difference(int one, int other) {
+    static int difference(int one, int other) {
         int most = 0;
         for (int shift = 0; shift < 24; shift += 8) {
             most = Math.max(most, Math.abs((one >> shift & 0xFF) - (other >> shift & 0xFF)));

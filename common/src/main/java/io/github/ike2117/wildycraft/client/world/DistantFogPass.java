@@ -30,7 +30,6 @@ import net.minecraft.client.renderer.MappableRingBuffer;
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -41,8 +40,9 @@ import org.lwjgl.system.MemoryUtil;
 *///?}
 
 /**
- * The part of {@link DistantFog} that the graphics card does: one shader over the whole screen, which reads the depth, the map and a
- * picture of random numbers for the drifts.
+ * The part of {@link DistantFog} that the graphics card does. One shader reads the depth, the map and a picture of random numbers for the
+ * drifts, and works out the fog of every second pixel of every second row, into a picture of its own. Another one draws the fog from there
+ * over the screen, and works it out itself for the pixels that none in the picture fits, such as those of thin leaves.
  */
 public final class DistantFogPass {
     /** The name of the numbers as a whole. On older versions it is the one that they have in the shader. */
@@ -51,6 +51,7 @@ public final class DistantFogPass {
     private static final String LAND = "LandSampler";
     private static final String GROUND = "GroundSampler";
     private static final String DRIFT = "DriftSampler";
+    private static final String HALF = "HalfSampler";
     /** The random numbers along each side of their picture. The shader has the same number, and the two below. */
     private static final int DRIFTS = 256;
     /**
@@ -63,23 +64,45 @@ public final class DistantFogPass {
     private static final Supplier<String> LABEL = () -> "Distant fog";
     /** Red, green and blue, but not alpha. */
     private static final int COLOURS = 7;
-    public static final RenderPipeline PIPELINE = RenderPipeline.builder()
-            .withLocation(WildycraftMod.id("pipeline/distant_fog"))
-            .withVertexShader("core/screenquad")
-            .withFragmentShader(WildycraftMod.id("core/distant_fog"))
-            .withSampler(DEPTH)
-            .withSampler(LAND)
-            .withSampler(GROUND)
-            .withSampler(DRIFT)
-            .withUniform(NUMBERS, UniformType.UNIFORM_BUFFER)
+    /** Into the picture of every second pixel. */
+    public static final RenderPipeline HALF_PIPELINE = pipeline("distant_fog_half")
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .build();
+    /** From there over the screen. */
+    public static final RenderPipeline PIPELINE = pipeline("distant_fog")
+            .withSampler(HALF)
             .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), COLOURS))
-            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
             .build();
 
     @Nullable
     private Pictures pictures;
 
-    DistantFogPass() {
+    private static RenderPipeline.Builder pipeline(String name) {
+        return RenderPipeline.builder()
+                .withLocation(WildycraftMod.id("pipeline/" + name))
+                .withVertexShader("core/screenquad")
+                .withFragmentShader(WildycraftMod.id("core/" + name))
+                .withSampler(DEPTH)
+                .withSampler(LAND)
+                .withSampler(GROUND)
+                .withSampler(DRIFT)
+                .withUniform(NUMBERS, UniformType.UNIFORM_BUFFER)
+                .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
+    }
+
+    /** The fog of every second pixel of every second row of a screen. */
+    private record Half(GpuTexture fog, GpuTextureView view, int width, int height) {
+        static Half create(int width, int height) {
+            GpuDevice device = RenderSystem.getDevice();
+            int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING;
+            GpuTexture fog = device.createTexture("Half of the distant fog", usage, TextureFormat.RGBA8, width, height, 1, 1);
+            return new Half(fog, device.createTextureView(fog), width, height);
+        }
+
+        void close() {
+            view.close();
+            fog.close();
+        }
     }
 
     /** What the graphics card has of this. It stays until the game ends. */
@@ -118,30 +141,56 @@ public final class DistantFogPass {
                 to.putFloat(Float.BYTES * i, numbers[i]);
             }
         }
-        try (RenderPass pass = encoder.createRenderPass(LABEL, screen.getColorTextureView(), OptionalInt.empty())) {
-            pass.setPipeline(PIPELINE);
-            pass.bindTexture(DEPTH, screen.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+        Half small = half(screen.width, screen.height);
+        run(encoder, HALF_PIPELINE, small.view, screen.getDepthTextureView(), pictures, null);
+        run(encoder, PIPELINE, screen.getColorTextureView(), screen.getDepthTextureView(), pictures, small.view);
+        pictures.uniforms.rotate();
+    }
+
+    private static void run(CommandEncoder encoder, RenderPipeline pipeline, GpuTextureView to, GpuTextureView depth, Pictures pictures,
+                            @Nullable GpuTextureView halfFog) {
+        try (RenderPass pass = encoder.createRenderPass(LABEL, to, OptionalInt.empty())) {
+            pass.setPipeline(pipeline);
+            pass.bindTexture(DEPTH, depth, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.bindTexture(LAND, pictures.landsView, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
             pass.bindTexture(GROUND, pictures.groundView, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
             pass.bindTexture(DRIFT, pictures.drifts, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
-            pass.setUniform(NUMBERS, uniforms);
+            if (halfFog != null) {
+                pass.bindTexture(HALF, halfFog, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            }
+            pass.setUniform(NUMBERS, pictures.uniforms.currentBuffer());
             pass.draw(0, 3);
         }
-        pictures.uniforms.rotate();
     }
 
     private static void write(CommandEncoder encoder, GpuTexture texture, ByteBuffer bytes) {
         encoder.writeToTexture(texture, bytes, NativeImage.Format.RGBA, 0, 0, 0, 0, FogMap.SIDE, FogMap.SIDE);
     }
     //?} else {
-    /*public static final ResourceLocation SHADER = WildycraftMod.id("distant_fog");
+    /*/^* From the picture of every second pixel over the screen, and into that picture. ^/
+    public static final ResourceLocation SHADER = WildycraftMod.id("distant_fog");
+    public static final ResourceLocation HALF_SHADER = WildycraftMod.id("distant_fog_half");
 
     @Nullable
     private ShaderInstance shader;
     @Nullable
+    private ShaderInstance halfShader;
+    @Nullable
     private Pictures pictures;
 
-    DistantFogPass() {
+    /^* The fog of every second pixel of every second row of a screen. ^/
+    private record Half(Integer fog, int width, int height) {
+        static Half create(int width, int height) {
+            int id = TextureUtil.generateTextureId();
+            TextureUtil.prepareImage(id, width, height);
+            RenderSystem.texParameter(GL30C.GL_TEXTURE_2D, GL30C.GL_TEXTURE_MIN_FILTER, GL30C.GL_NEAREST);
+            RenderSystem.texParameter(GL30C.GL_TEXTURE_2D, GL30C.GL_TEXTURE_MAG_FILTER, GL30C.GL_NEAREST);
+            return new Half(id, width, height);
+        }
+
+        void close() {
+            TextureUtil.releaseTextureId(fog);
+        }
     }
 
     /^*
@@ -187,15 +236,24 @@ public final class DistantFogPass {
         }
     }
 
-    /^* Takes the shader, which the events of the loaders load, or none while there is no usable one. ^/
-    public void use(@Nullable ShaderInstance loaded) {
+    /^* Forgets the shaders, which the game closes before it loads them again. Without both of them there is no fog. ^/
+    public void forget() {
+        shader = null;
+        halfShader = null;
+    }
+
+    /^* Takes a shader, which the events of the loaders load. ^/
+    public void use(ShaderInstance loaded) {
         shader = loaded;
+    }
+
+    public void useHalf(ShaderInstance loaded) {
+        halfShader = loaded;
     }
 
     /^* Draws the fog over a screen. ^/
     void draw(FogMap map, float[] numbers, RenderTarget screen) {
-        Uniform uniform = shader == null ? null : shader.getUniform(NUMBERS);
-        if (uniform == null) {
+        if (shader == null || halfShader == null) {
             return;
         }
         if (pictures == null) {
@@ -205,27 +263,37 @@ public final class DistantFogPass {
             write(pictures.lands, FogMap.SIDE, pictures.landBytes);
             write(pictures.ground, FogMap.SIDE, pictures.groundBytes);
         }
-        uniform.set(numbers);
-        shader.setSampler(DEPTH, screen.getDepthTextureId());
-        shader.setSampler(LAND, pictures.lands);
-        shader.setSampler(GROUND, pictures.ground);
-        shader.setSampler(DRIFT, pictures.drifts);
+        Half small = half(screen.width, screen.height);
         GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, pictures.frame);
-        // Each time, as the screen has another one after its size has changed.
-        GlStateManager._glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL30C.GL_TEXTURE_2D, screen.getColorTextureId(), 0);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.viewport(0, 0, small.width, small.height);
+        run(halfShader, numbers, small.fog, screen.getDepthTextureId(), pictures);
+        RenderSystem.viewport(0, 0, screen.width, screen.height);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         RenderSystem.colorMask(true, true, true, false);
-        pictures.square.bind();
-        pictures.square.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
-        VertexBuffer.unbind();
+        shader.setSampler(HALF, small.fog);
+        run(shader, numbers, screen.getColorTextureId(), screen.getDepthTextureId(), pictures);
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
         screen.bindWrite(false);
+    }
+
+    private static void run(ShaderInstance shader, float[] numbers, int to, int depth, Pictures pictures) {
+        // Each time, as the frame buffer has two pictures in turn, and both are others after the size of the screen has changed.
+        GlStateManager._glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL30C.GL_TEXTURE_2D, to, 0);
+        shader.safeGetUniform(NUMBERS).set(numbers);
+        shader.setSampler(DEPTH, depth);
+        shader.setSampler(LAND, pictures.lands);
+        shader.setSampler(GROUND, pictures.ground);
+        shader.setSampler(DRIFT, pictures.drifts);
+        pictures.square.bind();
+        pictures.square.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
     }
 
     private static void write(int picture, int side, ByteBuffer bytes) {
@@ -238,6 +306,33 @@ public final class DistantFogPass {
                 MemoryUtil.memAddress(bytes));
     }
     *///?}
+
+    @Nullable
+    private Half half;
+
+    DistantFogPass() {
+    }
+
+    /** The picture for every second pixel of a screen, another one than before if the screen has changed its size. */
+    private Half half(int screenWidth, int screenHeight) {
+        int width = Math.max(1, Mth.positiveCeilDiv(screenWidth, 2));
+        int height = Math.max(1, Mth.positiveCeilDiv(screenHeight, 2));
+        if (half != null && (half.width != width || half.height != height)) {
+            release();
+        }
+        if (half == null) {
+            half = Half.create(width, height);
+        }
+        return half;
+    }
+
+    /** Gives back what depends on the size of the screen, while no fog is to be drawn for a while. Only for the render thread. */
+    void release() {
+        if (half != null) {
+            half.close();
+            half = null;
+        }
+    }
 
     /**
      * Random numbers for the shader's noise. A pixel has one in red, and in green that of the same place one level higher, so that a
