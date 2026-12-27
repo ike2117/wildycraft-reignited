@@ -28,7 +28,11 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
+import io.github.ike2117.wildycraft.client.world.DistantFog;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 //?}
 import net.minecraft.client.renderer.Sheets;
@@ -78,6 +82,9 @@ public final class WildycraftNeoForgeClient {
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
+        modEventBus.addListener((RegisterRenderPipelinesEvent event) -> event.registerPipeline(DistantFog.PIPELINE));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel event) -> DistantFog.INSTANCE.render(
+                event.getLevelRenderState().cameraRenderState, Minecraft.getInstance().getMainRenderTarget()));
         //?}
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onClick);
     }

@@ -15,6 +15,7 @@ import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
 import io.github.ike2117.wildycraft.client.prayer.PrayerKeybinds;
 //? if >=26.1 {
+import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.GielinorBoatRenderers;
 //?}
 import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
@@ -47,6 +48,8 @@ public final class WildycraftClient {
         GielinorAmbience ambience = new GielinorAmbience();
         ClientTickEvent.CLIENT_POST.register(mc -> {
             ambience.clientTick(mc);
+            //? if >=26.1
+            DistantFog.INSTANCE.clientTick(mc);
             AltarAnimations.INSTANCE.tick(mc);
             ScytheAnimations.INSTANCE.tick(mc);
             ScytheSwitch.INSTANCE.tick(mc);

@@ -1,0 +1,140 @@
+#version 330
+
+// The fog of Gielinor's lands from outside: see the Java class DistantFog, which fills in the numbers.
+
+const int LANDS = 7;
+const int STEPS = 32;
+// The size of FogMap in blocks, and the height of its brightest pixel.
+const float AROUND = 1024.0;
+const float HIGHEST = 255.0 * 1.5;
+
+layout(std140) uniform DistantFog {
+    mat4 ToWorld;
+    // The camera, with x and z within the map, and how far the map reaches.
+    vec4 EyeRange;
+    // The colour of the camera's own fog and where that ends.
+    vec4 CameraColorEnd;
+    // Up to about where above the ground all of the fog is there, where it ends, the highest ground, and where the camera's own fog starts.
+    vec4 LayerCameraStart;
+    // How much the fog hides at most, how uneven it is, how pale, and the time in ticks.
+    vec4 Look;
+    // The colour of each land's fog and where that ends.
+    vec4 ColorEnd[LANDS];
+    // How thick it gets with each block, and how much of that its clear start takes away.
+    vec4 RateStart[LANDS];
+};
+
+uniform sampler2D DepthSampler;
+uniform sampler2D LandSampler;
+uniform sampler2D GroundSampler;
+
+in vec2 texCoord;
+
+out vec4 fragColor;
+
+float hash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+float noise(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 o = vec2(0.0, 1.0);
+    vec4 low = vec4(hash(cell), hash(cell + o.yxx), hash(cell + o.xxy), hash(cell + o.yxy));
+    vec4 high = vec4(hash(cell + o.xyx), hash(cell + o.yyx), hash(cell + o.xyy), hash(cell + o.yyy));
+    vec4 level = mix(low, high, f.y);
+    return mix(mix(level.x, level.y, f.x), mix(level.z, level.w, f.x), f.z);
+}
+
+void main() {
+    float depth = texture(DepthSampler, texCoord).r;
+    bool sky = depth >= 1.0;
+    vec4 point = ToWorld * vec4(texCoord, depth, 1.0);
+    vec3 seen = point.xyz / point.w;
+    float dist = length(seen);
+    vec3 way = seen / dist;
+    float flat_ = max(length(way.xz), 0.001);
+
+    // From where to where the line of sight can be in fog at all.
+    float from = 0.0;
+    float to = EyeRange.w / flat_;
+    to = sky ? to : min(to, dist);
+    float above = LayerCameraStart.z + LayerCameraStart.y - EyeRange.y;
+    if (above < 0.0) {
+        from = way.y < 0.0 ? above / way.y : to;
+    } else if (way.y > 0.0) {
+        to = min(to, above / way.y);
+    }
+    if (from >= to) {
+        discard;
+    }
+
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float shares[LANDS];
+    for (int land = 0; land < LANDS; land++) {
+        shares[land] = 0.0;
+    }
+    float thick = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+        float u = (float(i) + grain) / float(STEPS);
+        float root = sqrt(u);
+        float t = from + (to - from) * u * root;
+        float blocks = 1.5 * root * (to - from) / float(STEPS);
+        vec3 at = EyeRange.xyz + way * t;
+        vec4 first = texture(LandSampler, at.xz / AROUND);
+        vec4 second = texture(GroundSampler, at.xz / AROUND);
+        float up = at.y - second.a * HIGHEST;
+        float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / EyeRange.w);
+        there *= up < LayerCameraStart.y && dot(first, vec4(1.0)) + dot(second.rgb, vec3(1.0)) > 0.0 ? 1.0 : 0.0;
+        if (there > 0.0) {
+            // Two sizes of drifts, which move slowly and also make the top uneven.
+            vec3 air = vec3(at.x + Look.w * 0.02, at.y * 1.7, at.z + Look.w * 0.012);
+            float drift = 0.65 * noise(air / 38.0) + 0.35 * noise(air / 13.0);
+            float full = LayerCameraStart.x * (0.4 + 1.2 * drift);
+            float down = clamp((LayerCameraStart.y - up) / (LayerCameraStart.y - full), 0.0, 1.0);
+            there *= down * down * mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), Look.y);
+        }
+        // What is behind thick fog adds nothing to its colour.
+        float open = max(1.0 - thick, 0.0);
+        for (int land = 0; land < LANDS; land++) {
+            float part = (land < 4 ? first[land] : second[land - 4]) * there * blocks * RateStart[land].x;
+            shares[land] += part * open;
+            thick += part;
+        }
+    }
+
+    float all = 0.0;
+    float clear = 0.0;
+    vec4 colorEnd = vec4(0.0);
+    for (int land = 0; land < LANDS; land++) {
+        all += shares[land];
+        clear += shares[land] * RateStart[land].y;
+        colorEnd += shares[land] * ColorEnd[land];
+    }
+    if (all <= 0.0001) {
+        discard;
+    }
+    colorEnd /= all;
+
+    // 1 outside of the land, 0 where the camera's own fog is already that of the land.
+    float outside = clamp(log2(max(CameraColorEnd.w, 1.0) / colorEnd.w) / 2.5, 0.0, 1.0);
+    // From outside it closes in more gently than the game's fog, which would show as an edge against the sky.
+    float through = max(thick - clear / all, 0.0);
+    float fog = mix(min(through, 1.0), 1.0 - exp(-1.6 * through), outside);
+    if (sky) {
+        fog *= outside;
+    } else {
+        float own = clamp((dist - LayerCameraStart.w) / max(CameraColorEnd.w - LayerCameraStart.w, 1.0), 0.0, 1.0) * (1.0 - outside);
+        fog = max(0.0, 1.0 - (1.0 - fog) / max(1.0 - own, 0.001)) * min(1.0, outside * 12.0);
+    }
+    fog *= Look.x;
+    if (fog <= 0.0) {
+        discard;
+    }
+    // Seen from outside, daylight falls on it. The closer the camera's air is to that of the land, the closer to its own colour it is.
+    vec3 color = mix(colorEnd.rgb, CameraColorEnd.rgb, Look.z * outside);
+    fragColor = vec4(color, clamp(fog + (grain - 0.5) / 128.0, 0.0, 1.0));
+}

@@ -1,0 +1,216 @@
+package io.github.ike2117.wildycraft.client.world;
+
+import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * Where around the camera the lands with fog of their own are, and how high the ground is there: a map of cells that the graphics card
+ * reads as two pictures. A cell has the same place in the pictures wherever the camera is, so that nothing moves when the camera does.
+ * Each tick reads a fixed number of cells, and what they show changes over a second at most. After it is made, this allocates nothing.
+ */
+public final class FogMap {
+    /** The lands with fog of their own. */
+    public static final List<GielinorBiome> LANDS = List.of(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.MORYTANIA_SWAMP,
+            GielinorBiome.MORYTANIA_FOREST, GielinorBiome.WILDERNESS, GielinorBiome.WILDERNESS_VOLCANIC, GielinorBiome.FREMENNIK_ICELANDS,
+            GielinorBiome.FREMENNIK_PEAKS);
+    /** Cells along each side, and blocks along the side of a cell. The shader has the same numbers. */
+    public static final int SIDE = 128;
+    public static final int CELL = 8;
+    /** How far the map reaches, in blocks. The rest of its side keeps cells apart that share a place in the pictures. */
+    public static final int FARTHEST = 480;
+    /** Blocks for each step of a pixel with a height. */
+    public static final float STEP = 1.5F;
+    static final int CELLS = SIDE * SIDE;
+    /** The bytes of a cell in each picture. The last one of the second picture is the height. */
+    static final int BYTES = 4;
+    private static final int GROUND = LANDS.size();
+
+    private static final int WATER = GielinorBiome.GIELINOR_BEACH.ordinal();
+    private static final int NOWHERE = -1;
+    private static final int READ = 512;
+    private static final int FADE = 16;
+    /** A camera that moves on by more cells than this at once has jumped. */
+    private static final int JUMP = 12;
+    /** How many cells to each side a cell's fog reaches out. */
+    private static final int BLUR = 2;
+    private static final int BLURRED = 2 * BLUR + 1;
+
+    private final GielinorAir air = new GielinorAir();
+    private final int[] cellX = new int[CELLS];
+    private final int[] cellZ = new int[CELLS];
+    private final int[] biome = new int[CELLS];
+    private final float[] height = new float[CELLS];
+    /** What the pictures show, one after the other, and what they are going to. */
+    private final byte[] shown = new byte[2 * BYTES * CELLS];
+    private final byte[] goal = new byte[2 * BYTES * CELLS];
+    private final float[] shares = new float[LANDS.size()];
+    private int middleX;
+    private int middleZ;
+    private int reading;
+    private boolean changed;
+    private boolean foggy;
+    private float highest;
+
+    public void clear() {
+        Arrays.fill(biome, NOWHERE);
+        Arrays.fill(cellX, Integer.MIN_VALUE);
+        Arrays.fill(shown, (byte) 0);
+        Arrays.fill(goal, (byte) 0);
+        changed = true;
+        foggy = false;
+    }
+
+    /** Called once for every tick in Gielinor. The range is in blocks. */
+    public void tick(ClientLevel level, double x, double z, int range) {
+        int atX = Math.floorDiv(Mth.floor(x), CELL);
+        int atZ = Math.floorDiv(Mth.floor(z), CELL);
+        if (Math.abs(atX - middleX) > JUMP || Math.abs(atZ - middleZ) > JUMP) {
+            clear();
+        }
+        middleX = atX;
+        middleZ = atZ;
+        int reach = Math.min(range, FARTHEST) / CELL + BLUR;
+        int across = 2 * reach + 1;
+        for (int i = 0; i < READ; i++) {
+            reading = (reading + 1) % (across * across);
+            read(level, atX - reach + reading % across, atZ - reach + reading / across);
+            // Its neighbours on every side have been read since the last time, except for those of the first round.
+            aim(atX - reach + reading % across - BLUR, atZ - reach + reading / across - BLUR);
+        }
+        fade();
+    }
+
+    private static int place(int x, int z) {
+        return Math.floorMod(z, SIDE) * SIDE + Math.floorMod(x, SIDE);
+    }
+
+    private static int first(int place) {
+        return BYTES * place;
+    }
+
+    /** Where a land's share is, or the height, which comes after all of them. */
+    private static int index(int place, int channel) {
+        return first(place) + channel % BYTES + channel / BYTES * BYTES * CELLS;
+    }
+
+    private void read(ClientLevel level, int x, int z) {
+        int place = place(x, z);
+        int blockX = x * CELL + CELL / 2;
+        int blockZ = z * CELL + CELL / 2;
+        boolean there = level.getChunkSource().hasChunk(blockX >> 4, blockZ >> 4);
+        if (cellX[place] != x || cellZ[place] != z) {
+            cellX[place] = x;
+            cellZ[place] = z;
+            for (int channel = 0; channel <= GROUND; channel++) {
+                shown[index(place, channel)] = 0;
+                goal[index(place, channel)] = 0;
+            }
+            changed = true;
+        }
+        biome[place] = there ? air.index(level.getNoiseBiome(QuartPos.fromBlock(blockX), 0, QuartPos.fromBlock(blockZ))) : NOWHERE;
+        if (there) {
+            // The lowest of four places is hardly ever the top of a tree.
+            int low = Math.min(ground(level, blockX, blockZ), ground(level, blockX - 3, blockZ + 2));
+            height[place] = Math.min(low, Math.min(ground(level, blockX + 2, blockZ - 3), ground(level, blockX + 3, blockZ + 3)));
+        }
+    }
+
+    private static int ground(ClientLevel level, int x, int z) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+
+    /** What a cell should show: how much of the land around it each of the foggy ones has, and how high the ground is about there. */
+    private void aim(int x, int z) {
+        int place = place(x, z);
+        if (cellX[place] != x || cellZ[place] != z) {
+            return;
+        }
+        Arrays.fill(shares, 0);
+        float all = 0;
+        float land = 0;
+        float up = 0;
+        for (int i = 0; i < BLURRED * BLURRED; i++) {
+            int dx = i % BLURRED - BLUR;
+            int dz = i / BLURRED - BLUR;
+            int other = place(x + dx, z + dz);
+            if (biome[other] == NOWHERE || cellX[other] != x + dx || cellZ[other] != z + dz) {
+                continue;
+            }
+            float weight = (BLUR + 1 - Math.abs(dx)) * (BLUR + 1 - Math.abs(dz));
+            all += weight;
+            up += weight * height[other];
+            if (biome[other] < WATER) {
+                land += weight;
+                share(biome[other], weight);
+            }
+        }
+        // Water has the fog of the lands on its banks, less of it where only some of them are foggy, and none out at sea.
+        boolean water = biome[place] >= WATER;
+        float near = water ? Math.min(1, 3 * land / Math.max(all, 1)) : 1;
+        for (int i = 0; i < shares.length; i++) {
+            float share = land > 0 ? shares[i] / land : 0;
+            goal[index(place, i)] = (byte) Math.round(255 * near * (water ? share * share : share));
+        }
+        byte ground = (byte) Mth.clamp(Math.round(up / Math.max(all, 1) / STEP), 0, 255);
+        goal[index(place, GROUND)] = ground;
+        if (shown[index(place, GROUND)] == 0) {
+            shown[index(place, GROUND)] = ground;
+        }
+    }
+
+    private void share(int from, float weight) {
+        for (int i = 0; i < shares.length; i++) {
+            shares[i] += LANDS.get(i).ordinal() == from ? weight : 0;
+        }
+    }
+
+    private void fade() {
+        if (Arrays.equals(shown, goal)) {
+            return;
+        }
+        for (int i = 0; i < shown.length; i++) {
+            int now = shown[i] & 0xFF;
+            shown[i] = (byte) (now + Mth.clamp((goal[i] & 0xFF) - now, -FADE, FADE));
+        }
+        changed = true;
+        foggy = false;
+        highest = 0;
+        for (int place = 0; place < CELLS; place++) {
+            int sum = 0;
+            for (int land = 0; land < GROUND; land++) {
+                sum += shown[index(place, land)];
+            }
+            if (sum != 0) {
+                foggy = true;
+                highest = Math.max(highest, STEP * (shown[index(place, GROUND)] & 0xFF));
+            }
+        }
+    }
+
+    /** Whether there is any land with fog on the map. */
+    public boolean isFoggy() {
+        return foggy;
+    }
+
+    /** How high the ground below any fog is at most. */
+    public float highest() {
+        return highest;
+    }
+
+    /** Copies the two pictures, each four bytes for a cell. Returns false if they are the same as the last time. */
+    public boolean copy(ByteBuffer first, ByteBuffer second) {
+        if (!changed) {
+            return false;
+        }
+        first.clear().put(shown, 0, BYTES * CELLS).flip();
+        second.clear().put(shown, BYTES * CELLS, BYTES * CELLS).flip();
+        changed = false;
+        return true;
+    }
+}

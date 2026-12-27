@@ -160,7 +160,8 @@ public final class GielinorAir {
         }
     }
 
-    private int index(Holder<Biome> biome) {
+    /** The number of a biome in {@link GielinorBiome}, or a negative one for any other. */
+    int index(Holder<Biome> biome) {
         int index = known.getInt(biome);
         if (index == UNSEEN) {
             index = FOREIGN;
