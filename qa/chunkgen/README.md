@@ -49,7 +49,8 @@ The times of stages and features come from hooks that the QA agent adds
 ([StageTimers](../agent/src/main/java/io/github/ike2117/wildycraft/qa/agent/StageTimers.java)). The first sampling of the
 terrain's 2D functions happens in `biomes`, as that is where the game makes a chunk's noise.
 
-[before.md](before.md) has the results from before anything was optimised. [after.md](after.md) has those from after the first two changes.
+[before.md](before.md) has the results from before anything was optimised. [after.md](after.md) has the latest, and
+[c2me.md](c2me.md) those with C2ME.
 
 ## Profile
 
