@@ -31,6 +31,7 @@ public final class QaClientRuntime {
     final QaSpec spec;
     final QaReporter reporter;
     final QaClock clock;
+    final QaTimes times = new QaTimes();
     /** Maps of the worlds opened so far, by their noise. Only for the test thread; see {@link GielinorMap#known}. */
     final Map<Climate.Sampler, GielinorMap> maps = new IdentityHashMap<>();
     private final ConcurrentLinkedQueue<FutureTask<?>> tickTasks = new ConcurrentLinkedQueue<>();
@@ -112,6 +113,7 @@ public final class QaClientRuntime {
     }
 
     private void onFrame() {
+        times.frameEnds();
         frames++;
         for (Iterator<FrameTask> it = frameTasks.iterator(); it.hasNext(); ) {
             FrameTask task = it.next();
@@ -121,7 +123,9 @@ public final class QaClientRuntime {
                 task.task.run();
             }
         }
-        QaCompat.skipFrame(mc, clock.frame(inTask));
+        boolean skip = clock.frame(inTask);
+        times.frameBegins(skip);
+        QaCompat.skipFrame(mc, skip);
     }
 
     private void runTickTasks() {

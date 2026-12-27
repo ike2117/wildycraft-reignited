@@ -389,10 +389,12 @@ final class QaContext {
     /** Short animations need a capture on the next frame, without the usual UI settling delay. */
     void captureFrame(String name, int frames) {
         CompletableFuture<String> written = new CompletableFuture<>();
+        long asked = System.nanoTime();
         runtime.afterFrames(frames, () -> {
             QaCompat.screenshot(mc, spec.outputDir(), name, message -> written.complete(message.getString()));
             return null;
         });
+        long taken = System.nanoTime();
         String message;
         runtime.clock.hold();
         try {
@@ -400,6 +402,7 @@ final class QaContext {
         } finally {
             runtime.clock.release();
         }
+        runtime.times.picture(taken - asked, System.nanoTime() - taken);
         File file = new File(spec.screenshotDir(), name);
         try (InputStream in = Files.newInputStream(file.toPath())) {
             byte[] header = in.readNBytes(8);
