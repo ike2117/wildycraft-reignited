@@ -75,6 +75,8 @@ final class DistantFogHalfTests {
             compare(q, "distant_fog_half");
             resize(q, WIDTH, HEIGHT);
             compare(q, "distant_fog_half_resized");
+            // The other packs end with the resources loaded as they were before.
+            //? if >=26.1
             reload(q);
             //? if <26.1
             /*DistantFogShaderTests.otherPacks(q);*/
