@@ -85,6 +85,7 @@ final class QaTests {
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
         tests.put("gielinor.crater_shapes", GielinorWastelandTests::craterShapes);
         tests.put("gielinor.molten_craters", GielinorWastelandTests::moltenCraters);
+        tests.put("gielinor.crater_order", CraterOrderTests::sameInAnyOrder);
         tests.put("gielinor.mounds", GielinorGroundTests::mounds);
         tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
         tests.put("gielinor.troll_bands", GielinorShoreTests::trollBands);

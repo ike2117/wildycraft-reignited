@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The old war's craters along its front lines: wide ones, each with a few shell holes around it. A crater lies across several
@@ -86,13 +87,13 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         return placed;
     }
 
-    /** All that reach into a chunk. */
+    /** All that reach into a chunk or the columns right beside it, which decide about lava at its edge. */
     private static List<Crater> craters(Battlefield field) {
         List<Crater> found = new ArrayList<>();
-        int west = Math.floorDiv(field.minX - FARTHEST, CELL);
-        int north = Math.floorDiv(field.minZ - FARTHEST, CELL);
-        int across = Math.floorDiv(field.minX + Battlefield.CHUNK - 1 + FARTHEST, CELL) - west + 1;
-        int along = Math.floorDiv(field.minZ + Battlefield.CHUNK - 1 + FARTHEST, CELL) - north + 1;
+        int west = Math.floorDiv(field.minX - 1 - FARTHEST, CELL);
+        int north = Math.floorDiv(field.minZ - 1 - FARTHEST, CELL);
+        int across = Math.floorDiv(field.minX + Battlefield.CHUNK + FARTHEST, CELL) - west + 1;
+        int along = Math.floorDiv(field.minZ + Battlefield.CHUNK + FARTHEST, CELL) - north + 1;
         for (int i = 0; i < across * along; i++) {
             int cellX = west + i % across;
             int cellZ = north + i / across;
@@ -118,8 +119,8 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
 
     private static void add(Battlefield field, List<Crater> craters, Crater crater) {
         int reach = crater.reach();
-        boolean reaches = crater.x() + reach >= field.minX && crater.x() - reach < field.minX + Battlefield.CHUNK
-                && crater.z() + reach >= field.minZ && crater.z() - reach < field.minZ + Battlefield.CHUNK;
+        boolean reaches = crater.x() + reach >= field.minX - 1 && crater.x() - reach <= field.minX + Battlefield.CHUNK
+                && crater.z() + reach >= field.minZ - 1 && crater.z() - reach <= field.minZ + Battlefield.CHUNK;
         if (reaches && isWellInside(field, crater) && !field.lava.isNear(crater.x(), crater.z(), reach, OFF_LAVA)) {
             craters.add(crater);
         }
@@ -141,12 +142,30 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    /** Digs or raises one column. Where craters overlap, the deepest hole counts, and beside holes the highest rim. */
-    private static boolean column(Battlefield field, List<Crater> craters, int x, int z) {
-        int bare = field.ground.bare(x, z);
-        if (bare == Ground.WET || isAlone(craters, null, x, z)) {
-            return false;
+    /**
+     * What the craters do to one column.
+     *
+     * @param own the crater that digs it, or none
+     * @param change how much higher the ground gets there
+     * @param bend the noise for ragged edges
+     * @param lump the noise for uneven floors
+     */
+    private record Plan(@Nullable Crater own, int change, double bend, double lump) {
+        boolean digs() {
+            return own != null && change < 0;
         }
+
+        /** Whether the column is in a molten core or beside one, and so may have the core's lava beside its floor already. */
+        boolean isByCore(int x, int z) {
+            return own != null && own.glow() < VOLCANIC_GLOWING && own.distance(x, z) < CORE + 2 * RAGGED_CORE + 1;
+        }
+    }
+
+    /**
+     * Where craters overlap, the deepest hole counts, and beside holes the highest rim. This only depends on the ground before any feature,
+     * so it is the same for a column of the chunk beside this one, whether that has been dug yet or not.
+     */
+    private static Plan plan(Battlefield field, List<Crater> craters, int bare, int x, int z) {
         double bend = field.bends.getValue(x, 0, z);
         double lump = field.bends.getValue(x, LUMPS, z);
         double deepest = 0;
@@ -163,18 +182,27 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
                 own = crater;
             }
         }
-        int change = Mth.floor((own == null ? highest : deepest) + 0.5);
-        if (own == null || change >= 0) {
-            return change > 0 && field.raise(x, z, change, field.soil(x, z));
+        return new Plan(own, Mth.floor((own == null ? highest : deepest) + 0.5), bend, lump);
+    }
+
+    /** Digs or raises one column. */
+    private static boolean column(Battlefield field, List<Crater> craters, int x, int z) {
+        int bare = field.ground.bare(x, z);
+        if (bare == Ground.WET || isAlone(craters, null, x, z)) {
+            return false;
         }
-        int floor = bare + change;
-        Block block = lining(field, own, x, z, bend, lump);
-        if (isMolten(field, own, x, z)) {
-            block = isAlone(craters, own, x, z) && isEnclosed(field, x, floor, z) ? Blocks.LAVA : Blocks.MAGMA_BLOCK;
+        Plan plan = plan(field, craters, bare, x, z);
+        Crater own = plan.own();
+        if (own == null || !plan.digs()) {
+            return plan.change() > 0 && field.raise(x, z, plan.change(), field.soil(x, z));
+        }
+        int floor = bare + plan.change();
+        Block block = lining(field, own, x, z, plan.bend(), plan.lump());
+        if (isMolten(field, own, x, z, plan.bend())) {
+            block = isAlone(craters, own, x, z) && isEnclosed(field, craters, x, floor, z) ? Blocks.LAVA : Blocks.MAGMA_BLOCK;
         }
         // The first column of a core to be dug must not keep those beside it from being dug as well.
-        boolean byCore = own.glow() < VOLCANIC_GLOWING && own.distance(x, z) < CORE + 2 * RAGGED_CORE + 1;
-        return byCore ? field.sinkByLava(x, z, floor, block) : field.sink(x, z, floor, block);
+        return plan.isByCore(x, z) ? field.sinkByLava(x, z, floor, block) : field.sink(x, z, floor, block);
     }
 
     /** What a column inside a crater is made of: burnt on the floor, bare rock on steep walls, and loose earth where one has slid down. */
@@ -198,8 +226,8 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         return shaped + (middle == Ground.WET ? 0 : tilt * Mth.clamp(middle - bare, -LEVELLED * radius, LEVELLED * radius));
     }
 
-    private static boolean isMolten(Battlefield field, Crater crater, int x, int z) {
-        double distance = crater.distance(x, z) + RAGGED_CORE * field.bends.getValue(x, 0, z);
+    private static boolean isMolten(Battlefield field, Crater crater, int x, int z, double bend) {
+        double distance = crater.distance(x, z) + RAGGED_CORE * bend;
         return distance < CORE && crater.glow() < (field.isVolcanic(x, z) ? VOLCANIC_GLOWING : GLOWING);
     }
 
@@ -214,18 +242,30 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * Whether lava would stay at a place in the level middle of a crater. What is beside it has not been dug yet or as deep, and is
-     * solid either way, unless there was a cave, a pool or a slope.
+     * Whether lava would stay at a place in the level middle of a crater: only if what is beside it is on the same level and closed, once
+     * all of it has been dug. Lava that has a deeper floor beside it would also keep that from being dug.
      */
-    private static boolean isEnclosed(Battlefield field, int x, int floor, int z) {
+    private static boolean isEnclosed(Battlefield field, List<Crater> craters, int x, int floor, int z) {
+        int bare = field.ground.bare(x, z);
         for (Direction side : Direction.Plane.HORIZONTAL) {
             int besideX = x + side.getStepX();
             int besideZ = z + side.getStepZ();
-            boolean closed = field.ground.isSolid(besideX, floor, besideZ) || field.ground.get(besideX, floor, besideZ).is(Blocks.LAVA);
-            if (!closed || field.ground.bare(besideX, besideZ) != field.ground.bare(x, z)) {
+            if (field.ground.bare(besideX, besideZ) != bare || !isClosed(field, craters, bare, besideX, floor, besideZ)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Whether a block is solid or lava once its column has been dug. The answer is the same before and after that. */
+    private static boolean isClosed(Battlefield field, List<Crater> craters, int bare, int x, int y, int z) {
+        Plan plan = plan(field, craters, bare, x, z);
+        int floor = bare + plan.change();
+        boolean lava = field.ground.get(x, y, z).is(Blocks.LAVA);
+        // One that has lava on its floor already does not count as one that can be dug, but its blocks are what they are going to be.
+        if (plan.digs() && field.canSink(x, z, floor, plan.isByCore(x, z)) && y >= floor - Battlefield.CAVE_ROOF) {
+            return y <= floor && (lava || !field.ground.isWet(x, y, z));
+        }
+        return lava || field.ground.isSolid(x, y, z);
     }
 }

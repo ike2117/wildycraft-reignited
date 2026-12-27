@@ -31,7 +31,7 @@ final class Battlefield {
     static final double FRONT = -0.09;
     static final double BADLANDS = -0.21;
     /** The ground under a hole is made this thick, should there be a cave. */
-    private static final int CAVE_ROOF = 3;
+    static final int CAVE_ROOF = 3;
     /** The most of another feature that is cleared away over a hole. */
     private static final int LOOSE = 6;
     /** Ground that rises by more than this so many blocks away is a wall. */
@@ -156,11 +156,17 @@ final class Battlefield {
         return sink(x, z, floor, block, true);
     }
 
-    private boolean sink(int x, int z, int floor, Block block, boolean byLava) {
+    /** Whether a column can be dug down to a height: not where something has dug deeper, in a trap, or beside water or lava. */
+    boolean canSink(int x, int z, int floor, boolean byLava) {
         int bare = ground.bare(x, z);
-        if (bare == Ground.WET || bare < floor || ground.floor(x, z) < floor || isHollow(x, z, bare) || !isOpen(x, z, floor, byLava)) {
+        return bare != Ground.WET && bare >= floor && ground.floor(x, z) >= floor && !isHollow(x, z, bare) && isOpen(x, z, floor, byLava);
+    }
+
+    private boolean sink(int x, int z, int floor, Block block, boolean byLava) {
+        if (!canSink(x, z, floor, byLava)) {
             return false;
         }
+        int bare = ground.bare(x, z);
         boolean placed = false;
         for (int y = bare + 1; y <= bare + LOOSE && ground.isEarth(x, y, z); y++) {
             placed |= ground.put(x, y, z, Blocks.AIR);
