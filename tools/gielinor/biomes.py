@@ -85,7 +85,7 @@ BIOMES = {
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
         particle=("ash", 0.035), mood="ambient.crimson_forest.mood", mood_delay=3600,
         loop="ambient.crimson_forest.loop", additions=("ambient.crimson_forest.additions", 0.008), clouds="#771c2622",
-        mist=(4, 48, 48), murk=10, daylight=("#8ea89c", 0.62)),
+        mist=(6, 56, 56), murk=10, daylight=("#8ea89c", 0.62)),
     "morytania_forest": land(
         (0.5, 0.85, True), ("#566142", "#3d4a31", "#31473d", "#0d1712", "#2b342d", "#1b221e"),
         ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
@@ -95,7 +95,7 @@ BIOMES = {
          ("enderman", 15, 1, 4)),
         particle=("ash", 0.032), mood="ambient.soul_sand_valley.mood", mood_delay=3600,
         loop="ambient.soul_sand_valley.loop", additions=("ambient.soul_sand_valley.additions", 0.011), clouds="#66222924",
-        mist=(8, 64, 64), murk=14, daylight=("#9aa38e", 0.68)),
+        mist=(10, 74, 74), murk=14, daylight=("#9aa38e", 0.68)),
     "kharidian_desert": land(
         (2.0, 0.0, False), ("#c4b452", "#8f9c3a", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
         ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
