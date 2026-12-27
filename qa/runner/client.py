@@ -7,6 +7,7 @@ import secrets
 import shutil
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import display, logscan, png, procs, results
@@ -37,6 +38,44 @@ class Settings:
         self.test_timeout, self.target_timeout = test_timeout, target_timeout
         self.inject_failure, self.realtime, self.xvfb = inject_failure, realtime, xvfb
         self.stop_event, self.say = stop_event, say
+
+
+class Pictures:
+    """Judges a client's screenshots as soon as the test that took them is over, and once more at the end if one has changed since."""
+
+    def __init__(self, tests, folder):
+        self.names = {t["id"]: t["screenshots"] for t in tests}
+        self.folder, self.early = folder, {}
+        # One thread, as this must not take the time of the clients.
+        self.pool = ThreadPoolExecutor(max_workers=1)
+
+    def finished(self, test_id):
+        for name in self.names.get(test_id, []):
+            self.early[name] = self.pool.submit(self._judge, name)
+
+    def judge(self, name):
+        """(width, height, problem) of the file as it is now, after the client has ended."""
+        early = self.early.get(name)
+        if early is not None and early.exception() is None:
+            file, verdict = early.result()
+            if file is not None and file == self._file(name):
+                return verdict
+        return self._judge(name)[1]
+
+    def close(self):
+        self.pool.shutdown(wait=True)
+
+    def _judge(self, name):
+        file = self._file(name)
+        return file, (0, 0, "missing") if file is None else png.check_png(self.folder / name)
+
+    def _file(self, name):
+        """What tells one state of a file from another, or None without one."""
+        path = self.folder / name
+        if not path.is_file():
+            return None
+        stat = path.stat()
+        return stat.st_ino, stat.st_size, stat.st_mtime_ns
 
 
 def other_mods(argv):
@@ -105,24 +144,27 @@ def run_target(target, tests, run_dir, spec_path, cfg):
     except ValueError as e:
         rec["issues"].append(str(e))
         return _finish(rec, tests, out, {t: {"status": "not run", "detail": "", "duration_ms": None}
-                                         for t in expected}, {})
+                                         for t in expected}, {}, Pictures(tests, shots))
     argv = [a.replace(PLACEHOLDER, str(game)) for a in argv]
     argv.insert(1, "-Dwildycraft.qa.spec=%s" % run_spec)
     extra_env = {k: v.replace(PLACEHOLDER, str(game)) for k, v in spec_env.items()}
 
     started = time.monotonic()
     observed = {}
+    pictures = Pictures(tests, shots)
     try:
         if cfg.xvfb:
             with display.Xvfb(cfg.xvfb, out / "xvfb.log") as xvfb:
                 exit_code, timed_out = _launch(target, argv, extra_env, xvfb.display, game, out,
-                                               token, expected, cfg, rec, observed, started)
+                                               token, cfg, rec, observed, pictures, started)
         else:
             exit_code, timed_out = _launch(target, argv, extra_env, None, game, out,
-                                           token, expected, cfg, rec, observed, started)
+                                           token, cfg, rec, observed, pictures, started)
     except display.DisplayError as e:
         rec["issues"].append(str(e))
         exit_code, timed_out = None, None
+    finally:
+        pictures.close()
     rec["exit_code"] = exit_code
     rec["duration_s"] = round(time.monotonic() - started, 1)
 
@@ -153,10 +195,10 @@ def run_target(target, tests, run_dir, spec_path, cfg):
             st["status"] = "incomplete"
     if cfg.inject_failure and not any(s["status"] == "failed" for s in status.values()):
         rec["issues"].append("--inject-failure was requested but no test reported a failure")
-    return _finish(rec, tests, out, status, observed)
+    return _finish(rec, tests, out, status, observed, pictures)
 
 
-def _launch(target, argv, extra_env, disp, game, out, token, expected, cfg, rec, observed, started):
+def _launch(target, argv, extra_env, disp, game, out, token, cfg, rec, observed, pictures, started):
     """Run the client until it exits or a watchdog fires. Returns (exit_code, timeout_message)."""
     slug = target_slug(target)
     # The launch spec can supply loader variables, but the worker owns its display.
@@ -195,6 +237,7 @@ def _launch(target, argv, extra_env, disp, game, out, token, expected, cfg, rec,
                     elif kind == "TEST_RESULT":
                         took = now - began.get(tid, now)
                         observed[tid] = round(took, 1)
+                        pictures.finished(tid)
                         mark = "PASS" if r.get("passed") is True else "FAIL"
                         cfg.say("[%s] %s %s (%.1fs)%s" % (slug, mark, tid, took, "" if mark == "PASS"
                                                           else " - %s" % r.get("detail", "")))
@@ -233,7 +276,7 @@ def _crash_files(game):
     return found
 
 
-def _finish(rec, tests, out, status, observed):
+def _finish(rec, tests, out, status, observed, pictures):
     shots_dir = out / "screenshots"
     expected_shots = set()
     for t in tests:
@@ -245,11 +288,7 @@ def _finish(rec, tests, out, status, observed):
             expected_shots.add(name)
             shot = {"name": name, "path": "%s/screenshots/%s" % (rec["dir"], name),
                     "width": 0, "height": 0, "problem": None}
-            path = shots_dir / name
-            if not path.is_file():
-                shot["problem"] = "missing"
-            else:
-                shot["width"], shot["height"], shot["problem"] = png.check_png(path)
+            shot["width"], shot["height"], shot["problem"] = pictures.judge(name)
             if shot["problem"] and entry["status"] == "passed":
                 entry.update(status="failed", passed=False,
                              detail="screenshot %s: %s" % (name, shot["problem"]))

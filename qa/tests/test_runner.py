@@ -114,6 +114,37 @@ class Complete(unittest.TestCase):
         self.assertIn("runner error: BrokenPipeError: no one listens", issues)
 
 
+class Pictures(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.pictures = client.Pictures([{"id": "a.a", "screenshots": ["one.png", "two.png"]}], self.folder)
+        self.addCleanup(self.pictures.close)
+
+    def test_judged_once_while_nothing_changes(self):
+        (self.folder / "one.png").write_bytes(png_bytes(64, 36))
+        self.pictures.finished("a.a")
+        self.pictures.close()
+        with mock.patch.object(png, "check_png", side_effect=AssertionError("judged again")):
+            self.assertEqual(self.pictures.judge("one.png"), (64, 36, None))
+            self.assertEqual(self.pictures.judge("two.png")[2], "missing")
+
+    def test_judged_again_after_a_change(self):
+        for name in ("one.png", "two.png"):
+            (self.folder / name).write_bytes(png_bytes(64, 36))
+        self.pictures.finished("a.a")
+        self.pictures.close()
+        (self.folder / "one.png").write_bytes(png_bytes(64, 36, blank=True))
+        (self.folder / "two.png").unlink()
+        self.assertIn("blank", self.pictures.judge("one.png")[2])
+        self.assertEqual(self.pictures.judge("two.png")[2], "missing")
+
+    def test_judged_without_a_result(self):
+        (self.folder / "one.png").write_bytes(png_bytes(64, 36)[:-20])
+        self.assertIn("truncated", self.pictures.judge("one.png")[2])
+
+
 class Manifest(unittest.TestCase):
     def load(self, data):
         with tempfile.TemporaryDirectory() as d:
