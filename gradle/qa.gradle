@@ -13,6 +13,8 @@
 //   ./gradlew qaPrepareMultiplayer (same options)
 //
 // also writes <qaSpecDir>/<loader>-<version>-server.json, the development dedicated server, for qa/multiplayer.py.
+//
+// -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well. See qa/README.md.
 
 import groovy.json.JsonOutput
 
@@ -86,6 +88,35 @@ if (loader == 'common') {
     return
 }
 
+// Mods for the test woods.other_mods, only on request.
+def otherWoods = findProperty('qaOtherWoods')
+if (otherWoods) {
+    def mods = project.qa_other_woods.split(',').toList()
+    if (otherWoods == 'compat') {
+        mods += ["every-compat:${project.everycompat_version}", "moonlight:${project.moonlight_version}"]
+    } else if (otherWoods != 'planks') {
+        throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks or compat")
+    }
+    // Every Compat's jar for 26.1.2 names an access widener that is not in it, and the build would stop there. NeoForge has its own file.
+    if (unobfuscated) {
+        loom.enableTransitiveAccessWideners = false
+    }
+    mods.each { dependencies.add(project.modRuntimeOnly, "maven.modrinth:${it}") }
+    // Loom leaves out the libraries inside of the jars that it renames, so they are unpacked for the clients before 26.1.
+    if (!unobfuscated) {
+        def jars = configurations.detachedConfiguration(mods.collect { dependencies.create("maven.modrinth:${it}") } as Dependency[])
+        jars.transitive = false
+        def unpack = tasks.register('qaOtherWoodsLibraries', Sync) {
+            from({ jars.files.collect { zipTree(it).matching { include 'META-INF/jars/*.jar', 'META-INF/jarjar/*.jar' } } })
+            into layout.buildDirectory.dir('qa/other-woods-libraries')
+            eachFile { path = name }
+            includeEmptyDirs = false
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+        dependencies.add('runtimeOnly', files({ unpack.get().destinationDir.listFiles()?.toList() ?: [] }).builtBy(unpack))
+    }
+}
+
 [exportQaLaunchSpec: ['client', 'runClient', '', '-Xmx1536m'],
  exportQaServerLaunchSpec: ['dedicated server', 'runServer', '-server', '-Xmx1g']].each { taskName, options ->
 def (String side, String runTask, String suffix, String heap) = options
@@ -119,6 +150,7 @@ tasks.register(taskName) {
         command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }
         command += ["-javaagent:${file(':', 'qaAgentJar')}".toString(),
                     "-Dwildycraft.qa.bridge=${file(':', 'qaBridgeJar')}".toString(),
+                    "-Dwildycraft.qa.other_woods=${otherWoods ?: 'none'}".toString(),
                     "-Dwildycraft.qa.jar=${file(commonNode, 'qaJar')}".toString(),
                     '-cp', run.internalClasspath.files*.absolutePath.join(File.pathSeparator),
                     run.mainClass.get()]

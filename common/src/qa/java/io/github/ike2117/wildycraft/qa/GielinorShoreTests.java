@@ -1,0 +1,281 @@
+package io.github.ike2117.wildycraft.qa;
+
+import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
+import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.feature.TrollRock;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.LongFunction;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+
+/** Where Gielinor meets the sea: islands, the sea itself, cliffs over it, and the wet part of Fossil Island. */
+final class GielinorShoreTests {
+    /** Someone found dry sand here in the first of them, below Troll Country and in the biome of the sea. */
+    private static final long DRY_SEED = -5_231_984_226_582_135_237L;
+    private static final long[] SEA_SEEDS = {DRY_SEED, 0, 1, 2, 42};
+    private static final BlockPos DRY_PLACE = new BlockPos(-354, 0, 1267);
+    private static final int SEA_REACH = 2800;
+    private static final int SEA_STEP = 40;
+    /** The Y of the highest block of water. */
+    private static final int WATER = 62;
+
+    private static final long[] ISLAND_SEEDS = {DRY_SEED, 10938, 3009, 929, 123, 4308, 23563, 23769, 26283, 987654321};
+    private static final int MORE_ISLANDS = 6;
+
+    /** Corners of squares of Troll Country in the seed of the tests' world, on its coasts and inland. */
+    private static final List<GielinorMap.Spot> CLIFFS =
+            List.of(new GielinorMap.Spot(-960, 1296), new GielinorMap.Spot(-480, 1504), new GielinorMap.Spot(-848, 208),
+            new GielinorMap.Spot(-608, 800));
+    private static final int CLIFF_CHUNKS = 10;
+    /** A wall is higher than this. A boulder may lie on top of it, but is not. */
+    private static final int BOULDER = 6;
+    private static final int ENOUGH_WALLS = 300;
+    /** One block in this many may be of something else, as where a boulder has rolled against a wall. */
+    private static final int STRAY = 200;
+    /** What the ground is made of without the bands. Ore, water and what grew there may be in a wall. */
+    private static final Set<Block> PLAIN = Set.of(Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK,
+            Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT, Blocks.SAND, Blocks.SANDSTONE, Blocks.GRAVEL, Blocks.SNOW_BLOCK);
+
+    /** The middles of the three parts of Fossil Island in the seed of the tests' world. */
+    private static final Map<GielinorBiome, GielinorMap.Spot> PARTS = new EnumMap<>(Map.of(
+            GielinorBiome.FOSSIL_TAR_SWAMP, new GielinorMap.Spot(1950, 1600),
+            GielinorBiome.FOSSIL_MUSHROOM_FOREST, new GielinorMap.Spot(2200, 1060),
+            GielinorBiome.FOSSIL_VALLEY, new GielinorMap.Spot(1700, 1100)));
+    private static final int PART_CHUNKS = 10;
+    private static final String TOTAL = "columns";
+    private static final String WET = "wet";
+
+    private GielinorShoreTests() {
+    }
+
+    // ---- The sea ----
+
+    /** Where the biome is the sea or a river there is water, also below high mountains. Seen once with dry sand up to Y 77. */
+    static void drySea(QaContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        ServerLevel level = q.server(() -> GielinorMap.level(q));
+        int[] seen = new int[1];
+        QaWork.inOrder(q, LongStream.of(SEA_SEEDS).boxed().toList(), seed -> sea(level, worlds.apply(seed), seed), found -> {
+            seen[0] += found.columns();
+            QaContext.check(found.dry().isEmpty(), found.dry().size() + " dry places in the sea with seed " + found.seed() + ": "
+                    + found.dry().stream().limit(5).toList());
+        });
+        q.note(seen[0] + " places in seas and rivers have water");
+        QaContext.check(seen[0] > 10_000, "only " + seen[0] + " places in the sea");
+    }
+
+    private record Sea(long seed, int columns, List<String> dry) {
+    }
+
+    private static Sea sea(ServerLevel level, RandomState state, long seed) {
+        List<String> dry = new ArrayList<>();
+        int columns = seed == DRY_SEED ? wet(level, state, DRY_PLACE.getX(), DRY_PLACE.getZ(), dry) : 0;
+        for (int x = -SEA_REACH; x <= SEA_REACH; x += SEA_STEP) {
+            for (int z = -SEA_REACH; z <= SEA_REACH; z += SEA_STEP) {
+                columns += wet(level, state, x, z, dry);
+            }
+        }
+        return new Sea(seed, columns, dry);
+    }
+
+    /** Looks at one column if its biome is water, and returns how many that were. */
+    private static int wet(ServerLevel level, RandomState state, int x, int z, List<String> dry) {
+        GielinorBiome biome = GielinorMap.biome(x, z, state.sampler());
+        if (biome != GielinorBiome.GIELINOR_OCEAN && biome != GielinorBiome.GIELINOR_RIVER) {
+            return 0;
+        }
+        int top = level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state) - 1;
+        if (top > WATER) {
+            dry.add(biome.path() + " with ground at " + x + ", " + top + ", " + z + " beside "
+                    + GielinorBiomeSource.region(QuartPos.fromBlock(x), QuartPos.fromBlock(z), state.sampler()).path());
+        }
+        return 1;
+    }
+
+    /** In any world, Karamja and Fossil Island are islands far from all other land, and Fossil Island has three large parts. */
+    static void islands(QaContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        List<Long> seeds = LongStream.concat(LongStream.of(ISLAND_SEEDS), LongStream.range(0, MORE_ISLANDS)).boxed().toList();
+        QaWork.inOrder(q, seeds, seed -> Map.entry(seed, GielinorIslands.flaws(worlds.apply(seed).sampler())),
+                world -> QaContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
+    }
+
+    // ---- Cliffs ----
+
+    /**
+     * No band of Troll Country's rock stops in the middle of a wall. That was so wherever a part of a mountain's face was in the
+     * biome of the sea, and in walls that stand in water. So this looks at every wall, whatever its biome and however high.
+     */
+    static void trollBands(QaContext q) {
+        Map<String, Integer> broken = new TreeMap<>();
+        List<String> places = new ArrayList<>();
+        int[] counts = new int[2];
+        for (GielinorMap.Spot corner : CLIFFS) {
+            for (int i = 0; i < CLIFF_CHUNKS * CLIFF_CHUNKS; i++) {
+                int chunkX = (corner.x() >> 4) + i % CLIFF_CHUNKS;
+                int chunkZ = (corner.z() >> 4) + i / CLIFF_CHUNKS;
+                q.server(() -> walls(GielinorMap.level(q), chunkX, chunkZ, counts, broken, places));
+            }
+        }
+        q.note(counts[0] + " blocks of " + counts[1] + " columns of wall are in their band");
+        QaContext.check(counts[1] >= ENOUGH_WALLS, "only " + counts[1] + " columns of wall");
+        int all = broken.values().stream().mapToInt(Integer::intValue).sum();
+        QaContext.check(all * STRAY < counts[0], "in walls and not in their band: " + broken + ", as at " + places);
+    }
+
+    private static void walls(ServerLevel level, int chunkX, int chunkZ, int[] counts, Map<String, Integer> broken, List<String> places) {
+        for (int i = 0; i < 9; i++) {
+            level.getChunk(chunkX + i % 3 - 1, chunkZ + i / 3 - 1);
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int column = 0; column < 256; column++) {
+            int x = (chunkX << 4) + (column & 15);
+            int z = (chunkZ << 4) + (column >> 4);
+            int top = ground(level, x, z);
+            int foot = foot(level, x, z, top);
+            if (top - foot <= BOULDER + 1) {
+                continue;
+            }
+            counts[1]++;
+            // The lowest block may have been in the ground when the bands were laid, before a plant or a boulder came to stand beside it.
+            for (int y = foot + 2; y <= top - BOULDER; y++) {
+                BlockState state = level.getBlockState(pos.set(x, y, z));
+                boolean banded = state.equals(TrollRock.at(x, y, z));
+                counts[0] += banded ? 1 : 0;
+                if (!banded && PLAIN.contains(state.getBlock())) {
+                    broken.merge(QaContext.id(state) + " in " + QaCompat.path(level.getBiome(pos).unwrapKey().orElseThrow()), 1, Integer::sum);
+                    if (places.size() < 8) {
+                        places.add(pos.toShortString() + " from " + foot + " to " + top);
+                    }
+                }
+            }
+        }
+    }
+
+    /** The lowest ground beside a column, or the water that covers it. */
+    private static int foot(ServerLevel level, int x, int z, int top) {
+        int foot = top;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            foot = Math.min(foot, ground(level, x + side.getStepX(), z + side.getStepZ()));
+        }
+        return Math.max(foot, WATER);
+    }
+
+    /** The Y of the ground below trees, which have no roots in it. Powder snow hides a wall as the ground does. */
+    private static int ground(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, 0, z);
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        for (int y = top; y > 0; y--) {
+            BlockState state = level.getBlockState(pos.setY(y));
+            if (GroundBlocks.isEarth(state) || state.is(Blocks.POWDER_SNOW)) {
+                return y;
+            }
+        }
+        return 0;
+    }
+
+    // ---- Fossil Island ----
+
+    /**
+     * The tar swamp is wet, and what grows there is not burnt. Each part of the island has its own plants, and none has the sand
+     * of the coast.
+     */
+    static void fossilParts(QaContext q) {
+        Map<GielinorBiome, Map<String, Integer>> all = new EnumMap<>(GielinorBiome.class);
+        PARTS.forEach((part, spot) -> {
+            Map<String, Integer> found = all.computeIfAbsent(part, any -> new TreeMap<>());
+            for (int i = 0; i < PART_CHUNKS * PART_CHUNKS; i++) {
+                int chunkX = (spot.x() >> 4) + i % PART_CHUNKS - PART_CHUNKS / 2;
+                int chunkZ = (spot.z() >> 4) + i / PART_CHUNKS - PART_CHUNKS / 2;
+                q.server(() -> count(GielinorMap.level(q).getChunk(chunkX, chunkZ), part, found));
+            }
+            q.note(part.path() + ": " + found);
+            QaContext.equal(found.getOrDefault("sand", 0), 0, "sand on the ground of " + part.path());
+            QaContext.equal(found.getOrDefault("charred_log", 0), 0, "charred logs in " + part.path());
+        });
+        Map<String, Integer> swamp = all.get(GielinorBiome.FOSSIL_TAR_SWAMP);
+        int wet = 100 * swamp.getOrDefault(WET, 0) / swamp.get(TOTAL);
+        q.note(wet + "% of the tar swamp is under water");
+        QaContext.check(wet >= 20 && wet <= 70, wet + "% of the tar swamp is under water");
+        for (String block : List.of("bone_block", "terracotta_mushroom_cap", "bleached_log", "mud")) {
+            QaContext.check(swamp.getOrDefault(block, 0) > 20, "only " + swamp.get(block) + " " + block + " in the tar swamp");
+        }
+        only(all, "bone_block", GielinorBiome.FOSSIL_TAR_SWAMP);
+        only(all, "oak_log", GielinorBiome.FOSSIL_VALLEY);
+        only(all, "mushroom_stem", GielinorBiome.FOSSIL_MUSHROOM_FOREST);
+    }
+
+    private static void only(Map<GielinorBiome, Map<String, Integer>> all, String block, GielinorBiome home) {
+        all.forEach((part, found) -> QaContext.check(found.getOrDefault(block, 0) > 20 == (part == home),
+                found.getOrDefault(block, 0) + " " + block + " in " + part.path()));
+    }
+
+    /** All blocks from the ground up in the columns of one biome. */
+    private static void count(LevelChunk chunk, GielinorBiome part, Map<String, Integer> found) {
+        BlockPos corner = chunk.getPos().getWorldPosition();
+        for (int column = 0; column < 256; column++) {
+            int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, column & 15, column >> 4);
+            BlockPos.MutableBlockPos pos = corner.offset(column & 15, top, column >> 4).mutable();
+            if (!chunk.getNoiseBiome(QuartPos.fromBlock(pos.getX()), 16, QuartPos.fromBlock(pos.getZ())).is(part.key())) {
+                continue;
+            }
+            found.merge(TOTAL, 1, Integer::sum);
+            boolean ground = false;
+            for (int y = top; y > 50 && !ground; y--) {
+                BlockState state = chunk.getBlockState(pos.setY(y));
+                boolean water = state.is(Blocks.WATER);
+                ground = water || GroundBlocks.isEarth(state);
+                if (!state.isAir()) {
+                    found.merge(water ? WET : QaContext.id(state).replaceAll(".*:", ""), 1, Integer::sum);
+                }
+            }
+        }
+    }
+
+    /** The pools of the swamp stay where they are: no water has air beside or below it, but where a cave was dug into a bank. */
+    static void tarStays(QaContext q) {
+        GielinorMap.Spot spot = PARTS.get(GielinorBiome.FOSSIL_TAR_SWAMP);
+        List<String> open = new ArrayList<>();
+        int[] seen = new int[1];
+        for (int chunk : IntStream.range(0, PART_CHUNKS * PART_CHUNKS).toArray()) {
+            q.server(() -> open(GielinorMap.level(q), (spot.x() >> 4) + chunk % PART_CHUNKS - PART_CHUNKS / 2,
+                    (spot.z() >> 4) + chunk / PART_CHUNKS - PART_CHUNKS / 2, open, seen));
+        }
+        q.note(seen[0] + " blocks of water at the top of the tar swamp lie still");
+        QaContext.check(seen[0] > 1000, "only " + seen[0] + " blocks of water in the tar swamp");
+        QaContext.check(open.isEmpty(), open.size() + " ways out for the water of the tar swamp: " + open.stream().limit(8).toList());
+    }
+
+    private static void open(ServerLevel level, int chunkX, int chunkZ, List<String> open, int[] seen) {
+        for (int i = 0; i < 9; i++) {
+            level.getChunk(chunkX + i % 3 - 1, chunkZ + i / 3 - 1);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(chunkX << 4, WATER - 6, chunkZ << 4, (chunkX << 4) + 15, WATER + 8, (chunkZ << 4) + 15)) {
+            if (!level.getBlockState(pos).is(Blocks.WATER)) {
+                continue;
+            }
+            seen[0]++;
+            for (Direction side : Direction.values()) {
+                if (side != Direction.UP && level.getBlockState(pos.relative(side)).is(Blocks.AIR)) {
+                    open.add(side.getName() + " of " + pos.toShortString());
+                }
+            }
+        }
+    }
+}

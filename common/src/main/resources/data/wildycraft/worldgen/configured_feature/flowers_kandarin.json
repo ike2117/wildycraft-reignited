@@ -1,0 +1,18 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:oxeye_daisy"
+      },
+      {
+        "Name": "minecraft:dandelion"
+      },
+      {
+        "Name": "minecraft:lily_of_the_valley"
+      }
+    ],
+    "tries": 26,
+    "spread": 6
+  }
+}

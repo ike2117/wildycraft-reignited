@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "wooden_fence_gate",
+  "key": {
+    "P": {
+      "item": "wildycraft:charred_planks"
+    },
+    "/": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "/P/",
+    "/P/"
+  ],
+  "result": {
+    "id": "wildycraft:charred_fence_gate",
+    "count": 1
+  }
+}

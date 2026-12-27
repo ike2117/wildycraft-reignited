@@ -1,0 +1,150 @@
+{
+  "has_precipitation": false,
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "attributes": {
+    "minecraft:visual/fog_color": "#472219",
+    "minecraft:visual/sky_color": "#160c0b",
+    "minecraft:visual/water_fog_color": "#260705",
+    "minecraft:visual/cloud_color": "#cc2a1410",
+    "minecraft:visual/fog_start_distance": 15,
+    "minecraft:visual/fog_end_distance": 79,
+    "minecraft:visual/sky_fog_end_distance": 79,
+    "minecraft:visual/cloud_fog_end_distance": 112,
+    "minecraft:visual/sky_light_color": "#ecc3b0",
+    "minecraft:visual/sky_light_factor": 0.78,
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:white_ash"
+        },
+        "probability": 0.055
+      },
+      {
+        "particle": {
+          "type": "minecraft:small_flame"
+        },
+        "probability": 0.003
+      }
+    ],
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "sound": "minecraft:ambient.basalt_deltas.mood",
+        "tick_delay": 6000,
+        "block_search_extent": 8,
+        "offset": 2.0
+      },
+      "loop": "minecraft:ambient.basalt_deltas.loop",
+      "additions": {
+        "sound": "minecraft:ambient.basalt_deltas.additions",
+        "tick_chance": 0.011
+      }
+    }
+  },
+  "effects": {
+    "water_color": "#7a1d14",
+    "grass_color": "#362924",
+    "foliage_color": "#2b201c",
+    "grass_color_modifier": "wildycraft:painted"
+  },
+  "carvers": [
+    "wildycraft:classic_cave",
+    "wildycraft:classic_ravine"
+  ],
+  "features": [
+    [],
+    [
+      "wildycraft:crater_lava",
+      "wildycraft:lava_river",
+      "wildycraft:lake_lava",
+      "wildycraft:lake_lava_high",
+      "wildycraft:lake_lava_volcanic",
+      "wildycraft:lava_crack"
+    ],
+    [],
+    [],
+    [
+      "wildycraft:war_craters",
+      "wildycraft:basalt_columns",
+      "wildycraft:warzone"
+    ],
+    [
+      "wildycraft:ore_emerald"
+    ],
+    [
+      "wildycraft:ore_dirt",
+      "wildycraft:ore_gravel",
+      "wildycraft:ore_coal",
+      "wildycraft:ore_iron",
+      "wildycraft:ore_gold",
+      "wildycraft:ore_redstone",
+      "wildycraft:ore_diamond",
+      "wildycraft:ore_lapis",
+      "wildycraft:ore_copper",
+      "wildycraft:ore_mithril_rich",
+      "wildycraft:ore_adamantite_rich",
+      "wildycraft:ore_runite_rich"
+    ],
+    [],
+    [
+      "wildycraft:spring_water",
+      "wildycraft:spring_lava"
+    ],
+    [
+      "wildycraft:trees_wilderness_volcanic"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ],
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:skeleton",
+        "weight": 80,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:wither_skeleton",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:enderman",
+        "weight": 20,
+        "minCount": 1,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:magma_cube",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "creature": [],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 8,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 6
+      }
+    ],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {}
+}

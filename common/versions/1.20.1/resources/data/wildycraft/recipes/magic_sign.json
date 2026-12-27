@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wooden_sign",
+  "key": {
+    "P": {
+      "item": "wildycraft:magic_planks"
+    },
+    "/": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "PPP",
+    " / "
+  ],
+  "result": {
+    "item": "wildycraft:magic_sign",
+    "count": 3
+  }
+}

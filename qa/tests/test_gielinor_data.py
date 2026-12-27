@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Checks that Gielinor's data files are the ones tools/gielinor/generate.py writes."""
+import json
+import re
+import struct
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def land(rule):
+    """The blocks that a rule can place."""
+    if rule["type"] == "minecraft:condition":
+        return land(rule["then_run"])
+    if rule["type"] == "minecraft:block":
+        return {rule["result_state"]["Name"]}
+    return {block for part in rule["sequence"] for block in land(part)}
+
+
+class GielinorData(unittest.TestCase):
+    def test_files_are_generated(self):
+        run = subprocess.run([sys.executable, "-B", str(ROOT / "tools/gielinor/generate.py"), "--check"],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stdout)
+
+    def test_no_file_is_left_over(self):
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import generate
+        known = {str(ROOT / path) for path in generate.build()}
+        for folder in ("common/src/main/resources", *("common/versions/%s/resources" % v for v in generate.VERSIONS)):
+            for path in (ROOT / folder / "data/wildycraft/worldgen").rglob("*.json"):
+                self.assertIn(str(path), known, "nothing writes this file any more")
+
+    def test_blocks_are_complete(self):
+        """Every one has its textures and a name, and no texture is there for nothing."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import blocks
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+        names = json.loads((assets / "lang/en_us.json").read_text(encoding="utf-8"))
+        used = set()
+        for name, look in blocks.BLOCKS.items():
+            self.assertIn("block.wildycraft." + name, names)
+            used |= {path for path in blocks.model(name, look)["textures"].values()}
+            if look == "column":
+                used |= {"wildycraft:block/" + kind for kind in blocks.barks(name)}
+        for texture in used:
+            self.assertTrue((assets / "textures/block" / (texture.split("/")[-1] + ".png")).is_file(), texture)
+        import woods
+        for wood in woods.WOODS:
+            self.assertIn("block.wildycraft.%s_planks" % wood, names)
+        self.check_models(assets, [assets], woods.WOODS, used)
+        # Shelves and pale oak are only in the newest version.
+        import generate
+        for version in generate.VERSIONS:
+            own = ROOT / ("common/versions/%s/resources/assets/wildycraft" % version)
+            found = set()
+            self.check_models(own, [own, assets], woods.WOODS, found)
+            for kind in ("*_shelf.png", "*_prayer_altar.png"):
+                pictures = {"wildycraft:block/" + path.stem for path in (own / "textures/block").glob(kind)}
+                self.assertEqual(pictures - found, set())
+                self.assertEqual(bool(pictures), version == "26.1.2", kind)
+            if version == "26.1.2":
+                self.assertEqual({"wildycraft:block/%s_shelf" % wood for wood in woods.WOODS} - found, set())
+                self.assertIn("wildycraft:block/pale_oak_prayer_altar", found)
+        for kind in ("*_log*.png", "*_leaves.png", "*_mushroom_*.png", "*_planks.png", "*door*.png", "*_shelf.png", "*_prayer_altar.png"):
+            for path in (assets / "textures/block").glob(kind):
+                self.assertIn("wildycraft:block/" + path.stem, used)
+
+    def test_stone_is_complete(self):
+        """Every block of Forinthry Stone has its pictures, its name and its place among what pickaxes dig, and no recipe hides another."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import stones
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+        names = json.loads((assets / "lang/en_us.json").read_text(encoding="utf-8"))
+        dug = [json.loads((ROOT / path).read_text(encoding="utf-8"))["values"] for path in (
+            "common/src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
+            "common/versions/1.20.1/resources/data/minecraft/tags/blocks/mineable/pickaxe.json")]
+        used = {stones.texture(name + layer) for name in stones.SMOULDERING for layer in ("", "_glow")}
+        for name in stones.BLOCKS:
+            self.assertIn("block.wildycraft." + name, names)
+            for tag in dug:
+                self.assertIn("wildycraft:" + name, tag)
+            if name not in stones.SMOULDERING:
+                used |= {texture for model in stones.models(name).values() for texture in model["textures"].values()}
+        pictures = {stones.texture(path.stem) for path in (assets / "textures/block").glob("*forinthry*.png")}
+        self.assertEqual(pictures - {stones.texture(stones.CINDER)}, used)
+        for name in stones.SMOULDERING:
+            size = (assets / ("textures/block/%s_glow.png" % name)).read_bytes()[16:24]
+            self.assertEqual(struct.unpack(">II", size), (16, 64))
+            self.assertTrue((assets / ("textures/block/%s_glow.png.mcmeta" % name)).is_file())
+        count = len(stones.SMELTED) + len(stones.CRAFTED) + sum(len(made) for made in stones.CARVED.values())
+        for version in stones.woods.VERSIONS:
+            self.assertEqual(len(stones.recipes(version)), count)
+
+    def check_models(self, folder, assets, woods, used):
+        """Whether the models of the woods in a folder have their textures in one of some others. Adds those to a set."""
+        for path in (folder / "models").rglob("*.json"):
+            if path.stem.endswith("_prayer_altar") or any(wood + "_" in path.stem for wood in woods):
+                textures = json.loads(path.read_text(encoding="utf-8")).get("textures", {}).values()
+                for texture in (t.split(":")[1] for t in textures if t.startswith("wildycraft:")):
+                    self.assertTrue(any((root / "textures" / (texture + ".png")).is_file() for root in assets), "%s in %s" % (texture, path))
+                    used.add("wildycraft:" + texture)
+
+    def test_some_charred_logs_smoulder(self):
+        """Whichever way they lie. Their ends stay as they are, the glow moves slowly, and the item is a cold one."""
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+
+        def load(path):
+            return json.loads((assets / path).read_text(encoding="utf-8"))
+
+        states = load("blockstates/charred_log.json")["variants"]
+        self.assertEqual(len(states), 6)
+        for state, models in states.items():
+            ends = "_bark" if "bark=true" in state else ""
+            self.assertEqual([(model["model"], model["weight"]) for model in models],
+                             [("wildycraft:block/charred_log%s%s" % (look, ends), weight)
+                              for look, weight in (("", 3), ("_glowing", 1), ("_glowing_2", 1))])
+            self.assertEqual(len({(model.get("x"), model.get("y")) for model in models}), 1, state)
+        for look in ("", "_glowing", "_glowing_2"):
+            self.assertEqual(load("models/block/charred_log%s.json" % look)["textures"], {
+                "end": "wildycraft:block/charred_log_top", "side": "wildycraft:block/charred_log" + look})
+            size = (assets / ("textures/block/charred_log%s.png" % look)).read_bytes()[16:24]
+            self.assertEqual(struct.unpack(">II", size), (16, 64 if look else 16))
+            if look:
+                self.assertEqual(load("textures/block/charred_log%s.png.mcmeta" % look),
+                                 {"animation": {"frametime": 14, "interpolate": True}})
+        self.assertEqual(load("models/item/charred_log.json"), {"parent": "wildycraft:block/charred_log"})
+        self.assertEqual(load("items/charred_log.json")["model"]["model"], "wildycraft:block/charred_log")
+
+    def test_fog_is_the_same_in_old_versions(self):
+        """Only 26.1 and later read it from the biomes. The others have it in Java."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import biomes
+        java = (ROOT / "common/src/main/java/io/github/ike2117/wildycraft/client/world/GielinorFog.java").read_text(encoding="utf-8")
+        found = {name.lower(): tuple(number.strip() for number in numbers.split(","))
+                 for name, numbers in re.findall(r"new Mist\(GielinorBiome\.(\w+), ([^)]*)\)", java)}
+        self.assertEqual(found, {name: tuple(str(number) for number in data["mist"]) + (str(data.get("murk", "ANY")),)
+                                 for name, data in biomes.BIOMES.items() if "mist" in data})
+
+    def test_caves_cut_the_wilderness(self):
+        """Or they would end below a crust of its ground."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import surface
+        import terrain
+        dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
+
+        def of_wilderness(rule):
+            if rule.get("if_true", {}).get("biome_is") == ["wildycraft:wilderness"]:
+                return [rule]
+            return [found for inner in [*rule.get("sequence", []), *([rule["then_run"]] if "then_run" in rule else [])]
+                    for found in of_wilderness(inner)]
+
+        wilderness = of_wilderness(surface.tops()) + of_wilderness(surface.fillers())
+        self.assertEqual(len(wilderness), 2)
+        blocks = {block for rule in wilderness for block in land(rule)}
+        self.assertIn("wildycraft:forinthry_cinder", blocks)
+        self.assertEqual(blocks - set(dug), set())
+
+    def test_caves_open_in_every_land(self):
+        """Only sand and what lies under water has never been cut."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import surface
+        import terrain
+        dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
+        self.assertEqual(land(surface.tops()) - set(dug), {"minecraft:sand", "minecraft:sandstone", "minecraft:clay"})
+
+
+if __name__ == "__main__":
+    unittest.main()

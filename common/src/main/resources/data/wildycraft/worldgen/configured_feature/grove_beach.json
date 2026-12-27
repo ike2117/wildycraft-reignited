@@ -1,0 +1,27 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:gielinor_beach",
+    "cell": 9,
+    "chance": 80,
+    "bare": 95,
+    "trees": [
+      {
+        "tree": "driftwood",
+        "weight": 5
+      },
+      {
+        "tree": "coast_palm",
+        "weight": 90,
+        "beside": "wildycraft:karamja_jungle"
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "shore",
+        "cell": 28,
+        "chance": 35
+      }
+    ]
+  }
+}

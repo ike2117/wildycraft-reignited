@@ -1,0 +1,38 @@
+{
+  "type": "wildycraft:classic_cave",
+  "config": {
+    "rarity": 15,
+    "replaceable": [
+      "minecraft:stone",
+      "minecraft:dirt",
+      "minecraft:grass_block",
+      "minecraft:coarse_dirt",
+      "minecraft:podzol",
+      "minecraft:mycelium",
+      "minecraft:moss_block",
+      "minecraft:mud",
+      "minecraft:snow_block",
+      "minecraft:packed_ice",
+      "minecraft:blue_ice",
+      "minecraft:tuff",
+      "minecraft:basalt",
+      "minecraft:smooth_basalt",
+      "minecraft:blackstone",
+      "minecraft:calcite",
+      "minecraft:powder_snow",
+      "minecraft:gravel",
+      "minecraft:smooth_sandstone",
+      "minecraft:terracotta",
+      "minecraft:white_terracotta",
+      "minecraft:orange_terracotta",
+      "minecraft:black_terracotta",
+      "minecraft:cyan_terracotta",
+      "minecraft:cobbled_deepslate",
+      "minecraft:deepslate",
+      "minecraft:andesite",
+      "minecraft:mossy_cobblestone",
+      "minecraft:dirt_path",
+      "wildycraft:forinthry_cinder"
+    ]
+  }
+}

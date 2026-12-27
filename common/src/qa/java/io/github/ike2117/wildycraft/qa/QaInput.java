@@ -243,12 +243,12 @@ final class QaInput {
         });
     }
 
-    /** Selects a vanilla creative inventory tab by id, as clicking it does, and returns the ids it lists. */
-    java.util.List<String> creativeTabItems(String vanillaTab) {
+    /** Selects a creative inventory tab by id, as clicking it does, and returns the ids it lists. */
+    java.util.List<String> creativeTabItems(String id) {
         return q.client(() -> {
             CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.stream()
-                    .filter(t -> BuiltInRegistries.CREATIVE_MODE_TAB.getKey(t).toString().equals("minecraft:" + vanillaTab))
-                    .findFirst().orElseThrow(() -> new QaContext.QaFailure("no creative tab " + vanillaTab));
+                    .filter(t -> BuiltInRegistries.CREATIVE_MODE_TAB.getKey(t).toString().equals(id.contains(":") ? id : "minecraft:" + id))
+                    .findFirst().orElseThrow(() -> new QaContext.QaFailure("no creative tab " + id));
             CreativeModeInventoryScreen screen = (CreativeModeInventoryScreen) mc.screen;
             QaReflect.call(screen, "selectTab", tab);
             return screen.getMenu().items.stream().filter(stack -> !stack.isEmpty()).map(QaContext::id).toList();

@@ -1,0 +1,10 @@
+{
+  "type": "wildycraft:gielinor",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "wildycraft:gielinor",
+    "biome_source": {
+      "type": "wildycraft:gielinor"
+    }
+  }
+}

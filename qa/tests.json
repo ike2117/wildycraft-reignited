@@ -11,6 +11,21 @@
       "screenshots": []
     },
     {
+      "id": "creative.own_tab",
+      "screenshots": [
+        "creative-tab_1.png",
+        "creative-tab_2.png",
+        "creative-tab_3.png",
+        "creative-tab_4.png",
+        "creative-tab_5.png",
+        "creative-tab_6.png"
+      ]
+    },
+    {
+      "id": "creative.vanilla_tabs",
+      "screenshots": []
+    },
+    {
       "id": "prayer.progression",
       "screenshots": [
         "prayer-altar.png"
@@ -355,6 +370,573 @@
         "progression-whip.png",
         "progression-tentacle.png"
       ]
+    },
+    {
+      "id": "woods.like_vanilla",
+      "screenshots": []
+    },
+    {
+      "id": "woods.stripping",
+      "screenshots": []
+    },
+    {
+      "id": "woods.recipes",
+      "screenshots": []
+    },
+    {
+      "id": "woods.unlocks",
+      "screenshots": []
+    },
+    {
+      "id": "woods.names",
+      "screenshots": []
+    },
+    {
+      "id": "woods.signs",
+      "screenshots": [
+        "woods-writing_sign.png",
+        "woods-writing_hanging_sign.png"
+      ]
+    },
+    {
+      "id": "woods.boats",
+      "screenshots": []
+    },
+    {
+      "id": "woods.shelves",
+      "screenshots": []
+    },
+    {
+      "id": "woods.altars",
+      "screenshots": []
+    },
+    {
+      "id": "woods.altar_recipe",
+      "screenshots": []
+    },
+    {
+      "id": "woods.other_mods",
+      "screenshots": []
+    },
+    {
+      "id": "woods.look_sets",
+      "screenshots": [
+        "woods-willow.png",
+        "woods-yew.png",
+        "woods-charred.png",
+        "woods-bleached.png",
+        "woods-maple.png",
+        "woods-palm.png",
+        "woods-magic.png"
+      ]
+    },
+    {
+      "id": "woods.look_others",
+      "screenshots": [
+        "woods-altars.png",
+        "woods-doors.png",
+        "woods-items.png"
+      ]
+    },
+    {
+      "id": "stone.behavior",
+      "screenshots": []
+    },
+    {
+      "id": "stone.recipes",
+      "screenshots": []
+    },
+    {
+      "id": "stone.unlocks",
+      "screenshots": []
+    },
+    {
+      "id": "stone.look",
+      "screenshots": [
+        "stone-day.png",
+        "stone-day_close.png",
+        "stone-day_far.png",
+        "stone-night.png",
+        "stone-night_close.png",
+        "stone-night_far.png",
+        "stone-walls.png"
+      ]
+    },
+    {
+      "id": "gielinor.classic_carvers",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.atlas",
+      "screenshots": [
+        "gielinor-atlas.png",
+        "gielinor-terrain.png"
+      ]
+    },
+    {
+      "id": "gielinor.any_seed",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.borders",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.islands",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.dry_sea",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.oases",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.oases_meet",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.seeds_near",
+      "screenshots": [
+        "gielinor-seeds-near.png"
+      ]
+    },
+    {
+      "id": "gielinor.craters",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.seeds_far",
+      "screenshots": [
+        "gielinor-seeds-far.png"
+      ]
+    },
+    {
+      "id": "gielinor.same_map",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.replaced_terrain",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lakes_sink",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.crater_elsewhere",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.mixed_biomes",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.old_worlds",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.steady_seeds",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sand_lies",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.cinder",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.wasteland",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.crater_shapes",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.molten_craters",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.crater_order",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.mounds",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.troll_rock",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.troll_bands",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fossil_parts",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.tar_stays",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.arrival",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.seamless",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.no_steps",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.underground",
+      "screenshots": [
+        "gielinor-cave-slice.png",
+        "gielinor-cave.png"
+      ]
+    },
+    {
+      "id": "gielinor.emeralds",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.height",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.peaks",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.summit",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fremennik_peaks",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.arctic_wind",
+      "screenshots": [
+        "look-arctic_wind.png"
+      ]
+    },
+    {
+      "id": "gielinor.mire_air",
+      "screenshots": [
+        "look-bubble.png",
+        "look-mist.png"
+      ]
+    },
+    {
+      "id": "gielinor.every_shore",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.river_air",
+      "screenshots": [
+        "look-river_fremennik_icelands.png",
+        "look-river_wilderness.png"
+      ]
+    },
+    {
+      "id": "gielinor.distant_fog",
+      "screenshots": [
+        "look-distant_fog.png",
+        "look-distant_fog_off.png",
+        "look-distant_fog_inside.png",
+        "look-distant_fog_inside_off.png"
+      ]
+    },
+    {
+      "id": "gielinor.distant_fog_cost",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.distant_fog_half",
+      "screenshots": [
+        "distant_fog_half.png",
+        "distant_fog_half_reference.png",
+        "distant_fog_half_again.png",
+        "distant_fog_half_resized.png",
+        "distant_fog_half_resized_reference.png",
+        "distant_fog_half_resized_again.png",
+        "distant_fog_half_reloaded.png",
+        "distant_fog_half_reloaded_reference.png",
+        "distant_fog_half_reloaded_again.png"
+      ]
+    },
+    {
+      "id": "gielinor.distant_fog_caves",
+      "screenshots": [
+        "distant_fog_cave.png",
+        "distant_fog_cave_off.png",
+        "distant_fog_unknown.png",
+        "distant_fog_unknown_off.png",
+        "distant_fog_ravine.png",
+        "distant_fog_ravine_off.png",
+        "distant_fog_mouth.png",
+        "distant_fog_mouth_off.png"
+      ]
+    },
+    {
+      "id": "gielinor.trees_stand",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.leaves",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.woods",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.timber",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.groves",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.screen",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sunflowers",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lonely_trees",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.bounded_groves",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.mushroom_families",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.compost",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fire",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.saplings",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_room",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_sand",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_rarity",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_drops",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.sapling_uses",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.tour_heartland",
+      "screenshots": [
+        "gielinor-misthalin_plains.png",
+        "gielinor-misthalin_woods.png",
+        "gielinor-kandarin_woodlands.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_north",
+      "screenshots": [
+        "gielinor-wilderness.png",
+        "gielinor-wilderness_volcanic.png",
+        "gielinor-troll_country.png",
+        "gielinor-fremennik_icelands.png",
+        "gielinor-fremennik_peaks.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_east",
+      "screenshots": [
+        "gielinor-morytania_swamp.png",
+        "gielinor-morytania_forest.png",
+        "gielinor-kharidian_desert.png",
+        "gielinor-kharidian_oasis.png",
+        "gielinor-kharidian_desert_cliffs.png"
+      ]
+    },
+    {
+      "id": "gielinor.tour_islands",
+      "screenshots": [
+        "gielinor-karamja_jungle.png",
+        "gielinor-tirannwn_forest.png",
+        "gielinor-varlamore_savannah.png",
+        "gielinor-fossil_mushroom_forest.png",
+        "gielinor-fossil_tar_swamp.png",
+        "gielinor-fossil_valley.png",
+        "gielinor-varlamore_savannah_cliffs.png"
+      ]
+    },
+    {
+      "id": "gielinor.volcano",
+      "screenshots": [
+        "gielinor-karamja_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.wilderness_lava",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.look_misthalin",
+      "screenshots": [
+        "look-misthalin_plains.png",
+        "look-misthalin_plains_eye.png",
+        "look-misthalin_river_lum.png",
+        "look-misthalin_woods.png",
+        "look-misthalin_woods_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_wilderness",
+      "screenshots": [
+        "look-wilderness_overview.png",
+        "look-wilderness_eye.png",
+        "look-wilderness_charred_tree.png",
+        "look-wilderness_lava_river.png",
+        "look-wilderness_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_fossil_island",
+      "screenshots": [
+        "look-fossil_island_overview.png",
+        "look-fossil_island_coast.png",
+        "look-fossil_island_valley.png",
+        "look-fossil_island_eye.png",
+        "look-fossil_island_mounds.png",
+        "look-fossil_island_mounds_eye.png",
+        "look-fossil_island_mushrooms.png",
+        "look-fossil_island_mushroom_underside.png",
+        "look-fossil_island_swamp.png",
+        "look-fossil_island_swamp_eye.png",
+        "look-fossil_island_tar.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_kandarin",
+      "screenshots": [
+        "look-kandarin_overview.png",
+        "look-kandarin_road.png",
+        "look-kandarin_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_tirannwn",
+      "screenshots": [
+        "look-tirannwn_overview.png",
+        "look-tirannwn_eye.png",
+        "look-tirannwn_magic_tree.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_morytania",
+      "screenshots": [
+        "look-morytania_swamp.png",
+        "look-morytania_swamp_eye.png",
+        "look-morytania_forest.png",
+        "look-morytania_forest_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_desert",
+      "screenshots": [
+        "look-desert_overview.png",
+        "look-desert_oasis.png",
+        "look-desert_oasis_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_karamja",
+      "screenshots": [
+        "look-karamja_overview.png",
+        "look-karamja_eye.png",
+        "look-karamja_beach.png",
+        "look-karamja_volcano.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_north",
+      "screenshots": [
+        "look-north_fremennik.png",
+        "look-north_fremennik_eye.png",
+        "look-north_peaks.png",
+        "look-north_trolls.png",
+        "look-north_trolls_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_varlamore",
+      "screenshots": [
+        "look-varlamore_overview.png",
+        "look-varlamore_eye.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_bark",
+      "screenshots": [
+        "look-bark.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_charred",
+      "screenshots": [
+        "look-charred.png",
+        "look-charred_later.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_magic_leaves",
+      "screenshots": [
+        "look-magic_leaves.png",
+        "look-magic_leaves_later.png",
+        "look-magic_leaves_night.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_saplings",
+      "screenshots": [
+        "look-saplings.png",
+        "look-saplings_night.png",
+        "look-planted_trees.png"
+      ]
+    },
+    {
+      "id": "gielinor.reopened_world",
+      "screenshots": []
     }
   ]
 }

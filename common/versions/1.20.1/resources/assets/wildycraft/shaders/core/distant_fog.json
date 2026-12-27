@@ -1,0 +1,16 @@
+{
+  "blend": { "func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha" },
+  "vertex": "wildycraft:distant_fog",
+  "fragment": "wildycraft:distant_fog",
+  "attributes": ["Position"],
+  "samplers": [
+    { "name": "DepthSampler" },
+    { "name": "LandSampler" },
+    { "name": "GroundSampler" },
+    { "name": "DriftSampler" },
+    { "name": "HalfSampler" }
+  ],
+  "uniforms": [
+    { "name": "Numbers", "type": "float", "count": 92, "values": [0.0] }
+  ]
+}

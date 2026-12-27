@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wildycraft:block/bleached_log",
+    "side": "wildycraft:block/bleached_log"
+  }
+}

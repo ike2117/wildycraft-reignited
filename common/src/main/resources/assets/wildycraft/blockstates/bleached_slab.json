@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildycraft:block/bleached_slab"
+    },
+    "type=double": {
+      "model": "wildycraft:block/bleached_planks"
+    },
+    "type=top": {
+      "model": "wildycraft:block/bleached_slab_top"
+    }
+  }
+}

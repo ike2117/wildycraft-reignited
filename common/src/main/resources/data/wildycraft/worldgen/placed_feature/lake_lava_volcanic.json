@@ -1,0 +1,22 @@
+{
+  "feature": "wildycraft:lake_lava_basalt",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "wildycraft:away_from_lava_rivers"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

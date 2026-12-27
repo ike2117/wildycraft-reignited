@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "weight": 1
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "x": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "x": 90,
+        "weight": 1
+      }
+    ]
+  }
+}

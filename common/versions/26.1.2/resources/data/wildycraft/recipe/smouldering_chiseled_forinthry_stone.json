@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": "wildycraft:chiseled_forinthry_stone",
+    "M": "minecraft:magma_block"
+  },
+  "pattern": [
+    " S ",
+    "SMS",
+    " S "
+  ],
+  "result": {
+    "id": "wildycraft:smouldering_chiseled_forinthry_stone",
+    "count": 4
+  }
+}

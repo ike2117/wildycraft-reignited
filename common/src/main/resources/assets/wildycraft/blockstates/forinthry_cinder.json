@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "wildycraft:block/forinthry_cinder"
+      },
+      {
+        "model": "wildycraft:block/forinthry_cinder_mirrored"
+      },
+      {
+        "model": "wildycraft:block/forinthry_cinder",
+        "y": 180
+      },
+      {
+        "model": "wildycraft:block/forinthry_cinder_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

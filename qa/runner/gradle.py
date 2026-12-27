@@ -18,8 +18,10 @@ def gradlew(root):
     return root / ("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
-def command(root, run_dir, targets, *, static, packaged):
+def command(root, run_dir, targets, *, static, packaged, daemon=True):
     argv = [str(gradlew(root)), "--console=plain", "--continue", "--max-workers=3"]
+    if not daemon:
+        argv.append("--no-daemon")
     if packaged:
         argv += ["-I", str(root / "qa" / "packaged" / "probe.gradle")]
     if static:

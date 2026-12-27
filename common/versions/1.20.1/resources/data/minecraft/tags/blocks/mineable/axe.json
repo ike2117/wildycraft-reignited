@@ -1,5 +1,9 @@
 {
   "values": [
-    "wildycraft:oak_prayer_altar"
+    "#wildycraft:wooden_prayer_altars",
+    "wildycraft:yellow_mushroom_cap",
+    "wildycraft:slate_mushroom_cap",
+    "wildycraft:terracotta_mushroom_cap",
+    "wildycraft:teal_mushroom_cap"
   ]
 }

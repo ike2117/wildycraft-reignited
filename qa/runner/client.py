@@ -29,12 +29,19 @@ OPTIONS = {
 # In lockstep the runtime paces the frames itself (QaClock), and nothing may slow them down by the wall clock.
 LOCKSTEP_OPTIONS = {"maxFps": "260", "inactivityFpsLimit": "\"minimized\""}
 
+OTHER_WOODS = "-Dwildycraft.qa.other_woods="
+
 
 class Settings:
     def __init__(self, test_timeout, target_timeout, inject_failure, realtime, xvfb, stop_event, say):
         self.test_timeout, self.target_timeout = test_timeout, target_timeout
         self.inject_failure, self.realtime, self.xvfb = inject_failure, realtime, xvfb
         self.stop_event, self.say = stop_event, say
+
+
+def other_mods(argv):
+    """Which mods -PqaOtherWoods has added to a client: none, planks or compat. The last property wins, as in Java."""
+    return next((a[len(OTHER_WOODS):] for a in reversed(argv) if a.startswith(OTHER_WOODS)), "none")
 
 
 def load_spec(path, target):
@@ -137,7 +144,7 @@ def run_target(target, tests, run_dir, spec_path, cfg):
         elif exit_code == 0 and failures:
             rec["issues"].append("client exited with code 0 although tests failed")
     if exit_code is not None:  # the client actually ran
-        rec["issues"].extend(logscan.scan_file(out / "client.log"))
+        rec["issues"].extend(logscan.scan_file(out / "client.log", other_mods(argv)))
     rec["issues"].extend(_crash_files(game))
     for st in status.values():
         if st["status"] == "missing":

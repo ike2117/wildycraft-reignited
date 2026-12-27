@@ -1,0 +1,126 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.85,
+  "downfall": 0.9,
+  "effects": {
+    "fog_color": 12177600,
+    "sky_color": 8829394,
+    "water_color": 4168611,
+    "water_fog_color": 800315,
+    "grass_color": 9942340,
+    "foliage_color": 7643959,
+    "grass_color_modifier": "wildycraft:painted",
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:spore_blossom_air"
+      },
+      "probability": 0.008
+    }
+  },
+  "carvers": {
+    "air": [
+      "wildycraft:classic_cave",
+      "wildycraft:classic_ravine"
+    ]
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [
+      "minecraft:fossil_upper"
+    ],
+    [],
+    [],
+    [
+      "wildycraft:ore_dirt",
+      "wildycraft:ore_gravel",
+      "wildycraft:ore_coal",
+      "wildycraft:ore_iron",
+      "wildycraft:ore_gold",
+      "wildycraft:ore_redstone",
+      "wildycraft:ore_diamond",
+      "wildycraft:ore_lapis",
+      "wildycraft:ore_copper",
+      "wildycraft:ore_mithril",
+      "wildycraft:ore_adamantite",
+      "wildycraft:ore_runite"
+    ],
+    [],
+    [
+      "wildycraft:spring_water",
+      "wildycraft:spring_lava"
+    ],
+    [
+      "wildycraft:fossil_island",
+      "wildycraft:fossil_toadstools",
+      "minecraft:patch_grass_jungle"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ],
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:zombie",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      }
+    ],
+    "creature": [
+      {
+        "type": "minecraft:parrot",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 8,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 6
+      }
+    ],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {}
+}

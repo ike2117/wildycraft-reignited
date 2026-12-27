@@ -1,0 +1,33 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:karamja_jungle",
+    "cell": 8,
+    "chance": 78,
+    "clearings": 0.5,
+    "bare": 14,
+    "trees": [
+      {
+        "tree": "jungle_sapling",
+        "weight": 40
+      },
+      {
+        "tree": "jungle_bush",
+        "weight": 34,
+        "from": 66
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "bamboo",
+        "cell": 21,
+        "chance": 70
+      },
+      {
+        "kind": "undergrowth",
+        "cell": 9,
+        "chance": 88
+      }
+    ]
+  }
+}

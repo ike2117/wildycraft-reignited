@@ -1,0 +1,25 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:kharidian_desert",
+    "cell": 13,
+    "chance": 17,
+    "trees": [
+      {
+        "tree": "date_palm",
+        "weight": 22
+      },
+      {
+        "tree": "palm_shrub",
+        "weight": 78
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "cacti",
+        "cell": 18,
+        "chance": 75
+      }
+    ]
+  }
+}

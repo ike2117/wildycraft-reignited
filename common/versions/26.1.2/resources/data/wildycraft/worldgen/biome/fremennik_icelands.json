@@ -1,0 +1,181 @@
+{
+  "has_precipitation": true,
+  "temperature": -0.5,
+  "downfall": 0.8,
+  "attributes": {
+    "minecraft:visual/fog_color": "#8799ab",
+    "minecraft:visual/sky_color": "#536270",
+    "minecraft:visual/water_fog_color": "#081320",
+    "minecraft:visual/cloud_color": "#b05e6c78",
+    "minecraft:visual/fog_start_distance": 8,
+    "minecraft:visual/fog_end_distance": 112,
+    "minecraft:visual/sky_fog_end_distance": 96,
+    "minecraft:visual/sky_light_color": "#c8d6e4",
+    "minecraft:visual/sky_light_factor": 0.92,
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "wildycraft:arctic_wind"
+        },
+        "probability": 0.012
+      }
+    ],
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000,
+        "block_search_extent": 8,
+        "offset": 2.0
+      },
+      "loop": "wildycraft:ambient.arctic.loop",
+      "additions": {
+        "sound": "wildycraft:ambient.arctic.additions",
+        "tick_chance": 0.0008
+      }
+    }
+  },
+  "effects": {
+    "water_color": "#2c4961",
+    "grass_color": "#53695b",
+    "foliage_color": "#3f574b",
+    "grass_color_modifier": "wildycraft:painted"
+  },
+  "carvers": [
+    "wildycraft:classic_cave",
+    "wildycraft:classic_ravine"
+  ],
+  "features": [
+    [],
+    [
+      "wildycraft:lake_water",
+      "wildycraft:lake_lava",
+      "wildycraft:lake_lava_high"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "wildycraft:ore_dirt",
+      "wildycraft:ore_gravel",
+      "wildycraft:ore_coal",
+      "wildycraft:ore_iron",
+      "wildycraft:ore_gold",
+      "wildycraft:ore_redstone",
+      "wildycraft:ore_diamond",
+      "wildycraft:ore_lapis",
+      "wildycraft:ore_copper",
+      "wildycraft:ore_mithril",
+      "wildycraft:ore_adamantite",
+      "wildycraft:ore_runite"
+    ],
+    [],
+    [
+      "wildycraft:spring_water",
+      "wildycraft:spring_lava"
+    ],
+    [
+      "wildycraft:grove_fremennik",
+      "wildycraft:flowers_fremennik",
+      "minecraft:patch_grass_taiga_2",
+      "minecraft:patch_berry_common"
+    ],
+    [
+      "minecraft:freeze_top_layer",
+      "wildycraft:snow_drift"
+    ]
+  ],
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:stray",
+        "weight": 80,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:zombie",
+        "weight": 80,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 80,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:creeper",
+        "weight": 60,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 40,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:enderman",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 4
+      }
+    ],
+    "creature": [
+      {
+        "type": "minecraft:wolf",
+        "weight": 8,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:fox",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:goat",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:polar_bear",
+        "weight": 4,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 8,
+        "maxCount": 8
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 6
+      }
+    ],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {}
+}

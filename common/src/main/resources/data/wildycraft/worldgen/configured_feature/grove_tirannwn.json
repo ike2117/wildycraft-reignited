@@ -1,0 +1,57 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:tirannwn_forest",
+    "cell": 6,
+    "chance": 96,
+    "clearings": 0.54,
+    "solitary": {
+      "tree": "magic_tree",
+      "cell": 112,
+      "chance": 55
+    },
+    "screen": "elven_wall",
+    "trees": [
+      {
+        "tree": "elven_elder",
+        "weight": 34,
+        "teal": false
+      },
+      {
+        "tree": "elven_pine",
+        "weight": 52,
+        "teal": false
+      },
+      {
+        "tree": "elven_elder",
+        "weight": 24,
+        "teal": true
+      },
+      {
+        "tree": "elven_pine",
+        "weight": 26,
+        "teal": true
+      },
+      {
+        "tree": "elven_snag",
+        "weight": 2
+      },
+      {
+        "tree": "shrub",
+        "weight": 3
+      },
+      {
+        "tree": "isafdar_mushrooms",
+        "weight": 26,
+        "teal": true
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "pale",
+        "cell": 24,
+        "chance": 60
+      }
+    ]
+  }
+}

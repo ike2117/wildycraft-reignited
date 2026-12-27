@@ -1,0 +1,46 @@
+{
+  "values": {
+    "wildycraft:willow_log": {
+      "stripped_block": "wildycraft:stripped_willow_log"
+    },
+    "wildycraft:willow_wood": {
+      "stripped_block": "wildycraft:stripped_willow_wood"
+    },
+    "wildycraft:yew_log": {
+      "stripped_block": "wildycraft:stripped_yew_log"
+    },
+    "wildycraft:yew_wood": {
+      "stripped_block": "wildycraft:stripped_yew_wood"
+    },
+    "wildycraft:charred_log": {
+      "stripped_block": "wildycraft:stripped_charred_log"
+    },
+    "wildycraft:charred_wood": {
+      "stripped_block": "wildycraft:stripped_charred_wood"
+    },
+    "wildycraft:bleached_log": {
+      "stripped_block": "wildycraft:stripped_bleached_log"
+    },
+    "wildycraft:bleached_wood": {
+      "stripped_block": "wildycraft:stripped_bleached_wood"
+    },
+    "wildycraft:maple_log": {
+      "stripped_block": "wildycraft:stripped_maple_log"
+    },
+    "wildycraft:maple_wood": {
+      "stripped_block": "wildycraft:stripped_maple_wood"
+    },
+    "wildycraft:palm_log": {
+      "stripped_block": "wildycraft:stripped_palm_log"
+    },
+    "wildycraft:palm_wood": {
+      "stripped_block": "wildycraft:stripped_palm_wood"
+    },
+    "wildycraft:magic_log": {
+      "stripped_block": "wildycraft:stripped_magic_log"
+    },
+    "wildycraft:magic_wood": {
+      "stripped_block": "wildycraft:stripped_magic_wood"
+    }
+  }
+}

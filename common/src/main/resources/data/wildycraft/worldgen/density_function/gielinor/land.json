@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:add",
+        "argument1": "wildycraft:gielinor/ground",
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": {
+            "type": "wildycraft:landform",
+            "channel": "mounds",
+            "noise": {
+              "type": "minecraft:noise",
+              "noise": "wildycraft:gielinor_mounds",
+              "xz_scale": 1.0,
+              "y_scale": 0.0
+            },
+            "layout": "wildycraft:gielinor_layout",
+            "borders": "wildycraft:gielinor_borders"
+          },
+          "argument2": {
+            "type": "minecraft:clamp",
+            "input": {
+              "type": "minecraft:mul",
+              "argument1": 182.85714285714286,
+              "argument2": {
+                "type": "minecraft:add",
+                "argument1": 0.490625,
+                "argument2": "wildycraft:gielinor/ground"
+              }
+            },
+            "min": 0.0,
+            "max": 1.0
+          }
+        }
+      },
+      "argument2": {
+        "type": "wildycraft:landform",
+        "channel": "tar",
+        "noise": {
+          "type": "minecraft:noise",
+          "noise": "wildycraft:gielinor_tar",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "layout": "wildycraft:gielinor_layout",
+        "borders": "wildycraft:gielinor_borders"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "wildycraft:willow_logs"
+    }
+  ],
+  "result": {
+    "item": "wildycraft:willow_planks",
+    "count": 4
+  }
+}

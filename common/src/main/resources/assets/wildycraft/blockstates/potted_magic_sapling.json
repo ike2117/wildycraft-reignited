@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "wildycraft:block/potted_magic_sapling"
+      }
+    },
+    {
+      "apply": {
+        "model": "wildycraft:block/potted_magic_sapling_glow"
+      }
+    }
+  ]
+}

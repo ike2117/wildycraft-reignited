@@ -1,0 +1,24 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:orange_tulip"
+      },
+      {
+        "Name": "minecraft:red_tulip"
+      },
+      {
+        "Name": "minecraft:poppy"
+      },
+      {
+        "Name": "minecraft:orange_tulip"
+      },
+      {
+        "Name": "minecraft:dandelion"
+      }
+    ],
+    "tries": 18,
+    "spread": 5
+  }
+}

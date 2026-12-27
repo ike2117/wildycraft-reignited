@@ -30,7 +30,7 @@ public final class PrayerContent {
             () -> new PrayerBookItem(itemProperties("prayer_book").stacksTo(1).rarity(Rarity.UNCOMMON)));
     private static final RegistrySupplier<Item> GILDED = altar("prayer_altar", PrayerAltarBlock.Tier.GILDED,
             MapColor.QUARTZ, SoundType.STONE);
-    private static final RegistrySupplier<Item> OAK = altar("oak_prayer_altar", PrayerAltarBlock.Tier.OAK,
+    static final RegistrySupplier<Item> OAK = altar("oak_prayer_altar", PrayerAltarBlock.Tier.OAK,
             MapColor.WOOD, SoundType.WOOD);
     private static final RegistrySupplier<Item> DARK = altar("dark_prayer_altar", PrayerAltarBlock.Tier.DARK,
             MapColor.COLOR_BLACK, SoundType.NETHER_BRICKS);
@@ -43,14 +43,19 @@ public final class PrayerContent {
     public static final RegistrySupplier<Item> BOSS_REMAINS = bones("boss_remains", Rarity.EPIC, true);
 
     private static RegistrySupplier<Item> altar(String name, PrayerAltarBlock.Tier tier, MapColor color, SoundType sound) {
-        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier, blockProperties(name)
-                .mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
-                .sound(sound).noOcclusion().lightLevel(state -> 7)));
+        RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier,
+                altarProperties(blockProperties(name), color, sound)));
         //? if >=26.1 {
         return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name).useBlockDescriptionPrefix()));
         //?} else {
         /*return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name)));
         *///?}
+    }
+
+    /** What all altars have in common. Those of other woods are in {@link WoodenAltars}. */
+    static BlockBehaviour.Properties altarProperties(BlockBehaviour.Properties properties, MapColor color, SoundType sound) {
+        return properties.mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+                .sound(sound).noOcclusion().lightLevel(state -> 7);
     }
 
     private static RegistrySupplier<Item> bones(String name, Rarity rarity, boolean fireResistant) {
@@ -105,7 +110,7 @@ public final class PrayerContent {
     }
 
     /** Item properties; from 26.1 they carry the item's registry key. */
-    private static Item.Properties itemProperties(String path) {
+    static Item.Properties itemProperties(String path) {
         //? if >=26.1 {
         return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, WildycraftMod.id(path)));
         //?} else {
@@ -114,7 +119,7 @@ public final class PrayerContent {
     }
 
     /** Block properties; from 26.1 they carry the block's registry key. */
-    private static BlockBehaviour.Properties blockProperties(String path) {
+    static BlockBehaviour.Properties blockProperties(String path) {
         //? if >=26.1 {
         return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, WildycraftMod.id(path)));
         //?} else {

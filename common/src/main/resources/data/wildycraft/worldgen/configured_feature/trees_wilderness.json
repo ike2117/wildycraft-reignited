@@ -1,0 +1,52 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.15,
+        "feature": {
+          "feature": {
+            "type": "wildycraft:gielinor_tree",
+            "config": {
+              "kind": "charred_stump"
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.26,
+        "feature": {
+          "feature": {
+            "type": "wildycraft:gielinor_tree",
+            "config": {
+              "kind": "bleached_snag"
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.13,
+        "feature": {
+          "feature": {
+            "type": "wildycraft:gielinor_tree",
+            "config": {
+              "kind": "bleached_stump"
+            }
+          },
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": {
+        "type": "wildycraft:gielinor_tree",
+        "config": {
+          "kind": "charred_snag"
+        }
+      },
+      "placement": []
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "wildycraft:forinthry_bricks"
+  },
+  "result": {
+    "id": "wildycraft:chiseled_forinthry_stone",
+    "count": 1
+  }
+}

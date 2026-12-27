@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_left",
+  "textures": {
+    "all": "wildycraft:block/bleached_shelf",
+    "particle": "wildycraft:block/stripped_bleached_log"
+  }
+}

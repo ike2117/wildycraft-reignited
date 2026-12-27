@@ -2,7 +2,7 @@
 // published jars of its required mods. See qa/packaged/README.md.
 //
 //   ./gradlew -I qa/packaged/probe.gradle :forge:1.20.1:qaPackaged :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
-//       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>]
+//       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>] [-PqaPackagedOtherWoods=true]
 //
 // Only applied through -I: normal builds, check and collectJars never see these tasks or the probe sources.
 
@@ -24,9 +24,17 @@ final Map<String, String> SERVER_PROPERTIES = [
         'simulation-distance': '2', 'spawn-monsters': 'false', 'spawn-animals': 'false', 'spawn-npcs': 'false',
         'max-tick-time': '-1', 'sync-chunk-writes': 'false', 'motd': 'Wildycraft packaged probe']
 // Typed into the server's console once it is up, as 26.1 loses what comes earlier. The Warden's size comes from a tag that only the
-// release jar's own data pack has.
-final String CONSOLE = 'wildycraft scythe inspect type minecraft:warden\nstop\n'
+// release jar's own data pack has. The other commands answer only if Gielinor exists, knows its biomes and generates a chunk.
+final String CONSOLE = 'wildycraft scythe inspect type minecraft:warden\n' +
+        'execute in wildycraft:gielinor run locate biome wildycraft:karamja_volcano\n' +
+        'execute in wildycraft:gielinor run forceload add 0 0\n' +
+        'execute in wildycraft:gielinor if block 0 0 0 minecraft:bedrock\nstop\n'
 final String CONSOLE_ANSWER = 'takes 3 hits of a scythe swing (large tag)'
+// With -PqaPackagedOtherWoods: an altar of another mod's wood, which Every Compat makes with our module.
+final String OTHER_WOODS_CONSOLE = 'execute in wildycraft:gielinor run setblock 0 100 0 wildycraft:ec/biomesoplenty/fir_prayer_altar\n'
+final String OTHER_WOODS_ANSWER = 'Changed the block at 0, 100, 0'
+final Map<String, String> GIELINOR_ANSWERS = ['Gielinor finds its biomes': 'The nearest wildycraft:karamja_volcano is at',
+                                              'Gielinor generates chunks': 'Test passed']
 
 gradle.afterProject { Project p ->
     if (!(p.parent?.name in LOADERS)) {
@@ -50,10 +58,14 @@ gradle.afterProject { Project p ->
         files
     }
     // Exactly the files a player would download, not what Loom remaps for development.
-    def requiredMods = published("dev.architectury:architectury-${loader}:${p.architectury_api_version}",
+    boolean otherWoods = p.hasProperty('qaPackagedOtherWoods')
+    List<String> otherMods = otherWoods ? (p.qa_other_woods.split(',') as List) + ["every-compat:${p.everycompat_version}",
+            "moonlight:${p.moonlight_version}"] : []
+    def requiredMods = published(*otherMods.collect { "maven.modrinth:${it}".toString() }, "dev.architectury:architectury-${loader}:${p.architectury_api_version}",
             "top.theillusivec4.curios:curios-${loader}:${p.curios_version}",
             "maven.modrinth:apothic-attributes:${p.apothic_version}", "maven.modrinth:placebo:${p.placebo_version}")
-    def requiredIds = ['architectury', 'curios', forge ? 'attributeslib' : 'apothic_attributes', 'placebo']
+    def requiredIds = ['architectury', 'curios', forge ? 'attributeslib' : 'apothic_attributes', 'placebo'] +
+            (otherWoods ? ['biomesoplenty', 'terrablender', 'glitchcore', 'everycomp', 'moonlight'] : [])
     def installer = published("${loaderModule}:${loaderVersion}:installer")
     def work = p.layout.buildDirectory.dir('qaPackaged')
     // Installing takes a while and downloads Minecraft, so checkouts share it like Loom shares its game jars.
@@ -168,6 +180,7 @@ command:     ${command.join(' ')}
             check('production server is installed', new File(run, arguments).file, arguments)
             resourcePackMatches(p, jar, check)
 
+            String console = otherWoods ? CONSOLE.replace('stop\n', OTHER_WOODS_CONSOLE + 'stop\n') : CONSOLE
             // Even a jar that is already known to be wrong is started if it can be, for the evidence.
             if (new File(run, arguments).file) {
                 log << '\n----- server output -----\n'
@@ -179,7 +192,7 @@ command:     ${command.join(' ')}
                 def process = builder.start()
                 boolean finished
                 try {
-                    finished = driveServer(process, log, outputStart, CONSOLE, timeout)
+                    finished = driveServer(process, log, outputStart, console, timeout)
                 } finally {
                     killTree(process)
                 }
@@ -193,6 +206,13 @@ command:     ${command.join(' ')}
                         && output.any { it.contains('All dimensions are saved') }, 'from the server log')
                 check('console command answers from the release jar and its data pack',
                         output.any { it.contains(CONSOLE_ANSWER) }, "expected \"${CONSOLE_ANSWER}\"")
+                GIELINOR_ANSWERS.each { name, answer ->
+                    check(name, output.any { it.contains(answer) }, "expected \"${answer}\"")
+                }
+                if (otherWoods) {
+                    check("Every Compat makes altars of other mods' woods", output.any { it.contains(OTHER_WOODS_ANSWER) },
+                            "expected \"${OTHER_WOODS_ANSWER}\"")
+                }
                 def problems = output.findAll { it ==~ /(?i).*\/(ERROR|FATAL)\].*wildycraft.*/ || it ==~ /(?i).*\/WARN\].*mixin.*wildycraft.*/
                         || it ==~ /\s+at .*io\.github\.ike2117\.wildycraft\..*/ }
                 check('server log has no errors about Wildycraft', problems.isEmpty(), problems.take(5).join(' | ') ?: 'none')

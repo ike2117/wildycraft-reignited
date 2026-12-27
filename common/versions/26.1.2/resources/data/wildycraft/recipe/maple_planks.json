@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#wildycraft:maple_logs"
+  ],
+  "result": {
+    "id": "wildycraft:maple_planks",
+    "count": 4
+  }
+}

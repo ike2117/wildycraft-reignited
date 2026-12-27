@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "wildycraft:block/bleached_planks",
+    "side": "wildycraft:block/bleached_planks",
+    "top": "wildycraft:block/bleached_planks"
+  }
+}

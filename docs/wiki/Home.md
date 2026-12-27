@@ -9,6 +9,10 @@ and adds new features inspired by RuneScape. This wiki covers the **`main`** bra
 | --- | --- |
 | [Prayer](Prayer.md) | Training Prayer, altars, the Prayer Book and every prayer |
 | [Weapons and equipment](Weapons-and-Equipment.md) | New weapons and gear, including the Scythe of Vitur |
+| [Gielinor](Gielinor.md) | The dimension: how to get there, its regions, woods, caves and ores |
+
+In Creative, the **Wildycraft** tab has everything the mod adds. It is on the second page of
+the inventory: use the arrows above the tabs. The items are also in Minecraft's own tabs.
 
 ## Installing
 

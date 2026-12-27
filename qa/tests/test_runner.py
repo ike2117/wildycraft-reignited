@@ -16,6 +16,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from unittest import mock
 
@@ -27,7 +28,7 @@ sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
 from pngmaker import png_bytes  # noqa: E402
-from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, results  # noqa: E402
+from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, report, results  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -52,17 +53,65 @@ def alive(pid):
 
 
 class Jobs(unittest.TestCase):
-    def jobs(self, gib, cpus):
+    def jobs(self, gib, cpus, clients=3, wanted=None):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "meminfo"
             p.write_text("MemTotal: 99999999 kB\nMemAvailable: %d kB\n" % (gib * 1024 ** 2))
-            with mock.patch("os.cpu_count", return_value=cpus):
-                return cli.default_jobs(str(p))
+            with mock.patch("os.cpu_count", return_value=cpus), mock.patch.object(cli, "MEMINFO", str(p)):
+                return cli._jobs(clients, wanted)
 
     def test_fits_the_machine(self):
-        self.assertEqual([self.jobs(1, 16), self.jobs(6, 16), self.jobs(8, 6), self.jobs(64, 6), self.jobs(64, 64)],
-                         [1, 2, 3, 3, 3])
-        self.assertEqual(cli.default_jobs("/nonexistent/meminfo"), 2)
+        self.assertEqual([self.jobs(*machine)[0] for machine in ((1, 16), (8, 16), (12, 6), (64, 1), (64, 64))],
+                         [1, 2, 3, 1, 3])
+        with mock.patch.object(cli, "MEMINFO", "/nonexistent/meminfo"):
+            self.assertEqual(cli.fitting_jobs(), 2)
+
+    def test_never_more_than_the_memory_holds(self):
+        self.assertEqual(self.jobs(8, 64, wanted=3), (2, True))
+        self.assertEqual(self.jobs(64, 2, wanted=3), (3, False), "the CPUs are up to the user")
+        self.assertEqual(self.jobs(64, 64, clients=1, wanted=3), (1, False))
+
+
+class Complete(unittest.TestCase):
+    """Only a result for every selected test on every selected target is a pass."""
+    TARGETS = ["forge:1.20.1", "neoforge:26.1.2"]
+
+    def passed(self, target, *ids):
+        rec = cli._not_run(target, [{"id": i} for i in ids], "passed", "")
+        rec.update(passed=True, exit_code=0, issues=[])
+        for t in rec["tests"]:
+            t.update(status="passed", passed=True)
+        return rec
+
+    def conclude(self, *records):
+        summary = {"selection": {"targets": self.TARGETS, "tests": ["a.a", "a.b"], "packaged": []}, "issues": [],
+                   "targets": list(records), "gradle": {"passed": True}, "status": "running"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(report, "write"):
+            code = cli._conclude(Path(d), Path(d), summary, time.monotonic(), lambda line: None)
+        self.assertEqual(code == 0, summary["passed"])
+        return code, " ".join(summary["issues"])
+
+    def test_all_there(self):
+        self.assertEqual(self.conclude(*[self.passed(t, "a.a", "a.b") for t in self.TARGETS]), (0, ""))
+
+    def test_lost_results(self):
+        one = self.passed(self.TARGETS[0], "a.a", "a.b")
+        self.assertEqual(self.conclude(one), (1, "not run: neoforge:26.1.2"))
+        self.assertEqual(self.conclude()[0], 1)
+        for ids, missing in ((["a.a"], "a.b"), (["a.b"], "a.a"), ([], "a.a, a.b")):
+            code, issues = self.conclude(one, self.passed(self.TARGETS[1], *ids))
+            self.assertEqual(code, 1)
+            self.assertIn("missing: " + missing, issues)
+        for ids in (["a.a", "a.b", "a.b"], ["a.b", "a.a"]):
+            self.assertEqual(self.conclude(one, self.passed(self.TARGETS[1], *ids))[0], 1, "twice or in another order")
+
+    def test_broken_worker(self):
+        future = Future()
+        future.set_exception(BrokenPipeError("no one listens"))
+        broken = cli._record(self.TARGETS[1], [{"id": "a.a"}, {"id": "a.b"}], future)
+        code, issues = self.conclude(self.passed(self.TARGETS[0], "a.a", "a.b"), broken)
+        self.assertEqual(code, 1)
+        self.assertIn("runner error: BrokenPipeError: no one listens", issues)
 
 
 class Manifest(unittest.TestCase):
@@ -245,6 +294,17 @@ class LogScan(unittest.TestCase):
         for log in logs:
             self.assertEqual(logscan.scan_file(log), [], log)
 
+    def test_connection_closed_on_leaving(self):
+        head = "[23:25:07] [Netty Server IO #1/ERROR] [minecraft/Connection]: Exception caught in connection\n"
+        closed = "java.nio.channels.ClosedChannelException: null\n"
+        netty = "\tat MC-BOOTSTRAP/io.netty.transport@4.1/io.netty.channel.local.LocalChannel.doWrite(L.java:368) ~[n.jar] {}\n"
+        java = "\tat java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}\n"
+        self.assertEqual(self.scan(head + closed + netty + java), [])
+        for bad in (head, head + closed, head + "java.io.IOException: null\n" + netty,
+                    head + closed + netty + "\tat net.minecraft.network.Connection.tick(C.java:1)\n",
+                    head + closed + netty + "Caused by: java.lang.IllegalStateException\n"):
+            self.assertTrue(self.scan(bad), bad)
+
     def test_flags_real_problems(self):
         cases = [
             "[Render thread/ERROR] (Minecraft) Real failure\n",
@@ -278,6 +338,21 @@ class LogScan(unittest.TestCase):
         self.assertEqual(self.scan(forge), [])
         self.assertEqual(self.scan(self.BEGIN + self.WARNING + self.END + self.BEGIN + self.BROKEN + self.END), [])
 
+    def test_expected_shader_problems(self):
+        begin = self.BEGIN.replace("scythe-settings", "fog-shaders").replace("Server", "Render")
+        end = self.END.replace("scythe-settings", "fog-shaders").replace("Server", "Render")
+        old = ("[1:0:0] [Render thread/ERROR] (wildycraft) The shader wildycraft:distant_fog_half is not one for this version of the mod. "
+               "There is no distant fog.\n")
+        broken = ("[1:0:0] [Render thread/ERROR] (wildycraft) Cannot load the shaders of the distant fog\n"
+                  "net.minecraft.server.ChainedJsonException: Invalid shaders/core/distant_fog.json: Couldn't compile fragment program "
+                  "(file/wildycraft_qa_fog, wildycraft:distant_fog) : 0:13(1): error: syntax error\n"
+                  "\tat io.github.ike2117.wildycraft.forge.client.WildycraftForgeClient.onShaders(WildycraftForgeClient.java:136)\n")
+        self.assertEqual(self.scan(begin + broken + end + begin + old + end), [])
+        for text in (old, broken, begin + old.replace("Render", "Server") + end, begin + broken.replace("file/wildycraft_qa_fog", "wildycraft") + end,
+                     begin + old + "\tat io.github.ike2117.wildycraft.Fog.draw(Fog.java:1)\n" + end,
+                     begin.replace("Render", "Server") + old + end.replace("Render", "Server"), begin + broken):
+            self.assertTrue(self.scan(text), text)
+
     def test_only_expected_problems(self):
         begin, end, warning, broken = self.BEGIN, self.END, self.WARNING, self.BROKEN
         cases = [
@@ -304,6 +379,40 @@ class LogScan(unittest.TestCase):
         ]
         for text in cases:
             self.assertTrue(self.scan(text), text)
+
+    SPAWNS = ("[1:0:0] [Server thread/ERROR] [ne.ne.ne.se.ServerLifecycleHooks/]: %s\n\t - minecraft:allay\n"
+              % logscan.OTHER_MODS_ERRORS["planks"][0][0])
+    ONLY_IN = "[1:0:0] [modloading-worker-0/ERROR] (OnlyInWarningsHandler) %s\n"
+
+    def scan_with(self, mods, extra):
+        return logscan.scan((self.NOISE + extra).splitlines(), mods)
+
+    def test_errors_of_other_mods(self):
+        """Only with those mods, and only word for word."""
+        compat = self.SPAWNS + "".join(self.ONLY_IN % message for message, _ in logscan.OTHER_MODS_ERRORS["compat"][1:])
+        self.assertEqual(self.scan_with("planks", self.SPAWNS), [])
+        self.assertEqual(self.scan_with("compat", compat), [])
+        self.assertEqual(len(self.scan_with("planks", compat)), 4)
+        for mods in ("none", "", "other"):
+            self.assertEqual(len(self.scan_with(mods, compat)), 5, mods)
+        self.assertEqual(len(self.scan(compat)), 5)
+        for bad in (self.SPAWNS + "\t - wildycraft:green_dragon\n",
+                    self.SPAWNS + "\t - minecraft:vex\n",
+                    self.SPAWNS.replace("allay", "vex"),
+                    self.SPAWNS.replace("ERROR", "FATAL"),
+                    self.SPAWNS.replace("[ne.ne.ne.se.ServerLifecycleHooks/]:", "(wildycraft)"),
+                    self.SPAWNS + "\tat io.github.ike2117.wildycraft.X.y(X.java:1)\n",
+                    self.ONLY_IN % "@OnlyIn used on class net.mehvahdjukaar.every_compat.misc.Other",
+                    self.ONLY_IN % "The mod wildycraft uses the @OnlyIn annotation; the runtime member-stripping behaviour of this "
+                                   "annotation is no longer present, which may lead to issues if that behaviour was relied upon",
+                    "[1:0:0] [Render thread/ERROR] (biomesoplenty) Real failure\n",
+                    "[1:0:0] [Render thread/ERROR] (Minecraft) Real failure\n"):
+            for mods in ("none", "planks", "compat"):
+                self.assertTrue(self.scan_with(mods, bad), (mods, bad))
+
+    def test_which_other_mods(self):
+        self.assertEqual(client.other_mods(["java", "-Dwildycraft.qa.other_woods=compat", "Main"]), "compat")
+        self.assertEqual(client.other_mods(["java", "Main"]), "none")
 
     def test_mipmaps(self):
         no_atlas = self.NOISE.replace("blocks.png-atlas", "other.png-atlas")
@@ -448,8 +557,13 @@ class EndToEnd(unittest.TestCase):
         gw.write_text('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, FAKES / "fake_gradlew.py"))
         gw.chmod(0o755)
 
+        self.memory(64)
+
     def tearDown(self):
         self.tmp.cleanup()
+
+    def memory(self, gib):
+        (self.state / "meminfo").write_text("MemAvailable: %d kB\n" % (gib * 1024 ** 2))
 
     def configure(self, **cfg):
         (self.state / "config.json").write_text(json.dumps(cfg))
@@ -464,8 +578,8 @@ class EndToEnd(unittest.TestCase):
         # Exercise the actual watchdog and escalation paths with short grace periods
         # for fake clients. Minecraft gets its full shutdown window in normal runs.
         code = ("import sys; sys.path.insert(0, %r); from runner.cli import main; "
-                "from runner import client; client.STOP_GRACE = 0.5; client.EXIT_GRACE = 1; "
-                "sys.exit(main(sys.argv[1:], root=%r))" % (str(QA), str(self.root)))
+                "from runner import cli, client; cli.MEMINFO = %r; client.STOP_GRACE = 0.5; client.EXIT_GRACE = 1; "
+                "sys.exit(main(sys.argv[1:], root=%r))" % (str(QA), str(self.state / "meminfo"), str(self.root)))
         return subprocess.Popen([sys.executable, "-B", "-c", code] + list(args), env=self.env(),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
@@ -552,6 +666,27 @@ class EndToEnd(unittest.TestCase):
             d = Path(s["run_dir"]) / t["dir"]
             self.assertTrue(json.loads((d / "run-spec.json").read_text())["realtime"])
             self.assertIn("maxFps:30", (d / "game" / "options.txt").read_text())
+
+    def test_little_memory(self):
+        self.memory(7)
+        self.configure()
+        code, out, s = self.qa("--quick", "--jobs", "3")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((s["selection"]["jobs"], len(s["targets"])), (1, 3))
+        self.assertIn("the free memory does not hold more", out)
+
+    def test_worker_that_cannot_report(self):
+        """Its client finishes, but the line that says so cannot be printed."""
+        self.configure()
+        patch = ("from runner import cli\nfmt = cli.report.fmt_secs\n"
+                 "def broken(s):\n    import threading\n"
+                 "    if threading.current_thread() is not threading.main_thread(): raise UnicodeError('no such letter')\n"
+                 "    return fmt(s)\ncli.report.fmt_secs = broken\n")
+        p = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, %r)\n%s"
+                            "sys.exit(cli.main(['--target', 'forge:1.20.1'], root=%r))"
+                            % (str(QA), patch, str(self.root))], env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("runner error: UnicodeError", " ".join(self.summary()["issues"]))
 
     def test_list_and_usage_errors(self):
         self.configure()

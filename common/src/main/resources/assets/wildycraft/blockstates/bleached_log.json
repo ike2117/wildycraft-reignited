@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=x,bark=false": {
+      "model": "wildycraft:block/bleached_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,bark=true": {
+      "model": "wildycraft:block/bleached_log_bark",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,bark=false": {
+      "model": "wildycraft:block/bleached_log"
+    },
+    "axis=y,bark=true": {
+      "model": "wildycraft:block/bleached_log_bark"
+    },
+    "axis=z,bark=false": {
+      "model": "wildycraft:block/bleached_log",
+      "x": 90
+    },
+    "axis=z,bark=true": {
+      "model": "wildycraft:block/bleached_log_bark",
+      "x": 90
+    }
+  }
+}

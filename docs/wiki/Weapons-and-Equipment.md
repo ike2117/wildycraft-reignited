@@ -31,8 +31,8 @@ or off. The pack has no effect on combat.
 Each ore drops raw ore, or more with Fortune. Smelt it in a Furnace or Blast
 Furnace to get bars. Nine bars or nine raw ores make a storage block.
 
-The ores don't generate in the world yet. Find them in the Natural Blocks tab in
-Creative.
+The ores generate in [Gielinor](Gielinor.md), most of all in the Wilderness. In
+Creative, they are in the Wildycraft and Natural Blocks tabs.
 
 ## Scimitars and tools
 
@@ -81,7 +81,7 @@ durability.
 No material repairs a whip yet. Use Mending, or combine two of the same kind.
 
 You can't get the Abyssal Whip or the Kraken Tentacle in survival yet. Find them in
-the Combat and Ingredients tabs in Creative.
+the Wildycraft tab in Creative.
 
 ## Melee armor
 
@@ -133,7 +133,7 @@ three times per swing.
 ![Holding the Scythe of Vitur](images/scythe.png)
 
 The scythe is still a prototype. You can't craft it or get it as a drop yet.
-Find it in the Combat tab in Creative or run `/give @s wildycraft:scythe_of_vitur`.
+Find it in the Wildycraft tab in Creative or run `/give @s wildycraft:scythe_of_vitur`.
 
 | Stat | Value |
 | --- | --- |

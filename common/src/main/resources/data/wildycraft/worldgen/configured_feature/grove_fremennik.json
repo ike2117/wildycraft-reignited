@@ -1,0 +1,45 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:fremennik_icelands",
+    "cell": 9,
+    "chance": 64,
+    "clearings": 0.05,
+    "trees": [
+      {
+        "tree": "arctic_pine",
+        "weight": 48
+      },
+      {
+        "tree": "wind_pine",
+        "weight": 30
+      },
+      {
+        "tree": "wind_pine",
+        "weight": 30,
+        "below": 68
+      },
+      {
+        "tree": "frost_snag",
+        "weight": 10
+      },
+      {
+        "tree": "driftwood",
+        "weight": 50,
+        "below": 65
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "dark",
+        "cell": 22,
+        "chance": 55
+      },
+      {
+        "kind": "ice",
+        "cell": 26,
+        "chance": 45
+      }
+    ]
+  }
+}

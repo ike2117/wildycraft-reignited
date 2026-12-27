@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,8 +13,10 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSource;
@@ -87,7 +90,9 @@ final class QaContext {
                 throw new IllegalStateException(e);
             }
         }
+        AtomicBoolean begun = new AtomicBoolean();
         CompletableFuture<T> future = server.submit(() -> {
+            begun.set(true);
             try {
                 return action.call();
             } catch (RuntimeException e) {
@@ -96,7 +101,7 @@ final class QaContext {
                 throw new IllegalStateException(e);
             }
         });
-        return runtime.await(future, "server task");
+        return runtime.awaitServer(future, begun::get);
     }
 
     void server(Action action) {
@@ -119,6 +124,19 @@ final class QaContext {
                         + client(() -> mc.screen == null ? "none" : mc.screen.getClass().getSimpleName() + " \""
                         + mc.screen.getTitle().getString() + "\"") + ")");
             }
+        }
+    }
+
+    /**
+     * Runs steps of a test during which nobody looks at the screen. One frame per tick is due then, and one in four of
+     * those is drawn, as while {@link #ticks} pass. Frames that come after this are all drawn again.
+     */
+    void unseen(Runnable steps) {
+        runtime.clock.unseen(true);
+        try {
+            steps.run();
+        } finally {
+            runtime.clock.unseen(false);
         }
     }
 
@@ -390,6 +408,12 @@ final class QaContext {
         } catch (IOException e) {
             throw new QaFailure("screenshot " + name + " was not written: " + message);
         }
+        screenshots.add(name);
+    }
+
+    /** Saves a picture the test has made itself, next to the screenshots. */
+    void writeImage(String name, BufferedImage image) throws IOException {
+        check(ImageIO.write(image, "png", new File(spec.screenshotDir(), name)), "no PNG writer for " + name);
         screenshots.add(name);
     }
 

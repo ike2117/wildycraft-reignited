@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "wildycraft:landform",
+    "channel": "crests",
+    "noise": "minecraft:overworld/ridges",
+    "layout": "wildycraft:gielinor_layout",
+    "borders": "wildycraft:gielinor_borders"
+  }
+}

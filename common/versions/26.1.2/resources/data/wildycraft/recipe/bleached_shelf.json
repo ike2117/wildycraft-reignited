@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shelf",
+  "key": {
+    "S": "wildycraft:stripped_bleached_log"
+  },
+  "pattern": [
+    "SSS",
+    "   ",
+    "SSS"
+  ],
+  "result": {
+    "id": "wildycraft:bleached_shelf",
+    "count": 6
+  }
+}

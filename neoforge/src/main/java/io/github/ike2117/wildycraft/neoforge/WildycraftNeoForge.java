@@ -11,6 +11,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 public final class WildycraftNeoForge {
     public WildycraftNeoForge(IEventBus modEventBus) {
         WildycraftMod.init();
+        NeoForgeWoods.init(modEventBus);
         NeoForgePrayer.init(modEventBus);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForge::afterDamage);
     }

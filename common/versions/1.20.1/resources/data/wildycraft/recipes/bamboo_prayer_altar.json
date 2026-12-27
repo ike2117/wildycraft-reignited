@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wooden_prayer_altar",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "C": {
+      "item": "minecraft:white_wool"
+    },
+    "S": {
+      "item": "minecraft:bamboo_planks"
+    }
+  },
+  "pattern": [
+    "GCG",
+    "SBS",
+    "SSS"
+  ],
+  "result": {
+    "item": "wildycraft:bamboo_prayer_altar",
+    "count": 1
+  }
+}

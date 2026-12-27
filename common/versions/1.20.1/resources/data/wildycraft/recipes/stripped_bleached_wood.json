@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "bark",
+  "key": {
+    "S": {
+      "item": "wildycraft:stripped_bleached_log"
+    }
+  },
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "result": {
+    "item": "wildycraft:stripped_bleached_wood",
+    "count": 3
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_left",
+  "textures": {
+    "all": "wildycraft:block/charred_shelf",
+    "particle": "wildycraft:block/stripped_charred_log"
+  }
+}

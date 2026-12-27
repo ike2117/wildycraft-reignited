@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_slab",
+  "key": {
+    "P": "wildycraft:willow_planks"
+  },
+  "pattern": [
+    "PPP"
+  ],
+  "result": {
+    "id": "wildycraft:willow_slab",
+    "count": 6
+  }
+}

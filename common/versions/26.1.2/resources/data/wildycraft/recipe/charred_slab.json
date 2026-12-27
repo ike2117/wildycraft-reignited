@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_slab",
+  "key": {
+    "P": "wildycraft:charred_planks"
+  },
+  "pattern": [
+    "PPP"
+  ],
+  "result": {
+    "id": "wildycraft:charred_slab",
+    "count": 6
+  }
+}

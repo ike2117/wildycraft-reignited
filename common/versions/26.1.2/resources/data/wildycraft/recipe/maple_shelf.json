@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "shelf",
+  "key": {
+    "S": "wildycraft:stripped_maple_log"
+  },
+  "pattern": [
+    "SSS",
+    "   ",
+    "SSS"
+  ],
+  "result": {
+    "id": "wildycraft:maple_shelf",
+    "count": 6
+  }
+}

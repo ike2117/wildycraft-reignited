@@ -1,0 +1,106 @@
+{
+  "variants": {
+    "axis=x,bark=false": [
+      {
+        "model": "wildycraft:block/charred_log",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "axis=x,bark=true": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "axis=y,bark=false": [
+      {
+        "model": "wildycraft:block/charred_log",
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing",
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2",
+        "weight": 1
+      }
+    ],
+    "axis=y,bark=true": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "weight": 1
+      }
+    ],
+    "axis=z,bark=false": [
+      {
+        "model": "wildycraft:block/charred_log",
+        "x": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2",
+        "x": 90,
+        "weight": 1
+      }
+    ],
+    "axis=z,bark=true": [
+      {
+        "model": "wildycraft:block/charred_log_bark",
+        "x": 90,
+        "weight": 3
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_bark",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "wildycraft:block/charred_log_glowing_2_bark",
+        "x": 90,
+        "weight": 1
+      }
+    ]
+  }
+}

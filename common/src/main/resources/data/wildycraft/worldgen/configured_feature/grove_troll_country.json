@@ -1,0 +1,34 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:troll_country",
+    "cell": 11,
+    "chance": 60,
+    "bare": 60,
+    "trees": [
+      {
+        "tree": "arctic_pine",
+        "weight": 45,
+        "below": 110
+      },
+      {
+        "tree": "wind_pine",
+        "weight": 14,
+        "below": 124
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "crag",
+        "cell": 25,
+        "chance": 62,
+        "from": 74
+      },
+      {
+        "kind": "trollish",
+        "cell": 18,
+        "chance": 75
+      }
+    ]
+  }
+}

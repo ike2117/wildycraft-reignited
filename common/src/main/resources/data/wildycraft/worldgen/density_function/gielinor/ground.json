@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:add",
+        "argument1": "wildycraft:gielinor/slopes",
+        "argument2": {
+          "type": "wildycraft:landform",
+          "channel": "terraces",
+          "noise": "wildycraft:gielinor/slopes",
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
+        }
+      },
+      "argument2": {
+        "type": "minecraft:add",
+        "argument1": {
+          "type": "wildycraft:landform",
+          "channel": "dunes",
+          "noise": {
+            "type": "minecraft:noise",
+            "noise": "wildycraft:gielinor_dunes",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
+        },
+        "argument2": {
+          "type": "wildycraft:landform",
+          "channel": "mesas",
+          "noise": {
+            "type": "minecraft:noise",
+            "noise": "wildycraft:gielinor_mesas",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "layout": "wildycraft:gielinor_layout",
+          "borders": "wildycraft:gielinor_borders"
+        }
+      }
+    }
+  }
+}

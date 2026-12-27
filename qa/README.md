@@ -38,8 +38,11 @@ first run.
 
 Each client gets its own virtual display. Set `XVFB_BIN` to override the
 search for `Xvfb` on `PATH`. The number of clients that run at a time
-follows from the machine: one per two CPUs and 2.5 GiB of available RAM.
-Use `--jobs` to set it yourself, and do not start two runs at once.
+follows from the machine: one per two CPUs and 3.5 GiB of available RAM, plus
+1 GiB for everything else, so all three need 11.5 GiB. A client was measured to use up
+to 3.5 GiB. `--jobs` sets the number, but never to more than the memory holds. Do not start
+two runs at once. Gradle daemons left over from other builds can take several GiB:
+`./gradlew --stop` ends them.
 
 ## Speed
 
@@ -49,19 +52,29 @@ second. Clients now run in lockstep
 the game's clock moves on as soon as the client, the integrated server and
 the test have finished with the current tick. The game still sees 20 ticks
 per second of its own time, none is skipped, and every wait and assertion
-counts the same ticks. On 6 cores without a GPU, a full run takes about 4
-minutes.
+counts the same ticks. On 12 virtual CPUs without a GPU, a full run takes about 10
+minutes (9:37 measured), most of it for the `gielinor` suite. The CPUs are the limit
+there: two clients for each version, with the tests divided between them, took no less time and more
+memory than the machine had.
 
 Two things differ from a game at normal speed:
 
 - While a test only lets time pass, one frame per tick is due, and one in
-  four of those is drawn. Around every action, check and screenshot all
-  frames are drawn, 30 per second of game time.
+  four of those is drawn. The same goes for the whole wait for the land
+  after a teleport in Gielinor. Around every other action, check and
+  screenshot all frames are drawn, 30 per second of game time.
 - Races that depend on the wall clock are less likely to show up.
 
 A slow frame, garbage collection or server tick costs no game time: the
 other threads wait for it, for up to 10 seconds. `smoke.lockstep` checks
 that by hanging each of them in turn.
+
+Work that needs no game, such as checking the maps of many seeds, is spread
+over four threads
+([QaWork](../common/src/qa/java/io/github/ike2117/wildycraft/qa/QaWork.java)).
+Its results are still checked one by one in a fixed order. The test world is
+mapped once per client; only `gielinor.same_map` and `gielinor.reopened_world`, which are about that,
+map it again.
 
 `--realtime` plays at normal speed and draws every frame. Use it when a
 result may depend on that. The multiplayer runner always does, as it
@@ -84,7 +97,7 @@ error and 130 on interruption.
   thread. That should be 0, and a test that fails after it says so.
 - The runner allows 240 seconds for the first test to start. Use
   `--test-timeout` (default 120 seconds between test events) and
-  `--target-timeout` (default 600 seconds per client) to change the other
+  `--target-timeout` (default 1200 seconds per client, some twice what the whole suite takes) to change the other
   limits. Each test also has a 110-second deadline inside the game.
 - Passing clients discard their worlds. Failed clients keep their game
   folders. Copy anything you want to keep out of `build/` before a clean.
@@ -119,6 +132,118 @@ attached to the armor. The glint should be on the helm only in `wings-mixed.png`
 and on both in `wings-enchanted.png`, wings included. The baby and the small
 armor stand should have no raised wings.
 
+The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` shows
+the biomes around the origin and `gielinor-terrain.png` the heights, water and
+borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
+from above and a cut from bottom to Y 127 below it. All three should be the same on every
+version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
+six worlds of other seeds, about 7,200 and 24,000 blocks across. Misthalin should
+always be at the cross, with two to five lands around it that differ in size and in shape. No two worlds should look like
+the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
+mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
+and Fossil Island are always islands, with open sea to every other land. The seas should be open and irregular: no ring
+of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
+should be large, with temperate ones between snow and desert. That sheet leaves out
+rivers and beaches, which would only be specks. In the tour, each region should be recognisable, without floating rocks or
+missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
+by day and by night, except for slimes.
+
+`creative.own_tab` compares the Wildycraft tab with the item registry, so it fails for a new item until that is in a group of
+`WildycraftTab`. `creative-tab_1.png` to `_6.png` show the tab from top to bottom.
+
+The `woods` suite covers everything that Gielinor's woods are made into. `woods.like_vanilla` compares each part with vanilla's of spruce,
+and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
+parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
+
+The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
+embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
+`stone-walls.png` the courses and joints should run on from block to block, and the cracked bricks should be easy to tell from the whole ones.
+
+`woods.other_mods` looks at planks of other mods, of which a normal run has none. To run it with Biomes O' Plenty, with or without
+Every Compat, and to try the release jars with both of them on production servers:
+
+```sh
+ORG_GRADLE_PROJECT_qaOtherWoods=compat ./qa/run --quick --test woods.other_mods
+ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedOtherWoods=true --continue :forge:1.20.1:qaPackaged \
+    :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
+```
+
+Do this after a change to the altars or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
+and with `planks` they all make the oak one. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+
+The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
+earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
+cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
+`gielinor.cinder` checks where Forinthry Cinder lies and what it drops, `gielinor.wasteland` that the ground of the Wilderness is calm, has obstacles and never traps anyone, `gielinor.crater_shapes` that no crater is round and
+one can walk out of each. `gielinor.crater_order` digs craters into even land that only the test has, one chunk after the other and the other way
+round, and checks that both come out the same, that no old ground stands in a molten core and that its lava has no way out, also above caves,
+and that every chunk that a crater or shell hole reaches into knows of it, and digs its part of the hole. `gielinor.mounds` checks that Fossil Island has mounds and that they stay small.
+`gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
+It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
+would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
+`gielinor.troll_bands` goes through all high walls on Troll Country's coasts and inland, and fails if a band of rock stops in the middle of one.
+`gielinor.oases` checks that oases lie in the desert with nothing but desert around them, and that one has ponds that
+hold their water, grass and palms.
+
+`gielinor.screen` checks that evergreens close off the border of Tirannwn at eye level, and that there is room to walk below a
+roof of leaves inside.
+
+`gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
+Karamja and Fossil Island are far from other land and that Fossil Island has three large parts. `gielinor.fossil_parts` checks what grows in
+each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
+`gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
+lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
+`gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.
+`gielinor.height` checks the bounds of the dimension and its clouds, `gielinor.peaks` that the mountains of several seeds are high and fit
+below the top, and `gielinor.summit` one real peak, and that the lowlands kept the heights they had before the mountains grew.
+`gielinor.fremennik_peaks` checks in a dozen worlds that the Fremennik have high mountains and that a pass leads through them, and
+`gielinor.arctic_wind` that the game finds the sounds and the snow of their storm. `gielinor.mire_air` does the same for Morytania's
+mist and bubbles.
+`gielinor.every_shore` walks from every land over every kind of water and checks that its air stays near the land and fades slowly farther out, and
+`gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers. In its pictures
+`look-river_…`, the sky and the fog should be grey and dark brown, with nothing of the blue that the open sea has.
+`gielinor.distant_fog` looks into a dark land from outside and stands in it, each time with the fog that shows from afar and as with a
+shader pack, which turns it off. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
+In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
+`ShaderPacks`, try a real pack with Iris or Oculus.
+`gielinor.distant_fog_caves` digs a tunnel and a ravine below that land and checks that neither has any of its fog, that the fog outside still
+shows from the mouth of the tunnel (`distant_fog_mouth.png`), that nothing jumps on the way out, and that the cave is known right after a jump
+into it and while the ground of other places is not (`distant_fog_unknown.png`).
+`gielinor.distant_fog_cost` checks that the fog is not drawn where it would not show, such as inside the swamp and on a river in it, and what its map
+keeps of the land around the camera when the view becomes shorter or the ground becomes known late.
+The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
+fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
+its resources again. On 1.20.1 and 1.21.1 it also adds resource packs with a broken shader and with one of an older version of the mod: the game has
+to go on without the fog and have it again after the pack is gone. The pictures `distant_fog_half….png` have both.
+The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
+In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
+`gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
+In `look-charred.png`, about two in five charred logs should smoulder, whichever way they lie, and the one in the hotbar should be cold.
+`look-charred_later.png` has the same embers at another point of their slow pulse.
+`gielinor.groves` lets the trees and rocks of each region grow on a field, chunk after chunk in three different orders, and
+checks that the result is the same each time, that every plant can stay, that leaves live and that nothing gives light.
+It also checks that Karamja's jungle has bamboo, vines, ferns and broad leaves and that one can walk through it from side to side, and that the dead
+trees of the Haunted Woods do not grow into thick pillars.
+`gielinor.trees_stand`, `gielinor.leaves` and `gielinor.woods` check that no tree or vine floats or grows into water or a cave, that its
+leaves live as long as it stands, and that all of them fall once it is felled, vines included. They also check that trees are made of
+ordinary logs and not of those with bark on their ends.
+`gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
+groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
+
+If a chunk cannot be generated, the game hangs or crashes and the test runs
+into its time limit. The cause is in `client.log`, at "Exception generating new
+chunk".
+
+Some of the server's work only ends once time passes, such as unloading chunks on 1.21.1, while in lockstep everyone
+waits for the server. So a server that does nothing but read the clock is told that its tick has taken as long as it may,
+and while a test waits for a task that the server does not begin, time moves on after a second. `smoke.lockstep` checks
+the second. If the clock still goes on without the server or the test thread, `client.log` shows where the server was.
+
+A picture of Gielinor is only taken once the game has drawn everything it can find from there. The trees in it can differ
+a little from run to run, as they depend on the order in which the chunks were generated.
+
 ## Multiplayer
 
 ```sh
@@ -146,10 +271,15 @@ even if no tick falls into it.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 
+## Chunk generation
+
+`python3 -B qa/chunkgen.py` measures how fast Gielinor generates and checks that a change to the generator leaves every block where it
+was. See [chunkgen/README.md](chunkgen/README.md).
+
 ## Testing the runner
 
 `python3 -B qa/tests/test_runner.py -v` runs the runner's self-tests with
-simulated builds and clients. To check failure reporting in Minecraft,
+simulated builds and clients, and `python3 -B qa/tests/test_chunkgen.py` those of the chunk generation tools. To check failure reporting in Minecraft,
 add `--inject-failure` to a focused run and expect exit code 1.
 
 ## Adding a gameplay check

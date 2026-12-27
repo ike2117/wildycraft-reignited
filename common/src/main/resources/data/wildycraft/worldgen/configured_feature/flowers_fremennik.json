@@ -1,0 +1,12 @@
+{
+  "type": "wildycraft:scatter",
+  "config": {
+    "plants": [
+      {
+        "Name": "minecraft:allium"
+      }
+    ],
+    "tries": 12,
+    "spread": 5
+  }
+}

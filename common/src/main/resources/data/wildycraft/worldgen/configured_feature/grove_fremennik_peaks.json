@@ -1,0 +1,34 @@
+{
+  "type": "wildycraft:grove",
+  "config": {
+    "biome": "wildycraft:fremennik_peaks",
+    "cell": 13,
+    "chance": 52,
+    "bare": 30,
+    "trees": [
+      {
+        "tree": "wind_pine",
+        "weight": 40,
+        "below": 102
+      },
+      {
+        "tree": "frost_snag",
+        "weight": 34,
+        "below": 112
+      }
+    ],
+    "rocks": [
+      {
+        "kind": "ice_crag",
+        "cell": 27,
+        "chance": 60,
+        "from": 86
+      },
+      {
+        "kind": "ice",
+        "cell": 21,
+        "chance": 50
+      }
+    ]
+  }
+}

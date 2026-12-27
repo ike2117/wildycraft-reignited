@@ -6,6 +6,10 @@ license = "GPL-3.0-only"
 modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
+logoFile = "wildycraft_icon.png"
+iconFile = "wildycraft_icon.png"
+logoBlur = false
+enumExtensions = "META-INF/enumextensions.json"
 authors = "ike2117"
 credits = "Original Wildycraft mod by Miyukihime; 1.7.10 port by RedRoseWarrior1"
 description = '''
@@ -51,5 +55,13 @@ side = "BOTH"
 modId = "apothic_attributes"
 type = "required"
 versionRange = "${apothic_range}"
+ordering = "AFTER"
+side = "BOTH"
+
+# Makes prayer altars of other mods' woods. Any version may be there: one that does not fit only makes none.
+[[dependencies.${mod_id}]]
+modId = "everycomp"
+type = "optional"
+versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"

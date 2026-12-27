@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -46,9 +47,9 @@ final class QaSuite {
         QaContext q = new QaContext(runtime);
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.waitClient("title screen", Integer.MAX_VALUE,
-                () -> q.mc.getOverlay() == null && q.mc.screen instanceof TitleScreen);
+                () -> q.mc.getOverlay() == null && (q.mc.screen instanceof TitleScreen || OtherWoodTests.passWarnings(q)));
         q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 42L));
-        joinWorld(q);
+        joinWorld(q, Integer.MAX_VALUE);
         configureWorld(q);
         runtime.deadline = Long.MAX_VALUE;
 
@@ -131,8 +132,33 @@ final class QaSuite {
         QaContext.check(spec.screenshotDir().isDirectory(), "missing screenshot directory " + spec.screenshotDir());
     }
 
-    private static void joinWorld(QaContext q) {
-        q.waitClient("the new world to load", Integer.MAX_VALUE, () -> q.mc.player != null && q.mc.level != null
+    /**
+     * Leaves the world and opens it again, as a player would from the world list. The game may first warn that the world
+     * has experimental settings, as it does for all but vanilla's dimensions; returns whether it did.
+     */
+    static boolean reopenWorld(QaContext q) {
+        // Closing the connection while the last packets are on their way logs an error.
+        q.ticks(20);
+        q.runtime.clock.detach();
+        q.client(() -> QaCompat.leaveWorld(q.mc));
+        q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
+                && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
+        q.client(() -> QaCompat.openWorld(q.mc, WORLD));
+        AtomicBoolean warned = new AtomicBoolean();
+        q.waitClient("the world or a warning about it", 1200, () -> {
+            // Once: the warning stays while the world loads, and a second press would load it a second time.
+            if (!warned.get() && QaCompat.acceptExperimentalWorld(q.mc)) {
+                warned.set(true);
+            }
+            return q.mc.level != null;
+        });
+        joinWorld(q, 1200);
+        q.runtime.clock.attach();
+        return warned.get();
+    }
+
+    private static void joinWorld(QaContext q, int maxTicks) {
+        q.waitClient("the world to load", maxTicks, () -> q.mc.player != null && q.mc.level != null
                 && q.mc.getSingleplayerServer() != null && q.mc.screen == null && q.mc.getOverlay() == null);
         QaContext.check(q.client(() -> q.mc.isLocalServer() && q.mc.getCurrentServer() == null),
                 "not a local single-player world");
@@ -151,6 +177,7 @@ final class QaSuite {
     static void reset(QaContext q) {
         q.input.closeScreen();
         q.resetView();
+        GielinorVisit.leave(q);
         q.server(() -> {
             ServerLevel level = q.level();
             ServerPlayer player = q.player();
