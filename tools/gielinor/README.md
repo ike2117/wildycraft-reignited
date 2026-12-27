@@ -58,6 +58,9 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - The fog of Tirannwn, Morytania, the Wilderness and the Fremennik is `mist` in `biomes.py`: where it begins, ends, and ends in the sky. Only 26.1 and later read it
   from the biome. The Java class `GielinorFog` has the same numbers for the older versions. Change both. `test_gielinor_data.py` compares them.
   `daylight` (tint and strength), `clouds` and `cloud_end` have no counterpart there. The particle `second` comes from `GielinorAmbience`.
+- `gielinor_beach`, `gielinor_river` and `gielinor_ocean` have a plain look and no sound. On the client, `GielinorAir` in Java gives them the fog, the sky,
+  the light, the particles and the sounds of the lands around, less and less from 48 to 128 blocks out. So a land needs nothing in these files for
+  its rivers and coasts. They have to stay the last three in the enum `GielinorBiome`. The tests `gielinor.every_shore` and `gielinor.river_air` check it.
 - The Fremennik Peaks are no region of the map, but an ellipse inside the Icelands that `GielinorPlanner.fremennikPeaks` puts where they
   have the most room. So they moved no border when they came. `GielinorAtlas.fells` makes them high, `GlacialCliff` has the rock and ice
   of their walls, and `ice` in `surface.py` the ice on the ground, which `SnowCover` keeps free of snow.

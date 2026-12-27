@@ -195,6 +195,9 @@ below the top, and `gielinor.summit` one real peak, and that the lowlands kept t
 `gielinor.fremennik_peaks` checks in a dozen worlds that the Fremennik have high mountains and that a pass leads through them, and
 `gielinor.arctic_wind` that the game finds the sounds and the snow of their storm. `gielinor.mire_air` does the same for Morytania's
 mist and bubbles.
+`gielinor.every_shore` walks from every land over every kind of water and checks that its air stays near the land and fades slowly farther out, and
+`gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers. In its pictures
+`look-river_…`, the sky and the fog should be grey and dark brown, with nothing of the blue that the open sea has.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.

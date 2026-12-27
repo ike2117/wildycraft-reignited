@@ -5,13 +5,13 @@ import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
 
 /**
  * The fog of Gielinor's lands before 26.1, when a biome had a colour for its fog but no distance. From 26.1 on the biomes' own
- * files have these numbers, which come from {@code mist} in {@code tools/gielinor/biomes.py}. One of these serves one camera, and
- * drawing a frame allocates nothing.
+ * files have these numbers, which come from {@code mist} in {@code tools/gielinor/biomes.py}. Water takes them from the lands around
+ * it: see {@link GielinorAir}. One of these serves one camera, and drawing a frame allocates nothing.
  */
 public final class GielinorFog {
     /** How far fog and the darkness of water reach where a land has no rule for it. */
@@ -32,16 +32,23 @@ public final class GielinorFog {
     }
 
     private final float[] shares = new float[LANDS.size()];
+    private final GielinorAir air;
     private double atX = Double.NaN;
     private double atY = Double.NaN;
     private double atZ = Double.NaN;
+    private long atTime;
 
-    /** Looks at the lands around a place. Returns false if none of them has fog of its own. */
-    public boolean look(LevelReader level, double x, double y, double z) {
-        if (x != atX || y != atY || z != atZ) {
+    public GielinorFog(GielinorAir air) {
+        this.air = air;
+    }
+
+    /** Looks at the lands around a place, after {@link GielinorAir#look} has. Returns false if none of them has fog of its own. */
+    public boolean look(BiomeManager.NoiseBiomeSource level, long time, double x, double y, double z) {
+        if (x != atX || y != atY || z != atZ || time != atTime) {
             atX = x;
             atY = y;
             atZ = z;
+            atTime = time;
             measure(level);
         }
         float all = 0;
@@ -52,7 +59,7 @@ public final class GielinorFog {
     }
 
     /** How much of what is near belongs to each land: 1 well inside of it, and never a sudden change. */
-    private void measure(LevelReader level) {
+    private void measure(BiomeManager.NoiseBiomeSource level) {
         for (int i = 0; i < shares.length; i++) {
             shares[i] = 0;
         }
@@ -64,14 +71,21 @@ public final class GielinorFog {
         int quartY = QuartPos.fromBlock(Mth.floor(atY));
         // What the weights below add up to, wherever the place is within its quart.
         float all = AROUND * AROUND * AROUND * AROUND;
+        double water = 0;
         for (int dx = 1 - AROUND; dx <= AROUND; dx++) {
             for (int dz = 1 - AROUND; dz <= AROUND; dz++) {
                 double weight = (AROUND - Math.abs(middleX + dx - quartX)) * (AROUND - Math.abs(middleZ + dz - quartZ));
-                int land = land(level.getNoiseBiome(middleX + dx, quartY, middleZ + dz));
+                Holder<Biome> biome = level.getNoiseBiome(middleX + dx, quartY, middleZ + dz);
+                int land = land(biome);
                 if (land >= 0) {
                     shares[land] += (float) (weight / all);
+                } else if (air.isWater(biome)) {
+                    water += weight / all;
                 }
             }
+        }
+        for (int i = 0; i < shares.length && water > 0; i++) {
+            shares[i] += (float) (water * air.strength() * air.share(LANDS.get(i).land().ordinal()));
         }
     }
 

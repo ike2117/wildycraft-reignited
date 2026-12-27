@@ -6,7 +6,7 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
-import io.github.ike2117.wildycraft.client.world.GielinorFog;
+import io.github.ike2117.wildycraft.client.world.GielinorHaze;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
 import io.github.ike2117.wildycraft.world.GielinorTints;
@@ -40,8 +40,6 @@ import net.minecraftforge.resource.PathPackResources;
 
 /** Client-only setup, called from the mod constructor on the physical client only. */
 public final class WildycraftForgeClient {
-    private static final GielinorFog FOG = new GielinorFog();
-
     private WildycraftForgeClient() {
     }
 
@@ -58,6 +56,7 @@ public final class WildycraftForgeClient {
         modEventBus.addListener((RegisterDimensionSpecialEffectsEvent event) -> event.register(GielinorSky.ID, new GielinorSky()));
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFog);
+        MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFogColour);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
     }
 
@@ -69,18 +68,29 @@ public final class WildycraftForgeClient {
             return;
         }
         Vec3 eye = camera.getPosition();
-        if (!FOG.look(level, eye.x, eye.y, eye.z)) {
+        if (!GielinorHaze.INSTANCE.fog(level, eye)) {
             return;
         }
         if (event.getType() == FogType.WATER) {
-            event.setFarPlaneDistance(FOG.waterEnd(event.getFarPlaneDistance()));
+            event.setFarPlaneDistance(GielinorHaze.INSTANCE.distances().waterEnd(event.getFarPlaneDistance()));
         } else {
             boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
-            event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : FOG.start(event.getNearPlaneDistance()));
-            event.setFarPlaneDistance(FOG.end(event.getFarPlaneDistance(), sky));
+            event.setNearPlaneDistance(sky ? event.getNearPlaneDistance() : GielinorHaze.INSTANCE.distances().start(event.getNearPlaneDistance()));
+            event.setFarPlaneDistance(GielinorHaze.INSTANCE.distances().end(event.getFarPlaneDistance(), sky));
         }
         // The new distances only count if it is cancelled.
         event.setCanceled(true);
+    }
+
+    /** The colour of the fog over the water, which is that of the lands around it. */
+    private static void onFogColour(ViewportEvent.ComputeFogColor event) {
+        Camera camera = event.getCamera();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (camera.getFluidInCamera() == FogType.NONE && level != null && GielinorHaze.INSTANCE.look(level, camera.getPosition())) {
+            event.setRed(event.getRed() * GielinorHaze.INSTANCE.fogRed());
+            event.setGreen(event.getGreen() * GielinorHaze.INSTANCE.fogGreen());
+            event.setBlue(event.getBlue() * GielinorHaze.INSTANCE.fogBlue());
+        }
     }
 
     /** While a scythe attack is on its way, the attack key does nothing. */

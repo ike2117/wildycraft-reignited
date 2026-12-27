@@ -95,6 +95,8 @@ final class QaTests {
         tests.put("gielinor.fremennik_peaks", GielinorPeaksTests::everywhere);
         tests.put("gielinor.arctic_wind", GielinorPeaksTests::wind);
         tests.put("gielinor.mire_air", GielinorPeaksTests::mire);
+        tests.put("gielinor.every_shore", GielinorAirTests::everyShore);
+        tests.put("gielinor.river_air", GielinorAirTests::rivers);
         tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);

@@ -29,6 +29,7 @@ public enum GielinorBiome {
     FOSSIL_MUSHROOM_FOREST("fossil_mushroom_forest"),
     FOSSIL_TAR_SWAMP("fossil_tar_swamp"),
     FOSSIL_VALLEY("fossil_valley"),
+    // The water, which is last. GielinorAir gives it the fog, the sky and the sounds of the lands around.
     GIELINOR_BEACH("gielinor_beach"),
     GIELINOR_RIVER("gielinor_river"),
     GIELINOR_OCEAN("gielinor_ocean");

@@ -602,6 +602,17 @@
       ]
     },
     {
+      "id": "gielinor.every_shore",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.river_air",
+      "screenshots": [
+        "look-river_fremennik_icelands.png",
+        "look-river_wilderness.png"
+      ]
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },
