@@ -13,6 +13,8 @@ final class ShaderPacks {
     private static final String API = "net.irisshaders.iris.api.v0.IrisApi";
     /** The answer where there is no such mod. */
     private static final MethodHandle NEVER = MethodHandles.constant(boolean.class, false);
+    /** The answer where there is one that cannot be asked. No fog is better than one on top of a shader pack's own. */
+    private static final MethodHandle PERHAPS = MethodHandles.constant(boolean.class, true);
 
     /** Takes nothing and returns a boolean. */
     private MethodHandle inUse = find();
@@ -27,8 +29,8 @@ final class ShaderPacks {
             WildycraftMod.LOGGER.debug("No Iris or Oculus, so no shader packs");
             return NEVER;
         } catch (Throwable broken) { // checkstyle:allow r5broadcatch: a method handle may throw anything, and the game goes on without it
-            WildycraftMod.LOGGER.warn("Cannot ask Iris or Oculus for its shader pack", broken);
-            return NEVER;
+            WildycraftMod.LOGGER.warn("Cannot ask Iris or Oculus for its shader pack, so there is no fog from outside a land", broken);
+            return PERHAPS;
         }
     }
 
@@ -36,9 +38,9 @@ final class ShaderPacks {
         try {
             return (boolean) inUse.invokeExact();
         } catch (Throwable broken) { // checkstyle:allow r5broadcatch: as above, and it is not asked again
-            WildycraftMod.LOGGER.warn("Iris or Oculus does not say whether it uses a shader pack", broken);
-            inUse = NEVER;
-            return false;
+            WildycraftMod.LOGGER.warn("Iris or Oculus does not say whether it uses a shader pack, so there is no fog from outside a land", broken);
+            inUse = PERHAPS;
+            return true;
         }
     }
 }

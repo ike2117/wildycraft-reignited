@@ -25,7 +25,7 @@ def clientMixinsFor = { String version ->
         mixins += ['client.ClientLevelMixin', 'client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
     }
     if (stonecutter.eval(version, '>=26.1')) {
-        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
+        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
     }
     return mixins.sort()
 }

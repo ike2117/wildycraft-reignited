@@ -6,9 +6,10 @@
   "samplers": [
     { "name": "DepthSampler" },
     { "name": "LandSampler" },
-    { "name": "GroundSampler" }
+    { "name": "GroundSampler" },
+    { "name": "DriftSampler" }
   ],
   "uniforms": [
-    { "name": "Numbers", "type": "float", "count": 88, "values": [0.0] }
+    { "name": "Numbers", "type": "float", "count": 92, "values": [0.0] }
   ]
 }

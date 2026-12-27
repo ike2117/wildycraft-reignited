@@ -2,6 +2,7 @@
 
 const int LANDS = 7;
 const int STEPS = 32;
+const float THICKEST = 4.5;
 // The size of FogMap in blocks, and the height of its brightest pixel.
 const float AROUND = 1024.0;
 const float CELL = 8.0;
@@ -23,34 +24,44 @@ const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758,
 #define ColorEnd(land) number(8 + (land))
 // How thick it gets with each block, how much of that its clear start takes away, and how much of its colour it loses in front of the sky.
 #define RateStart(land) number(15 + (land))
+// West, north, east and south of the box around all fog, as seen from the camera.
+#define Box number(22)
 
 uniform sampler2D DepthSampler;
 uniform sampler2D LandSampler;
 uniform sampler2D GroundSampler;
+uniform sampler2D DriftSampler;
 
 in vec2 texCoord;
 
 out vec4 fragColor;
 
-float hash(vec3 p) {
-    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-    p += dot(p, p.yzx + 33.33);
-    return fract((p.x + p.y) * p.z);
-}
+// The random numbers of DistantFogPass.randomNumbers. Each level of them is the one below it, moved along the picture by so much.
+const float DRIFTS = 256.0;
+const vec2 LEVEL = vec2(42.0, 12.0);
 
+// Noise from the numbers at the eight corners around a place. The graphics card blends those of the upper and the lower four at once.
 float noise(vec3 p) {
     vec3 cell = floor(p);
-    vec3 f = fract(p);
+    vec3 f = p - cell;
     f = f * f * (3.0 - 2.0 * f);
-    vec2 o = vec2(0.0, 1.0);
-    vec4 low = vec4(hash(cell), hash(cell + o.yxx), hash(cell + o.xxy), hash(cell + o.yxy));
-    vec4 high = vec4(hash(cell + o.xyx), hash(cell + o.yyx), hash(cell + o.xyy), hash(cell + o.yyy));
-    vec4 level = mix(low, high, f.y);
-    return mix(mix(level.x, level.y, f.x), mix(level.z, level.w, f.x), f.z);
+    vec2 levels = textureLod(DriftSampler, (cell.xy + LEVEL * cell.z + f.xy + 0.5) / DRIFTS, 0.0).rg;
+    return mix(levels.x, levels.y, f.z);
+}
+
+// Which part of the line of sight, from 0 to 1, crosses the box around all fog. If there is none, the first number is the larger one.
+vec2 crossing(vec3 way, float from, float to) {
+    vec2 flat_ = mix(way.xz, vec2(0.000001), lessThan(abs(way.xz), vec2(0.000001)));
+    vec4 box = Box;
+    vec2 one = box.xy / flat_;
+    vec2 other = box.zw / flat_;
+    vec2 near = min(one, other);
+    vec2 far = max(one, other);
+    return clamp((vec2(max(near.x, near.y), min(far.x, far.y)) - from) / (to - from), 0.0, 1.0);
 }
 
 void main() {
-    float depth = texture(DepthSampler, texCoord).r;
+    float depth = textureLod(DepthSampler, texCoord, 0.0).r;
     bool sky = depth >= 1.0;
     vec4 point = TO_WORLD * vec4(texCoord, depth, 1.0);
     vec3 seen = point.xyz / point.w;
@@ -72,42 +83,56 @@ void main() {
         discard;
     }
 
-    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    float shares[LANDS];
-    for (int land = 0; land < LANDS; land++) {
-        shares[land] = 0.0;
+    vec2 part = crossing(way, from, to);
+    if (part.x >= part.y) {
+        discard;
     }
+
+    float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    // The steps outside of the box are left out. The others stay where they are, or the grain of the fog would change with the box.
+    vec2 steps = float(STEPS) * pow(part, vec2(2.0 / 3.0)) - grain;
+    int first = max(int(ceil(steps.x)), 0);
+    int last = min(int(floor(steps.y)), STEPS - 1);
+    vec4 rates = vec4(RateStart(0).x, RateStart(1).x, RateStart(2).x, RateStart(3).x);
+    vec3 moreRates = vec3(RateStart(4).x, RateStart(5).x, RateStart(6).x);
+    vec4 layer = LayerCameraStart;
+    vec4 eye = EyeRange;
+    vec4 look = Look;
+    // How much of the fog is that of each land, the first four and the other three.
+    vec4 shares = vec4(0.0);
+    vec3 moreShares = vec3(0.0);
     float thick = 0.0;
-    for (int i = 0; i < STEPS; i++) {
+    // Behind fog as thick as that, more of it no longer changes what a pixel shows.
+    for (int i = first; i <= last && thick < THICKEST; i++) {
         float u = (float(i) + grain) / float(STEPS);
         float root = sqrt(u);
         float t = from + (to - from) * u * root;
-        float blocks = 1.5 * root * (to - from) / float(STEPS);
-        vec3 at = EyeRange.xyz + way * t;
+        vec3 at = eye.xyz + way * t;
         // Between its cells the map has creases. A line of sight along an axis of the world would follow one for a long way, which shows
         // as an edge in the sky. Spread over the width of a cell, the places that are read make the map smooth.
         vec2 spread = fract(vec2(grain, grain * 7.31) + float(i) * vec2(0.7549, 0.5698)) - 0.5;
         vec2 place = (at.xz + spread * CELL) / AROUND;
-        vec4 first = texture(LandSampler, place);
-        vec4 second = texture(GroundSampler, place);
-        float up = at.y - second.a * HIGHEST;
-        float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / EyeRange.w);
-        there *= up < LayerCameraStart.y && dot(first, vec4(1.0)) + dot(second.rgb, vec3(1.0)) > 0.0 ? 1.0 : 0.0;
-        if (there > 0.0) {
-            // Two sizes of drifts, which move slowly and also make the top uneven.
-            vec3 air = TILT * vec3(at.x + Look.w * 0.02, at.y * 1.7, at.z + Look.w * 0.012);
-            float drift = 0.65 * noise(air / 38.0) + 0.35 * noise(air / 13.0);
-            float full = LayerCameraStart.x * (0.4 + 1.2 * drift);
-            float down = clamp((LayerCameraStart.y - up) / (LayerCameraStart.y - full), 0.0, 1.0);
-            there *= down * down * mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), Look.y);
+        vec4 lands = textureLod(LandSampler, place, 0.0);
+        vec4 ground = textureLod(GroundSampler, place, 0.0);
+        float up = at.y - ground.a * HIGHEST;
+        if (up >= layer.y || dot(lands, vec4(1.0)) + dot(ground.rgb, vec3(1.0)) <= 0.0) {
+            continue;
         }
+        // Two sizes of drifts, which move slowly and also make the top uneven.
+        vec3 air = TILT * vec3(at.x + look.w * 0.02, at.y * 1.7, at.z + look.w * 0.012);
+        float drift = 0.65 * noise(air / 38.0) + 0.35 * noise(air / 13.0);
+        float full = layer.x * (0.4 + 1.2 * drift);
+        float down = clamp((layer.y - up) / (layer.y - full), 0.0, 1.0);
+        float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / eye.w);
+        there *= down * down * mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), look.y);
+        there *= 1.5 * root * (to - from) / float(STEPS);
+        vec4 parts = lands * rates * there;
+        vec3 moreParts = ground.rgb * moreRates * there;
         // What is behind thick fog adds nothing to its colour.
         float open = max(1.0 - thick, 0.0);
-        for (int land = 0; land < LANDS; land++) {
-            float part = (land < 4 ? first[land] : second[land - 4]) * there * blocks * RateStart(land).x;
-            shares[land] += part * open;
-            thick += part;
-        }
+        shares += parts * open;
+        moreShares += moreParts * open;
+        thick += dot(parts, vec4(1.0)) + dot(moreParts, vec3(1.0));
     }
 
     float all = 0.0;
@@ -115,10 +140,12 @@ void main() {
     float light = 0.0;
     vec4 colorEnd = vec4(0.0);
     for (int land = 0; land < LANDS; land++) {
-        all += shares[land];
-        clear += shares[land] * RateStart(land).y;
-        light += shares[land] * RateStart(land).z;
-        colorEnd += shares[land] * ColorEnd(land);
+        float share = land < 4 ? shares[land] : moreShares[land - 4];
+        vec4 rateStart = RateStart(land);
+        all += share;
+        clear += share * rateStart.y;
+        light += share * rateStart.z;
+        colorEnd += share * ColorEnd(land);
     }
     if (all <= 0.0001) {
         discard;

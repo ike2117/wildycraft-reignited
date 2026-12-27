@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 //? if >=26.1 {
@@ -33,15 +34,16 @@ import net.minecraft.world.effect.MobEffects;
  * The fog of Gielinor's lands as one sees it from outside. The game's own fog follows the camera, so a land has none until one is in
  * it. This draws over the finished world, before the hand. For each pixel, its shader follows the line of sight over {@link FogMap} and
  * adds up how far it goes through the air of each land. With the same start and end as the game's fog, the land looks from outside as
- * it does from inside, and where the camera has a land's own fog already, nothing is added to it.
+ * it does from inside, and where the camera has a land's own fog already, nothing is added to it. A frame in which it could not add
+ * anything goes without all of this.
  *
  * <p>Shader packs have fog and light of their own, so there is none of this while one is in use. Only for the render thread. A frame
  * allocates nothing but the game's own small objects for a render pass.
  */
 public final class DistantFog {
     static final int LANDS = FogMap.LANDS.size();
-    /** The numbers for the shader: a matrix, four times four numbers, and twice four for each land. */
-    static final int NUMBERS = 16 + 4 * 4 + 2 * 4 * LANDS;
+    /** The numbers for the shader: a matrix, four times four numbers, twice four for each land, and the box around all fog. */
+    static final int NUMBERS = 16 + 4 * 4 + 2 * 4 * LANDS + 4;
     /** The drifts of the fog jump when the camera passes so many maps, or after so many ticks. More would be too much for a float. */
     private static final int MAPS = 16;
     private static final long LONG = 1 << 20;
@@ -54,6 +56,12 @@ public final class DistantFog {
     private static final float MOST = 0.94F;
     private static final float DRIFTS = 0.35F;
     private static final float PALE = 0.34F;
+    /** The shader reads the map at up to half a cell from a place, and sees a cell from up to half of one beside it. The rest is for its rounding. */
+    private static final int PADDING = 12;
+    /** Deeper than one can see, as the fog goes on below the ground where that is not loaded. */
+    private static final int DEEP = 2 * FogMap.FARTHEST;
+    /** Fog that ends so much closer than the camera's own changes no pixel by a half of what a screen can show. */
+    private static final float SAME = 1.0002F;
     /** After the constants, which it needs. */
     public static final DistantFog INSTANCE = new DistantFog();
 
@@ -66,14 +74,17 @@ public final class DistantFog {
     private final float[] ends = new float[LANDS];
     private final float[] numbers = new float[NUMBERS];
     private final Matrix4f toWorld = new Matrix4f();
+    private final FrustumIntersection view = new FrustumIntersection();
     //? if >=26.1 {
     private final SpatialAttributeInterpolator[] airs = new SpatialAttributeInterpolator[LANDS];
+    private final Matrix4f projection = new Matrix4f();
     //?} else {
     /*private final Biome[] airs = new Biome[LANDS];
     *///?}
     @Nullable
     private ClientLevel level;
     private int range;
+    private boolean drawn;
 
     private DistantFog() {
     }
@@ -81,6 +92,11 @@ public final class DistantFog {
     /** What the graphics card does. */
     public DistantFogPass pass() {
         return pass;
+    }
+
+    /** Whether the last frame had any of this, for the tests. */
+    public boolean isDrawn() {
+        return drawn;
     }
 
     /** Called once for every tick of the client. */
@@ -92,7 +108,7 @@ public final class DistantFog {
         }
         if (now != level) {
             level = now;
-            map.clear();
+            map.leave();
             learn(now);
         }
         //? if >=26.1 {
@@ -142,16 +158,23 @@ public final class DistantFog {
         }
     }
 
+    /** Takes the projection with which the game is about to draw the world: that of the camera, moved by steps, hits and nausea. */
+    public void projection(Matrix4fc ofLevel) {
+        projection.set(ofLevel);
+    }
+
     /** Draws the fog over the finished world. */
     public void render(CameraRenderState camera, RenderTarget screen) {
+        drawn = false;
         boolean open = camera.fogType == FogType.NONE || camera.fogType == FogType.ATMOSPHERIC;
-        if (level == null || !open || !map.isFoggy()) {
+        FogData fog = camera.fogData;
+        if (level == null || !open || !isThicker(fog.environmentalEnd)
+                || !look(projection, camera.viewRotationMatrix, camera.pos, RenderSystem.getDevice().isZZeroToOne())) {
             return;
         }
-        FogData fog = camera.fogData;
         put(5, fog.color.x, fog.color.y, fog.color.z, fog.environmentalEnd);
         fill(level, camera.pos, fog.environmentalStart);
-        look(camera.projectionMatrix, camera.viewRotationMatrix, RenderSystem.getDevice().isZZeroToOne());
+        drawn = true;
         pass.draw(map, numbers, screen);
     }
     //?} else {
@@ -187,6 +210,7 @@ public final class DistantFog {
 
     /^* Draws the fog over the finished world. ^/
     public void render(Minecraft mc, Matrix4f projection, Matrix4f viewRotation) {
+        drawn = false;
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
         if (level == null || player == null || camera.getFluidInCamera() != FogType.NONE || !map.isFoggy()) {
@@ -199,19 +223,47 @@ public final class DistantFog {
         if (player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
             end = Math.min(end, RenderSystem.getShaderFogEnd());
         }
+        if (!isThicker(end) || !look(projection, viewRotation, camera.getPosition(), false)) {
+            return;
+        }
         float[] colour = RenderSystem.getShaderFogColor();
         put(5, colour[0], colour[1], colour[2], end);
         fill(level, camera.getPosition(), haze.distances().ownStart());
-        look(projection, viewRotation, false);
+        drawn = true;
         pass.draw(map, numbers, mc.getMainRenderTarget());
     }
     *///?}
 
-    /** From a pixel and its depth, all from 0 to 1, to a place as seen from the camera. */
-    private void look(Matrix4fc projection, Matrix4fc viewRotation, boolean zeroToOne) {
-        toWorld.set(projection).mul(viewRotation).invert();
+    /** Whether any land on the map has fog that ends closer than the camera's own. The shader leaves out all other fog. */
+    private boolean isThicker(float cameraEnd) {
+        for (int i = 0; i < LANDS; i++) {
+            if (map.has(i) && cameraEnd > SAME * ends[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Puts in the box around all fog, and the matrix from a pixel and its depth, all from 0 to 1, to a place as seen from the camera.
+     * Returns whether the box is in view. Only if there is any fog.
+     */
+    private boolean look(Matrix4fc projected, Matrix4fc viewRotation, Vec3 eye, boolean zeroToOne) {
+        float west = (float) (map.west() - PADDING - eye.x);
+        float north = (float) (map.north() - PADDING - eye.z);
+        float east = (float) (map.east() + PADDING - eye.x);
+        float south = (float) (map.south() + PADDING - eye.z);
+        toWorld.set(projected).mul(viewRotation);
+        // With depths from 0 to 1 the near plane of this is a little too close, which only makes the view larger.
+        view.set(toWorld);
+        if (!view.testAab(west, -DEEP, north, east, (float) (map.highest() + TOP - eye.y), south)) {
+            return false;
+        }
+        put(8 + 2 * LANDS, west, north, east, south);
+        toWorld.invert();
         toWorld.translate(-1, -1, zeroToOne ? 0 : -1).scale(2, 2, zeroToOne ? 1 : 2);
         toWorld.get(numbers);
+        return true;
     }
 
     /** The other numbers in the order of the shader, except for those of the camera's own fog. */

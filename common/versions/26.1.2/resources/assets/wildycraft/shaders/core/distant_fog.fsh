@@ -1,7 +1,7 @@
 #version 330
 
 layout(std140) uniform Numbers {
-    vec4 Rows[22];
+    vec4 Rows[23];
 };
 
 vec4 number(int i) {

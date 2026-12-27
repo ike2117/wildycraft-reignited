@@ -33,15 +33,15 @@ final class DistantFogTests {
     private static final int WAYS = 8;
     private static final List<GielinorBiome> DARK = List.of(GielinorBiome.WILDERNESS, GielinorBiome.MORYTANIA_FOREST, GielinorBiome.MORYTANIA_SWAMP);
     /** How high above the ground the camera is: over most trees, but in the fog. */
-    private static final int UP = 16;
+    static final int UP = 16;
     private static final int SEA = 60;
     /** For the map to be read and the fog to fade in. */
-    private static final int FADE = 80;
+    static final int FADE = 80;
     /** How much a pixel changes on average, out of 255. */
     private static final double SEEN = 12;
     private static final double SAME = 1.5;
 
-    private record View(GielinorMap.Spot spot, int way) {
+    record View(GielinorMap.Spot spot, int way) {
         GielinorMap.Spot ahead(int blocks) {
             double angle = way * 2 * Math.PI / WAYS;
             return new GielinorMap.Spot((int) (spot.x() - Math.sin(angle) * blocks), (int) (spot.z() + Math.cos(angle) * blocks));
@@ -83,10 +83,7 @@ final class DistantFogTests {
     /** How much the ground and the horizon differ at a place between the game as it is and one with a shader pack in use. */
     private static double change(QaContext q, GielinorVisit visit, Object packs, Object asked, GielinorMap.Spot at, float yaw, String name)
             throws IOException {
-        // Only a chunk that is there has a height.
-        int ground = q.server(() -> GielinorMap.level(q).getChunk(at.x() >> 4, at.z() >> 4)
-                .getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.x() & 15, at.z() & 15)) + 1;
-        QaContext.check(ground > SEA, "the ground at " + at + " is at " + ground);
+        int ground = ground(q, at);
         q.client(() -> QaReflect.set(packs, "inUse", asked));
         visit.go(at.x() + 0.5, ground + UP, at.z() + 0.5, yaw, 0);
         q.ticks(FADE);
@@ -106,6 +103,15 @@ final class DistantFogTests {
         return (double) sum / on.getWidth() / (on.getHeight() - top);
     }
 
+    /** The first free block above the ground. */
+    static int ground(QaContext q, GielinorMap.Spot at) {
+        // Only a chunk that is there has a height.
+        int ground = q.server(() -> GielinorMap.level(q).getChunk(at.x() >> 4, at.z() >> 4)
+                .getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.x() & 15, at.z() & 15)) + 1;
+        QaContext.check(ground > SEA, "the ground at " + at + " is at " + ground);
+        return ground;
+    }
+
     private static int difference(int one, int other) {
         int most = 0;
         for (int shift = 0; shift < 24; shift += 8) {
@@ -115,7 +121,7 @@ final class DistantFogTests {
     }
 
     /** The place closest to the origin with clear air that has a dark land right ahead, and nothing else behind that. */
-    private static View find(Climate.Sampler sampler) {
+    static View find(Climate.Sampler sampler) {
         View best = null;
         for (int x = -REACH; x <= REACH; x += GRID) {
             for (int z = -REACH; z <= REACH; z += GRID) {

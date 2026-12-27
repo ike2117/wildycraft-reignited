@@ -16,7 +16,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * Where around the camera the lands with fog of their own are, and how high the ground is there: a map of cells that the graphics card
  * reads as two pictures. A cell has the same place in the pictures wherever the camera is, so that nothing moves when the camera does.
- * Each tick reads a fixed number of cells, and what they show changes over a second at most. After it is made, this allocates nothing.
+ * Each tick reads a fixed number of cells, and what they show changes over a second at most. A cell that is out of reach shows nothing.
+ * After it is made, this allocates nothing.
  */
 public final class FogMap {
     /** The lands with fog of their own. */
@@ -66,12 +67,27 @@ public final class FogMap {
     private final byte[] shown = new byte[2 * BYTES * CELLS];
     private final byte[] goal = new byte[2 * BYTES * CELLS];
     private final float[] shares = new float[LANDS.size()];
+    /** Whether any cell shows the fog of each land. */
+    private final boolean[] there = new boolean[LANDS.size()];
     private int middleX;
     private int middleZ;
+    /** How many cells to each side of the middle are read. */
+    private int reach;
     private int reading;
+    /** Whether the pictures have to be copied, and whether what is known about all cells has to be found out again. */
     private boolean changed;
+    private boolean uncounted;
     private boolean foggy;
     private float highest;
+    /** The first and the last cells with any fog. */
+    private int lowX;
+    private int lowZ;
+    private int highX;
+    private int highZ;
+
+    public FogMap() {
+        clear();
+    }
 
     public void clear() {
         Arrays.fill(biome, NOWHERE);
@@ -79,7 +95,24 @@ public final class FogMap {
         Arrays.fill(shown, (byte) 0);
         Arrays.fill(goal, (byte) 0);
         changed = true;
+        uncounted = false;
+        nothing();
+    }
+
+    private void nothing() {
+        Arrays.fill(there, false);
         foggy = false;
+        highest = 0;
+        lowX = Integer.MAX_VALUE;
+        lowZ = Integer.MAX_VALUE;
+        highX = Integer.MIN_VALUE;
+        highZ = Integer.MIN_VALUE;
+    }
+
+    /** What the map knows of one world means nothing in another one. */
+    public void leave() {
+        clear();
+        air.forget();
     }
 
     /** Called once for every tick in Gielinor. The range is in blocks. */
@@ -89,9 +122,13 @@ public final class FogMap {
         if (Math.abs(atX - middleX) > JUMP || Math.abs(atZ - middleZ) > JUMP) {
             clear();
         }
-        middleX = atX;
-        middleZ = atZ;
-        int reach = Math.min(range, FARTHEST) / CELL + BLUR;
+        int far = Math.min(range, FARTHEST) / CELL + BLUR;
+        if (atX != middleX || atZ != middleZ || far != reach) {
+            middleX = atX;
+            middleZ = atZ;
+            reach = far;
+            evict();
+        }
         int across = 2 * reach + 1;
         for (int i = 0; i < READ; i++) {
             reading = (reading + 1) % (across * across);
@@ -100,6 +137,27 @@ public final class FogMap {
             aim(atX - reach + reading % across - BLUR, atZ - reach + reading / across - BLUR);
         }
         fade();
+        if (uncounted) {
+            count();
+        }
+    }
+
+    /** Empties the cells that are out of reach now. No two within it share a place, so none of those is in the way of another one. */
+    private void evict() {
+        for (int place = 0; place < CELLS; place++) {
+            boolean near = Math.abs((long) cellX[place] - middleX) <= reach && Math.abs((long) cellZ[place] - middleZ) <= reach;
+            if (near || cellX[place] == Integer.MIN_VALUE) {
+                continue;
+            }
+            cellX[place] = Integer.MIN_VALUE;
+            biome[place] = NOWHERE;
+            for (int channel = 0; channel <= GROUND; channel++) {
+                shown[index(place, channel)] = 0;
+                goal[index(place, channel)] = 0;
+            }
+            changed = true;
+            uncounted = true;
+        }
     }
 
     private static int place(int x, int z) {
@@ -120,15 +178,8 @@ public final class FogMap {
         int blockX = x * CELL + CELL / 2;
         int blockZ = z * CELL + CELL / 2;
         boolean there = level.getChunkSource().hasChunk(blockX >> 4, blockZ >> 4);
-        if (cellX[place] != x || cellZ[place] != z) {
-            cellX[place] = x;
-            cellZ[place] = z;
-            for (int channel = 0; channel <= GROUND; channel++) {
-                shown[index(place, channel)] = 0;
-                goal[index(place, channel)] = 0;
-            }
-            changed = true;
-        }
+        cellX[place] = x;
+        cellZ[place] = z;
         biome[place] = there ? air.index(level.getNoiseBiome(QuartPos.fromBlock(blockX), 0, QuartPos.fromBlock(blockZ))) : NOWHERE;
         if (there) {
             height[place] = ground(level, blockX, blockZ);
@@ -218,16 +269,27 @@ public final class FogMap {
             shown[i] = (byte) (now + Mth.clamp((goal[i] & 0xFF) - now, -FADE, FADE));
         }
         changed = true;
-        foggy = false;
-        highest = 0;
+        uncounted = true;
+    }
+
+    /** Finds out which lands show, where, and how high the ground is there. */
+    private void count() {
+        uncounted = false;
+        nothing();
         for (int place = 0; place < CELLS; place++) {
-            int sum = 0;
+            boolean any = false;
             for (int land = 0; land < GROUND; land++) {
-                sum += shown[index(place, land)];
+                boolean has = shown[index(place, land)] != 0;
+                there[land] |= has;
+                any |= has;
             }
-            if (sum != 0) {
+            if (any) {
                 foggy = true;
                 highest = Math.max(highest, STEP * (shown[index(place, GROUND)] & 0xFF));
+                lowX = Math.min(lowX, cellX[place]);
+                lowZ = Math.min(lowZ, cellZ[place]);
+                highX = Math.max(highX, cellX[place]);
+                highZ = Math.max(highZ, cellZ[place]);
             }
         }
     }
@@ -235,6 +297,28 @@ public final class FogMap {
     /** Whether there is any land with fog on the map. */
     public boolean isFoggy() {
         return foggy;
+    }
+
+    /** Whether any fog of one of {@link #LANDS} is on the map. */
+    public boolean has(int land) {
+        return there[land];
+    }
+
+    /** Where the cells with any fog begin and end along each axis, in blocks. Only if there is any. */
+    public int west() {
+        return lowX * CELL;
+    }
+
+    public int north() {
+        return lowZ * CELL;
+    }
+
+    public int east() {
+        return (highX + 1) * CELL;
+    }
+
+    public int south() {
+        return (highZ + 1) * CELL;
     }
 
     /** How high the ground below any fog is at most. */
