@@ -38,8 +38,9 @@ def busy_cpus(seconds=3.0):
     return (cpu_ticks() - before) / os.sysconf("SC_CLK_TCK") / (time.monotonic() - start)
 
 
-def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None):
-    """Returns the results of the steps, in their order. `prepare` may put data packs into the world's folder first."""
+def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None, mods=()):
+    """Returns the results of the steps, in their order. `prepare` may put data packs into the world's folder first, and `mods` are
+    jars of other mods to run with, and settings for them."""
     folder.mkdir(parents=True)
     argv, env = client.load_spec(spec_dir / (target.replace(":", "-") + "-server.json"), target)
     argv = [a for a in argv if not a.startswith(("-Xmx", "-XX:+UseSerialGC"))]
@@ -49,6 +50,10 @@ def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None):
     client.write_scythe_settings(folder)
     (folder / "server.properties").write_text("".join("%s=%s\n" % kv for kv in {**PROPERTIES, "level-seed": seed}.items()))
     (folder / "chunkgen-plan.json").write_text(json.dumps(steps))
+    for file in mods:
+        place = folder / ("mods" if file.suffix == ".jar" else "config")
+        place.mkdir(exist_ok=True)
+        shutil.copy(file, place)
     if prepare:
         prepare(folder / "world" / "datapacks")
     log = folder / "console.log"
@@ -64,6 +69,9 @@ def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None):
         procs.stop(proc)
         shutil.rmtree(folder / "world", ignore_errors=True)
     issues = [i for i in logscan.scan_file(log) if not i.startswith("no blocks atlas")]
+    if mods:  # A server names every client class that another mod's mixins are for.
+        harmless = ("which is not present on the dedicated server", "for invalid dist DEDICATED_SERVER")
+        issues = [i for i in issues if not any(text in i for text in harmless)]
     if issues:
         raise ServerError("%s: %s" % (log, issues[:5]))
     return results

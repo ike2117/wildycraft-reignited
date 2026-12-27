@@ -13,6 +13,10 @@ python3 -B qa/chunkgen.py identity --pack                                # with 
 `--target` picks a version and can be repeated. `bench` and `profile` take `neoforge:26.1.2` without it, `identity` all three.
 `--skip-build` uses what the last run has built, and refuses if a source is newer. Results go to `build/qa/chunkgen/<time>/`.
 
+`bench` and `identity` can run with other mods, for one version: `--mods FILE...` copies jars into the server's `mods` folder and
+other files into its `config` folder. The jars are only for that run: do not add them to the repository. A mod that spreads the work
+over more threads makes the columns about serial work meaningless.
+
 The places are in [spots.json](spots.json): for each of three seeds one inside every biome, one more for warming up, and one on
 every border between two biomes. They stay the same whatever happens to the generator. Only make new ones, with
 `chunkgen.py spots`, after the lands themselves have moved, and record a new baseline then.

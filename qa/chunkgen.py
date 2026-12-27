@@ -123,14 +123,15 @@ def bench(args, out):
             busy = quiet(args.force)
             folder, cpu, start = out / ("%s-run%d" % (slug(target), i + 1)), server.cpu_ticks(), time.monotonic()
             children = os.times()
-            results = server.run(target, args.specs, folder, args.seed, timed_steps(args.seed, i, None), say, args.jvm.split())
+            results = server.run(target, args.specs, folder, args.seed, timed_steps(args.seed, i, None), say, args.jvm.split(),
+                                 mods=args.mods)
             wall, after = time.monotonic() - start, os.times()
             game = after.children_user + after.children_system - children.children_user - children.children_system
             others = max(0.0, (server.cpu_ticks() - cpu) / os.sysconf("SC_CLK_TCK") - game) / wall
             say("%s run %d: %.0f s, other programs used %.2f CPUs before and %.2f during it" % (target, i + 1, wall, busy, others))
             if others > MAX_BUSY and not args.force:
                 sys.exit("Other programs used too much of the machine during this run. Start again.")
-            check_complete(target, results)
+            check_complete(target, results, args.mods)
             runs.append([r for r in results if r["label"] != "warmup"])
         report[target] = runs
     (out / "bench.json").write_text(json.dumps(report))
@@ -144,12 +145,15 @@ def spread(values, digits=1):
     return "%.*f (%.*f to %.*f)" % (digits, middle, digits, min(values), digits, max(values))
 
 
-def check_complete(target, results):
-    """Fails if a chunk was not finished, was there before, or did not get all of its neighbours: its time would mean nothing."""
+def check_complete(target, results, mods=()):
+    """Fails if a chunk was not finished, was there before, or did not get all of its neighbours: its time would mean nothing.
+
+    Another mod may do the chunks around an area in its own way, so with some it is enough that the area itself was not there yet."""
     for r in results:
         found = {stage: r["stages"].get(stage, (0, 0))[0] for stage in RINGS}
         expected = {stage: (r["size"] + 2 * ring) ** 2 for stage, ring in RINGS.items()}
-        if r["finished"] != r["size"] ** 2 or found != expected:
+        fine = found["mobs"] == expected["mobs"] if mods else found == expected
+        if r["finished"] != r["size"] ** 2 or not fine:
             raise server.ServerError("%s, %s: %d finished chunks, and the stages ran for %s chunks instead of %s" % (
                 target, r["label"], r["finished"], found, expected))
 
@@ -281,7 +285,7 @@ def take_prints(args, target, seed, order, folder):
     if args.pack:
         steps = [s for s in steps if s["label"] in load_spots()[seed]["lands"]]
         prepare = lambda packs: pack.write(packs / "wildycraft-qa", ROOT / "common", target.split(":")[1])  # noqa: E731
-    results = server.run(target, args.specs, folder, seed, steps, say, prepare=prepare)
+    results = server.run(target, args.specs, folder, seed, steps, say, prepare=prepare, mods=args.mods)
     if args.pack:
         found = {name.split("[")[0] for file in (folder / "blocks").glob("*.gz") for of in read_blocks(file).values() for name in of[0][0]}
         missing = [what for what, marker in pack.MARKERS.items() if "Block{%s}" % marker not in found]
@@ -397,6 +401,9 @@ def main(argv=None):
             continue
         command.add_argument("--target", dest="targets", action="append", choices=TARGETS, help="default: %s" % (
             "all" if name == "identity" else "neoforge:26.1.2"))
+        if name in ("bench", "identity"):
+            command.add_argument("--mods", nargs="+", type=Path, default=[], metavar="FILE",
+                                 help="jars of other mods to run with, and files for their config folder, for one --target")
         command.add_argument("--skip-build", action="store_true", help="use what the last run built")
         if name in ("bench", "profile"):
             command.add_argument("--seed", default=SEEDS[0], choices=SEEDS)
@@ -413,6 +420,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "diff":
         return args.action(args, None)
+    if getattr(args, "mods", None) and (len(args.targets or []) != 1 or getattr(args, "record", False)):
+        parser.error("--mods needs one --target, and its chunks can be no baseline")
     args.targets = args.targets or (TARGETS if args.command == "identity" else ["neoforge:26.1.2"])
     out = ROOT / "build" / "qa" / "chunkgen" / time.strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True)
