@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.world.AtlasPlaces.Measure;
+import io.github.ike2117.wildycraft.world.AtlasPlaces.Place;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Anchor;
 import io.github.ike2117.wildycraft.world.GielinorLayout.Cone;
 import io.github.ike2117.wildycraft.world.GielinorLayout.District;
@@ -29,7 +31,8 @@ import org.jetbrains.annotations.Nullable;
  * every border ragged. Beyond the coasts the climate noise decides, but near them it leans towards the climate of the
  * closest region. So where the wild lands touch the mainland, they go on much as it ends.
  *
- * <p>World generation uses it from many threads, and it never changes. Two maps of the same seed are equal.
+ * <p>World generation uses it from many threads, and it never changes, but for what each thread has measured lately. Two maps of the
+ * same seed are equal.
  */
 final class GielinorAtlas {
     /** Closer to the origin all land is on the map, whoever's it is. */
@@ -216,6 +219,9 @@ final class GielinorAtlas {
     /** {@link #craterLava} outside craters. */
     static final int NO_LAVA = Integer.MIN_VALUE;
 
+    /** Mounds begin where so much of a position is Fossil Island's. */
+    private static final double MOUNDS_FROM = 0.5;
+
     /** How many layers of caches there may be around the terrain's functions. */
     private static final int MAX_WRAPPERS = 8;
 
@@ -245,6 +251,8 @@ final class GielinorAtlas {
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
+    /** World generation asks from several threads at once. */
+    private final ThreadLocal<AtlasPlaces> places;
 
     GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
         this(layout, borders, GielinorOases.NONE);
@@ -260,6 +268,8 @@ final class GielinorAtlas {
         this.seas = layout.seas().toArray(Oval[]::new);
         this.wilds = layout.wilds().toArray(Oval[]::new);
         this.anchors = layout.anchors().toArray(Anchor[]::new);
+        int known = anchors.length;
+        this.places = ThreadLocal.withInitial(() -> new AtlasPlaces(known));
         this.isles = layout.isles();
         this.districts = layout.districts().toArray(District[]::new);
         this.fossils = layout.lands().stream().filter(land -> isles.get(land.isle()) == GielinorBiome.FOSSIL_MUSHROOM_FOREST)
@@ -421,13 +431,27 @@ final class GielinorAtlas {
     }
 
     double warpX(double x, double z) {
-        double most = most(x, z);
-        return most <= 0 ? x : x + most * bendX(borders, x, z);
+        return warped(x, z).wx();
     }
 
     double warpZ(double x, double z) {
+        return warped(x, z).wz();
+    }
+
+    private Place warped(double x, double z) {
+        AtlasPlaces here = places.get();
+        Place place = here.find(x, z);
+        if (place != null) {
+            return place;
+        }
         double most = most(x, z);
-        return most <= 0 ? z : z + most * bendZ(borders, x, z);
+        return most <= 0 ? here.put(x, z, x, z)
+                : here.put(x, z, x + most * bendX(borders, x, z), z + most * bendZ(borders, x, z));
+    }
+
+    /** What this thread knows of a position. Whoever adds to it may only look at the same position meanwhile. */
+    private Place at(double wx, double wz) {
+        return places.get().at(wx, wz);
     }
 
     /** The warp at a position, from -1 to 1. It is the same for every map with the same borders. */
@@ -462,6 +486,14 @@ final class GielinorAtlas {
 
     /** How far past the end of the map a position is; negative on the map. */
     private double beyond(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.BEYOND)) {
+            at.set(Measure.BEYOND, measureBeyond(wx, wz));
+        }
+        return at.get(Measure.BEYOND);
+    }
+
+    private double measureBeyond(double wx, double wz) {
         double beyond = Math.min(Math.sqrt(wx * wx + wz * wz) - INNER_LANDS, -inland(wx, wz) - COASTAL_SEA);
         // A river goes on through whatever lies between the map's land and the sea.
         return beyond <= 0 ? beyond : Math.min(beyond, toRiver(wx, wz) - RIVER_VALLEY);
@@ -488,12 +520,15 @@ final class GielinorAtlas {
         if (felt <= 0) {
             return GielinorClimate.land(temperature, humidity, erosion);
         }
-        double nearest = nearestAnchor(wx, wz);
+        Place at = distances(wx, wz);
+        double[] distances = at.distances();
+        double nearest = at.get(Measure.NEAREST);
         double warmth = 0;
         double wetness = 0;
         double weights = 0;
-        for (Anchor anchor : anchors) {
-            double weight = Math.exp(CLIMATE_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
+        for (int i = 0; i < anchors.length; i++) {
+            Anchor anchor = anchors[i];
+            double weight = Math.exp(CLIMATE_SHARPNESS * (nearest - distances[i]));
             weights += weight;
             warmth += weight * GielinorClimate.warmth(anchor.biome());
             wetness += weight * GielinorClimate.wetness(anchor.biome());
@@ -565,7 +600,11 @@ final class GielinorAtlas {
     }
 
     private double inland(double wx, double wz) {
-        return inland(lands, wx, wz);
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.INLAND)) {
+            at.set(Measure.INLAND, inland(lands, wx, wz));
+        }
+        return at.get(Measure.INLAND);
     }
 
     /**
@@ -573,6 +612,14 @@ final class GielinorAtlas {
      * close to each other.
      */
     private double parted(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.PARTED)) {
+            at.set(Measure.PARTED, measureParted(wx, wz));
+        }
+        return at.get(Measure.PARTED);
+    }
+
+    private double measureParted(double wx, double wz) {
         double mainland = Double.NEGATIVE_INFINITY;
         double nearest = Double.NEGATIVE_INFINITY;
         double second = Double.NEGATIVE_INFINITY;
@@ -685,6 +732,14 @@ final class GielinorAtlas {
 
     /** 0 in the middle of a mapped river, 1 at the edge of its valley, beyond it and at a volcano's crater. */
     private double acrossValley(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.VALLEY)) {
+            at.set(Measure.VALLEY, measureValley(wx, wz));
+        }
+        return at.get(Measure.VALLEY);
+    }
+
+    private double measureValley(double wx, double wz) {
         double across = Math.min(1, toRiver(wx, wz) / RIVER_VALLEY);
         if (across < 1) {
             // A river that comes upon a volcano ends at its slopes, or it would break through the crater's wall.
@@ -698,6 +753,14 @@ final class GielinorAtlas {
 
     /** The distance to the closest river. */
     private double toRiver(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.RIVER)) {
+            at.set(Measure.RIVER, measureRiver(wx, wz));
+        }
+        return at.get(Measure.RIVER);
+    }
+
+    private double measureRiver(double wx, double wz) {
         double nearest = Double.MAX_VALUE;
         for (Reach reach : rivers) {
             nearest = Math.min(nearest, reach.distanceTo(wx, wz));
@@ -773,6 +836,14 @@ final class GielinorAtlas {
 
     /** 0 to 1 for how far a position is inside the Fremennik mainland, away from its fjords and the other lands. */
     private double fjell(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.FJELL)) {
+            at.set(Measure.FJELL, measureFjell(wx, wz));
+        }
+        return at.get(Measure.FJELL);
+    }
+
+    private double measureFjell(double wx, double wz) {
         double inland = smoothstep(FJELL_FROM, FJELL_TO, parted(wx, wz));
         return inland <= 0 || isOnIslet(wx, wz) ? 0 : inland * within(GielinorBiome.FREMENNIK_ICELANDS, wx, wz);
     }
@@ -793,6 +864,26 @@ final class GielinorAtlas {
             }
         }
         return false;
+    }
+
+    /** Whether a position is so far from all desert that it has no {@link #dunes}, whatever the noise is there. */
+    boolean isWithoutDunes(double wx, double wz) {
+        return share(GielinorBiome.KHARIDIAN_DESERT, wx, wz) <= 0;
+    }
+
+    /** The same for {@link #mesas}. */
+    boolean isWithoutMesas(double wx, double wz) {
+        return isWithoutDunes(wx, wz) && share(GielinorBiome.VARLAMORE_SAVANNAH, wx, wz) <= 0;
+    }
+
+    /** The same for {@link #mounds}. */
+    boolean isWithoutMounds(double wx, double wz) {
+        return share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz) <= MOUNDS_FROM;
+    }
+
+    /** The same for {@link #tar}. */
+    boolean isWithoutTar(double wx, double wz) {
+        return insideTar(wx, wz) <= 0;
     }
 
     /** What the desert's dunes add to the offset. Their crests run where the noise is zero. */
@@ -824,7 +915,7 @@ final class GielinorAtlas {
         if (insideTar(wx, wz) > -TAR_BANKS) {
             return 0;
         }
-        double island = smoothstep(0.5, 0.9, share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz));
+        double island = smoothstep(MOUNDS_FROM, 0.9, share(GielinorBiome.FOSSIL_MUSHROOM_FOREST, wx, wz));
         double open = authority(wx, wz) * smoothstep(0, MOUND_SHORE, parted(wx, wz)) * smoothstep(0.3, 0.55, acrossValley(wx, wz));
         return island * open * MOUND * smoothstep(MOUND_FOOT, MOUND_TOP, noise) / BLOCKS_PER_OFFSET;
     }
@@ -860,11 +951,12 @@ final class GielinorAtlas {
      * anchors of a region, so that two of them outweigh a closer one of the land that a position is in.
      */
     private double within(GielinorBiome biome, double wx, double wz) {
+        double[] distances = distances(wx, wz).distances();
         double own = Double.MAX_VALUE;
         double other = Double.MAX_VALUE;
-        for (Anchor anchor : anchors) {
-            double distance = anchor.distanceTo(wx, wz);
-            if (anchor.biome() == biome) {
+        for (int i = 0; i < anchors.length; i++) {
+            double distance = distances[i];
+            if (anchors[i].biome() == biome) {
                 own = Math.min(own, distance);
             } else {
                 other = Math.min(other, distance);
@@ -883,6 +975,14 @@ final class GielinorAtlas {
 
     /** 0 at the sea, by a river, in a crater and off the map, 1 elsewhere. */
     private double openLand(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.OPEN_LAND)) {
+            at.set(Measure.OPEN_LAND, measureOpenLand(wx, wz));
+        }
+        return at.get(Measure.OPEN_LAND);
+    }
+
+    private double measureOpenLand(double wx, double wz) {
         double open = authority(wx, wz) * smoothstep(0, SHORE_STRIP, parted(wx, wz)) * smoothstep(0.5, 1, acrossValley(wx, wz));
         for (Cone cone : cones) {
             open *= smoothstep(cone.craterRadius(), cone.radius(), cone.distanceTo(wx, wz));
@@ -912,10 +1012,11 @@ final class GielinorAtlas {
 
     /** How strongly a position belongs to a biome's region: 0 in the middle, falling by 1 for each radius outwards. */
     private double affinity(GielinorBiome biome, double wx, double wz) {
+        double[] distances = distances(wx, wz).distances();
         double best = -12;
-        for (Anchor anchor : anchors) {
-            if (anchor.biome() == biome) {
-                best = Math.max(best, -anchor.distanceTo(wx, wz));
+        for (int i = 0; i < anchors.length; i++) {
+            if (anchors[i].biome() == biome) {
+                best = Math.max(best, -distances[i]);
             }
         }
         return best;
@@ -923,6 +1024,14 @@ final class GielinorAtlas {
 
     /** The number of the island with its own region that a position is on or just off, or {@link Land#MAINLAND}. */
     private int isle(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.ISLE)) {
+            at.set(Measure.ISLE, findIsle(wx, wz));
+        }
+        return (int) at.get(Measure.ISLE);
+    }
+
+    private int findIsle(double wx, double wz) {
         double nearest = -ISLE_SHORE;
         int isle = Land.MAINLAND;
         for (Land land : overseas) {
@@ -960,6 +1069,14 @@ final class GielinorAtlas {
 
     /** Roughly how many blocks a position is inside the tar swamp; negative elsewhere on Fossil Island, and endless off it. */
     private double insideTar(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.TAR)) {
+            at.set(Measure.TAR, measureTar(wx, wz));
+        }
+        return at.get(Measure.TAR);
+    }
+
+    private double measureTar(double wx, double wz) {
         double tar = Double.POSITIVE_INFINITY;
         double other = Double.POSITIVE_INFINITY;
         for (District district : districts) {
@@ -1034,19 +1151,18 @@ final class GielinorAtlas {
 
     /** A property of the regions, blended across their borders. Only erosion looks at the noise. */
     private double regional(double wx, double wz, Channel channel, double noise) {
-        double nearest = nearestAnchor(wx, wz);
+        Place at = weights(wx, wz);
+        double[] weights = at.weights();
         double total = 0;
-        double weights = 0;
-        for (Anchor anchor : anchors) {
-            double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
-            weights += weight;
-            total += weight * switch (channel) {
+        for (int i = 0; i < anchors.length; i++) {
+            Anchor anchor = anchors[i];
+            total += weights[i] * switch (channel) {
                 case EROSION -> anchor.erosion() + anchor.variety() * noise;
                 case UPLIFT -> anchor.uplift();
                 case DRYNESS -> anchor.dryness();
             };
         }
-        return total / weights;
+        return total / at.get(Measure.WEIGHT);
     }
 
     /** How much of a position is in a biome's region: 1 inside, 0 outside, and in between around the border. */
@@ -1055,23 +1171,46 @@ final class GielinorAtlas {
         if (fade <= 0) {
             return 0;
         }
-        double nearest = nearestAnchor(wx, wz);
+        Place at = weights(wx, wz);
+        double[] weights = at.weights();
         double own = 0;
-        double weights = 0;
-        for (Anchor anchor : anchors) {
-            double weight = Math.exp(REGION_SHARPNESS * (nearest - anchor.distanceTo(wx, wz)));
-            weights += weight;
-            own += anchor.biome() == biome ? weight : 0;
+        for (int i = 0; i < anchors.length; i++) {
+            own += anchors[i].biome() == biome ? weights[i] : 0;
         }
-        return fade * own / weights;
+        return fade * own / at.get(Measure.WEIGHT);
     }
 
-    private double nearestAnchor(double wx, double wz) {
-        double nearest = Double.MAX_VALUE;
-        for (Anchor anchor : anchors) {
-            nearest = Math.min(nearest, anchor.distanceTo(wx, wz));
+    /** How much each region counts at a position. */
+    private Place weights(double wx, double wz) {
+        Place at = distances(wx, wz);
+        if (at.lacks(Measure.WEIGHT)) {
+            double[] distances = at.distances();
+            double[] weights = at.weights();
+            double nearest = at.get(Measure.NEAREST);
+            double sum = 0;
+            for (int i = 0; i < anchors.length; i++) {
+                double weight = Math.exp(REGION_SHARPNESS * (nearest - distances[i]));
+                weights[i] = weight;
+                sum += weight;
+            }
+            at.set(Measure.WEIGHT, sum);
         }
-        return nearest;
+        return at;
+    }
+
+    /** How far a position is from each region, and from the closest. */
+    private Place distances(double wx, double wz) {
+        Place at = at(wx, wz);
+        if (at.lacks(Measure.NEAREST)) {
+            double[] distances = at.distances();
+            double nearest = Double.MAX_VALUE;
+            for (int i = 0; i < anchors.length; i++) {
+                distances[i] = anchors[i].distanceTo(wx, wz);
+                nearest = Math.min(nearest, distances[i]);
+            }
+            at.set(Measure.NEAREST, nearest);
+        }
+        return at;
     }
 
     static double smoothstep(double from, double to, double value) {

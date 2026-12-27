@@ -56,6 +56,17 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             return this == DUNES || this == MESAS || this == MOUNDS || this == TAR || this == OASES || this == TERRACES;
         }
 
+        /** Whether the map adds nothing here whatever the noise is, so that nobody has to ask for that. */
+        private boolean isNowhere(GielinorAtlas atlas, double wx, double wz) {
+            return switch (this) {
+                case DUNES -> atlas.isWithoutDunes(wx, wz);
+                case MESAS -> atlas.isWithoutMesas(wx, wz);
+                case MOUNDS -> atlas.isWithoutMounds(wx, wz);
+                case TAR -> atlas.isWithoutTar(wx, wz);
+                default -> false;
+            };
+        }
+
         @Override
         public String getSerializedName() {
             return name().toLowerCase(Locale.ROOT);
@@ -82,6 +93,9 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         }
         double wx = atlas.warpX(x, z);
         double wz = atlas.warpZ(x, z);
+        if (channel.isNowhere(atlas, wx, wz)) {
+            return 0;
+        }
         double value = noise.compute(context);
         return switch (channel) {
             case CONTINENTS -> atlas.continents(x, z, wx, wz, value);
