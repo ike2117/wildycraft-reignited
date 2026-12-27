@@ -248,10 +248,15 @@ even if no tick falls into it.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 
+## Chunk generation
+
+`python3 -B qa/chunkgen.py` measures how fast Gielinor generates and checks that a change to the generator leaves every block where it
+was. See [chunkgen/README.md](chunkgen/README.md).
+
 ## Testing the runner
 
 `python3 -B qa/tests/test_runner.py -v` runs the runner's self-tests with
-simulated builds and clients. To check failure reporting in Minecraft,
+simulated builds and clients, and `python3 -B qa/tests/test_chunkgen.py` those of the chunk generation tools. To check failure reporting in Minecraft,
 add `--inject-failure` to a focused run and expect exit code 1.
 
 ## Adding a gameplay check

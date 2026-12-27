@@ -26,6 +26,7 @@ import org.objectweb.asm.Opcodes;
  * or, before 26.1, the copy to the window in {@code RenderTarget.blitToScreen(int, int)}. The integrated server calls
  * {@code QaBridge.afterServerTick(this)} first in {@code MinecraftServer.waitUntilNextTick()}. In a dedicated server
  * ({@code -Dwildycraft.qa.side=server}) only {@code MinecraftServer.tickServer} is hooked, in the same way as the tick.
+ * {@code -Dwildycraft.qa.timers=true} adds the {@link StageTimers} of the chunk generation benchmark.
  */
 public final class QaAgent {
     static final String BRIDGE = "io/github/ike2117/wildycraft/qa/bootstrap/QaBridge";
@@ -49,6 +50,9 @@ public final class QaAgent {
         }
         inst.appendToBootstrapClassLoaderSearch(new JarFile(bridge));
         inst.addTransformer(new TickHook(inst));
+        if (Boolean.getBoolean("wildycraft.qa.timers")) {
+            inst.addTransformer(new StageTimers(inst));
+        }
         if (!SERVER) {
             // 26.1 has no such method, and copies the finished picture to the window in renderFrame.
             inst.addTransformer(new StartHook(inst, RENDER_TARGET, "blitToScreen(II)V", false, QaAgent::skippable));
@@ -57,7 +61,7 @@ public final class QaAgent {
     }
 
     /** Named game modules (ModLauncher) must read the bootstrap loader's unnamed module before their classes use the bridge. */
-    private static void readBridge(Instrumentation inst, Module module) throws ClassNotFoundException {
+    static void readBridge(Instrumentation inst, Module module) throws ClassNotFoundException {
         if (module == null || !module.isNamed()) {
             return;
         }
@@ -68,7 +72,7 @@ public final class QaAgent {
     }
 
     /** An exception in a transformer would only leave the class as it is. */
-    private static byte[] fail(String name, Throwable cause) {
+    static byte[] fail(String name, Throwable cause) {
         System.err.println("[wildycraft-qa] FATAL: cannot hook " + name + ": " + cause);
         cause.printStackTrace();
         Runtime.getRuntime().halt(70);
