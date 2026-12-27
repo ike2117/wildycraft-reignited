@@ -45,6 +45,8 @@ public final class GielinorBiomeSource extends BiomeSource {
 
     /** In the order of {@link GielinorBiome}. */
     private final List<Holder<Biome>> biomes;
+    /** Chunks generate on several threads at once. */
+    private final ThreadLocal<BiomeColumns> columns = ThreadLocal.withInitial(BiomeColumns::new);
 
     private GielinorBiomeSource(List<Holder<Biome>> biomes) {
         this.biomes = biomes;
@@ -70,7 +72,7 @@ public final class GielinorBiomeSource extends BiomeSource {
 
     @Override
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
-        return biomes.get(classify(quartX, quartZ, sampler).ordinal());
+        return biomes.get(columns.get().get(quartX, quartZ, sampler).ordinal());
     }
 
     /** The biome of a column, by quart position. */
