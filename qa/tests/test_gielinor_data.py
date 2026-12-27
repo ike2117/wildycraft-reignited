@@ -125,8 +125,13 @@ class GielinorData(unittest.TestCase):
         import terrain
         dug = terrain.carvers()["classic_cave"]["config"]["replaceable"]
 
-        wilderness = [rule for rule in surface.tops()["sequence"] + surface.fillers()["sequence"]
-                      if rule.get("if_true", {}).get("biome_is") == ["wildycraft:wilderness"]]
+        def of_wilderness(rule):
+            if rule.get("if_true", {}).get("biome_is") == ["wildycraft:wilderness"]:
+                return [rule]
+            return [found for inner in [*rule.get("sequence", []), *([rule["then_run"]] if "then_run" in rule else [])]
+                    for found in of_wilderness(inner)]
+
+        wilderness = of_wilderness(surface.tops()) + of_wilderness(surface.fillers())
         self.assertEqual(len(wilderness), 2)
         blocks = {block for rule in wilderness for block in land(rule)}
         self.assertIn("wildycraft:forinthry_cinder", blocks)
