@@ -6,11 +6,14 @@ const int LANDS = 7;
 const int STEPS = 32;
 // The size of FogMap in blocks, and the height of its brightest pixel.
 const float AROUND = 1024.0;
+const float CELL = 8.0;
 const float HIGHEST = 255.0 * 1.5;
+// Turns the drifts away from the axes of the world. Along those, a line of sight would stay in one plane of the noise and show it as a streak.
+const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758, -0.2424, 0.7809);
 
 layout(std140) uniform DistantFog {
     mat4 ToWorld;
-    // The camera, with x and z within the map, and how far the map reaches.
+    // The camera, with x and z within a few maps, and how far the map reaches.
     vec4 EyeRange;
     // The colour of the camera's own fog and where that ends.
     vec4 CameraColorEnd;
@@ -84,14 +87,18 @@ void main() {
         float t = from + (to - from) * u * root;
         float blocks = 1.5 * root * (to - from) / float(STEPS);
         vec3 at = EyeRange.xyz + way * t;
-        vec4 first = texture(LandSampler, at.xz / AROUND);
-        vec4 second = texture(GroundSampler, at.xz / AROUND);
+        // Between its cells the map has creases. A line of sight along an axis of the world would follow one for a long way, which shows
+        // as an edge in the sky. Spread over the width of a cell, the places that are read make the map smooth.
+        vec2 spread = fract(vec2(grain, grain * 7.31) + float(i) * vec2(0.7549, 0.5698)) - 0.5;
+        vec2 place = (at.xz + spread * CELL) / AROUND;
+        vec4 first = texture(LandSampler, place);
+        vec4 second = texture(GroundSampler, place);
         float up = at.y - second.a * HIGHEST;
         float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / EyeRange.w);
         there *= up < LayerCameraStart.y && dot(first, vec4(1.0)) + dot(second.rgb, vec3(1.0)) > 0.0 ? 1.0 : 0.0;
         if (there > 0.0) {
             // Two sizes of drifts, which move slowly and also make the top uneven.
-            vec3 air = vec3(at.x + Look.w * 0.02, at.y * 1.7, at.z + Look.w * 0.012);
+            vec3 air = TILT * vec3(at.x + Look.w * 0.02, at.y * 1.7, at.z + Look.w * 0.012);
             float drift = 0.65 * noise(air / 38.0) + 0.35 * noise(air / 13.0);
             float full = LayerCameraStart.x * (0.4 + 1.2 * drift);
             float down = clamp((LayerCameraStart.y - up) / (LayerCameraStart.y - full), 0.0, 1.0);

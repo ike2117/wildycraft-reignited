@@ -56,6 +56,9 @@ public final class DistantFog {
     private static final int LANDS = FogMap.LANDS.size();
     private static final String UNIFORMS = "DistantFog";
     private static final Supplier<String> LABEL = () -> "Distant fog";
+    /** The drifts of the fog jump when the camera passes so many maps, or after so many ticks. More would be too much for a float. */
+    private static final int MAPS = 16;
+    private static final long LONG = 1 << 20;
     /** Red, green and blue, but not alpha. */
     private static final int COLOURS = 7;
     public static final RenderPipeline PIPELINE = RenderPipeline.builder()
@@ -201,13 +204,13 @@ public final class DistantFog {
         toWorld.set(camera.projectionMatrix).mul(camera.viewRotationMatrix).invert();
         boolean zeroToOne = RenderSystem.getDevice().isZZeroToOne();
         toWorld.translate(-1, -1, zeroToOne ? 0 : -1).scale(2, 2, zeroToOne ? 1 : 2);
-        int around = FogMap.SIDE * FogMap.CELL;
+        int around = MAPS * FogMap.SIDE * FogMap.CELL;
         FogData fog = camera.fogData;
         to.putMat4f(toWorld);
         to.putVec4((float) Mth.positiveModulo(camera.pos.x, around), (float) camera.pos.y, (float) Mth.positiveModulo(camera.pos.z, around), range);
         to.putVec4(fog.color.x, fog.color.y, fog.color.z, fog.environmentalEnd);
         to.putVec4(style.full(), style.top(), map.highest(), fog.environmentalStart);
-        to.putVec4(style.most(), style.drifts(), style.pale(), level == null ? 0 : level.getGameTime() % 24000);
+        to.putVec4(style.most(), style.drifts(), style.pale(), level == null ? 0 : level.getGameTime() % LONG);
         for (int i = 0; i < LANDS; i++) {
             to.putVec4(ARGB.redFloat(colours[i]), ARGB.greenFloat(colours[i]), ARGB.blueFloat(colours[i]), ends[i]);
         }
