@@ -75,6 +75,7 @@ public final class DistantFog {
     private final float[] numbers = new float[NUMBERS];
     private final Matrix4f toWorld = new Matrix4f();
     private final FrustumIntersection view = new FrustumIntersection();
+    private final Underground underground = new Underground();
     //? if >=26.1 {
     private final SpatialAttributeInterpolator[] airs = new SpatialAttributeInterpolator[LANDS];
     private final Matrix4f projection = new Matrix4f();
@@ -281,6 +282,9 @@ public final class DistantFog {
             float light = land == GielinorBiome.FREMENNIK_ICELANDS || land == GielinorBiome.FREMENNIK_PEAKS ? 1 : 0;
             put(8 + LANDS + i, rate, START * starts[i] * rate, light, 0);
         }
+        // Two of the places that are left.
+        numbers[4 * (8 + LANDS) + 3] = underground.at(now, map, eye);
+        numbers[4 * (9 + LANDS) + 3] = map.lowest();
     }
 
     private void put(int row, float x, float y, float z, float w) {

@@ -206,6 +206,8 @@ mist and bubbles.
 shader pack, which turns it off. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
 In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
 `ShaderPacks`, try a real pack with Iris or Oculus.
+`gielinor.distant_fog_caves` digs a tunnel and a ravine below that land and checks that neither has any of its fog, that the fog outside still
+shows from the mouth of the tunnel (`distant_fog_mouth.png`), and that nothing jumps on the way out.
 The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
 fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
 its resources again. The pictures `distant_fog_half….png` have both.

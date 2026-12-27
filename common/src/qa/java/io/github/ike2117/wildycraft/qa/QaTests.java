@@ -106,6 +106,8 @@ final class QaTests {
         tests.put("gielinor.distant_fog", DistantFogTests::fromOutside);
         tests.put("gielinor.distant_fog_cost", DistantFogCostTests::onlyWhereNeeded);
         tests.put("gielinor.distant_fog_half", DistantFogHalfTests::looksLikeAllOfIt);
+        // The last one of these, as it digs where the others look.
+        tests.put("gielinor.distant_fog_caves", DistantFogCaveTests::noneUnderground);
         tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
         tests.put("gielinor.leaves", GielinorTreeTests::leaves);
         tests.put("gielinor.woods", GielinorTreeTests::woods);

@@ -672,6 +672,17 @@
       ]
     },
     {
+      "id": "gielinor.distant_fog_caves",
+      "screenshots": [
+        "distant_fog_cave.png",
+        "distant_fog_cave_off.png",
+        "distant_fog_ravine.png",
+        "distant_fog_ravine_off.png",
+        "distant_fog_mouth.png",
+        "distant_fog_mouth_off.png"
+      ]
+    },
+    {
       "id": "gielinor.trees_stand",
       "screenshots": []
     },

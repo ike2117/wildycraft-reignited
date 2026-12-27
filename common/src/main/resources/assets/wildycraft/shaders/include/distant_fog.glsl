@@ -24,6 +24,9 @@ const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758,
 #define ColorEnd(land) number(8 + (land))
 // How thick it gets with each block, how much of that its clear start takes away, and how much of its colour it loses in front of the sky.
 #define RateStart(land) number(15 + (land))
+// How far the camera is underground, from 0 to 1, and the lowest ground on the map.
+#define BURIED number(15).w
+#define LOWEST number(16).w
 // West, north, east and south of the box around all fog, as seen from the camera.
 #define Box number(22)
 
@@ -88,6 +91,12 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
         return vec4(0.0);
     }
 
+    // From underground, no line of sight that stays below all ground leaves the cave.
+    float buried = BURIED;
+    if (buried >= 1.0 && EyeRange.y + max(way.y * to, 0.0) < LOWEST) {
+        return vec4(0.0);
+    }
+
     vec2 part = crossing(way, from, to);
     if (part.x >= part.y) {
         return vec4(0.0);
@@ -95,7 +104,8 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
 
     // The steps outside of the box are left out. The others stay where they are, or the grain of the fog would change with the box.
     vec2 steps = float(STEPS) * pow(part, vec2(2.0 / 3.0)) - grain;
-    int first = max(int(ceil(steps.x)), 0);
+    // From underground, where the line of sight comes out can also be outside of the box.
+    int first = buried > 0.0 ? 0 : max(int(ceil(steps.x)), 0);
     int last = min(int(floor(steps.y)), STEPS - 1);
     vec4 rates = vec4(RateStart(0).x, RateStart(1).x, RateStart(2).x, RateStart(3).x);
     vec3 moreRates = vec3(RateStart(4).x, RateStart(5).x, RateStart(6).x);
@@ -119,7 +129,9 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
         vec4 lands = textureLod(LandSampler, place, 0.0);
         vec4 ground = textureLod(GroundSampler, place, 0.0);
         float up = at.y - ground.a * HIGHEST;
-        if (up >= layer.y || dot(lands, vec4(1.0)) + dot(ground.rgb, vec3(1.0)) <= 0.0) {
+        // The air of a cave is not that of the land above it. Once the line of sight has come out, it is outside for good.
+        buried = up > 0.0 ? 0.0 : buried;
+        if (buried >= 1.0 || up >= layer.y || dot(lands, vec4(1.0)) + dot(ground.rgb, vec3(1.0)) <= 0.0) {
             continue;
         }
         // Two sizes of drifts, which move slowly and also make the top uneven.
@@ -129,7 +141,7 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
         float down = clamp((layer.y - up) / (layer.y - full), 0.0, 1.0);
         float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / eye.w);
         there *= down * down * mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), look.y);
-        there *= 1.5 * root * (to - from) / float(STEPS);
+        there *= (1.0 - buried) * 1.5 * root * (to - from) / float(STEPS);
         vec4 parts = lands * rates * there;
         vec3 moreParts = ground.rgb * moreRates * there;
         // What is behind thick fog adds nothing to its colour.

@@ -79,6 +79,7 @@ public final class FogMap {
     private boolean uncounted;
     private boolean foggy;
     private float highest;
+    private float lowest;
     /** The first and the last cells with any fog. */
     private int lowX;
     private int lowZ;
@@ -103,6 +104,7 @@ public final class FogMap {
         Arrays.fill(there, false);
         foggy = false;
         highest = 0;
+        lowest = Float.MAX_VALUE;
         lowX = Integer.MAX_VALUE;
         lowZ = Integer.MAX_VALUE;
         highX = Integer.MIN_VALUE;
@@ -277,6 +279,9 @@ public final class FogMap {
         uncounted = false;
         nothing();
         for (int place = 0; place < CELLS; place++) {
+            int ground = shown[index(place, GROUND)] & 0xFF;
+            // 0 is a cell of which nothing is known.
+            lowest = ground == 0 ? lowest : Math.min(lowest, STEP * ground);
             boolean any = false;
             for (int land = 0; land < GROUND; land++) {
                 boolean has = shown[index(place, land)] != 0;
@@ -285,7 +290,7 @@ public final class FogMap {
             }
             if (any) {
                 foggy = true;
-                highest = Math.max(highest, STEP * (shown[index(place, GROUND)] & 0xFF));
+                highest = Math.max(highest, STEP * ground);
                 lowX = Math.min(lowX, cellX[place]);
                 lowZ = Math.min(lowZ, cellZ[place]);
                 highX = Math.max(highX, cellX[place]);
@@ -324,6 +329,27 @@ public final class FogMap {
     /** How high the ground below any fog is at most. */
     public float highest() {
         return highest;
+    }
+
+    /** How high the ground is at least, wherever that is known. */
+    public float lowest() {
+        return lowest;
+    }
+
+    /** About how high the ground is at a place, as the shader sees it, and 0 or little where that is not known. */
+    float ground(double x, double z) {
+        double cellsX = x / CELL - 0.5;
+        double cellsZ = z / CELL - 0.5;
+        int west = Mth.floor(cellsX);
+        int north = Mth.floor(cellsZ);
+        float partX = (float) (cellsX - west);
+        float partZ = (float) (cellsZ - north);
+        return Mth.lerp(partZ, Mth.lerp(partX, groundOf(west, north), groundOf(west + 1, north)),
+                Mth.lerp(partX, groundOf(west, north + 1), groundOf(west + 1, north + 1)));
+    }
+
+    private float groundOf(int cellsX, int cellsZ) {
+        return STEP * (shown[index(place(cellsX, cellsZ), GROUND)] & 0xFF);
     }
 
     /** Copies the two pictures, each four bytes for a cell. Returns false if they are the same as the last time. */
