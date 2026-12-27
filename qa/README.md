@@ -177,7 +177,9 @@ The `look-…` pictures always show the same places in every region, and `look-b
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano.
 `gielinor.cinder` checks where Forinthry Cinder lies and what it drops, `gielinor.wasteland` that the ground of the Wilderness is calm, has obstacles and never traps anyone, `gielinor.crater_shapes` that no crater is round and
-one can walk out of each, and `gielinor.mounds` that Fossil Island has mounds and that they stay small.
+one can walk out of each. `gielinor.crater_order` digs craters into even land that only the test has, one chunk after the other and the other way
+round, and checks that both come out the same, that no old ground stands in a molten core and that its lava has no way out, also above caves,
+and that every chunk that a crater or shell hole reaches into knows of it. `gielinor.mounds` checks that Fossil Island has mounds and that they stay small.
 `gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
 It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.
@@ -207,10 +209,14 @@ shader pack, which turns it off. In `look-distant_fog.png` the land ahead should
 In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
 `ShaderPacks`, try a real pack with Iris or Oculus.
 `gielinor.distant_fog_caves` digs a tunnel and a ravine below that land and checks that neither has any of its fog, that the fog outside still
-shows from the mouth of the tunnel (`distant_fog_mouth.png`), and that nothing jumps on the way out.
+shows from the mouth of the tunnel (`distant_fog_mouth.png`), that nothing jumps on the way out, and that the cave is known right after a jump
+into it and while the ground of other places is not (`distant_fog_unknown.png`).
+`gielinor.distant_fog_cost` checks that the fog is not drawn where it would not show, such as inside the swamp and on a river in it, and what its map
+keeps of the land around the camera when the view becomes shorter or the ground becomes known late.
 The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
 fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
-its resources again. The pictures `distant_fog_half….png` have both.
+its resources again. On 1.20.1 and 1.21.1 it also adds resource packs with a broken shader and with one of an older version of the mod: the game has
+to go on without the fog and have it again after the pack is gone. The pictures `distant_fog_half….png` have both.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.

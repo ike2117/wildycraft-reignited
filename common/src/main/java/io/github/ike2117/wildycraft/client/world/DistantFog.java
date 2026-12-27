@@ -176,8 +176,7 @@ public final class DistantFog {
         }
         put(5, fog.color.x, fog.color.y, fog.color.z, fog.environmentalEnd);
         fill(level, camera.pos, fog.environmentalStart);
-        drawn = true;
-        pass.draw(map, numbers, screen);
+        drawn = pass.draw(map, numbers, screen);
     }
     //?} else {
     /*/^*
@@ -231,8 +230,7 @@ public final class DistantFog {
         float[] colour = RenderSystem.getShaderFogColor();
         put(5, colour[0], colour[1], colour[2], end);
         fill(level, camera.getPosition(), haze.distances().ownStart());
-        drawn = true;
-        pass.draw(map, numbers, mc.getMainRenderTarget());
+        drawn = pass.draw(map, numbers, mc.getMainRenderTarget());
     }
     *///?}
 

@@ -17,9 +17,10 @@ public final class GielinorAirBlend {
     private static final double ALL = 16 * 16 * 16;
     /**
      * The water keeps a trace of its part. The game divides by the sum of the weights so far, so two kinds of water that come first
-     * with nothing left would make every number of the air not a number.
+     * with nothing left would make every number of the air not a number. With more left, a river with a swamp on every side would have
+     * air a little clearer than the swamp's, and {@link DistantFog} would be drawn there for nothing.
      */
-    private static final double MOVED = 1 - 1.0 / (1 << 16);
+    private static final double MOVED = 1 - 1.0 / (1 << 17);
 
     private final GielinorAir air = new GielinorAir();
 

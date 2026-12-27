@@ -43,6 +43,9 @@ public final class FogMap {
     /** How many cells to each side a cell's fog reaches out. */
     private static final int BLUR = 2;
     private static final int BLURRED = 2 * BLUR + 1;
+    /** How many cells to each side of the camera {@link Underground} asks about, and how many of them that takes to be read. */
+    private static final int CLOSE = 3;
+    private static final int CLOSE_READ = 2 * (CLOSE + BLUR) + 1;
 
     /** The places in a cell, from its middle. */
     private static final int[] PLACES_X = {0, -3, 2, 3};
@@ -77,6 +80,8 @@ public final class FogMap {
     /** Whether the pictures have to be copied, and whether what is known about all cells has to be found out again. */
     private boolean changed;
     private boolean uncounted;
+    /** Whether the cells around the camera have been read since the map was empty. */
+    private boolean settled;
     private boolean foggy;
     private float highest;
     private float lowest;
@@ -97,6 +102,7 @@ public final class FogMap {
         Arrays.fill(goal, (byte) 0);
         changed = true;
         uncounted = false;
+        settled = false;
         nothing();
     }
 
@@ -131,6 +137,9 @@ public final class FogMap {
             reach = far;
             evict();
         }
+        if (!settled) {
+            settled = settle(level);
+        }
         int across = 2 * reach + 1;
         for (int i = 0; i < READ; i++) {
             reading = (reading + 1) % (across * across);
@@ -144,22 +153,47 @@ public final class FogMap {
         }
     }
 
+    /** Reads the cells around the camera at once, and returns whether the world has all of them already. */
+    private boolean settle(ClientLevel level) {
+        boolean all = true;
+        for (int i = 0; i < CLOSE_READ * CLOSE_READ; i++) {
+            int x = middleX - CLOSE - BLUR + i % CLOSE_READ;
+            int z = middleZ - CLOSE - BLUR + i / CLOSE_READ;
+            read(level, x, z);
+            all &= biome[place(x, z)] != NOWHERE;
+        }
+        for (int i = 0; i < CLOSE_READ * CLOSE_READ; i++) {
+            aim(middleX - CLOSE - BLUR + i % CLOSE_READ, middleZ - CLOSE - BLUR + i / CLOSE_READ);
+        }
+        return all;
+    }
+
     /** Empties the cells that are out of reach now. No two within it share a place, so none of those is in the way of another one. */
     private void evict() {
         for (int place = 0; place < CELLS; place++) {
-            boolean near = Math.abs((long) cellX[place] - middleX) <= reach && Math.abs((long) cellZ[place] - middleZ) <= reach;
-            if (near || cellX[place] == Integer.MIN_VALUE) {
+            if (cellX[place] == Integer.MIN_VALUE) {
                 continue;
             }
-            cellX[place] = Integer.MIN_VALUE;
-            biome[place] = NOWHERE;
-            for (int channel = 0; channel <= GROUND; channel++) {
-                shown[index(place, channel)] = 0;
-                goal[index(place, channel)] = 0;
+            long east = (long) cellX[place] - middleX;
+            long south = (long) cellZ[place] - middleZ;
+            if (Math.abs(east) > reach || Math.abs(south) > reach) {
+                cellX[place] = Integer.MIN_VALUE;
+                biome[place] = NOWHERE;
+                blank(place);
+            } else if (Math.max(east, south) > reach - BLUR) {
+                // The last rows are only read for those before them. Nothing would change what they show, until they are out of reach.
+                blank(place);
             }
-            changed = true;
-            uncounted = true;
         }
+    }
+
+    private void blank(int place) {
+        for (int channel = 0; channel <= GROUND; channel++) {
+            shown[index(place, channel)] = 0;
+            goal[index(place, channel)] = 0;
+        }
+        changed = true;
+        uncounted = true;
     }
 
     private static int place(int x, int z) {
@@ -249,10 +283,17 @@ public final class FogMap {
             float share = land > 0 ? shares[i] / land : 0;
             goal[index(place, i)] = (byte) Math.round(255 * near * (water ? share * share : share));
         }
-        byte ground = (byte) Mth.clamp(Math.round(up / Math.max(all, 1) / STEP), 0, 255);
-        goal[index(place, GROUND)] = ground;
-        if (shown[index(place, GROUND)] == 0) {
-            shown[index(place, GROUND)] = ground;
+        // 0 is for ground of which nothing is known.
+        level(index(place, GROUND), all > 0 ? (byte) Mth.clamp(Math.round(up / all / STEP), 1, 255) : 0);
+    }
+
+    /** Sets the height that a cell should show. Between known and unknown there is nothing that it could pass on its way. */
+    private void level(int index, byte ground) {
+        goal[index] = ground;
+        if (shown[index] != ground && (shown[index] == 0 || ground == 0)) {
+            shown[index] = ground;
+            changed = true;
+            uncounted = true;
         }
     }
 
@@ -348,8 +389,9 @@ public final class FogMap {
                 Mth.lerp(partX, groundOf(west, north + 1), groundOf(west + 1, north + 1)));
     }
 
-    private float groundOf(int cellsX, int cellsZ) {
-        return STEP * (shown[index(place(cellsX, cellsZ), GROUND)] & 0xFF);
+    private float groundOf(int x, int z) {
+        int place = place(x, z);
+        return cellX[place] == x && cellZ[place] == z ? STEP * (shown[index(place, GROUND)] & 0xFF) : 0;
     }
 
     /** Copies the two pictures, each four bytes for a cell. Returns false if they are the same as the last time. */

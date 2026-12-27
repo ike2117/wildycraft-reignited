@@ -1,9 +1,11 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.client.world.DistantFog;
+import io.github.ike2117.wildycraft.client.world.FogMap;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.Callable;
 import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
@@ -62,11 +64,14 @@ final class DistantFogCaveTests {
             stand(q, visit, start, view.yaw(), 0);
             QaContext.equal(underground(q, start), 1F, "how far underground a tunnel is");
             checkClear(q, "distant_fog_cave", 0);
+            QaContext.equal(q.client(() -> arrived(q, start)), 1F, "how far underground a tunnel is one tick after a jump into it");
+            q.ticks(SETTLE);
+            unknown(q);
 
             Vec3 up = way(view, UP);
             dig(q, start, up, MOUTH, 1);
             stand(q, visit, start, view.yaw(), UP);
-            double mouth = middle(takeBoth(q, "distant_fog_mouth"));
+            double mouth = middle(takeBoth(q, "distant_fog_mouth", () -> null));
             QaContext.check(mouth > SEEN, "from inside a cave, the fog changes a pixel of its mouth by " + mouth);
             q.client(() -> {
                 walk(q, start, up);
@@ -81,6 +86,30 @@ final class DistantFogCaveTests {
         } finally {
             q.client(() -> q.mc.options.particles().set(particles));
         }
+    }
+
+    /** Has the map forget all, as after a jump, and look around once. */
+    private static float arrived(QaContext q, Vec3 eye) throws ReflectiveOperationException {
+        FogMap map = (FogMap) QaReflect.get(DistantFog.INSTANCE, "map");
+        map.leave();
+        map.tick(q.mc.level, eye.x, eye.z, 16 * VIEW);
+        return undergroundNow(q, eye);
+    }
+
+    /** Ground of which the map knows nothing does not count as a way out of the cave: here every third cell along each axis. */
+    private static void unknown(QaContext q) throws IOException, ReflectiveOperationException {
+        compare(takeBoth(q, "distant_fog_unknown", () -> {
+            Object map = QaReflect.get(DistantFog.INSTANCE, "map");
+            byte[] shown = (byte[]) QaReflect.get(map, "shown");
+            for (int cell = 0; cell < FogMap.SIDE * FogMap.SIDE; cell++) {
+                int height = 4 * (FogMap.SIDE * FogMap.SIDE + cell) + 3;
+                shown[height] = (cell % FogMap.SIDE + cell / FogMap.SIDE) % 3 == 0 ? 0 : shown[height];
+            }
+            QaReflect.set(map, "changed", true);
+            // As over a land with a deep valley, or the shader leaves out all that stays below the lowest ground.
+            QaReflect.set(map, "lowest", 0F);
+            return null;
+        }), "distant_fog_unknown", 0);
     }
 
     private static int lowest(QaContext q, DistantFogTests.View view) {
@@ -145,7 +174,10 @@ final class DistantFogCaveTests {
     }
 
     private static void checkClear(QaContext q, String name, int half) throws IOException, ReflectiveOperationException {
-        BufferedImage[] both = takeBoth(q, name);
+        compare(takeBoth(q, name, () -> null), name, half);
+    }
+
+    private static void compare(BufferedImage[] both, String name, int half) {
         int worst = 0;
         for (int y = half * both[0].getHeight() / 2; y < both[0].getHeight(); y++) {
             for (int x = 0; x < both[0].getWidth(); x++) {
@@ -166,12 +198,16 @@ final class DistantFogCaveTests {
         return sum / side / side;
     }
 
-    /** Takes one moment with the fog and without it. Without a level the fog is not drawn, and no tick gives it another one meanwhile. */
-    private static BufferedImage[] takeBoth(QaContext q, String name) throws IOException, ReflectiveOperationException {
+    /**
+     * Takes one moment with the fog and without it, after an action between the ticks. Without a level the fog is not drawn, and no tick
+     * gives it another one meanwhile.
+     */
+    private static BufferedImage[] takeBoth(QaContext q, String name, Callable<Object> first) throws IOException, ReflectiveOperationException {
         QaContext.check(q.client(DistantFog.INSTANCE::isDrawn), "no fog is drawn for " + name);
         QaClock clock = q.runtime.clock;
         clock.hold();
         try {
+            q.runtime.afterFrames(1, first);
             q.captureFrame(name + ".png", 2);
             Object level = q.runtime.afterFrames(1, () -> level(null));
             q.captureFrame(name + "_off.png", 2);

@@ -30,6 +30,7 @@ import net.minecraft.client.renderer.MappableRingBuffer;
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -121,10 +122,10 @@ public final class DistantFogPass {
         }
     }
 
-    /** Draws the fog over a screen. */
-    void draw(FogMap map, float[] numbers, RenderTarget screen) {
+    /** Draws the fog over a screen, and returns whether it could. */
+    boolean draw(FogMap map, float[] numbers, RenderTarget screen) {
         if (screen.getColorTextureView() == null || screen.getDepthTextureView() == null) {
-            return;
+            return false;
         }
         if (pictures == null) {
             pictures = Pictures.create();
@@ -145,6 +146,7 @@ public final class DistantFogPass {
         run(encoder, HALF_PIPELINE, small.view, screen.getDepthTextureView(), pictures, null);
         run(encoder, PIPELINE, screen.getColorTextureView(), screen.getDepthTextureView(), pictures, small.view);
         pictures.uniforms.rotate();
+        return true;
     }
 
     private static void run(CommandEncoder encoder, RenderPipeline pipeline, GpuTextureView to, GpuTextureView depth, Pictures pictures,
@@ -244,17 +246,28 @@ public final class DistantFogPass {
 
     /^* Takes a shader, which the events of the loaders load. ^/
     public void use(ShaderInstance loaded) {
-        shader = loaded;
+        shader = checked(loaded);
     }
 
     public void useHalf(ShaderInstance loaded) {
-        halfShader = loaded;
+        halfShader = checked(loaded);
     }
 
-    /^* Draws the fog over a screen. ^/
-    void draw(FogMap map, float[] numbers, RenderTarget screen) {
+    /^* A resource pack made for another version of the mod may have a shader with other numbers. To fill those would crash the game. ^/
+    @Nullable
+    private static ShaderInstance checked(ShaderInstance loaded) {
+        Uniform numbers = loaded.getUniform(NUMBERS);
+        if (numbers != null && numbers.getType() == Uniform.UT_FLOAT1 && numbers.getCount() == DistantFog.NUMBERS) {
+            return loaded;
+        }
+        WildycraftMod.LOGGER.error("The shader {} is not one for this version of the mod. There is no distant fog.", loaded.getName());
+        return null;
+    }
+
+    /^* Draws the fog over a screen, and returns whether it could. ^/
+    boolean draw(FogMap map, float[] numbers, RenderTarget screen) {
         if (shader == null || halfShader == null) {
-            return;
+            return false;
         }
         if (pictures == null) {
             pictures = Pictures.create();
@@ -263,6 +276,15 @@ public final class DistantFogPass {
             write(pictures.lands, FogMap.SIDE, pictures.landBytes);
             write(pictures.ground, FogMap.SIDE, pictures.groundBytes);
         }
+        try {
+            both(shader, halfShader, pictures, numbers, screen);
+        } finally {
+            restore(pictures, screen);
+        }
+        return true;
+    }
+
+    private void both(ShaderInstance shader, ShaderInstance halfShader, Pictures pictures, float[] numbers, RenderTarget screen) {
         Half small = half(screen.width, screen.height);
         GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, pictures.frame);
         RenderSystem.disableDepthTest();
@@ -276,11 +298,18 @@ public final class DistantFogPass {
         RenderSystem.colorMask(true, true, true, false);
         shader.setSampler(HALF, small.fog);
         run(shader, numbers, screen.getColorTextureId(), screen.getDepthTextureId(), pictures);
+    }
+
+    /^* Leaves everything as the game expects it after the world. The game may delete the screen's picture, which must not live on here. ^/
+    private static void restore(Pictures pictures, RenderTarget screen) {
+        VertexBuffer.unbind();
+        GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, pictures.frame);
+        GlStateManager._glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL30C.GL_TEXTURE_2D, 0, 0);
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-        screen.bindWrite(false);
+        screen.bindWrite(true);
     }
 
     private static void run(ShaderInstance shader, float[] numbers, int to, int depth, Pictures pictures) {
@@ -293,7 +322,6 @@ public final class DistantFogPass {
         shader.setSampler(DRIFT, pictures.drifts);
         pictures.square.bind();
         pictures.square.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
-        VertexBuffer.unbind();
     }
 
     private static void write(int picture, int side, ByteBuffer bytes) {

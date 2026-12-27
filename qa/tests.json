@@ -562,6 +562,10 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.crater_order",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.mounds",
       "screenshots": []
     },
@@ -676,6 +680,8 @@
       "screenshots": [
         "distant_fog_cave.png",
         "distant_fog_cave_off.png",
+        "distant_fog_unknown.png",
+        "distant_fog_unknown_off.png",
         "distant_fog_ravine.png",
         "distant_fog_ravine_off.png",
         "distant_fog_mouth.png",

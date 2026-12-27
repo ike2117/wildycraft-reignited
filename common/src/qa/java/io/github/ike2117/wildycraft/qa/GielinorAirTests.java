@@ -1,5 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
+//? if >=26.1
+import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.GielinorAir;
 //? if >=26.1
 import io.github.ike2117.wildycraft.client.world.GielinorAirBlend;
@@ -42,7 +44,7 @@ final class GielinorAirTests {
     }
 
     /** Every land against every kind of water, on a map of its own: a strip of water through the land, and then a coast. */
-    static void everyShore(QaContext q) {
+    static void everyShore(QaContext q) throws ReflectiveOperationException {
         Map<GielinorBiome, Holder<Biome>> biomes = q.server(() -> biomes(q));
         for (GielinorBiome land : GielinorBiome.ALL) {
             for (GielinorBiome water : WATERS) {
@@ -86,7 +88,7 @@ final class GielinorAirTests {
 
     //? if >=26.1 {
     /** Where a river meets the beach well inside a land, both give all of their part to it. The game must not divide by nothing then. */
-    private static void twoWaters(Map<GielinorBiome, Holder<Biome>> biomes) {
+    private static void twoWaters(Map<GielinorBiome, Holder<Biome>> biomes) throws ReflectiveOperationException {
         BiomeManager.NoiseBiomeSource level = (x, y, z) -> biomes.get(Math.abs(x) > 4 ? GielinorBiome.MORYTANIA_SWAMP
                 : x < 0 ? GielinorBiome.GIELINOR_RIVER : GielinorBiome.GIELINOR_BEACH);
         GielinorAir air = new GielinorAir();
@@ -100,6 +102,9 @@ final class GielinorAirTests {
         float end = blended.applyAttributeLayer(EnvironmentAttributes.FOG_END_DISTANCE, 1024F);
         float swamp = biomes.get(GielinorBiome.MORYTANIA_SWAMP).value().getAttributes().applyModifier(EnvironmentAttributes.FOG_END_DISTANCE, 1024F);
         QaContext.check(Math.abs(end - swamp) < 0.1, "the fog between river and beach ends at " + end + " and not at " + swamp);
+        // The fog that shows from afar would be drawn there at full cost, and change nothing.
+        float same = (float) QaReflect.get(DistantFog.INSTANCE, "SAME");
+        QaContext.check(end <= same * swamp, "the fog between river and beach ends at " + end + ", which counts as clearer than " + swamp);
     }
     //?}
 
@@ -179,7 +184,15 @@ final class GielinorAirTests {
         // The tests run in silence, in which older versions play nothing at all.
         OptionInstance<Double> master = q.mc.options.getSoundSourceOptionInstance(SoundSource.MASTER);
         double loudness = master.get();
-        master.set(1.0);
+        try {
+            master.set(1.0);
+            return heard(q, air, sounds);
+        } finally {
+            master.set(loudness);
+        }
+    }
+
+    private static float heard(QaContext q, GielinorAir air, ShoreSounds sounds) {
         air.lookAround(q.mc.level, q.mc.level.getGameTime(), GielinorAir.range(q.mc), q.mc.player.getX(), q.mc.player.getZ());
         sounds.tick(q.mc, air, true, q.mc.level.getRandom());
         float volume = sounds.volume();
@@ -192,7 +205,6 @@ final class GielinorAirTests {
         QaContext.check(sounds.isPlaying(q.mc), "the sound of the land does not come back after the game has stopped all sounds");
         sounds.tick(q.mc, air, false, q.mc.level.getRandom());
         QaContext.equal(sounds.volume(), 0F, "the volume away from the water");
-        master.set(loudness);
         return volume;
     }
 

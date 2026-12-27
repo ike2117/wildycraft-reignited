@@ -63,6 +63,15 @@ vec2 crossing(vec3 way, float from, float to) {
     return clamp((vec2(max(near.x, near.y), min(far.x, far.y)) - from) / (to - from), 0.0, 1.0);
 }
 
+// Whether the map knows the ground at a place: all of the four cells that the graphics card blends there. 0 stands for unknown ground.
+bool isKnown(vec2 place) {
+    ivec2 size = textureSize(GroundSampler, 0);
+    ivec2 cell = ivec2(floor(place * vec2(size) - 0.5));
+    return min(min(texelFetch(GroundSampler, cell & (size - 1), 0).a, texelFetch(GroundSampler, (cell + ivec2(1, 0)) & (size - 1), 0).a),
+            min(texelFetch(GroundSampler, (cell + ivec2(0, 1)) & (size - 1), 0).a,
+                    texelFetch(GroundSampler, (cell + 1) & (size - 1), 0).a)) > 0.0;
+}
+
 // The random number from 0 to 1 of a pixel, by which the steps of its line of sight are moved.
 float grainOf(vec2 pixel) {
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
@@ -130,7 +139,9 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
         vec4 ground = textureLod(GroundSampler, place, 0.0);
         float up = at.y - ground.a * HIGHEST;
         // The air of a cave is not that of the land above it. Once the line of sight has come out, it is outside for good.
-        buried = up > 0.0 ? 0.0 : buried;
+        if (buried > 0.0 && up > 0.0 && isKnown(place)) {
+            buried = 0.0;
+        }
         if (buried >= 1.0 || up >= layer.y || dot(lands, vec4(1.0)) + dot(ground.rgb, vec3(1.0)) <= 0.0) {
             continue;
         }

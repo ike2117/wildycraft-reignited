@@ -338,6 +338,21 @@ class LogScan(unittest.TestCase):
         self.assertEqual(self.scan(forge), [])
         self.assertEqual(self.scan(self.BEGIN + self.WARNING + self.END + self.BEGIN + self.BROKEN + self.END), [])
 
+    def test_expected_shader_problems(self):
+        begin = self.BEGIN.replace("scythe-settings", "fog-shaders").replace("Server", "Render")
+        end = self.END.replace("scythe-settings", "fog-shaders").replace("Server", "Render")
+        old = ("[1:0:0] [Render thread/ERROR] (wildycraft) The shader wildycraft:distant_fog_half is not one for this version of the mod. "
+               "There is no distant fog.\n")
+        broken = ("[1:0:0] [Render thread/ERROR] (wildycraft) Cannot load the shaders of the distant fog\n"
+                  "net.minecraft.server.ChainedJsonException: Invalid shaders/core/distant_fog.json: Couldn't compile fragment program "
+                  "(file/wildycraft_qa_fog, wildycraft:distant_fog) : 0:13(1): error: syntax error\n"
+                  "\tat io.github.ike2117.wildycraft.forge.client.WildycraftForgeClient.onShaders(WildycraftForgeClient.java:136)\n")
+        self.assertEqual(self.scan(begin + broken + end + begin + old + end), [])
+        for text in (old, broken, begin + old.replace("Render", "Server") + end, begin + broken.replace("file/wildycraft_qa_fog", "wildycraft") + end,
+                     begin + old + "\tat io.github.ike2117.wildycraft.Fog.draw(Fog.java:1)\n" + end,
+                     begin.replace("Render", "Server") + old + end.replace("Render", "Server"), begin + broken):
+            self.assertTrue(self.scan(text), text)
+
     def test_only_expected_problems(self):
         begin, end, warning, broken = self.BEGIN, self.END, self.WARNING, self.BROKEN
         cases = [

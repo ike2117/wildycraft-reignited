@@ -76,6 +76,8 @@ final class DistantFogHalfTests {
             resize(q, WIDTH, HEIGHT);
             compare(q, "distant_fog_half_resized");
             reload(q);
+            //? if <26.1
+            /*DistantFogShaderTests.otherPacks(q);*/
             compare(q, "distant_fog_half_reloaded");
             q.client(() -> QaReflect.set(packs, "inUse", MethodHandles.constant(boolean.class, true)));
             q.ticks(2);
@@ -107,7 +109,7 @@ final class DistantFogHalfTests {
         q.ticks(2);
     }
 
-    private static void reload(QaContext q) {
+    static void reload(QaContext q) {
         CompletableFuture<Void> loaded = q.client(() -> q.mc.reloadResourcePacks());
         q.waitClient("the resources", PATIENCE, () -> loaded.isDone() && q.mc.getOverlay() == null);
         q.ticks(2);
