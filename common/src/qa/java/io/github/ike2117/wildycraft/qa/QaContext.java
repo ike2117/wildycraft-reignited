@@ -51,6 +51,9 @@ final class QaContext {
         void run() throws Exception;
     }
 
+    /** Loading takes real time, in which many ticks pass. The test's deadline is the real limit. */
+    private static final int LOADING_TICKS = 6_000;
+
     final QaClientRuntime runtime;
     final Minecraft mc;
     final QaSpec spec;
@@ -137,6 +140,19 @@ final class QaContext {
             steps.run();
         } finally {
             runtime.clock.unseen(false);
+        }
+    }
+
+    /**
+     * Waits for the game to load its resources again. Behind its loading screen it draws the whole world, which nobody looks at and
+     * which only takes the processors from the loading, so hardly any frame is drawn. All that come after are.
+     */
+    void waitForResources(BooleanSupplier check) {
+        runtime.clock.rare(true);
+        try {
+            unseen(() -> waitClient("the resources", LOADING_TICKS, check));
+        } finally {
+            runtime.clock.rare(false);
         }
     }
 

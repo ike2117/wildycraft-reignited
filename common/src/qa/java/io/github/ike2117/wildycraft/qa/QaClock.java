@@ -31,6 +31,8 @@ final class QaClock {
     private static final int FINE_TICKS = 2;
     /** While a test only lets time pass, one frame in this many is drawn. */
     private static final int DRAWN_FRAME = 4;
+    /** While it waits for the game to load its resources, or checks a land that nobody is in, one in this many. */
+    private static final int RARE_FRAME = 16;
     private static final long GRACE_NANOS = 250_000_000L;
     /** Far longer than a garbage collection, a slow frame or a server tick that generates a dimension. */
     private static final long PATIENCE_NANOS = 10_000_000_000L;
@@ -57,6 +59,7 @@ final class QaClock {
     private int coarseFrames;
     /** Whether nobody looks at any frame until further notice. */
     private boolean unseen;
+    private boolean rare;
     private long serverTicks;
     private Thread server;
     /** Whether the client waits for the server to tick, or the test for the server to begin a task. */
@@ -164,7 +167,7 @@ final class QaClock {
             coarseFrames = coarse ? coarseFrames + 1 : 0;
             // It may be asleep until the next tick, by the wall clock.
             LockSupport.unpark(server);
-            return coarseFrames % DRAWN_FRAME != 0;
+            return coarseFrames % (rare ? RARE_FRAME : DRAWN_FRAME) != 0;
         }
     }
 
@@ -296,6 +299,13 @@ final class QaClock {
     void unseen(boolean unseen) {
         synchronized (lock) {
             this.unseen = unseen;
+        }
+    }
+
+    /** Whether fewer of the unseen frames are drawn than usual. Every tick and every upload to the graphics driver still takes place. */
+    void rare(boolean rare) {
+        synchronized (lock) {
+            this.rare = rare;
         }
     }
 

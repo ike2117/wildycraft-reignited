@@ -22,9 +22,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 /** The built-in resource pack that shows weapons in 3D. */
 final class WeaponModelPackTests {
-    /** A resource reload on a busy machine, with the loading overlay fading out after it. */
-    private static final int RELOAD_TICKS = 600;
-
     /** Just fits the whole player, so that plates and trims are large enough to judge. */
     static final int TORVA_FOV = 52;
 
@@ -68,7 +65,7 @@ final class WeaponModelPackTests {
         if (!changed) {
             return;
         }
-        q.waitClient("resources to reload", RELOAD_TICKS, () -> q.mc.getOverlay() == null && hasModel(q) == on);
+        q.waitForResources(() -> q.mc.getOverlay() == null && hasModel(q) == on);
         checkModels(q, on);
         q.ticks(5);
     }
