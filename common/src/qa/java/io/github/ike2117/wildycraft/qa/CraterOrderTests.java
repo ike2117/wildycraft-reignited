@@ -40,6 +40,7 @@ final class CraterOrderTests {
     private static final int GLOWING = 30;
     private static final int HOLE = 100;
     private static final int LEAST = 15;
+    private static final int SHELLS = 3;
     /** As in WarCratersFeature: where the noise for the floors is. */
     private static final int LUMPS = 9_000;
     /** The craters whose whole surroundings are dug, and how many chunks to each side. */
@@ -82,7 +83,7 @@ final class CraterOrderTests {
     static void sameInAnyOrder(QaContext q) {
         List<Hole> craters = q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
-            everyChunkKnows(level);
+            shellHoles(level, everyChunkKnows(level));
             Set<Hole> found = new LinkedHashSet<>();
             lists(level, new GielinorMap.Spot(0, 0), WIDE, APART).forEach(found::addAll);
             return found.stream().filter(hole -> hole.glow() < HOLE).toList();
@@ -120,7 +121,7 @@ final class CraterOrderTests {
     }
 
     /** Every chunk that a crater or a shell hole reaches into knows of it, or its edge would be cut off at the border. */
-    private static void everyChunkKnows(ServerLevel level) throws ReflectiveOperationException {
+    private static Set<Hole> everyChunkKnows(ServerLevel level) throws ReflectiveOperationException {
         List<Set<Hole>> lists = lists(level, MIDDLE, CHUNKS, 1);
         Set<Hole> all = new LinkedHashSet<>();
         lists.forEach(all::addAll);
@@ -132,6 +133,27 @@ final class CraterOrderTests {
                 QaContext.check(!hole.reaches(x, z) || lists.get(i).contains(hole), "the chunk " + x + ", " + z + " does not know of " + hole);
             }
         }
+        return all;
+    }
+
+    /** Shell holes with their middle at the border of a chunk, and no other crater there, are dug on both sides of it. */
+    private static void shellHoles(ServerLevel level, Set<Hole> all) {
+        int dug = 0;
+        for (Hole hole : all) {
+            boolean alone = all.stream().noneMatch(other -> other != hole && Math.max(Math.abs(other.x() - hole.x()), Math.abs(other.z() - hole.z()))
+                    <= other.reach() + 1);
+            int west = hole.x() & 15;
+            if (hole.glow() != HOLE || !alone || west != 0 && west != 15) {
+                continue;
+            }
+            dug++;
+            int beyond = hole.x() + (west == 0 ? -1 : 1);
+            for (Land land : finished(level, hole, 1, false)) {
+                QaContext.check(land.top(hole.x(), hole.z(), false) < TOP, "nothing is dug in the middle of " + hole);
+                QaContext.check(land.top(beyond, hole.z(), false) < TOP, "nothing is dug beyond the border of a chunk in " + hole);
+            }
+        }
+        QaContext.check(dug >= SHELLS, "only " + dug + " shell holes at the border of a chunk");
     }
 
     /** Digs the middles of many craters one column after the other, from both ends. */
@@ -158,7 +180,8 @@ final class CraterOrderTests {
                 int next = j < DUG * DUG ? j : 2 * DUG * DUG - 1 - j;
                 column.invoke(null, at, List.of(made), x + next % DUG - DUG / 2, z + next / DUG - DUG / 2);
             }
-            lava += compare(Hole.of(made), lands[0], lands[1]);
+            same(Hole.of(made), lands[0], lands[1]);
+            lava += look(Hole.of(made), lands[0]);
         }
         return lava;
     }
@@ -180,8 +203,14 @@ final class CraterOrderTests {
         return new BlockPos(chunkX << 4, 0, chunkZ << 4);
     }
 
-    /** Digs the chunks around a crater in two orders, compares them, and looks at its middle. Returns how much lava is there. */
+    /** Digs the chunks around a crater in two orders, and returns how much lava is there. */
     private static int dig(ServerLevel level, Hole hole, int around, boolean caves) {
+        List<Land> lands = finished(level, hole, around, caves);
+        return look(hole, lands.get(0));
+    }
+
+    /** The land around a crater, with its chunks finished one after the other and the other way round. Both have to be the same. */
+    private static List<Land> finished(ServerLevel level, Hole hole, int around, boolean caves) {
         List<BlockPos> chunks = new ArrayList<>();
         for (int i = 0; i < (2 * around + 1) * (2 * around + 1); i++) {
             chunks.add(corner((hole.x() >> 4) + i % (2 * around + 1) - around, (hole.z() >> 4) + i / (2 * around + 1) - around));
@@ -191,16 +220,21 @@ final class CraterOrderTests {
         Collections.reverse(chunks);
         Land other = new Land(level, caves);
         chunks.forEach(other::finish);
-        return compare(hole, one, other);
+        same(hole, one, other);
+        return List.of(one, other);
     }
 
-    private static int compare(Hole hole, Land one, Land other) {
-        boolean caves = one.caves;
+    private static void same(Hole hole, Land one, Land other) {
         Set<BlockPos> differ = new LinkedHashSet<>(one.blocks.keySet());
         differ.addAll(other.blocks.keySet());
         differ.removeIf(pos -> one.get(pos).equals(other.get(pos)));
-        QaContext.check(differ.isEmpty(), differ.size() + " blocks around " + hole + " depend on the order of the chunks, caves " + caves + ": "
+        QaContext.check(differ.isEmpty(), differ.size() + " blocks around " + hole + " depend on the order of the chunks, caves " + one.caves + ": "
                 + differ.stream().limit(4).map(pos -> pos.toShortString() + " " + one.get(pos) + " or " + other.get(pos)).toList());
+    }
+
+    /** Checks the middle of a crater, and returns how much lava is there. */
+    private static int look(Hole hole, Land one) {
+        boolean caves = one.caves;
         for (int i = 0; i < (2 * CORE + 1) * (2 * CORE + 1); i++) {
             int dx = i % (2 * CORE + 1) - CORE;
             int dz = i / (2 * CORE + 1) - CORE;

@@ -92,6 +92,8 @@ final class DistantFogCaveTests {
     private static float arrived(QaContext q, Vec3 eye) throws ReflectiveOperationException {
         FogMap map = (FogMap) QaReflect.get(DistantFog.INSTANCE, "map");
         map.leave();
+        // Where the map goes on reading is far from the camera then, so that only what it reads first can know of the cave.
+        QaReflect.set(map, "reading", 0);
         map.tick(q.mc.level, eye.x, eye.z, 16 * VIEW);
         return undergroundNow(q, eye);
     }

@@ -179,7 +179,7 @@ cracks is enclosed, and still lies there after every block of it was told to flo
 `gielinor.cinder` checks where Forinthry Cinder lies and what it drops, `gielinor.wasteland` that the ground of the Wilderness is calm, has obstacles and never traps anyone, `gielinor.crater_shapes` that no crater is round and
 one can walk out of each. `gielinor.crater_order` digs craters into even land that only the test has, one chunk after the other and the other way
 round, and checks that both come out the same, that no old ground stands in a molten core and that its lava has no way out, also above caves,
-and that every chunk that a crater or shell hole reaches into knows of it. `gielinor.mounds` checks that Fossil Island has mounds and that they stay small.
+and that every chunk that a crater or shell hole reaches into knows of it, and digs its part of the hole. `gielinor.mounds` checks that Fossil Island has mounds and that they stay small.
 `gielinor.troll_rock` checks that Troll Country is made of ledges and walls, and that the walls show level bands of several rocks.
 It also finishes chunks that have nothing finished around them and checks that the walls just beyond their edges have their bands already, as ore
 would cut into them otherwise. Some of those walls have to be ones that are only steep below powder snow.

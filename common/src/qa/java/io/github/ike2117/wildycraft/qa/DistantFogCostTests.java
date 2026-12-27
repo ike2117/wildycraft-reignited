@@ -27,6 +27,7 @@ final class DistantFogCostTests {
     /** The cells of a map with a range of one chunk, in blocks. */
     private static final int CLOSE = 72;
     private static final int CLOSE_RANGE = 16;
+    private static final int SHORTEST = 32;
     /** The bytes of each picture, and how far a cell's height is behind its first land. */
     private static final int BYTES = 4 * FogMap.SIDE * FogMap.SIDE;
     private static final int GROUND = BYTES + 3;
@@ -55,6 +56,7 @@ final class DistantFogCostTests {
             QaContext.check(q.client(DistantFog.INSTANCE::isDrawn), "no fog is drawn in front of a foggy land");
             q.client(() -> flight(q, at));
             q.client(() -> learn(q, at));
+            q.client(() -> arrive(q, at));
             q.note(q.client(() -> time(q)));
             //? if >=26.1
             projection(q);
@@ -169,6 +171,23 @@ final class DistantFogCostTests {
         for (int cell : last) {
             QaContext.equal(shown[cell], (byte) 0, "the ground in the last rows after the view has become shorter");
             QaContext.equal(shown[cell - GROUND], (byte) 0, "the fog in the last rows after the view has become shorter");
+        }
+    }
+
+    /** Right after a jump, with the shortest view of the game, the map shows nothing in the rows that it does not keep up with. */
+    private static void arrive(QaContext q, GielinorMap.Spot at) throws ReflectiveOperationException {
+        FogMap map = new FogMap();
+        map.tick(q.mc.level, at.x(), at.z(), SHORTEST);
+        byte[] shown = (byte[]) QaReflect.get(map, "shown");
+        int cellX = Math.floorDiv(at.x(), FogMap.CELL);
+        int cellZ = Math.floorDiv(at.z(), FogMap.CELL);
+        QaContext.check(shown[height(cellX, cellZ)] != 0, "the map does not know the ground at " + at + " after a jump");
+        int reach = SHORTEST / FogMap.CELL + 2;
+        for (int i = 0; i < 2 * (2 * reach + 1); i++) {
+            int last = reach - i % 2;
+            int along = i / 2 - reach;
+            QaContext.equal(shown[height(cellX + last, cellZ + along)], (byte) 0, "the ground " + last + " cells east after a jump");
+            QaContext.equal(shown[height(cellX + along, cellZ + last)], (byte) 0, "the ground " + last + " cells south after a jump");
         }
     }
 

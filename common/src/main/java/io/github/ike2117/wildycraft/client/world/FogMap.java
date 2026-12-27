@@ -45,7 +45,8 @@ public final class FogMap {
     private static final int BLURRED = 2 * BLUR + 1;
     /** How many cells to each side of the camera {@link Underground} asks about, and how many of them that takes to be read. */
     private static final int CLOSE = 3;
-    private static final int CLOSE_READ = 2 * (CLOSE + BLUR) + 1;
+    private static final int CLOSE_AIMED = 2 * CLOSE + 1;
+    private static final int CLOSE_READ = CLOSE_AIMED + 2 * BLUR;
 
     /** The places in a cell, from its middle. */
     private static final int[] PLACES_X = {0, -3, 2, 3};
@@ -162,8 +163,9 @@ public final class FogMap {
             read(level, x, z);
             all &= biome[place(x, z)] != NOWHERE;
         }
-        for (int i = 0; i < CLOSE_READ * CLOSE_READ; i++) {
-            aim(middleX - CLOSE - BLUR + i % CLOSE_READ, middleZ - CLOSE - BLUR + i / CLOSE_READ);
+        // Not those at the edge: with the shortest view, nothing would change what they show until they are out of reach.
+        for (int i = 0; i < CLOSE_AIMED * CLOSE_AIMED; i++) {
+            aim(middleX - CLOSE + i % CLOSE_AIMED, middleZ - CLOSE + i / CLOSE_AIMED);
         }
         return all;
     }
