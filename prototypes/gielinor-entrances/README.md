@@ -39,3 +39,5 @@ python3 tools/portal-prototypes/record.py 1A 2B 3A   # needs JAVA_HOME, and FFMP
 
 Copy the `prototypes` folder over first, as that commit does not have it. On a later commit
 `wiring.patch` may need merging by hand.
+
+The chosen direction is developed further in [gielinor-home-teleport](../gielinor-home-teleport/README.md).

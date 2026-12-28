@@ -1,0 +1,220 @@
+diff --git a/common/build.gradle b/common/build.gradle
+index 4c2e43a2..80ec86bb 100644
+--- a/common/build.gradle
++++ b/common/build.gradle
+@@ -25,7 +25,7 @@ def clientMixinsFor = { String version ->
+         mixins += ['client.ClientLevelMixin', 'client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
+     }
+     if (stonecutter.eval(version, '>=26.1')) {
+-        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
++        mixins += ['client.CameraMixin', 'client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
+     }
+     return mixins.sort()
+ }
+diff --git a/common/src/main/java/io/github/ike2117/wildycraft/WildycraftMod.java b/common/src/main/java/io/github/ike2117/wildycraft/WildycraftMod.java
+index d105ac04..9528bde2 100644
+--- a/common/src/main/java/io/github/ike2117/wildycraft/WildycraftMod.java
++++ b/common/src/main/java/io/github/ike2117/wildycraft/WildycraftMod.java
+@@ -84,5 +84,7 @@ public final class WildycraftMod {
+         ForinthryStone.register();
+         GielinorWorld.register();
+         WildycraftTab.register();
++        // THROWAWAY PROTOTYPE
++        io.github.ike2117.wildycraft.prototype.PortalPrototypes.register();
+     }
+ }
+diff --git a/common/src/main/java/io/github/ike2117/wildycraft/client/WildycraftClient.java b/common/src/main/java/io/github/ike2117/wildycraft/client/WildycraftClient.java
+index a1a938db..4823b6af 100644
+--- a/common/src/main/java/io/github/ike2117/wildycraft/client/WildycraftClient.java
++++ b/common/src/main/java/io/github/ike2117/wildycraft/client/WildycraftClient.java
+@@ -29,6 +29,8 @@ public final class WildycraftClient {
+ 
+     public static void init() {
+         PrayerClientNetwork.register();
++        // THROWAWAY PROTOTYPE
++        io.github.ike2117.wildycraft.prototype.ProtoClient.register();
+         ScytheClient.init();
+         //? if <1.21 || >=26.1 {
+         ArcticWindParticle.register();
+diff --git a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClientRuntime.java b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClientRuntime.java
+index c57d8a89..12bc6733 100644
+--- a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClientRuntime.java
++++ b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClientRuntime.java
+@@ -39,6 +39,7 @@ public final class QaClientRuntime {
+     private final Object tickLock = new Object();
+     private volatile long ticks;
+     private volatile long frames;
++    private boolean lastSkipped;
+     /** Whether the client thread is running a task of the test thread; only that thread uses this. */
+     private boolean inTask;
+     /** The tick the test thread waits for. It and changes to {@link #ticks} are guarded by {@link #tickLock}. */
+@@ -114,6 +115,7 @@ public final class QaClientRuntime {
+ 
+     private void onFrame() {
+         times.frameEnds();
++        PortalClips.Recorder.frame(mc, lastSkipped);
+         frames++;
+         for (Iterator<FrameTask> it = frameTasks.iterator(); it.hasNext(); ) {
+             FrameTask task = it.next();
+@@ -124,6 +126,7 @@ public final class QaClientRuntime {
+             }
+         }
+         boolean skip = clock.frame(inTask);
++        lastSkipped = skip;
+         times.frameBegins(skip);
+         QaCompat.skipFrame(mc, skip);
+     }
+diff --git a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClock.java b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClock.java
+index 5e5d6f99..a8e2c0e9 100644
+--- a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClock.java
++++ b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaClock.java
+@@ -160,7 +160,7 @@ final class QaClock {
+             } else {
+                 resync();
+             }
+-            boolean coarse = unseen || gameNanos + TICK_NANOS <= coarseUntil;
++            boolean coarse = !PortalClips.Recorder.on && (unseen || gameNanos + TICK_NANOS <= coarseUntil);
+             if (held == 0) {
+                 gameNanos += coarse ? TICK_NANOS : FRAME_NANOS;
+             }
+diff --git a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaCompat.java b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaCompat.java
+index c7614c5f..5720f03f 100644
+--- a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaCompat.java
++++ b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaCompat.java
+@@ -139,8 +139,8 @@ final class QaCompat {
+         //? if >=26.1 {
+         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
+                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+-        mc.createWorldOpenFlows().createFreshLevel(name, settings, options, WorldPresets::createFlatWorldDimensions,
+-                new TitleScreen());
++        mc.createWorldOpenFlows().createFreshLevel(name, settings, PortalClips.ON ? new WorldOptions(PortalClips.SEED, true, false) : options,
++                PortalClips.ON ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions, new TitleScreen());
+         //?} elif >=1.21 {
+         /*LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                 new GameRules(), WorldDataConfiguration.DEFAULT);
+diff --git a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaSuite.java b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaSuite.java
+index 2b159f50..e8f4a736 100644
+--- a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaSuite.java
++++ b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaSuite.java
+@@ -79,12 +79,14 @@ final class QaSuite {
+         long firstTick = runtime.ticks();
+         QaTimes.Count first = runtime.times.count();
+         int stalls = runtime.clock.stalls();
+-        runtime.deadline = start + TEST_LIMIT_NANOS;
++        runtime.deadline = start + (PortalClips.ON ? 20 : 1) * TEST_LIMIT_NANOS;
+         QaContext q = new QaContext(runtime);
+         boolean passed;
+         String detail;
+         try {
+-            reset(q);
++            if (!PortalClips.ON) {
++                reset(q);
++            }
+             test.run(q);
+             List<String> missing = new ArrayList<>(spec.manifest().get(id));
+             missing.removeAll(q.screenshots());
+diff --git a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaTests.java b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaTests.java
+index 980111ba..7262c162 100644
+--- a/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaTests.java
++++ b/common/src/qa/java/io/github/ike2117/wildycraft/qa/QaTests.java
+@@ -15,6 +15,9 @@ final class QaTests {
+ 
+     static Map<String, Test> all() {
+         Map<String, Test> tests = new LinkedHashMap<>();
++        for (String clip : PortalClips.NAMES) {
++            tests.put("portal." + clip, q -> PortalClips.run(q, clip));
++        }
+         tests.put("smoke.world", SmokeTests::world);
+         tests.put("smoke.lockstep", SmokeTests::lockstep);
+         tests.put("creative.own_tab", CreativeTabTests::ownTab);
+diff --git a/neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/client/WildycraftNeoForgeClient.java b/neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/client/WildycraftNeoForgeClient.java
+index 3223165a..d8506624 100644
+--- a/neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/client/WildycraftNeoForgeClient.java
++++ b/neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/client/WildycraftNeoForgeClient.java
+@@ -93,6 +93,20 @@ public final class WildycraftNeoForgeClient {
+             event.registerPipeline(DistantFogPass.HALF_PIPELINE);
+             event.registerPipeline(DistantFogPass.PIPELINE);
+         });
++        // THROWAWAY PROTOTYPE
++        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (RenderLevelStageEvent.AfterLevel event) ->
++                io.github.ike2117.wildycraft.prototype.ProtoClient.render(event.getLevelRenderState().cameraRenderState.pos, event.getModelViewMatrix(),
++                        Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
++        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre<?> event) -> {
++            if (io.github.ike2117.wildycraft.prototype.ProtoClient.posed()) {
++                event.setCanceled(true);
++            }
++        });
++        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent event) -> {
++            if (io.github.ike2117.wildycraft.prototype.ProtoClient.veiled()) {
++                event.setCanceled(true);
++            }
++        });
+         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel event) -> DistantFog.INSTANCE.render(
+                 event.getLevelRenderState().cameraRenderState, Minecraft.getInstance().getMainRenderTarget()));
+         //?}
+diff --git a/qa/tests.json b/qa/tests.json
+index 0c157499..d23bbefe 100644
+--- a/qa/tests.json
++++ b/qa/tests.json
+@@ -1,5 +1,61 @@
+ {
+   "tests": [
++    {
++      "id": "portal.scout",
++      "screenshots": []
++    },
++    {
++      "id": "portal.1A",
++      "screenshots": []
++    },
++    {
++      "id": "portal.1B",
++      "screenshots": []
++    },
++    {
++      "id": "portal.1C",
++      "screenshots": []
++    },
++    {
++      "id": "portal.2A",
++      "screenshots": []
++    },
++    {
++      "id": "portal.2B",
++      "screenshots": []
++    },
++    {
++      "id": "portal.2C",
++      "screenshots": []
++    },
++    {
++      "id": "portal.3A",
++      "screenshots": []
++    },
++    {
++      "id": "portal.3B",
++      "screenshots": []
++    },
++    {
++      "id": "portal.3C",
++      "screenshots": []
++    },
++    {
++      "id": "portal.4A0",
++      "screenshots": []
++    },
++    {
++      "id": "portal.4AA",
++      "screenshots": []
++    },
++    {
++      "id": "portal.4AB",
++      "screenshots": []
++    },
++    {
++      "id": "portal.4AC",
++      "screenshots": []
++    },
+     {
+       "id": "smoke.world",
+       "screenshots": [
