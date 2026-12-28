@@ -10,29 +10,57 @@ import io.github.ike2117.wildycraft.world.teleport.HomeTeleportData.SavedReturn;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportPhase;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSettings;
+import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportSyncPayload;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerGamePacketListener;
+//? if >=26.1 {
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+//?} else {
+/*import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+*///?}
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
+//? if >=1.21 {
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+//?}
+//? if >=26.1 {
+import net.minecraft.world.entity.animal.pig.Pig;
+//?} else {
+/*import net.minecraft.world.entity.animal.Pig;
+*///?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.AABB;
 
 /** The Chronicle: there and back again, what stops it, where it takes a player whose way back is gone, and how it looks. */
 final class HomeTeleportTests {
     private static final String BOOK = "wildycraft:chronicle";
+    private static final String SPOTS = HomeTeleportService.class.getPackageName() + ".HomeTeleportSpots";
     private static final String OVERWORLD = "minecraft:overworld";
     private static final double X = 2.25;
     private static final double Y = QaSuite.FLOOR + 1;
@@ -46,6 +74,8 @@ final class HomeTeleportTests {
     private static final int[] GEAR_PICTURES = {45, 105, 172};
 
     private final QaContext q;
+    /** Where this test has put ground in Gielinor to stand on, only for the server thread. */
+    private BlockPos platform;
 
     private HomeTeleportTests(QaContext q) {
         this.q = q;
@@ -192,6 +222,7 @@ final class HomeTeleportTests {
             key(q.mc.options.keyUp, false);
         });
         broken("attacking", q.input::attack);
+        attacksOfAnyClient();
         broken("damage", () -> q.cmd("damage @s 1 minecraft:generic"));
         broken("another item", () -> q.client(() -> KeyMapping.click(q.mc.options.keyHotbarSlots[4].getDefaultKey())));
         q.client(() -> KeyMapping.click(q.mc.options.keyHotbarSlots[0].getDefaultKey()));
@@ -201,6 +232,61 @@ final class HomeTeleportTests {
         q.input.closeScreen();
         broken("a push", () -> q.cmd("tp @s ~2 ~ ~"));
         q.server(() -> q.player().setHealth(q.player().getMaxHealth()));
+    }
+
+    /** What a changed client may send without a word that it wants to stop, with the book in the other hand. */
+    private void attacksOfAnyClient() {
+        q.cmd("summon minecraft:pig 2.25 " + (int) Y + " 5.75 {NoAI:1b,Silent:1b,Invulnerable:1b,Tags:[\"teleport_target\"]}");
+        int pig = q.server(() -> q.level().getEntitiesOfClass(Pig.class, new AABB(BlockPos.containing(X, Y, 5.75)).inflate(1)).get(0).getId());
+        q.waitClient("the pig", 40, () -> q.mc.level.getEntity(pig) != null);
+        for (String weapon : List.of("minecraft:iron_sword", "wildycraft:abyssal_whip", EquipmentTests.SCYTHE)) {
+            brokenBySending("an attack with " + weapon, weapon, () -> attackPacket(q.mc.level.getEntity(pig)));
+        }
+        brokenBySending("mining", "minecraft:iron_pickaxe", () -> new ServerboundPlayerActionPacket(
+                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, BlockPos.containing(X, Y - 1, Z + 1), Direction.UP));
+        //? if >=26.1 {
+        brokenBySending("a stab at the air", "minecraft:iron_spear", () -> new ServerboundPlayerActionPacket(
+                ServerboundPlayerActionPacket.Action.STAB, BlockPos.ZERO, Direction.DOWN));
+        //?}
+        endOfMiningKeepsCast();
+        q.cmd("kill @e[tag=teleport_target]", "item replace entity @s weapon.offhand with minecraft:air");
+    }
+
+    /** Mining that ends or is given up only after the cast began is no new attack. */
+    private void endOfMiningKeepsCast() {
+        stand(X, Y, Z);
+        q.input.hold("minecraft:stick");
+        q.cmd("item replace entity @s weapon.offhand with " + BOOK);
+        cast();
+        for (ServerboundPlayerActionPacket.Action action : List.of(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
+                ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK)) {
+            q.client(() -> q.mc.player.connection.send(
+                    new ServerboundPlayerActionPacket(action, BlockPos.containing(X, Y - 1, Z + 1), Direction.UP)));
+            q.ticks(10);
+            QaContext.equal(phase(), HomeTeleportPhase.CASTING, "the cast after " + action);
+        }
+        attackToStop();
+    }
+
+    private static Packet<ServerGamePacketListener> attackPacket(Entity target) {
+        //? if >=26.1 {
+        return new ServerboundAttackPacket(target.getId());
+        //?} else {
+        /*return ServerboundInteractPacket.createAttackPacket(target, false);
+        *///?}
+    }
+
+    private void brokenBySending(String how, String weapon, Supplier<Packet<ServerGamePacketListener>> packet) {
+        stand(X, Y, Z);
+        q.input.hold("minecraft:stick");
+        q.cmd("item replace entity @s weapon.offhand with " + BOOK);
+        cast();
+        // Only now, as nobody can begin with the scythe, which takes both hands.
+        q.input.hold(weapon);
+        q.ticks(20);
+        QaContext.equal(phase(), HomeTeleportPhase.CASTING, "the cast before " + how);
+        q.client(() -> q.mc.player.connection.send(packet.get()));
+        ended(how);
     }
 
     private void leavingAndDying() {
@@ -242,6 +328,10 @@ final class HomeTeleportTests {
         cast();
         q.ticks(20);
         action.run();
+        ended(how);
+    }
+
+    private void ended(String how) {
         q.waitServer(how + " to break off the cast", 20, () -> data().phase() == HomeTeleportPhase.IDLE);
         q.waitClient(how + " to end it on the client", 20, () -> !HomeTeleportClient.INSTANCE.holdsCamera()
                 && !HomeTeleportClient.INSTANCE.isBusy(q.mc.player));
@@ -256,15 +346,20 @@ final class HomeTeleportTests {
     static void returnRules(QaContext q) throws Exception {
         HomeTeleportTests test = new HomeTeleportTests(q);
         try {
+            test.unloadedReturn();
             test.unsafeReturn();
             test.withoutReturn();
             test.barred();
+            test.sizes();
+            test.bareGround();
+            test.nowhereToGo();
         } finally {
             q.cmd("execute in minecraft:overworld run spawnpoint @s 0 -60 0");
             test.tidy();
         }
         test.settings();
-        q.note("unsafe, missing and barred ways back end on safe ground outside Gielinor");
+        q.note("unsafe, missing and barred ways back end on safe ground outside Gielinor, with room for players of any size, or nowhere "
+                + "if there is none, which costs nothing; arrivals prefer bare ground");
     }
 
     private void unsafeReturn() {
@@ -301,6 +396,242 @@ final class HomeTeleportTests {
         QaContext.check(q.server(() -> (boolean) spots("isBarred", q.level(), Set.of(OVERWORLD))), "the settings do not bar the Overworld");
     }
 
+    /** Taller and wider players need more room, and nothing that harms them at their sides. */
+    private void sizes() {
+        SavedReturn saved = new SavedReturn(OVERWORLD, X, Y, Z, YAW, PITCH);
+        int floor = (int) Y;
+        q.cmd("fill 0 " + (floor + 2) + " 1 4 " + (floor + 2) + " 5 minecraft:stone");
+        QaContext.check(fits(0.6, 1.8), "a usual player does not fit below a ceiling of two blocks");
+        QaContext.check(!fits(0.9, 2.7), "a player of 2.7 blocks fits below a ceiling of two");
+        double wide = 2 * (X - Math.floor(X));
+        q.cmd("setblock 1 " + floor + " 3 minecraft:stone");
+        QaContext.check(fits(wide, 1.8) && fits((float) wide + 1.0E-7, 1.8), "a player right beside a wall does not fit");
+        QaContext.check(!fits(wide + 0.1, 1.8), "a player fits into a wall");
+        q.cmd("setblock 1 " + floor + " 3 minecraft:air");
+        QaContext.check(fits(0.3, 0.9), "a small player does not fit below a ceiling of two blocks");
+        //? if >=1.21 {
+        q.server(() -> Objects.requireNonNull(q.player().getAttribute(Attributes.SCALE)).setBaseValue(1.5));
+        try {
+            q.waitServer("the player to grow", 40, () -> q.player().getBbHeight() > 2.6);
+            String high = back(saved, Set.of());
+            String[] at = high.split(" ");
+            QaContext.check(q.server(() -> q.level().noCollision(q.player().getDimensions(Pose.STANDING).makeBoundingBox(
+                    Double.parseDouble(at[1]), Double.parseDouble(at[2]), Double.parseDouble(at[3])))), "a large player was led into blocks, to " + high);
+        } finally {
+            q.server(() -> Objects.requireNonNull(q.player().getAttribute(Attributes.SCALE)).setBaseValue(1));
+        }
+        q.waitServer("the player to shrink", 40, () -> q.player().getBbHeight() < 1.9);
+        //?}
+        equalSpot(back(saved, Set.of()), X, Y, Z, "a usual player below a ceiling of two blocks");
+        q.cmd("fill 0 " + (floor + 2) + " 1 4 " + (floor + 2) + " 5 minecraft:air", "setblock 3 " + floor + " 3 minecraft:fire");
+        QaContext.check(fits(0.6, 1.8), "fire beside a usual player counts");
+        QaContext.check(!fits(1.8, 1.8), "fire within a wide player does not count");
+        q.cmd("setblock 3 " + floor + " 3 minecraft:air");
+    }
+
+    private boolean fits(double width, double height) {
+        return q.server(() -> {
+            Constructor<?> body = Class.forName(SPOTS + "$Body").getDeclaredConstructor(double.class, double.class);
+            body.setAccessible(true);
+            return (boolean) spots("isSafe", q.level(), X, Y, Z, body.newInstance(width, height));
+        });
+    }
+
+    /** Grass would hide the circle, so ground without any comes first, however far from the middle, but grass is better than nothing. */
+    private void bareGround() {
+        stand(6.5, Y, 6.5);
+        grow(1, 0);
+        QaContext.equal(arrival(), OVERWORLD + " -1.5 " + Y + " -1.5", "the arrival with one bare place");
+        grow(1, 2);
+        QaContext.equal(arrival(), OVERWORLD + " -6.5 " + Y + " 5.5", "the arrival with a larger bare place farther off");
+        grow(0, 0);
+        String grassy = arrival();
+        QaContext.check(!grassy.equals("null"), "no arrival where grass grows everywhere");
+        q.cmd("fill -10 " + (int) Y + " -10 10 " + (int) Y + " 10 minecraft:air");
+        QaContext.equal(arrival(), OVERWORLD + " 0.5 " + Y + " 0.5", "the arrival on bare ground");
+    }
+
+    /** Plants all around but for the squares about two places, which are so many blocks to each side of them; none for 0. */
+    private void grow(int near, int far) {
+        q.server(() -> {
+            for (BlockPos pos : BlockPos.betweenClosed(-10, (int) Y, -10, 10, (int) Y, 10)) {
+                boolean bare = near > 0 && Math.max(Math.abs(pos.getX() + 2), Math.abs(pos.getZ() + 2)) <= near
+                        || far > 0 && Math.max(Math.abs(pos.getX() + 7), Math.abs(pos.getZ() - 5)) <= far;
+                // Without telling the neighbours, as the floor is not one that ferns grow on.
+                q.level().setBlock(pos, (bare ? Blocks.AIR : Blocks.FERN).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        });
+    }
+
+    private String arrival() {
+        return q.server(() -> {
+            Object body = Class.forName(SPOTS + "$Body").getDeclaredMethod("of", ServerPlayer.class);
+            ((Method) body).setAccessible(true);
+            return describe(spots("arrival", q.level(), ((Method) body).invoke(null, q.player()), YAW, PITCH));
+        });
+    }
+
+    /** Barred ends and a world without a safe place: whoever casts stays, and keeps the way back and the book ready. */
+    private void nowhereToGo() {
+        Set<String> gielinor = Set.of("wildycraft:gielinor");
+        stand(X, Y, Z);
+        // The game may say for a moment longer that they stand where they were before.
+        q.ticks(10);
+        QaContext.equal(refusal(gielinor), "message.wildycraft.chronicle.barred_gielinor", "going to a barred Gielinor");
+        QaContext.equal(refusal(Set.of(OVERWORLD)), "message.wildycraft.chronicle.barred", "leaving a barred Overworld");
+        QaContext.equal(refusal(Set.of()), "null", "going with nothing barred");
+        stays("a Gielinor barred during the cast", null, gielinor);
+        stays("an Overworld barred during the cast", null, Set.of(OVERWORLD));
+
+        q.gameMode(GameType.CREATIVE);
+        q.cmd("execute in wildycraft:gielinor run tp @s 0.5 200 0.5");
+        q.waitClient("Gielinor", PATIENCE, () -> q.mc.level != null && q.mc.level.dimension() == GielinorWorld.GIELINOR);
+        q.gameMode(GameType.SURVIVAL);
+        q.cmd("spawnpoint @s 0 200 0");
+        groundInGielinor();
+        q.ticks(10);
+        SavedReturn saved = new SavedReturn(OVERWORLD, X, Y, Z, YAW, PITCH);
+        equalSpot(back(saved, gielinor), X, Y, Z, "the way out of a barred Gielinor");
+        QaContext.equal(refusal(gielinor), "null", "leaving a barred Gielinor");
+        QaContext.equal(back(saved, Set.of(OVERWORLD)), "null", "the way back with the Overworld barred");
+        stays("a barred Overworld", saved, Set.of(OVERWORLD));
+        outsideBorder(() -> {
+            QaContext.equal(back(saved, Set.of()), "null", "the way back with nothing safe around the world's spawn");
+            stays("no safe place at the world's spawn", saved, Set.of());
+        });
+        equalSpot(back(saved, Set.of()), X, Y, Z, "the way back once it is safe again");
+    }
+
+    /** With all of the Overworld that matters outside of the world's border. */
+    private void outsideBorder(Runnable action) {
+        q.server(() -> {
+            WorldBorder border = q.level().getServer().overworld().getWorldBorder();
+            border.setCenter(5000, 5000);
+            // Narrower than a player at the middle of a block, as before 26.1 the game moves the spawn to the middle of the border.
+            border.setSize(1);
+        });
+        try {
+            action.run();
+        } finally {
+            q.server(() -> {
+                WorldBorder border = q.level().getServer().overworld().getWorldBorder();
+                border.setCenter(0, 0);
+                border.setSize(WorldBorder.MAX_SIZE);
+            });
+        }
+    }
+
+    private String refusal(Set<String> barred) {
+        return q.server(() -> {
+            Object message = hidden(HomeTeleportService.class, "refusal", q.player(), data(), now(), barred);
+            return message instanceof Component text && text.getContents() instanceof TranslatableContents contents ? contents.getKey() : "null";
+        });
+    }
+
+    /** Ends a cast at once, which must lead nowhere and cost nothing. */
+    private void stays(String why, SavedReturn saved, Set<String> barred) {
+        q.server(() -> {
+            HomeTeleportData data = data();
+            data.setReturnPoint(saved);
+            data.setCooldownUntil(0);
+            QaReflect.call(data, "anchor", q.player());
+            QaReflect.call(data, "begin", HomeTeleportPhase.CASTING);
+            Level before = q.player().level();
+            hidden(HomeTeleportService.class, "travel", q.player(), data, barred);
+            QaContext.check(q.player().level() == before, why + " did not keep the player where they were");
+            QaContext.equal(data.phase(), HomeTeleportPhase.IDLE, "the stage after " + why);
+            QaContext.equal(data.returnPoint(), saved, "the way back after " + why);
+            QaContext.equal(data.cooldownUntil(), 0L, "the cooldown after " + why);
+        });
+    }
+
+    // ---- The player's own game ----
+
+    static void clientRules(QaContext q) {
+        HomeTeleportTests test = new HomeTeleportTests(q);
+        try {
+            test.oneClock();
+            test.replacedLevel();
+            test.disconnected();
+            q.client(HomeBendTests::nested);
+            q.client(HomeBendTests::broken);
+            q.client(HomeBendTests::worn);
+        } finally {
+            test.tidy();
+        }
+        q.note("the veil keeps to the circle's clock; another level or a disconnect gives back the camera and the keys; bent parts within "
+                + "bent parts and errors while drawing leave nothing behind; plates get one bent form for each limb");
+    }
+
+    /** The server's word on how far the cast is moves the circle and the light over the screen alike. */
+    private void oneClock() {
+        stand(X, Y, Z);
+        q.input.hold(BOOK);
+        cast();
+        q.ticks(20);
+        q.client(() -> {
+            int far = HomeTeleportPhase.CAST_TICKS - 1;
+            QaReflect.call(HomeTeleportClient.INSTANCE, "receive", new HomeTeleportSyncPayload(q.mc.player.getId(),
+                    HomeTeleportPhase.CASTING.ordinal(), far, X, Y, Z, YAW));
+            Object circle = QaReflect.call(HomeTeleportClient.INSTANCE, "find", q.mc.player.getId(), q.mc.level);
+            QaContext.equal(QaReflect.call(circle, "age"), far, "the circle's time");
+            QaContext.equal(reader("age"), far, "the reader's time");
+            float veil = (float) QaReflect.call(QaReflect.get(HomeTeleportClient.INSTANCE, "reader"), "veil", 0F);
+            QaContext.check(veil > 0.5F, "the veil is only at " + veil + " just before the end");
+        });
+        attackToStop();
+    }
+
+    /** Another mod takes them to another dimension without anybody telling the cast. */
+    private void replacedLevel() {
+        double high = 100;
+        q.server(() -> {
+            for (ServerLevel level : List.of(q.level(), Objects.requireNonNull(q.level().getServer().getLevel(Level.END)))) {
+                level.getChunk(12, 12);
+                for (BlockPos pos : BlockPos.betweenClosed(198, 99, 198, 202, 99, 202)) {
+                    level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                }
+            }
+        });
+        q.cmd("tp @s 200.5 100 200.5");
+        q.waitClient("the platform", 200, () -> q.mc.level.getBlockState(new BlockPos(200, 99, 200)).is(Blocks.STONE));
+        stand(200.5, high, 200.5);
+        q.input.hold(BOOK);
+        cast();
+        q.ticks(20);
+        q.server(() -> {
+            QaReflect.call(data(), "setTravelling", true);
+            try {
+                q.cmd("execute in minecraft:the_end run tp @s 200.5 100 200.5");
+            } finally {
+                QaReflect.call(data(), "setTravelling", false);
+            }
+            QaContext.equal(data().phase(), HomeTeleportPhase.CASTING, "the cast that nobody told");
+        });
+        q.waitClient("the End", 400, () -> q.mc.level != null && q.mc.level.dimension() == Level.END);
+        q.waitClient("control in the End", 60, () -> !HomeTeleportClient.INSTANCE.holdsCamera());
+        QaContext.check(q.client(() -> (int) reader("astray")) > 0, "something else than the new level ended the cast");
+        QaContext.equal(q.client(() -> q.mc.options.getCameraType()), CameraType.FIRST_PERSON, "camera after a new level");
+        q.waitServer("the server to hear of it", 40, () -> data().phase() == HomeTeleportPhase.IDLE);
+        GielinorVisit.leave(q);
+        q.server(() -> {
+            for (BlockPos pos : BlockPos.betweenClosed(198, 99, 198, 202, 99, 202)) {
+                q.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        });
+    }
+
+    private void disconnected() {
+        stand(X, Y, Z);
+        q.input.hold(BOOK);
+        cast();
+        q.ticks(20);
+        QaSuite.reopenWorld(q);
+        QaContext.check(q.client(() -> !HomeTeleportClient.INSTANCE.holdsCamera()), "the camera is still held after a disconnect");
+        QaContext.equal(q.client(() -> q.mc.options.getCameraType()), CameraType.FIRST_PERSON, "camera after a disconnect");
+        QaContext.equal(phase(), HomeTeleportPhase.IDLE, "the cast after a disconnect");
+    }
+
     private void settings() throws IOException {
         Path file = Files.createTempFile("home_teleport", ".json");
         List<String> problems = new ArrayList<>();
@@ -320,13 +651,27 @@ final class HomeTeleportTests {
         QaContext.check(Files.isRegularFile(HomeTeleportSettings.file()), "the game did not write " + HomeTeleportSettings.file());
     }
 
-    /** Where the book would take the player now, as "dimension x y z". */
+    /** Where the book would take the player now, as "dimension x y z", or "null". */
+    /** A way back into chunks that are not loaded, across the edge of two, must still be the exact spot. */
+    private void unloadedReturn() {
+        double edge = 4015.9;
+        boolean absent = q.server(() -> {
+            ServerLevel overworld = q.level().getServer().overworld();
+            return overworld.getChunkSource().getChunkNow(250, 0) == null && overworld.getChunkSource().getChunkNow(251, 0) == null;
+        });
+        QaContext.check(absent, "the chunks of the way back were loaded before the test");
+        equalSpot(back(new SavedReturn(OVERWORLD, edge, Y, Z, YAW, PITCH), Set.of()), edge, Y, Z, "the way back into unloaded chunks");
+    }
+
     private String back(SavedReturn saved, Set<String> barred) {
         return q.server(() -> {
-            Object to = spots("back", q.player(), saved, barred);
-            return id((ServerLevel) QaReflect.call(to, "level")) + " " + QaReflect.call(to, "x") + " " + QaReflect.call(to, "y")
-                    + " " + QaReflect.call(to, "z");
+            return describe(spots("back", q.player(), saved, barred));
         });
+    }
+
+    private static String describe(Object to) throws ReflectiveOperationException {
+        return to == null ? "null" : id((ServerLevel) QaReflect.call(to, "level")) + " " + QaReflect.call(to, "x") + " " + QaReflect.call(to, "y")
+                + " " + QaReflect.call(to, "z");
     }
 
     private static void equalSpot(String found, double x, double y, double z, String what) {
@@ -344,7 +689,10 @@ final class HomeTeleportTests {
     }
 
     private static Object spots(String name, Object... args) throws ReflectiveOperationException {
-        Class<?> type = Class.forName(HomeTeleportService.class.getPackageName() + ".HomeTeleportSpots");
+        return hidden(Class.forName(SPOTS), name, args);
+    }
+
+    private static Object hidden(Class<?> type, String name, Object... args) throws ReflectiveOperationException {
         for (Method method : type.getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {
                 method.setAccessible(true);
@@ -452,6 +800,7 @@ final class HomeTeleportTests {
     private void groundInGielinor() {
         q.server(() -> {
             BlockPos feet = q.player().blockPosition();
+            platform = feet;
             ServerLevel level = ServerCompat.level(q.player());
             for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 2, 1))) {
                 level.setBlockAndUpdate(pos, (pos.getY() < feet.getY() ? Blocks.DIRT
@@ -459,6 +808,17 @@ final class HomeTeleportTests {
             }
         });
         q.waitServer("the ground in Gielinor", 100, () -> q.player().onGround());
+    }
+
+    /** Or the next arrival would be on it. */
+    private void clearPlatform() {
+        ServerLevel gielinor = q.level().getServer().getLevel(GielinorWorld.GIELINOR);
+        if (platform != null && gielinor != null) {
+            for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-1, -1, -1), platform.offset(1, -1, 1))) {
+                gielinor.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        }
+        platform = null;
     }
 
     private void cast() {
@@ -529,6 +889,7 @@ final class HomeTeleportTests {
         q.gameRule("keepInventory", false);
         q.input.closeScreen();
         q.server(() -> {
+            clearPlatform();
             data().setReturnPoint(null);
             data().setCooldownUntil(0);
         });

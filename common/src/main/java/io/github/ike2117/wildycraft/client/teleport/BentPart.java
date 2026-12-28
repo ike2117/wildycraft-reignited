@@ -1,7 +1,5 @@
 package io.github.ike2117.wildycraft.client.teleport;
 
-import java.util.List;
-import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,17 +15,9 @@ public interface BentPart {
         return (BentPart) (Object) part;
     }
 
-    /**
-     * Something worn on a limb, bent the way the limb is. While it is, this makes a new part around it: the game may only
-     * draw it later, after the same thing was drawn on somebody else.
-     */
+    /** Something worn on a limb, bent the way the limb is. {@code plates} must be a part that is kept, as its bent form is kept too. */
     static ModelPart worn(ModelPart plates, ModelPart limb) {
         LimbBend bend = of(limb).wildycraft$bend();
-        if (bend == null) {
-            return plates;
-        }
-        ModelPart bent = new ModelPart(List.of(), Map.of("worn", plates));
-        of(bent).wildycraft$setBend(bend);
-        return bent;
+        return bend == null ? plates : bend.worn(plates);
     }
 }

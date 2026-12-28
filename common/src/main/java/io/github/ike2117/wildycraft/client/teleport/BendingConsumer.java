@@ -8,7 +8,7 @@ import org.joml.Vector3f;
 
 /**
  * Takes the four corners of each face of a straight part, in the part's own space, and passes the face on bent. A face that
- * crosses the joint becomes two. Only for the render thread, and only from {@link #begin} to {@link #end}.
+ * crosses the joint becomes two. Only for the render thread, and only from {@link #begin} to {@link #end}, for one part at a time.
  */
 public final class BendingConsumer implements VertexConsumer {
     public static final BendingConsumer INSTANCE = new BendingConsumer();
@@ -29,7 +29,7 @@ public final class BendingConsumer implements VertexConsumer {
         }
     }
 
-    private final PoseStack flat = new PoseStack();
+    private PoseStack flat = new PoseStack();
     private final Corner[] corners = {new Corner(), new Corner(), new Corner(), new Corner()};
     private final Corner first = new Corner();
     private final Corner second = new Corner();
@@ -57,7 +57,12 @@ public final class BendingConsumer implements VertexConsumer {
     private BendingConsumer() {
     }
 
-    /** Returns the stack to draw the part with, which has nothing on it. */
+    /** Whether a part is being bent. Whatever is drawn within it bends along, and cannot have a joint of its own. */
+    public boolean isBusy() {
+        return out != null;
+    }
+
+    /** Returns the stack to draw the part with, which has nothing on it. {@link #end} has to follow in any case. */
     public PoseStack begin(PoseStack.Pose limb, VertexConsumer to, LimbBend how) {
         pose = limb;
         out = to;
@@ -67,9 +72,21 @@ public final class BendingConsumer implements VertexConsumer {
     }
 
     public void end() {
+        if (!isFlat()) {
+            // Something threw while it drew, and left its own place on the stack.
+            flat = new PoseStack();
+        }
         pose = null;
         out = null;
         bend = null;
+    }
+
+    private boolean isFlat() {
+        //? if >=26.1 {
+        return flat.isEmpty();
+        //?} else {
+        /*return flat.clear();
+        *///?}
     }
 
     private void corner(float x, float y, float z, float u, float v, int overlayCoords, int lightCoords, float nx, float ny, float nz) {

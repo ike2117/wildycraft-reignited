@@ -982,6 +982,10 @@
       "screenshots": []
     },
     {
+      "id": "teleport.client_rules",
+      "screenshots": []
+    },
+    {
       "id": "teleport.visuals",
       "screenshots": [
         "home_teleport-cast-45.png",

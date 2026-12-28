@@ -48,6 +48,7 @@ final class HomeCircle {
     private final HomeCanvas canvas = new HomeCanvas();
     private final HomeEffects effects = new HomeEffects(canvas);
     private final HomeProps props = new HomeProps(pose.figure(), canvas);
+    private final HomeSounds sounds = new HomeSounds();
     private final Vector3d eye = new Vector3d();
     private final Vector3d right = new Vector3d();
     private final Vector3d up = new Vector3d();
@@ -124,7 +125,8 @@ final class HomeCircle {
         }
         Entity player = in.getEntity(entityId);
         missing = player == null ? missing + 1 : 0;
-        HomeSounds.play(in, phase, age, x, y, z, own);
+        sounds.at(x, y, z, own);
+        sounds.tick(in, phase, age);
         boolean over = switch (phase) {
             case CASTING -> !own && (age > OVER || age < HomeMotion.GONE_REAL && missing > MISSING);
             case HOLDING -> !own && age > MOST_HOLD;

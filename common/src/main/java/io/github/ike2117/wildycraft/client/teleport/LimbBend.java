@@ -1,5 +1,9 @@
 package io.github.ike2117.wildycraft.client.teleport;
 
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -11,6 +15,11 @@ public final class LimbBend {
     private static final float WIDEST = 1.28F;
     private static final int BLOCK_LIGHT = 0xFFFF;
     private static final int LIGHT_SHIFT = 4;
+    /**
+     * What is worn on this limb, each in a part of its own that bends. The game may only draw it later, after the same thing
+     * was drawn on somebody else, so nobody shares these. They are as many as there are plates to wear.
+     */
+    private final Map<ModelPart, ModelPart> worn = new IdentityHashMap<>();
     private final Quaternionf lower = new Quaternionf();
     private final Quaternionf half = new Quaternionf();
     private float joint;
@@ -18,6 +27,16 @@ public final class LimbBend {
     private float widen = 1;
     private int glow;
     private float white;
+
+    ModelPart worn(ModelPart plates) {
+        ModelPart bent = worn.get(plates);
+        if (bent == null) {
+            bent = new ModelPart(List.of(), Map.of("worn", plates));
+            worn.put(plates, bent);
+        }
+        BentPart.of(bent).wildycraft$setBend(this);
+        return bent;
+    }
 
     /** For a part without a joint. */
     void straight() {

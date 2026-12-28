@@ -27,9 +27,15 @@ final class HomeReader {
     /** The new place shows once all of it is built, or enough of it. */
     private static final int LOOKS_READY = 4;
     private static final int READY_ANYWAY = 30;
+    /** Word of the arrival comes right behind the new level. If the level changes without it, they left some other way. */
+    private static final int MOST_ASTRAY = 20;
 
     private HomeTeleportPhase phase = HomeTeleportPhase.IDLE;
     private int age;
+    /** Where this stage began, and for how many ticks they have been somewhere else. */
+    @Nullable
+    private ClientLevel level;
+    private int astray;
     /** Ticks for which the new place has been there without a loading screen. */
     private int shown;
     private boolean told;
@@ -48,21 +54,32 @@ final class HomeReader {
         return isActive() && (phase != HomeTeleportPhase.ARRIVING || age < HomeTeleportPhase.CONTROL_TICKS);
     }
 
-    void begin(Options options, HomeTeleportPhase to) {
+    /** {@code elapsed} is how much of the stage is over, by the same clock that the circle goes by. */
+    void begin(Options options, ClientLevel in, HomeTeleportPhase to, int elapsed) {
         if (before == null) {
             before = options.getCameraType();
             options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         phase = to;
-        age = 0;
+        age = elapsed;
+        level = in;
+        astray = 0;
         shown = 0;
         told = false;
         arrived = false;
         free = false;
     }
 
+    /** The server said how far the cast is. The light over the screen must not close later than the circle does. */
+    void follow(int elapsed) {
+        if (phase == HomeTeleportPhase.CASTING) {
+            age = elapsed;
+        }
+    }
+
     void end(Options options) {
         phase = HomeTeleportPhase.IDLE;
+        level = null;
         giveBack(options);
     }
 
@@ -92,11 +109,15 @@ final class HomeReader {
         }
         // However long the new place takes to load, they are still on their way.
         age += phase == HomeTeleportPhase.HOLDING && isLoading(mc.screen) ? 0 : 1;
-        ClientLevel level = mc.level;
+        ClientLevel now = mc.level;
         LocalPlayer player = mc.player;
         boolean lost = phase == HomeTeleportPhase.CASTING ? age > HomeTeleportPhase.CAST_TICKS + MOST_WAIT : age > MOST_WAIT;
-        if (level == null || player == null || !player.isAlive() || lost) {
+        if (now == null || player == null || !player.isAlive() || lost) {
             client.stop(mc);
+            return false;
+        }
+        if (now != level) {
+            strayed(mc, client);
             return false;
         }
         if (phase == HomeTeleportPhase.ARRIVING && age >= HomeTeleportPhase.CONTROL_TICKS) {
@@ -109,11 +130,19 @@ final class HomeReader {
             client.breakOff(mc);
             return false;
         }
-        return phase == HomeTeleportPhase.HOLDING && wait(mc, level, player);
+        return phase == HomeTeleportPhase.HOLDING && wait(mc, now, player);
     }
 
-    private boolean wait(Minecraft mc, ClientLevel level, LocalPlayer player) {
-        boolean there = !isLoading(mc.screen) && level.getChunkSource().hasChunk(player.getBlockX() >> 4, player.getBlockZ() >> 4);
+    /** The level was replaced. The end of a cast does that, but then the next stage begins at once. */
+    private void strayed(Minecraft mc, HomeTeleportClient client) {
+        astray++;
+        if (phase != HomeTeleportPhase.CASTING || astray > MOST_ASTRAY) {
+            client.breakOff(mc);
+        }
+    }
+
+    private boolean wait(Minecraft mc, ClientLevel in, LocalPlayer player) {
+        boolean there = !isLoading(mc.screen) && in.getChunkSource().hasChunk(player.getBlockX() >> 4, player.getBlockZ() >> 4);
         shown = there ? shown + 1 : 0;
         //? if >=1.21 {
         boolean whole = mc.levelRenderer.hasRenderedAllSections();

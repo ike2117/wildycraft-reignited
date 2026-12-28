@@ -21,6 +21,7 @@ import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 /**
@@ -40,6 +41,7 @@ public final class ForgeHomeTeleport {
         MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, ForgeHomeTeleport::onAttachCapabilities);
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.Clone event) -> get(event.getEntity()).copyFrom(get(event.getOriginal())));
         MinecraftForge.EVENT_BUS.addListener(ForgeHomeTeleport::onStartTracking);
+        MinecraftForge.EVENT_BUS.addListener(ForgeHomeTeleport::onLeftClickBlock);
     }
 
     /**
@@ -62,6 +64,13 @@ public final class ForgeHomeTeleport {
     private static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player) {
             event.addCapability(KEY, new Provider());
+        }
+    }
+
+    /** Only beginning to mine is an attack; a late end or abort of earlier mining is not. */
+    private static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+            HomeTeleportService.onAttack(event.getEntity());
         }
     }
 

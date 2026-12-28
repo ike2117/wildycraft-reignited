@@ -2,11 +2,13 @@ package io.github.ike2117.wildycraft.world.teleport;
 
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.EntityEvent;
+import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Body;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Destination;
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
 import io.github.ike2117.wildycraft.world.teleport.platform.HomeTeleportPlatform;
@@ -20,7 +22,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
+import net.minecraft.world.InteractionResult;
+//?}
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -51,7 +57,8 @@ public final class HomeTeleportService {
     /** A client that is still loading by then sees the arrival later than everybody else. */
     private static final int MAX_LOAD_WAIT_TICKS = 100;
     private static final int REST_TICKS = 10;
-    private static final double HEADROOM = 2;
+    /** Room above a standing player's head, for the figure that rises. */
+    private static final double HEADROOM = 0.2;
     private static final int TICKS_PER_SECOND = 20;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final Set<String> BARRED = HomeTeleportSettings.barredDimensions();
@@ -78,6 +85,17 @@ public final class HomeTeleportService {
             }
             return EventResult.pass();
         });
+        InteractionEvent.LEFT_CLICK_BLOCK.register((player, hand, pos, face) -> {
+            // Before 1.21, Architectury also passes on the end of mining and its abort. ForgeHomeTeleport listens instead.
+            //? if >=1.21 {
+            onAttack(player);
+            //?}
+            //? if >=26.1 {
+            return InteractionResult.PASS;
+            //?} else {
+            /*return EventResult.pass();
+            *///?}
+        });
         //? if >=26.1 {
         EntityEvent.START_TRACKING.register(HomeTeleportService::onStartTracking);
         EntityEvent.LIVING_DAMAGE_POST.register((entity, source, original, dealt, blocked) -> onDamage(entity, dealt));
@@ -97,7 +115,7 @@ public final class HomeTeleportService {
         if (data.phase() != HomeTeleportPhase.IDLE || now < data.restUntil()) {
             return false;
         }
-        Component refusal = refusal(player, data, now);
+        Component refusal = refusal(player, data, now, BARRED);
         if (refusal != null) {
             ServerCompat.overlay(player, refusal);
             return false;
@@ -110,13 +128,14 @@ public final class HomeTeleportService {
     }
 
     @Nullable
-    private static Component refusal(ServerPlayer player, HomeTeleportData data, long now) {
+    private static Component refusal(ServerPlayer player, HomeTeleportData data, long now, Set<String> barred) {
         ServerLevel level = ServerCompat.level(player);
-        if (HomeTeleportSpots.isBarred(level, BARRED)) {
-            return message("barred");
-        }
-        if (gielinor(player) == null) {
+        ServerLevel gielinor = gielinor(player);
+        if (gielinor == null) {
             return message("no_gielinor");
+        }
+        if (HomeTeleportSpots.isWayBarred(level, gielinor, barred)) {
+            return message(HomeTeleportSpots.isBarred(level, barred) ? "barred" : "barred_gielinor");
         }
         int left = cooldownLeft(player, data, now);
         if (left > 0) {
@@ -128,7 +147,7 @@ public final class HomeTeleportService {
             return message("ground");
         }
         AABB box = player.getBoundingBox();
-        return level.noCollision(player, box.setMaxY(box.minY + HEADROOM)) ? null : message("room");
+        return level.noCollision(player, box.setMaxY(box.minY + Body.of(player).height() + HEADROOM)) ? null : message("room");
     }
 
     private static Component message(String key) {
@@ -182,7 +201,7 @@ public final class HomeTeleportService {
         } else if (data.phaseTicks() == PRELOAD_TICK) {
             preload(player, data);
         } else if (data.phaseTicks() >= HomeTeleportPhase.CAST_TICKS) {
-            travel(player, data);
+            travel(player, data, BARRED);
         }
     }
 
@@ -196,7 +215,7 @@ public final class HomeTeleportService {
     }
 
     private static boolean isBroken(ServerPlayer player, HomeTeleportData data) {
-        if (!isStill(player) || player.containerMenu != player.inventoryMenu) {
+        if (!isStill(player) || player.isUsingItem() || player.containerMenu != player.inventoryMenu) {
             return true;
         }
         if (!isChronicle(player.getItemInHand(data.hand())) || ServerCompat.selectedSlot(player) != data.slot()) {
@@ -262,18 +281,26 @@ public final class HomeTeleportService {
         }
     }
 
-    private static void travel(ServerPlayer player, HomeTeleportData data) {
-        boolean outbound = isOutbound(player);
-        ServerLevel gielinor = gielinor(player);
-        Destination to = null;
-        if (!outbound) {
-            to = HomeTeleportSpots.back(player, data.returnPoint(), BARRED);
-        } else if (gielinor != null) {
-            to = HomeTeleportSpots.arrival(gielinor, data.anchorYaw(), player.getXRot());
+    /** Where the cast leads, asked when it is over, as data packs may have barred a dimension meanwhile. Null if it cannot lead anywhere. */
+    @Nullable
+    private static Destination destination(ServerPlayer player, HomeTeleportData data, Set<String> barred) {
+        if (!isOutbound(player)) {
+            return HomeTeleportSpots.back(player, data.returnPoint(), barred);
         }
+        ServerLevel gielinor = gielinor(player);
+        if (gielinor == null || HomeTeleportSpots.isWayBarred(ServerCompat.level(player), gielinor, barred)) {
+            return null;
+        }
+        return HomeTeleportSpots.arrival(gielinor, Body.of(player), data.anchorYaw(), player.getXRot());
+    }
+
+    private static void travel(ServerPlayer player, HomeTeleportData data, Set<String> barred) {
+        boolean outbound = isOutbound(player);
+        Destination to = destination(player, data, barred);
         if (to == null) {
-            WildycraftMod.LOGGER.error("Found no safe place in Gielinor for {}", player);
-            ServerCompat.overlay(player, message("no_gielinor"));
+            // Nothing is used up: the way back and the cooldown stay as they are.
+            WildycraftMod.LOGGER.info("The Chronicle found no safe place to take {} to", player);
+            ServerCompat.overlay(player, message(outbound ? "no_gielinor" : "no_return"));
             cancel(player, data);
             return;
         }
@@ -389,6 +416,16 @@ public final class HomeTeleportService {
         cancel(player, data);
         if (from == GielinorWorld.GIELINOR && to != GielinorWorld.GIELINOR) {
             data.setReturnPoint(null);
+        }
+    }
+
+    /** A player attacks something or begins to mine, whatever their own game thinks of it. */
+    public static void onAttack(Player player) {
+        if (player instanceof ServerPlayer attacker) {
+            HomeTeleportData data = data(attacker);
+            if (data.phase() == HomeTeleportPhase.CASTING) {
+                cancel(attacker, data);
+            }
         }
     }
 

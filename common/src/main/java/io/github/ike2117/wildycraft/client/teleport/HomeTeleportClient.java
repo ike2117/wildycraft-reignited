@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.teleport;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.architectury.event.events.client.ClientGuiEvent;
+import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportPhase;
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportSyncPayload;
@@ -50,6 +51,7 @@ public final class HomeTeleportClient {
     public static void init() {
         HomeTeleportClientNetwork.register();
         ClientTickEvent.CLIENT_POST.register(INSTANCE::tick);
+        ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> INSTANCE.quit(Minecraft.getInstance()));
         //? if >=1.21 {
         ClientGuiEvent.RENDER_HUD.register((graphics, delta) -> INSTANCE.veil(graphics, delta.getGameTimeDeltaPartialTick(false)));
         //?} else {
@@ -93,6 +95,9 @@ public final class HomeTeleportClient {
         }
         if (circle != null && circle.phase() == phase) {
             circle.update(payload);
+            if (own) {
+                reader.follow(circle.age());
+            }
             return;
         }
         if (own && phase == HomeTeleportPhase.ARRIVING && reader.isActive() && !reader.arrive()) {
@@ -102,7 +107,7 @@ public final class HomeTeleportClient {
         HomeCircle next = circle == null ? unused() : circle;
         next.start(level, payload, phase);
         if (own && phase != HomeTeleportPhase.ARRIVING) {
-            reader.begin(mc.options, phase);
+            reader.begin(mc.options, level, phase, next.age());
         }
     }
 
@@ -168,6 +173,16 @@ public final class HomeTeleportClient {
         HomeCircle own = player == null ? null : find(player.getId(), mc.level);
         if (own != null) {
             own.clear();
+        }
+        reader.end(mc.options);
+    }
+
+    /** They leave the server, from which nothing more will come. */
+    private void quit(Minecraft mc) {
+        for (HomeCircle circle : circles) {
+            if (circle != null) {
+                circle.clear();
+            }
         }
         reader.end(mc.options);
     }

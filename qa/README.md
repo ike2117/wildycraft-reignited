@@ -169,6 +169,7 @@ player should turn to the camera, draw a closed circle with the tip of the chalk
 and the eight runes light up, a column of light rises, and in Gielinor they close the book, stand up and turn away again. There should never
 be two books. In `home_teleport-torva-….png` and `home_teleport-left-….png`, armor should bend with the elbows and knees without gaps, and a left-handed
 player should do it all the other way round.
+No grass or flower should stand in the circle in Gielinor.
 
 The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` shows
 the biomes around the origin and `gielinor-terrain.png` the heights, water and

@@ -13,9 +13,7 @@ import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
 import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
 *///?}
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
-//? if <1.21 {
-/*import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
-*///?}
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -147,9 +145,18 @@ abstract class PlayerMixin implements ScytheSwinger {
     }
     //?}
 
+    //? if >=26.1 {
+    /** A spear's stab does not go through {@code attack}, but every attack that begins, also one at the air, ends up here. */
+    @Inject(method = "onAttack", at = @At("HEAD"))
+    private void wildycraft$breakOffTeleport(CallbackInfo ci) {
+        HomeTeleportService.onAttack((Player) (Object) this);
+    }
+    //?}
+
     /** Runs before anything else reads the charge or the attributes. */
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void wildycraft$beginAttack(Entity target, CallbackInfo ci) {
+        HomeTeleportService.onAttack((Player) (Object) this);
         wildycraft$settleSwap();
         if ((Object) this instanceof ServerPlayer player && ScytheCombat.ignores(player)) {
             ci.cancel();

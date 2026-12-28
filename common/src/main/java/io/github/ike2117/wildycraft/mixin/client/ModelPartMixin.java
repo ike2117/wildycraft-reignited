@@ -81,31 +81,35 @@ abstract class ModelPartMixin implements BentPart {
             float alpha, CallbackInfo ci) {
     *///?}
         LimbBend bend = wildycraft$bend;
-        if (bend == null || !visible) {
+        BendingConsumer bent = BendingConsumer.INSTANCE;
+        if (bend == null || !visible || bent.isBusy()) {
+            // Within a part that bends, such as in another mod's model, the game draws it straight and the outer joint bends it.
             return;
         }
         ci.cancel();
         int lit = bend.light(light);
         int over = bend.overlay(overlay);
         stack.pushPose();
-        translateAndRotate(stack);
-        BendingConsumer bent = BendingConsumer.INSTANCE;
-        PoseStack flat = bent.begin(stack.last(), out, bend);
-        if (!skipDraw) {
-            //? if >=1.21 {
-            compile(flat.last(), bent, lit, over, color);
-            //?} else {
-            /*compile(flat.last(), bent, lit, over, red, green, blue, alpha);
-            *///?}
+        try {
+            translateAndRotate(stack);
+            PoseStack flat = bent.begin(stack.last(), out, bend);
+            if (!skipDraw) {
+                //? if >=1.21 {
+                compile(flat.last(), bent, lit, over, color);
+                //?} else {
+                /*compile(flat.last(), bent, lit, over, red, green, blue, alpha);
+                *///?}
+            }
+            for (ModelPart child : children.values()) {
+                //? if >=1.21 {
+                child.render(flat, bent, lit, over, color);
+                //?} else {
+                /*child.render(flat, bent, lit, over, red, green, blue, alpha);
+                *///?}
+            }
+        } finally {
+            bent.end();
+            stack.popPose();
         }
-        for (ModelPart child : children.values()) {
-            //? if >=1.21 {
-            child.render(flat, bent, lit, over, color);
-            //?} else {
-            /*child.render(flat, bent, lit, over, red, green, blue, alpha);
-            *///?}
-        }
-        bent.end();
-        stack.popPose();
     }
 }

@@ -22,10 +22,14 @@ the exact spot you left, in whatever dimension that was.
   without the book, loses it.
 - Without a way back, or if the spot is no longer safe, the book finds a safe
   place nearby, your bed or respawn anchor outside Gielinor, or the world's spawn.
+  If none of these is safe, you stay where you are. That costs nothing, and the
+  book remembers your way back.
 
 A server can keep the book from working in some dimensions with
 `barredDimensions` in `config/wildycraft/home_teleport.json`, or with the data
-pack tag `#wildycraft:home_teleport_blocked` for dimension types.
+pack tag `#wildycraft:home_teleport_blocked` for dimension types. The book then
+takes nobody from there or back there. Barring Gielinor only closes the way in:
+whoever is there already can still leave.
 
 An operator, or anyone in a world with cheats, can also go there with a command:
 
