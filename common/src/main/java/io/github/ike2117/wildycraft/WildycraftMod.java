@@ -19,6 +19,9 @@ import io.github.ike2117.wildycraft.world.GielinorWorld;
 import io.github.ike2117.wildycraft.world.block.ForinthryStone;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportContent;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
+import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -83,6 +86,9 @@ public final class WildycraftMod {
         WoodenAltars.register();
         ForinthryStone.register();
         GielinorWorld.register();
+        HomeTeleportContent.register();
+        HomeTeleportNetwork.register();
+        HomeTeleportService.register();
         WildycraftTab.register();
     }
 }

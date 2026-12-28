@@ -1,7 +1,8 @@
 package io.github.ike2117.wildycraft.mixin.client;
 
 //? if <26.1 {
-/*import io.github.ike2117.wildycraft.equipment.TwoHanded;
+/*import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
+import io.github.ike2117.wildycraft.equipment.TwoHanded;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /^*
- * Hides the off-hand item of a player who holds a scythe in third person. No loader has an event for one hand's item;
+ * Hides the off-hand item of a player who holds a scythe in third person, and both items during a home teleport. No loader has an event for one hand's item;
  * from 26.1 the render state holds it, see {@code AvatarRendererMixin}.
  *
  * <p>Invariant (1.20.1, 1.21.1): {@code render} stores the left arm's stack in its first {@code ItemStack} local and the
@@ -30,13 +31,13 @@ abstract class ItemInHandLayerMixin {
     @ModifyVariable(method = RENDER, at = @At("STORE"), ordinal = 0)
     private ItemStack wildycraft$leftItem(ItemStack left, PoseStack stack, MultiBufferSource buffers, int light,
             LivingEntity entity) {
-        return TwoHanded.visible(entity, left);
+        return HomeTeleportClient.INSTANCE.isBusy(entity) ? ItemStack.EMPTY : TwoHanded.visible(entity, left);
     }
 
     @ModifyVariable(method = RENDER, at = @At("STORE"), ordinal = 1)
     private ItemStack wildycraft$rightItem(ItemStack right, PoseStack stack, MultiBufferSource buffers, int light,
             LivingEntity entity) {
-        return TwoHanded.visible(entity, right);
+        return HomeTeleportClient.INSTANCE.isBusy(entity) ? ItemStack.EMPTY : TwoHanded.visible(entity, right);
     }
 }
 *///?}

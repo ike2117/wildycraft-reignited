@@ -1,0 +1,411 @@
+package io.github.ike2117.wildycraft.world.teleport;
+
+import dev.architectury.event.EventResult;
+import dev.architectury.event.events.common.EntityEvent;
+import dev.architectury.event.events.common.PlayerEvent;
+import dev.architectury.event.events.common.TickEvent;
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ServerCompat;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Destination;
+import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
+import io.github.ike2117.wildycraft.world.teleport.platform.HomeTeleportPlatform;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The home teleport as the server runs it. A cast is a timer on the player's own data that anything can break off; the
+ * lift and the turning that players see are only drawn, so whoever casts stands on the ground all the time.
+ */
+public final class HomeTeleportService {
+    /** Like an ender pearl's, on every copy of the book at once. */
+    public static final int COOLDOWN_TICKS = 6000;
+    private static final String MESSAGE = "message.wildycraft.chronicle.";
+    /** The reader may still slide to a halt after they start; then the circle's middle is where they stand. */
+    private static final int SETTLE_TICKS = 10;
+    /** Clients that fell behind hear how far it is while the reader sits still, so that nobody sees them catch up. */
+    private static final int CHECK_TICK = 145;
+    private static final double SETTLE_DISTANCE = 1.5;
+    private static final double MAX_DISTANCE = 0.25;
+    private static final double MAX_DROP = 0.5;
+    private static final double MAX_STRAY = 2;
+    /** When the place at the other end starts to load, after which it stays loaded for 15 seconds. */
+    private static final int PRELOAD_TICK = 40;
+    private static final int PRELOAD_RADIUS = 3;
+    /** A client that is still loading by then sees the arrival later than everybody else. */
+    private static final int MAX_LOAD_WAIT_TICKS = 100;
+    private static final int REST_TICKS = 10;
+    private static final double HEADROOM = 2;
+    private static final int TICKS_PER_SECOND = 20;
+    private static final int SECONDS_PER_MINUTE = 60;
+    private static final Set<String> BARRED = HomeTeleportSettings.barredDimensions();
+
+    private HomeTeleportService() {
+    }
+
+    public static void register() {
+        TickEvent.PLAYER_POST.register(player -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverTick(serverPlayer);
+            }
+        });
+        //? if >=1.21 {
+        PlayerEvent.PLAYER_RESPAWN.register((player, conqueredEnd, reason) -> onRespawn(player, conqueredEnd));
+        //?} else {
+        /*PlayerEvent.PLAYER_RESPAWN.register(HomeTeleportService::onRespawn);
+        *///?}
+        PlayerEvent.CHANGE_DIMENSION.register(HomeTeleportService::onChangeDimension);
+        PlayerEvent.PLAYER_QUIT.register(player -> cancel(player, data(player)));
+        EntityEvent.LIVING_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayer player) {
+                cancel(player, data(player));
+            }
+            return EventResult.pass();
+        });
+        //? if >=26.1 {
+        EntityEvent.START_TRACKING.register(HomeTeleportService::onStartTracking);
+        EntityEvent.LIVING_DAMAGE_POST.register((entity, source, original, dealt, blocked) -> onDamage(entity, dealt));
+        //?}
+    }
+
+    public static HomeTeleportData data(ServerPlayer player) {
+        return HomeTeleportPlatform.getData(player);
+    }
+
+    // ---- Starting ----
+
+    /** Begins a cast; false, after telling the player why, if they cannot. */
+    static boolean start(ServerPlayer player, InteractionHand hand) {
+        HomeTeleportData data = data(player);
+        long now = gameTime(player);
+        if (data.phase() != HomeTeleportPhase.IDLE || now < data.restUntil()) {
+            return false;
+        }
+        Component refusal = refusal(player, data, now);
+        if (refusal != null) {
+            ServerCompat.overlay(player, refusal);
+            return false;
+        }
+        data.begin(HomeTeleportPhase.CASTING);
+        data.hold(hand, ServerCompat.selectedSlot(player));
+        data.anchor(player);
+        HomeTeleportNetwork.broadcast(player, data);
+        return true;
+    }
+
+    @Nullable
+    private static Component refusal(ServerPlayer player, HomeTeleportData data, long now) {
+        ServerLevel level = ServerCompat.level(player);
+        if (HomeTeleportSpots.isBarred(level, BARRED)) {
+            return message("barred");
+        }
+        if (gielinor(player) == null) {
+            return message("no_gielinor");
+        }
+        int left = cooldownLeft(player, data, now);
+        if (left > 0) {
+            int seconds = (left + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+            return Component.translatable(MESSAGE + "cooldown",
+                    String.format("%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE));
+        }
+        if (!isStill(player) || !player.onGround()) {
+            return message("ground");
+        }
+        AABB box = player.getBoundingBox();
+        return level.noCollision(player, box.setMaxY(box.minY + HEADROOM)) ? null : message("room");
+    }
+
+    private static Component message(String key) {
+        return Component.translatable(MESSAGE + key);
+    }
+
+    /** Whether the player is on their own two feet, out of water and of whatever would hurt or take them. */
+    private static boolean isStill(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isSleeping() || player.isFallFlying()
+                || player.isSwimming() || player.isInWater() || player.isInLava()) {
+            return false;
+        }
+        BlockState feet = player.level().getBlockState(player.blockPosition());
+        return !feet.is(BlockTags.FIRE) && !feet.is(Blocks.POWDER_SNOW) && !feet.is(BlockTags.PORTALS) && !feet.is(Blocks.END_GATEWAY);
+    }
+
+    // ---- While it lasts ----
+
+    private static void serverTick(ServerPlayer player) {
+        HomeTeleportData data = data(player);
+        reconcileCooldown(player, data);
+        if (data.phase() == HomeTeleportPhase.IDLE) {
+            return;
+        }
+        data.count();
+        if (data.phase() != HomeTeleportPhase.CASTING
+                && data.distanceToSqr(player) > MAX_STRAY * MAX_STRAY) {
+            // Something took them out of the circle they arrived in.
+            cancel(player, data);
+            return;
+        }
+        if (data.phase() == HomeTeleportPhase.CASTING) {
+            cast(player, data);
+        } else if (data.phase() == HomeTeleportPhase.HOLDING && data.phaseTicks() >= MAX_LOAD_WAIT_TICKS) {
+            arrive(player, data);
+        } else if (data.phase() == HomeTeleportPhase.ARRIVING && data.phaseTicks() >= HomeTeleportPhase.ARRIVAL_TICKS) {
+            // The clients know how long it takes, so nobody has to tell them.
+            data.begin(HomeTeleportPhase.IDLE);
+        }
+    }
+
+    private static void cast(ServerPlayer player, HomeTeleportData data) {
+        if (data.phaseTicks() == SETTLE_TICKS) {
+            settle(player, data);
+            HomeTeleportNetwork.broadcast(player, data);
+        } else if (data.phaseTicks() == CHECK_TICK) {
+            HomeTeleportNetwork.broadcast(player, data);
+        }
+        if (isBroken(player, data)) {
+            cancel(player, data);
+        } else if (data.phaseTicks() == PRELOAD_TICK) {
+            preload(player, data);
+        } else if (data.phaseTicks() >= HomeTeleportPhase.CAST_TICKS) {
+            travel(player, data);
+        }
+    }
+
+    /** Puts the middle of the circle under a player who was still moving. */
+    private static void settle(ServerPlayer player, HomeTeleportData data) {
+        double moved = data.distanceToSqr(player);
+        if (moved < 1.0E-6 || moved > SETTLE_DISTANCE * SETTLE_DISTANCE || !player.onGround()) {
+            return;
+        }
+        data.moveAnchor(player);
+    }
+
+    private static boolean isBroken(ServerPlayer player, HomeTeleportData data) {
+        if (!isStill(player) || player.containerMenu != player.inventoryMenu) {
+            return true;
+        }
+        if (!isChronicle(player.getItemInHand(data.hand())) || ServerCompat.selectedSlot(player) != data.slot()) {
+            return true;
+        }
+        double far = data.phaseTicks() < SETTLE_TICKS ? SETTLE_DISTANCE : MAX_DISTANCE;
+        return data.horizontalDistanceToSqr(player) > far * far || data.heightFrom(player) > MAX_DROP;
+    }
+
+    private static boolean isChronicle(ItemStack stack) {
+        return stack.is(HomeTeleportContent.CHRONICLE.get());
+    }
+
+    /** Ends the teleport where it is, and tells everybody who sees it. Nothing happens if there is none. */
+    private static void cancel(ServerPlayer player, HomeTeleportData data) {
+        if (data.phase() == HomeTeleportPhase.IDLE) {
+            return;
+        }
+        if (data.phase() == HomeTeleportPhase.CASTING) {
+            data.restUntil(gameTime(player) + REST_TICKS);
+        }
+        data.begin(HomeTeleportPhase.IDLE);
+        HomeTeleportNetwork.broadcast(player, data);
+    }
+
+    /** Its client asks to stop, as when the player moves. Once they have arrived this only gives them back control early. */
+    public static void onCancelRequest(ServerPlayer player) {
+        HomeTeleportData data = data(player);
+        if (data.phase() == HomeTeleportPhase.CASTING || data.phase() == HomeTeleportPhase.ARRIVING) {
+            cancel(player, data);
+        }
+    }
+
+    // ---- Travel ----
+
+    private static boolean isOutbound(ServerPlayer player) {
+        return ServerCompat.level(player).dimension() != GielinorWorld.GIELINOR;
+    }
+
+    @Nullable
+    private static ServerLevel gielinor(ServerPlayer player) {
+        return ServerCompat.level(player).getServer().getLevel(GielinorWorld.GIELINOR);
+    }
+
+    /** Has the other end ready by the time they get there, without holding up the server. */
+    private static void preload(ServerPlayer player, HomeTeleportData data) {
+        ServerLevel level = gielinor(player);
+        ChunkPos chunk = new ChunkPos(0, 0);
+        HomeTeleportData.SavedReturn saved = data.returnPoint();
+        if (!isOutbound(player) && saved != null) {
+            level = HomeTeleportSpots.savedLevel(ServerCompat.level(player).getServer(), saved, BARRED);
+            BlockPos block = BlockPos.containing(saved.x(), saved.y(), saved.z());
+            chunk = new ChunkPos(block.getX() >> 4, block.getZ() >> 4);
+        } else if (!isOutbound(player)) {
+            return;
+        }
+        if (level != null) {
+            //? if >=26.1 {
+            level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunk, PRELOAD_RADIUS);
+            //?} else {
+            /*level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, PRELOAD_RADIUS, chunk.getWorldPosition());
+            *///?}
+        }
+    }
+
+    private static void travel(ServerPlayer player, HomeTeleportData data) {
+        boolean outbound = isOutbound(player);
+        ServerLevel gielinor = gielinor(player);
+        Destination to = null;
+        if (!outbound) {
+            to = HomeTeleportSpots.back(player, data.returnPoint(), BARRED);
+        } else if (gielinor != null) {
+            to = HomeTeleportSpots.arrival(gielinor, data.anchorYaw(), player.getXRot());
+        }
+        if (to == null) {
+            WildycraftMod.LOGGER.error("Found no safe place in Gielinor for {}", player);
+            ServerCompat.overlay(player, message("no_gielinor"));
+            cancel(player, data);
+            return;
+        }
+        HomeTeleportData.SavedReturn from = data.here(HomeTeleportSpots.id(ServerCompat.level(player)));
+        if (!move(player, data, to)) {
+            // Another mod may forbid it.
+            ServerCompat.overlay(player, message("refused"));
+            cancel(player, data);
+            return;
+        }
+        data.setReturnPoint(outbound ? from : null);
+        if (!player.isCreative()) {
+            data.setCooldownUntil(gameTime(player) + COOLDOWN_TICKS);
+        }
+        data.begin(HomeTeleportPhase.HOLDING);
+        data.anchor(player);
+        HomeTeleportNetwork.broadcast(player, data);
+    }
+
+    private static boolean move(ServerPlayer player, HomeTeleportData data, Destination to) {
+        data.setTravelling(true);
+        try {
+            //? if >=26.1 {
+            player.teleportTo(to.level(), to.x(), to.y(), to.z(), Set.of(), to.yaw(), to.pitch(), true);
+            //?} else {
+            /*player.teleportTo(to.level(), to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+            *///?}
+        } finally {
+            data.setTravelling(false);
+        }
+        player.resetFallDistance();
+        // 1.20.1 leaves this out. The game would then put them back at their old coordinates, in the new dimension, as this tick ends.
+        player.connection.resetPosition();
+        return ServerCompat.level(player) == to.level();
+    }
+
+    /** The player's own game shows the place now. */
+    public static void onReady(ServerPlayer player) {
+        HomeTeleportData data = data(player);
+        if (data.phase() == HomeTeleportPhase.HOLDING) {
+            arrive(player, data);
+        }
+    }
+
+    private static void arrive(ServerPlayer player, HomeTeleportData data) {
+        data.begin(HomeTeleportPhase.ARRIVING);
+        HomeTeleportNetwork.broadcast(player, data);
+    }
+
+    // ---- Cooldown ----
+
+    /** The overworld's age, which no command turns back. */
+    private static long gameTime(ServerPlayer player) {
+        MinecraftServer server = ServerCompat.level(player).getServer();
+        return server.overworld().getGameTime();
+    }
+
+    /** What is left of the cooldown for this player now. Creative mode neither has one nor ends one from survival. */
+    private static int cooldownLeft(ServerPlayer player, HomeTeleportData data, long now) {
+        long left = data.cooldownUntil() - now;
+        if (left > COOLDOWN_TICKS) {
+            // The world is an older copy than the player.
+            data.setCooldownUntil(now + COOLDOWN_TICKS);
+            left = COOLDOWN_TICKS;
+        }
+        return player.isCreative() || left <= 0 ? 0 : (int) left;
+    }
+
+    /**
+     * Shows the cooldown on the item as the game shows an ender pearl's. The game forgets cooldowns when a player leaves,
+     * dies or, on the client, changes dimension, and holds creative players to them too.
+     */
+    private static void reconcileCooldown(ServerPlayer player, HomeTeleportData data) {
+        long now = gameTime(player);
+        int left = cooldownLeft(player, data, now);
+        long until = left == 0 ? 0 : data.cooldownUntil();
+        if (until == data.shownCooldown()) {
+            return;
+        }
+        data.shownCooldown(until);
+        var cooldowns = player.getCooldowns();
+        //? if >=26.1 {
+        var group = HomeTeleportContent.CHRONICLE.getId();
+        if (left == 0) {
+            cooldowns.removeCooldown(group);
+        } else {
+            cooldowns.addCooldown(group, left);
+        }
+        //?} else {
+        /*if (left == 0) {
+            cooldowns.removeCooldown(HomeTeleportContent.CHRONICLE.get());
+        } else {
+            cooldowns.addCooldown(HomeTeleportContent.CHRONICLE.get(), left);
+        }
+        *///?}
+    }
+
+    // ---- Events ----
+
+    /** Death loses the way back but not the cooldown. */
+    private static void onRespawn(ServerPlayer player, boolean conqueredEnd) {
+        if (!conqueredEnd) {
+            data(player).setReturnPoint(null);
+        }
+    }
+
+    private static void onChangeDimension(ServerPlayer player, ResourceKey<Level> from, ResourceKey<Level> to) {
+        HomeTeleportData data = data(player);
+        data.shownCooldown(0);
+        if (data.isTravelling()) {
+            return;
+        }
+        cancel(player, data);
+        if (from == GielinorWorld.GIELINOR && to != GielinorWorld.GIELINOR) {
+            data.setReturnPoint(null);
+        }
+    }
+
+    /** A hit got through. Architectury tells of it from 26.1; before that the loader modules and a mixin do. */
+    public static void onDamage(Entity entity, float dealt) {
+        if (dealt > 0 && entity instanceof ServerPlayer player) {
+            cancel(player, data(player));
+        }
+    }
+
+    /** A watcher started to see an entity. Architectury tells of it from 26.1; before that the loader modules do. */
+    public static void onStartTracking(Entity entity, ServerPlayer watcher) {
+        if (entity instanceof ServerPlayer target) {
+            HomeTeleportData data = data(target);
+            if (data.phase() != HomeTeleportPhase.IDLE) {
+                HomeTeleportNetwork.send(watcher, target, data);
+            }
+        }
+    }
+}

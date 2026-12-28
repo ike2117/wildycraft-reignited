@@ -529,7 +529,100 @@ def latency(run):
     cooldown(run)
 
 
-PARTS = {f.__name__: f for f in (join, swings, misses, switching, off_hand, cooldown, pvp, interruptions, prayer, commands, latency)}
+CHRONICLE = "wildycraft:chronicle"
+CASTING, HOLDING, ARRIVING, IDLE = "CASTING", "HOLDING", "ARRIVING", "IDLE"
+
+
+def home_teleport(run):
+    """What others see of a home teleport: the one who came late, one broken off, two at once, and both after they arrive."""
+    def shown(viewer, who):
+        return viewer.ask("state")["players"].get(who, {})
+
+    def cast(who):
+        run.session.clients[who].ask("click", key="use")
+        run.server.wait("%s to cast" % who, lambda s: s["players"][who]["teleport"] == CASTING)
+
+    def see(viewer, who, stage, busy=True):
+        viewer.wait("%s's %s" % (who, stage), lambda s: s["players"].get(who, {}).get("teleport") == stage and s["players"][who]["busy"] == busy)
+
+    def idle(who):
+        run.server.wait("%s to be done" % who, lambda s: s["players"][who]["teleport"] == IDLE)
+
+    def in_step(what, viewer, who):
+        """The viewer's picture of it is as far along as the server is."""
+        time.sleep(0.5)
+        there, here = run.server.ask("state")["players"][who], shown(viewer, who)
+        run.check(what, there["teleport"] == here.get("teleport") and abs(there["teleportAge"] - here["teleportAge"]) <= 6,
+                  "%s %s, shown %s %s" % (there["teleport"], there["teleportAge"], here.get("teleport"), here.get("teleportAge")))
+
+    run.prepare(bob=(0.5, 5.5), main=CHRONICLE)
+    run.server.cmd("gamemode survival Alice", "gamemode survival Bob", "item replace entity Bob hotbar.0 with " + CHRONICLE)
+    time.sleep(1)
+    cast("Alice")
+    see(run.bob, "Alice", CASTING)
+    # A game that shows this for the first time may stutter and fall behind, until the server says how far it is.
+    run.server.wait("the server to have told", lambda s: s["players"]["Alice"]["teleportAge"] >= 146)
+    in_step("Bob sees Alice cast", run.bob, "Alice")
+    run.server.cmd("damage Alice 1 minecraft:generic")
+    see(run.bob, "Alice", IDLE, False)
+    time.sleep(1)
+    cast("Alice")
+    run.server.cmd("tp Bob 400.5 -60 400.5")
+    run.bob.wait("Alice to be out of sight", lambda s: "Alice" not in s["players"])
+    run.server.cmd("tp Bob 0.5 -60 5.5 180 10")
+    see(run.bob, "Alice", CASTING)
+    in_step("Bob comes while Alice casts already", run.bob, "Alice")
+    run.bob.ask("shot", name="home_teleport-watched.png")
+    time.sleep(0.5)
+    run.server.cmd("damage Alice 1 minecraft:generic")
+    see(run.bob, "Alice", IDLE, False)
+    see(run.alice, "Alice", IDLE, False)
+    run.equal("damage broke it off for everybody", run.server.ask("state")["players"]["Alice"]["teleport"], IDLE)
+    time.sleep(1)
+
+    cast("Alice")
+    time.sleep(1)
+    run.alice.ask("quit")
+    run.server.wait("Alice to leave", lambda s: "Alice" not in s["players"])
+    run.session.join("Alice", run.port)
+    time.sleep(1)
+    run.equal("quitting broke it off", (run.server.ask("state")["players"]["Alice"]["teleport"], shown(run.bob, "Alice")["teleport"]), (IDLE, IDLE))
+
+    run.server.cmd("tp Alice 0.5 -60 0.5 0 0", "tp Bob 0.5 -60 5.5 180 10")
+    time.sleep(1)
+    cast("Alice")
+    cast("Bob")
+    for viewer, who in ((run.alice, "Bob"), (run.bob, "Alice")):
+        see(viewer, who, CASTING)
+        in_step("both cast at once: %s's as %s sees it" % (who, viewer.name), viewer, who)
+    run.server.wait("Alice in Gielinor", lambda s: "gielinor" in s["players"]["Alice"]["dimension"], 60)
+    for who in ("Alice", "Bob"):
+        run.server.wait("%s to arrive" % who, lambda s: s["players"][who]["teleport"] == ARRIVING, 60)
+    see(run.alice, "Bob", ARRIVING)
+    run.alice.ask("shot", name="home_teleport-arrival-of-another.png")
+    in_step("Alice sees Bob arrive after her", run.alice, "Bob")
+    players = run.server.ask("state")["players"]
+    apart = sum((players["Alice"][c] - players["Bob"][c]) ** 2 for c in "xyz") ** 0.5
+    run.check("they arrive beside each other, not on top", 1.5 <= apart <= 24, "%.1f blocks apart" % apart)
+    idle("Alice")
+    idle("Bob")
+    run.alice.ask("click", key="use")
+    time.sleep(0.5)
+    run.equal("the cooldown refuses another", run.server.ask("state")["players"]["Alice"]["teleport"], IDLE)
+    run.server.cmd("gamemode creative Alice")
+    time.sleep(0.5)
+    cast("Alice")
+    run.bob.ask("quit")  # Whoever watches may go at any time.
+    run.server.wait("Alice back in the Overworld", lambda s: "overworld" in s["players"]["Alice"]["dimension"], 60)
+    back = run.server.ask("state")["players"]["Alice"]
+    run.equal("Alice is back where she left", (back["x"], back["y"], back["z"], back["wayBack"]), (0.5, -60, 0.5, "null"))
+    idle("Alice")
+    run.session.join("Bob", run.port)
+    run.server.cmd("execute in minecraft:overworld run tp Bob -3.5 -60 2.5", "gamemode survival Alice")
+    run.bob.wait("Alice in sight again", lambda s: "Alice" in s["players"])
+
+
+PARTS = {f.__name__: f for f in (join, swings, misses, switching, off_hand, cooldown, pvp, interruptions, prayer, commands, home_teleport, latency)}
 
 
 def main():

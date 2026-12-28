@@ -10,6 +10,7 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheDrops;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.ClientPrayer;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
 import java.io.File;
@@ -260,11 +261,28 @@ public final class QaPuppetClient extends QaPuppet {
         state.addProperty("using", player.isUsingItem());
         state.addProperty("useItem", QaPuppetServer.item(player.getUseItem()));
         state.addProperty("swing", swingTime(player));
+        teleport(player, state);
         return state;
     }
 
+    /** The stage and the age of the home teleport that this client shows of a player. */
+    private static void teleport(Player player, JsonObject state) throws ReflectiveOperationException {
+        state.addProperty("busy", HomeTeleportClient.INSTANCE.isBusy(player));
+        Object circles = QaReflect.get(HomeTeleportClient.INSTANCE, "circles");
+        for (int i = 0; i < Array.getLength(circles); i++) {
+            Object circle = Array.get(circles, i);
+            if (circle != null && (boolean) QaReflect.call(circle, "isOf", player.getId())) {
+                state.addProperty("teleport", String.valueOf(QaReflect.get(circle, "phase")));
+                state.addProperty("teleportAge", (int) QaReflect.get(circle, "age"));
+                return;
+            }
+        }
+        state.addProperty("teleport", "IDLE");
+    }
+
     private static float swingTime(Player player) throws ReflectiveOperationException {
-        return (float) QaReflect.call(ScytheAnimations.INSTANCE, "swingTime", player, 0.0F);
+        Object swing = QaReflect.call(ScytheAnimations.INSTANCE, "running", player);
+        return swing == null ? 0 : (float) QaReflect.call(swing, "time", 0.0F);
     }
 
     /** The effects on screen: each one's hit count, with its entity if it has one. */

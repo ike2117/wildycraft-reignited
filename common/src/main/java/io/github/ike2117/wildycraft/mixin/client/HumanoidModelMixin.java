@@ -2,12 +2,15 @@ package io.github.ike2117.wildycraft.mixin.client;
 
 //? if >=26.1 {
 import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 //?} else {
 /*import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheAnimations;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSwingPose;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
+import io.github.ike2117.wildycraft.client.teleport.HomePose;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -44,6 +47,10 @@ abstract class HumanoidModelMixin {
     //? if >=26.1 {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void wildycraft$altar(HumanoidRenderState state, CallbackInfo ci) {
+        if (state instanceof HomeTeleportRenderState home && home.wildycraft$homePose() != null) {
+            home.wildycraft$homePose().applyModel((HumanoidModel<?>) (Object) this);
+            return;
+        }
         if (state instanceof AltarRenderState altar) {
             altar.wildycraft$altarPose().applyModel((HumanoidModel<?>) (Object) this);
             if (altar.wildycraft$altarPose().weight() <= 0 && state instanceof ScytheRenderState scythe) {
@@ -61,6 +68,25 @@ abstract class HumanoidModelMixin {
     private final ScytheSwingPose wildycraft$scythe = new ScytheSwingPose();
     @Unique
     private float wildycraft$shiftZ;
+    /^* The home teleport left parts where vanilla does not put them back, such as the legs' x and the body's y and z. ^/
+    @Unique
+    private boolean wildycraft$moved;
+
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
+    private void wildycraft$standUp(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
+            float netHeadYaw, float headPitch, CallbackInfo ci) {
+        if (wildycraft$moved) {
+            HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+            model.head.resetPose();
+            model.hat.resetPose();
+            model.body.resetPose();
+            model.rightArm.resetPose();
+            model.leftArm.resetPose();
+            model.rightLeg.resetPose();
+            model.leftLeg.resetPose();
+            wildycraft$moved = false;
+        }
+    }
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void wildycraft$altar(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
@@ -73,11 +99,18 @@ abstract class HumanoidModelMixin {
             wildycraft$shiftZ = 0;
         }
         wildycraft$scythe.clear();
+        // First-person skin rendering calls setupAnim with a zero age and expects neutral arms.
+        HomePose home = ageInTicks > 0 ? HomeTeleportClient.INSTANCE.pose(entity, ageInTicks - entity.tickCount) : null;
+        if (home != null) {
+            home.applyModel(model);
+            wildycraft$moved = true;
+            return;
+        }
         if (entity instanceof Player) {
             // ageInTicks is tickCount plus the frame's partial tick.
             AltarAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$pose);
             wildycraft$pose.applyModel(model);
-            // First-person skin rendering calls setupAnim with a zero age and expects neutral arms.
+            // As above, first-person arms stay neutral.
             if (wildycraft$pose.weight() <= 0 && ageInTicks > 0) {
                 ScytheAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$scythe);
                 wildycraft$scythe.applyModel(model);

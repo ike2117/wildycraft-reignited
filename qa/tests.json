@@ -968,6 +968,61 @@
     {
       "id": "gielinor.reopened_world",
       "screenshots": []
+    },
+    {
+      "id": "teleport.round_trip",
+      "screenshots": []
+    },
+    {
+      "id": "teleport.cancel_rules",
+      "screenshots": []
+    },
+    {
+      "id": "teleport.return_rules",
+      "screenshots": []
+    },
+    {
+      "id": "teleport.visuals",
+      "screenshots": [
+        "home_teleport-cast-45.png",
+        "home_teleport-cast-172.png",
+        "home_teleport-cast-246.png",
+        "home_teleport-arrival-14.png"
+      ],
+      "pictures": [
+        "home_teleport-held.png",
+        "home_teleport-cast-4.png",
+        "home_teleport-cast-24.png",
+        "home_teleport-cast-65.png",
+        "home_teleport-cast-85.png",
+        "home_teleport-cast-105.png",
+        "home_teleport-cast-122.png",
+        "home_teleport-cast-140.png",
+        "home_teleport-cast-158.png",
+        "home_teleport-cast-190.png",
+        "home_teleport-cast-215.png",
+        "home_teleport-cast-235.png",
+        "home_teleport-cast-252.png",
+        "home_teleport-arrival-4.png",
+        "home_teleport-arrival-26.png",
+        "home_teleport-arrival-38.png",
+        "home_teleport-arrival-50.png",
+        "home_teleport-arrival-62.png",
+        "home_teleport-arrival-74.png",
+        "home_teleport-arrival-90.png"
+      ]
+    },
+    {
+      "id": "teleport.gear",
+      "screenshots": [
+        "home_teleport-torva-45.png",
+        "home_teleport-torva-105.png",
+        "home_teleport-torva-172.png",
+        "home_teleport-left-45.png",
+        "home_teleport-left-105.png",
+        "home_teleport-left-172.png"
+      ],
+      "only_with_pictures": true
     }
   ]
 }

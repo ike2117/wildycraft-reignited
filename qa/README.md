@@ -164,6 +164,12 @@ attached to the armor. The glint should be on the helm only in `wings-mixed.png`
 and on both in `wings-enchanted.png`, wings included. The baby and the small
 armor stand should have no raised wings.
 
+For the `teleport` suite, follow `home_teleport-cast-….png` and `home_teleport-arrival-….png` in the order of their numbers, which are ticks. The
+player should turn to the camera, draw a closed circle with the tip of the chalk on its line, sit down and read an open book. Then the star
+and the eight runes light up, a column of light rises, and in Gielinor they close the book, stand up and turn away again. There should never
+be two books. In `home_teleport-torva-….png` and `home_teleport-left-….png`, armor should bend with the elbows and knees without gaps, and a left-handed
+player should do it all the other way round.
+
 The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` shows
 the biomes around the origin and `gielinor-terrain.png` the heights, water and
 borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
@@ -281,7 +287,7 @@ a little from run to run, as they depend on the order in which the chunks were g
 
 ```sh
 python3 -B qa/multiplayer.py --only join,swings,pvp
-python3 -B qa/multiplayer.py --target forge:1.20.1 --only join,prayer
+python3 -B qa/multiplayer.py --target forge:1.20.1 --only join,prayer,home_teleport
 ```
 
 This starts a development dedicated server and two real clients, Alice and

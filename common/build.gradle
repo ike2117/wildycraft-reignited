@@ -20,12 +20,15 @@ dependencies {
 // overhead icons come from loader world-render events. The Avatar mixins compile empty there and stay unlisted.
 def clientMixinsFor = { String version ->
     def mixins = ['client.EquipmentLayerMixin', 'client.OptionsMixin', 'client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.PlayerModelMixin', 'client.ItemInHandRendererMixin',
-                  'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor']
+                  'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor', 'client.ModelPartMixin']
+    if (stonecutter.eval(version, '<1.21')) {
+        mixins += ['client.CameraMixin']
+    }
     if (stonecutter.eval(version, '<26.1')) {
         mixins += ['client.ClientLevelMixin', 'client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
     }
     if (stonecutter.eval(version, '>=26.1')) {
-        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
+        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin', 'client.ClientInputAccessor']
     }
     return mixins.sort()
 }

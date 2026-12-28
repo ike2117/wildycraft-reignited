@@ -13,6 +13,9 @@ import io.github.ike2117.wildycraft.equipment.ScytheSwinger;
 import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
 *///?}
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
+//? if <1.21 {
+/*import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
+*///?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -269,6 +272,7 @@ abstract class PlayerMixin implements ScytheSwinger {
         if (dealt > 0.0F) {
             PrayerCombat.onDamagePost(self, source, dealt);
             WhipPoison.afterDamage(self, source, dealt);
+            HomeTeleportService.onDamage(self, dealt);
         }
     }
     *///?}

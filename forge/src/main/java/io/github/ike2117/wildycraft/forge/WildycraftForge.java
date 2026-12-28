@@ -35,6 +35,7 @@ public final class WildycraftForge {
         modEventBus.addListener(EventPriority.HIGHEST, ForgeWoods::onRegister);
         modEventBus.addListener(ForgeWoods::onSetup);
         ForgePrayer.init(modEventBus);
+        ForgeHomeTeleport.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             WildycraftForgeClient.init(modEventBus);
         }

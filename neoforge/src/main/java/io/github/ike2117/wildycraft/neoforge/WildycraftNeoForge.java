@@ -13,6 +13,7 @@ public final class WildycraftNeoForge {
         WildycraftMod.init();
         NeoForgeWoods.init(modEventBus);
         NeoForgePrayer.init(modEventBus);
+        NeoForgeHomeTeleport.init(modEventBus);
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForge::afterDamage);
     }
 
