@@ -481,7 +481,6 @@ class LogScan(unittest.TestCase):
         self.assertTrue(any("mipmap" in i for i in logscan.scan(x0.splitlines())))
 
 
-@unittest.skipUnless(POSIX, "POSIX process groups")
 class Viewer:
     """A client that shows an arrival. The answer to one of its requests may be late, on its way there or on its way back."""
 
@@ -518,6 +517,17 @@ class ArrivalGoesOn(unittest.TestCase):
                 with self.subTest(alice=alice, bob=bob):
                     self.assertTrue(*multiplayer.compare_teleport(Viewer("Alice", **alice), "Bob", Viewer("Bob", **bob)))
 
+    def test_a_picture_that_runs_ahead_of_a_stuck_server_fails(self):
+        passed, observed = multiplayer.compare_teleport(Viewer("Alice", late=1, waits=0.5), "Bob", Viewer("server", 0))
+        self.assertFalse(passed, observed)
+
+    def test_answers_that_are_always_late_fail(self):
+        alice = Viewer("Alice", waits=0.5)
+        with mock.patch.object(alice, "ask", side_effect=lambda op: (setattr(alice, "late", alice.asked + 1), Viewer.ask(alice, op))[1]):
+            passed, observed = multiplayer.compare_teleport(alice, "Bob", Viewer("Bob"))
+        self.assertFalse(passed, observed)
+        self.assertEqual(alice.asked, 5)
+
     def test_a_picture_out_of_step_fails(self):
         behind, ahead = Viewer("Alice"), Viewer("Alice")
         behind.began += 0.4
@@ -538,6 +548,7 @@ class ArrivalGoesOn(unittest.TestCase):
             self.assertFalse(self.watch(gone, Viewer("Bob"))[0])
 
 
+@unittest.skipUnless(POSIX, "POSIX process groups")
 class Processes(unittest.TestCase):
     def test_stop_after_launcher_exits(self):
         p = procs.start([sys.executable, "-c",

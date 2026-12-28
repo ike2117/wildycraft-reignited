@@ -301,6 +301,7 @@ The server accepts any player name, so it only listens on 127.0.0.1. Each
 run accepts the Minecraft EULA (`eula=true`) in its own throwaway folder.
 Allow 8 GiB of free RAM. The server has 2 GiB of heap and the G1 collector, as a small real server would. With 1 GiB and the
 serial collector it used to stand still for half a second at a time, mostly to collect what the development tools keep in memory.
+The two clients use G1 here for the same reason, unlike those of `./qa/run`.
 
 Results go to `build/qa/multiplayer/<time>/results.json`. Every process
 has a folder there with its `console.log`, its `screenshots` and
@@ -312,6 +313,7 @@ even if no tick falls into it.
 In `home_teleport`, a cast that somebody watches is compared with the server, which ends it, and an arrival with the arriving
 player's own game: after a lag spike the server's count of an arrival runs ahead of what every player sees, and nothing depends on it.
 The `clock` in every `state` answer says when it was so. Compare two answers by it, so that a slow one does not matter.
+How far a cast or an arrival should be is asked before and after the viewer, as a server that is stuck does not count 20 ticks a second.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 

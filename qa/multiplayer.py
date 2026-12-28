@@ -536,12 +536,22 @@ CASTING, HOLDING, ARRIVING, IDLE = "CASTING", "HOLDING", "ARRIVING", "IDLE"
 
 def compare_teleport(viewer, who, clock):
     """Whether the viewer's picture of that teleport is as far along as it is by `clock`, and what they saw."""
-    first, second = clock.ask("state"), viewer.ask("state")
-    there, here = first["players"][who], second["players"].get(who, {})
-    # One is asked after the other, and a game that is busy answers late. Meanwhile it goes on.
-    waited = 20 * (second["clock"] - first["clock"])
-    return (there["teleport"] == here.get("teleport") and abs(there["teleportAge"] + waited - here["teleportAge"]) <= 6,
-            "%s %s, %.1f ticks later shown %s %s" % (there["teleport"], there["teleportAge"], waited, here.get("teleport"), here.get("teleportAge")))
+    def ask(puppet):
+        state = puppet.ask("state")
+        shown = state["players"].get(who, {})
+        return state["clock"], shown.get("teleport"), shown.get("teleportAge")
+
+    # The clock's own count before and after says how far it really went meanwhile, which after a stall is not 20 ticks a second.
+    # If somebody answered so late that this leaves room for doubt, ask again. A picture out of step gets no second chance.
+    for _ in range(5):
+        (began, stage, first), (at, seen, age), (ended, last_stage, last) = ask(clock), ask(viewer), ask(clock)
+        observed = "%s %s to %s %s, shown %s %s" % (stage, first, last_stage, last, seen, age)
+        if not stage == seen == last_stage or age is None:
+            return False, observed
+        if 0 <= last - first <= 6:
+            there = first + (last - first) * (at - began) / max(ended - began, 1e-6)
+            return abs(there - age) <= 6, observed
+    return False, "no answer in time: " + observed
 
 
 def arrival_goes_on(viewers, who, pause=1.0):
