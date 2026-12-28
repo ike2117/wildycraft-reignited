@@ -348,6 +348,11 @@ public final class HomeTeleportService {
         }
     }
 
+    /**
+     * Nobody hears more of it after this. Watchers and the player's own game begin to show it at the same moment and go on in
+     * real time. After a lag spike the server's own count runs ahead of both, and telling watchers of it would only take them
+     * away from what the player sees.
+     */
     private static void arrive(ServerPlayer player, HomeTeleportData data) {
         data.begin(HomeTeleportPhase.ARRIVING);
         HomeTeleportNetwork.broadcast(player, data);
@@ -443,7 +448,8 @@ public final class HomeTeleportService {
     public static void onStartTracking(Entity entity, ServerPlayer watcher) {
         if (entity instanceof ServerPlayer target) {
             HomeTeleportData data = data(target);
-            if (data.phase() != HomeTeleportPhase.IDLE) {
+            // While they are moved, the data is still about the place they left. Word of the new one follows in the same tick.
+            if (data.phase() != HomeTeleportPhase.IDLE && !data.isTravelling()) {
                 HomeTeleportNetwork.send(watcher, target, data);
             }
         }

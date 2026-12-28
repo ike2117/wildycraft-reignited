@@ -162,7 +162,7 @@ public final class HomeTeleportClient {
                 circle.clear();
                 continue;
             }
-            circle.advance(reader.isActive() && circle.isOf(id));
+            circle.advance(circle.isOf(id), reader.isActive());
             active++;
         }
     }

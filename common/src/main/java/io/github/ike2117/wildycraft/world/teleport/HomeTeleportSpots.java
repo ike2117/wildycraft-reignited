@@ -1,6 +1,10 @@
 package io.github.ike2117.wildycraft.world.teleport;
 
 import io.github.ike2117.wildycraft.compat.ServerCompat;
+//? if >=1.21 {
+import io.github.ike2117.wildycraft.mixin.RespawnPosAngleAccessor;
+import io.github.ike2117.wildycraft.mixin.ServerPlayerInvoker;
+//?}
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import io.github.ike2117.wildycraft.world.carver.ArrivalArea;
 import java.util.Set;
@@ -19,11 +23,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
-//? if >=26.1 {
-import net.minecraft.world.level.portal.TeleportTransition;
-//?} elif >=1.21 {
-/*import net.minecraft.world.level.portal.DimensionTransition;
-*///?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -63,6 +62,7 @@ final class HomeTeleportSpots {
     /** How far from a place that is no longer safe to look for one that is, sideways and up and down. */
     private static final int RADIUS = 8;
     private static final int HEIGHT = 16;
+    private static final int CHUNK = 16;
     /** Ground this far below the feet still carries them, as after leaving from a slab or a path. */
     private static final double SUPPORT = 0.25;
     /** Whoever stood right against a wall still fits there, however the numbers were rounded. */
@@ -113,11 +113,7 @@ final class HomeTeleportSpots {
         if (found == null) {
             found = respawn(player, body, barred);
         }
-        ServerLevel overworld = server.overworld();
-        if (found != null || !isUsable(overworld, barred)) {
-            return found;
-        }
-        return worldSpawn(overworld, body, player.getYRot(), player.getXRot());
+        return found != null ? found : worldSpawn(server, body, player.getYRot(), player.getXRot(), barred);
     }
 
     /** The level a saved spot is in; null if it is gone or barred by now. */
@@ -176,22 +172,22 @@ final class HomeTeleportSpots {
             return null;
         }
         ServerLevel level = server.getLevel(config.respawnData().dimension());
-        if (level == null || !isUsable(level, barred) || !isBedInReach(level, config.respawnData().pos())) {
+        if (level == null || !isUsable(level, barred) || !isBlockInBounds(level, config.respawnData().pos())) {
             return null;
         }
-        TeleportTransition found = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
-        Vec3 spot = found.missingRespawnBlock() ? null : found.position();
+        Vec3 spot = ServerPlayerInvoker.wildycraft$findRespawn(level, config, false)
+                .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position()).orElse(null);
         //?} else {
         /*BlockPos block = player.getRespawnPosition();
         ServerLevel level = server.getLevel(player.getRespawnDimension());
-        if (block == null || level == null || !isUsable(level, barred) || !isBedInReach(level, block)) {
+        if (block == null || level == null || !isUsable(level, barred) || !isBlockInBounds(level, block)) {
             return null;
         }
         *///?}
         //? if >=1.21 && <26.1 {
         /*// True as for a player who comes back from the End, for whom no charge is used.
-        DimensionTransition found = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
-        Vec3 spot = found.missingRespawnBlock() ? null : found.pos();
+        Vec3 spot = ServerPlayerInvoker.wildycraft$findRespawn(level, block, player.getRespawnAngle(), player.isRespawnForced(), true)
+                .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position()).orElse(null);
         *///?}
         //? if <1.21 {
         /*Vec3 spot = net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(level, block,
@@ -201,20 +197,29 @@ final class HomeTeleportSpots {
                 : new Destination(level, spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
     }
 
-    /** Safe ground at the overworld's spawn or near it; null if there is none, as in lava or the void. */
+    /** Safe ground at the world's spawn or near it; null if there is none, as in lava or the void, or if it is barred. */
     @Nullable
-    private static Destination worldSpawn(ServerLevel overworld, Body body, float yaw, float pitch) {
+    private static Destination worldSpawn(MinecraftServer server, Body body, float yaw, float pitch, Set<String> barred) {
         //? if >=26.1 {
-        BlockPos spawn = overworld.getRespawnData().pos();
+        ServerLevel level = server.findRespawnDimension();
+        BlockPos spawn = server.getRespawnData().pos();
+        if (!isUsable(level, barred)) {
+            // Those coordinates mean nothing in the overworld, whose middle is as good a place as any.
+            level = server.overworld();
+            spawn = BlockPos.ZERO;
+        }
         //?} else {
-        /*BlockPos spawn = overworld.getSharedSpawnPos();
+        /*ServerLevel level = server.overworld();
+        BlockPos spawn = level.getSharedSpawnPos();
         *///?}
-        if (!isChunkInBounds(overworld, spawn.getX() >> 4, spawn.getZ() >> 4)) {
-            // The game moves the spawn within the border, but from 26.1 only once a tick, and by the border of the spawn's own dimension.
+        // The game moves the spawn within the border, but from 26.1 only once a tick.
+        if (!isUsable(level, barred) || !isBlockInBounds(level, spawn)) {
             return null;
         }
-        BlockPos near = nearby(overworld, surface(overworld, spawn.getX(), spawn.getZ()), body);
-        return near == null ? null : at(overworld, near, yaw, pitch);
+        // Below a ceiling, as in the Nether, the surface would be on top of the ceiling.
+        BlockPos middle = level.dimensionType().hasCeiling() ? spawn : surface(level, spawn.getX(), spawn.getZ());
+        BlockPos near = nearby(level, middle, body);
+        return near == null ? null : at(level, near, yaw, pitch);
     }
 
     private static Destination at(ServerLevel level, BlockPos feet, float yaw, float pitch) {
@@ -304,9 +309,8 @@ final class HomeTeleportSpots {
     /** Whether somebody can stand at exactly this place: ground below them, room for them, and nothing that harms or takes them. */
     static boolean isSafe(ServerLevel level, double x, double y, double z, Body body) {
         AABB box = room(x, y, z, body);
-        BlockPos feet = BlockPos.containing(x, y, z);
-        if (level.isOutsideBuildHeight(feet.below()) || level.isOutsideBuildHeight(feet.above())
-                || !isWithin(level.getWorldBorder(), box)) {
+        // Any height will do: one can stand on the highest block there may be, and beyond it and below the lowest there is only air.
+        if (!isWithin(level.getWorldBorder(), box)) {
             return false;
         }
         // Only now, as no chunk is worth loading for a place that is out of bounds anyway.
@@ -336,22 +340,19 @@ final class HomeTeleportSpots {
 
     /** Whether any part of a chunk lies within the world's border. Others are not worth loading. */
     static boolean isChunkInBounds(ServerLevel level, int chunkX, int chunkZ) {
-        return reaches(level.getWorldBorder(), chunkX << 4, chunkZ << 4, 16);
+        WorldBorder border = level.getWorldBorder();
+        int west = chunkX << 4;
+        int north = chunkZ << 4;
+        return west < border.getMaxX() && west + CHUNK > border.getMinX() && north < border.getMaxZ() && north + CHUNK > border.getMinZ();
     }
 
-    /** Whether the border leaves any place to stand as close to a bed or an anchor as the game would look for one. */
-    private static boolean isBedInReach(ServerLevel level, BlockPos block) {
-        return reaches(level.getWorldBorder(), block.getX() - RADIUS, block.getZ() - RADIUS, 2 * RADIUS + 1);
+    private static boolean isBlockInBounds(ServerLevel level, BlockPos block) {
+        return isChunkInBounds(level, block.getX() >> 4, block.getZ() >> 4);
     }
 
-    /** Whether some of a square is within the border. */
-    private static boolean reaches(WorldBorder border, int west, int north, int size) {
-        return west < border.getMaxX() && west + size > border.getMinX() && north < border.getMaxZ() && north + size > border.getMinZ();
-    }
-
-    /** All of a body. The border's own check for boxes was content with a part of it before 1.21. */
+    /** All of a body. The border's own check for boxes was content with a part of it before 1.21. What ends right on the far side is in the next block. */
     private static boolean isWithin(WorldBorder border, AABB box) {
-        return box.minX >= border.getMinX() && box.maxX <= border.getMaxX() && box.minZ >= border.getMinZ() && box.maxZ <= border.getMaxZ();
+        return box.minX >= border.getMinX() && box.maxX < border.getMaxX() && box.minZ >= border.getMinZ() && box.maxZ < border.getMaxZ();
     }
 
     /** The game takes chunks that are not there for empty air. A body is narrower than a chunk, so it is in one at each corner. */

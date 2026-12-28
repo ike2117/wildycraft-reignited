@@ -308,6 +308,8 @@ Each time a client gets a new player (joining, respawning, changing
 dimension), it also logs a `newPlayer` event with the Prayer data it shows
 before anything else from the server can arrive, so a gap there is caught
 even if no tick falls into it.
+In `home_teleport`, a cast that somebody watches is compared with the server, which ends it, and an arrival with the arriving
+player's own game: after a lag spike the server's count of an arrival runs ahead of what every player sees, and nothing depends on it.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 

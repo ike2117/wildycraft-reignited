@@ -38,6 +38,7 @@ final class HomeCircle {
     private static final int MISSING = 5;
     private static final int MOST_HOLD = 130;
     private static final int MOST_LATE = 3;
+    private static final long NANOS_PER_TICK = 50_000_000;
     private static final int BLOCK_LIGHT = 0xFFFF;
     private static final int BRIGHTEST = 14;
     private static final double SEEN_FROM = 96;
@@ -62,6 +63,8 @@ final class HomeCircle {
     private int entityId;
     private HomeTeleportPhase phase = HomeTeleportPhase.IDLE;
     private int age;
+    /** When this stage was at its beginning, by the clock of this computer. */
+    private long began;
     private int missing;
     private double x;
     private double y;
@@ -87,7 +90,12 @@ final class HomeCircle {
         entityId = payload.entityId();
         phase = to;
         age = Math.max(0, payload.elapsed());
+        began = System.nanoTime() - age * nanosPerTick(in);
         missing = 0;
+        // Whoever had this one before may have looked different, and this player may not be there yet to look at.
+        scale = 1;
+        slim = false;
+        leftHanded = false;
         anchor(payload);
     }
 
@@ -116,17 +124,42 @@ final class HomeCircle {
         level = null;
     }
 
-    /** One tick; {@code own} is that of the player of this game, whose end somebody else decides. */
-    void advance(boolean own) {
-        age++;
+    /**
+     * How far somebody else's arrival is after one more tick. Their own game shows it to them in real time. After this game or
+     * the server was stuck for a moment, neither the ticks here nor those there are a measure of that, so the clock is.
+     */
+    private int inRealTime(ClientLevel in) {
+        int due = (int) Math.min((System.nanoTime() - began) / nanosPerTick(in), HomeTeleportPhase.ARRIVAL_TICKS + 1);
+        if (due - age > MOST_LATE) {
+            return due;
+        }
+        // The game makes up for some of the ticks that it missed, all at once.
+        return age - due > MOST_LATE ? age : age + 1;
+    }
+
+    private static long nanosPerTick(ClientLevel in) {
+        //? if >=1.21 {
+        return Math.max(NANOS_PER_TICK, in.tickRateManager().nanosecondsPerTick());
+        //?} else {
+        /*return NANOS_PER_TICK;
+        *///?}
+    }
+
+    /** One tick; {@code mine} for the player of this game, and while they still read, {@code reads}, somebody else decides when it ends. */
+    void advance(boolean mine, boolean reads) {
         ClientLevel in = level;
         if (in == null) {
             return;
         }
+        boolean own = mine && reads;
+        int before = age;
+        age = mine || phase != HomeTeleportPhase.ARRIVING ? age + 1 : inRealTime(in);
         Entity player = in.getEntity(entityId);
         missing = player == null ? missing + 1 : 0;
         sounds.at(x, y, z, own);
-        sounds.tick(in, phase, age);
+        for (int heard = before + 1; heard <= age; heard++) {
+            sounds.tick(in, phase, heard);
+        }
         boolean over = switch (phase) {
             case CASTING -> !own && (age > OVER || age < HomeMotion.GONE_REAL && missing > MISSING);
             case HOLDING -> !own && age > MOST_HOLD;

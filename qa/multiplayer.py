@@ -548,10 +548,10 @@ def home_teleport(run):
     def idle(who):
         run.server.wait("%s to be done" % who, lambda s: s["players"][who]["teleport"] == IDLE)
 
-    def in_step(what, viewer, who):
-        """The viewer's picture of it is as far along as the server is."""
+    def in_step(what, viewer, who, clock=run.server):
+        """The viewer's picture of it is as far along as the server is, or as another game is."""
         time.sleep(0.5)
-        there, here = run.server.ask("state")["players"][who], shown(viewer, who)
+        there, here = clock.ask("state")["players"][who], shown(viewer, who)
         run.check(what, there["teleport"] == here.get("teleport") and abs(there["teleportAge"] - here["teleportAge"]) <= 6,
                   "%s %s, shown %s %s" % (there["teleport"], there["teleportAge"], here.get("teleport"), here.get("teleportAge")))
 
@@ -600,7 +600,8 @@ def home_teleport(run):
         run.server.wait("%s to arrive" % who, lambda s: s["players"][who]["teleport"] == ARRIVING, 60)
     see(run.alice, "Bob", ARRIVING)
     run.alice.ask("shot", name="home_teleport-arrival-of-another.png")
-    in_step("Alice sees Bob arrive after her", run.alice, "Bob")
+    # Nothing on the server depends on how far an arrival is, and after a lag spike its count runs ahead of what Bob sees.
+    in_step("Alice sees Bob arrive after her, as he does himself", run.alice, "Bob", run.bob)
     players = run.server.ask("state")["players"]
     apart = sum((players["Alice"][c] - players["Bob"][c]) ** 2 for c in "xyz") ** 0.5
     run.check("they arrive beside each other, not on top", 1.5 <= apart <= 24, "%.1f blocks apart" % apart)

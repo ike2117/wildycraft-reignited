@@ -355,6 +355,11 @@ final class HomeTeleportTests {
         try {
             test.unloadedReturn();
             test.chunksBeyondBorder();
+            test.farSideOfBorder();
+            //? if >=1.21 {
+            test.brokenBed();
+            //?}
+            test.highestAndLowest();
             test.unsafeReturn();
             test.withoutReturn();
             test.barred();
@@ -394,7 +399,35 @@ final class HomeTeleportTests {
         q.cmd("execute in wildycraft:gielinor run spawnpoint @s 0 200 0");
         String home = back(null, Set.of());
         QaContext.check(home.startsWith(OVERWORLD) && isSafe(home), "a spawn point in Gielinor led to " + home);
+        //? if >=26.1 {
+        spawnElsewhere();
+        //?}
     }
+
+    //? if >=26.1 {
+    /** From 26.1 the world's spawn can be in any dimension, and its coordinates mean nothing in another one. */
+    private void spawnElsewhere() {
+        BlockPos spawn = new BlockPos(400, 60, 400);
+        q.server(() -> {
+            ServerLevel nether = level(Level.NETHER);
+            nether.getChunk(spawn);
+            for (BlockPos pos : BlockPos.betweenClosed(spawn.offset(-1, -1, -1), spawn.offset(1, 2, 1))) {
+                nether.setBlockAndUpdate(pos, (pos.getY() < spawn.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            }
+        });
+        q.cmd("execute in minecraft:the_nether run setworldspawn 400 60 400");
+        q.ticks(2);
+        try {
+            QaContext.equal(back(null, Set.of()), "minecraft:the_nether 400.5 60.0 400.5", "a world's spawn in the Nether");
+            String home = back(null, Set.of("minecraft:the_nether"));
+            QaContext.check(home.startsWith(OVERWORLD) && isSafe(home) && Double.parseDouble(home.split(" ")[1]) < 100,
+                    "a world's spawn in a barred Nether led to " + home);
+        } finally {
+            q.cmd("setworldspawn 0 " + (int) Y + " 0");
+            q.ticks(2);
+        }
+    }
+    //?}
 
     private void barred() {
         SavedReturn nether = new SavedReturn("minecraft:the_nether", X, 200, Z, YAW, PITCH);
@@ -551,6 +584,9 @@ final class HomeTeleportTests {
         HomeTeleportTests test = new HomeTeleportTests(q);
         try {
             test.oneClock();
+            test.reusedCircle();
+            test.stuckWatcher();
+            test.trackedWhileMoving();
             test.replacedLevel();
             test.disconnected();
             q.client(HomeBendTests::nested);
@@ -580,6 +616,62 @@ final class HomeTeleportTests {
             QaContext.check(veil > 0.5F, "the veil is only at " + veil + " just before the end");
         });
         attackToStop();
+    }
+
+    /** A circle drawn for one player and then for another, who is not there yet to look at. */
+    private void reusedCircle() {
+        q.client(() -> {
+            HomeTeleportClient client = HomeTeleportClient.INSTANCE;
+            int somebody = Integer.MAX_VALUE;
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
+            Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
+            QaReflect.set(circle, "scale", 3F);
+            QaReflect.set(circle, "slim", true);
+            QaReflect.set(circle, "leftHanded", true);
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.IDLE.ordinal(), 0, X, Y, Z, YAW));
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody - 1, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
+            QaContext.check(QaReflect.call(client, "find", somebody - 1, q.mc.level) == circle, "the circle was not used again");
+            QaContext.equal(List.of(QaReflect.get(circle, "scale"), QaReflect.get(circle, "slim"), QaReflect.get(circle, "leftHanded")),
+                    List.of(1F, false, false), "size, slim arms and left hand of the next player");
+            QaReflect.call(circle, "clear");
+        });
+    }
+
+    /** A game that was stuck for a second shows somebody else's arrival as far as it really is, however many ticks it makes up for. */
+    private void stuckWatcher() {
+        q.client(() -> {
+            HomeTeleportClient client = HomeTeleportClient.INSTANCE;
+            int somebody = Integer.MAX_VALUE;
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW));
+            Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
+            QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - 1_000_000_000L);
+            for (int i = 0; i < 10; i++) {
+                QaReflect.call(circle, "advance", false, false);
+                int age = (int) QaReflect.call(circle, "age");
+                QaContext.check(age >= 20 && age <= 26, "an arrival that began a second ago is at tick " + age + " after " + (i + 1) + " ticks");
+            }
+            QaReflect.call(circle, "clear");
+        });
+    }
+
+    /** Whoever starts to see a player in the middle of being moved hears nothing about the place that player left. */
+    private void trackedWhileMoving() {
+        stand(X, Y, Z);
+        for (boolean moving : new boolean[] {true, false}) {
+            q.server(() -> {
+                HomeTeleportData data = data();
+                QaReflect.call(data, "anchor", q.player());
+                QaReflect.call(data, "begin", HomeTeleportPhase.CASTING);
+                QaReflect.call(data, "setTravelling", moving);
+                HomeTeleportService.onStartTracking(q.player(), q.player());
+                QaReflect.call(data, "setTravelling", false);
+                QaReflect.call(data, "begin", HomeTeleportPhase.IDLE);
+            });
+            q.ticks(4);
+            QaContext.equal(q.client(() -> HomeTeleportClient.INSTANCE.isBusy(q.mc.player)), !moving,
+                    "a cast shown to somebody who starts to see it, with its player on the move: " + moving + ";");
+        }
+        q.client(() -> QaReflect.call(HomeTeleportClient.INSTANCE, "stop", q.mc));
     }
 
     /** Another mod takes them to another dimension without anybody telling the cast. */
@@ -726,6 +818,10 @@ final class HomeTeleportTests {
                     OVERWORLD + " " + (EDGE - 0.5) + " " + Y + " 1030.5", () -> describe(spots("back", q.player(), beside, Set.of())));
             keepsOut(Level.OVERWORLD, EDGE, 1160, "a look for plants beside the border", "true",
                     () -> spots("isBare", q.level(), new BlockPos(EDGE - 2, (int) Y, 1160), 2).toString());
+            // As close as the look for safe ground goes, but a bed is only used where it stands.
+            q.cmd("spawnpoint @s " + (EDGE + 3) + " " + (int) Y + " 1352");
+            keepsOut(Level.OVERWORLD, EDGE + 3, 1352, "a spawn point right beyond the border", null,
+                    () -> describe(spots("back", q.player(), null, Set.of())));
             q.cmd("spawnpoint @s " + (EDGE + 50) + " " + (int) Y + " 1288");
             keepsOut(Level.OVERWORLD, EDGE + 50, 1288, "a spawn point far beyond the border", null,
                     () -> describe(spots("back", q.player(), null, Set.of())));
@@ -735,6 +831,70 @@ final class HomeTeleportTests {
         //?}
         withBorder(Level.NETHER, 40_000, 1, () -> keepsOut(Level.NETHER, 0, 0, "an arrival with the border elsewhere", "null",
                 () -> describe(spots("arrival", level(Level.NETHER), body(0.6, 1.8), YAW, PITCH))));
+    }
+
+    /** What reaches exactly to the far sides of the border would touch the next chunk. */
+    private void farSideOfBorder() {
+        q.server(() -> {
+            WorldBorder border = new WorldBorder();
+            border.setSize(2 * EDGE);
+            QaContext.check((boolean) spots("isWithin", border, new AABB(-EDGE, 0, -EDGE, -EDGE + 1, 2, -EDGE + 1)), "the near corner is out");
+            QaContext.check((boolean) spots("isWithin", border, new AABB(EDGE - 1, 0, EDGE - 1, EDGE - 0.001, 2, EDGE - 0.001)),
+                    "the far corner is out");
+            QaContext.check(!(boolean) spots("isWithin", border, new AABB(EDGE - 1, 0, 0, EDGE, 2, 1)), "the first block beyond the east is in");
+            QaContext.check(!(boolean) spots("isWithin", border, new AABB(0, 0, EDGE - 1, 1, 2, EDGE)), "the first block beyond the south is in");
+        });
+    }
+
+    //? if >=1.21 {
+    /** A blocked bed in a dimension that is fine, while the one with the world's spawn is barred, so that no chunk there matters. */
+    private void brokenBed() {
+        q.server(() -> {
+            ServerLevel nether = level(Level.NETHER);
+            nether.getChunk(25, 25);
+            for (int y = 200; y < 203; y++) {
+                nether.setBlockAndUpdate(new BlockPos(408, y, 408), Blocks.STONE.defaultBlockState());
+            }
+        });
+        q.cmd("execute in minecraft:the_nether run spawnpoint @s 408 200 408", "setworldspawn 4008 " + (int) Y + " 4008");
+        //? if <26.1 {
+        /*// Or the chunks around the world's spawn never unload.
+        q.cmd("gamerule spawnChunkRadius 0");
+        *///?}
+        try {
+            keepsOut(Level.OVERWORLD, 4008, 4008, "a blocked bed with the world's spawn barred", "null",
+                    () -> describe(spots("back", q.player(), null, Set.of(OVERWORLD))));
+        } finally {
+            //? if <26.1 {
+            /*q.cmd("gamerule spawnChunkRadius 2");
+            *///?}
+            q.cmd("setworldspawn 0 " + (int) Y + " 0");
+            q.ticks(2);
+        }
+    }
+    //?}
+
+    /** On top of the highest block that there can be, and on a slab at the very bottom. Both are places to cast at. */
+    private void highestAndLowest() {
+        int highest = 255;
+        BlockPos middle = new BlockPos(600, 0, 600);
+        q.server(() -> {
+            ServerLevel end = level(Level.END);
+            end.getChunk(middle);
+            end.setBlockAndUpdate(middle, Blocks.STONE_SLAB.defaultBlockState());
+            end.setBlockAndUpdate(middle.above(highest), Blocks.STONE.defaultBlockState());
+        });
+        try {
+            for (double y : new double[] {0.5, highest + 1}) {
+                SavedReturn saved = new SavedReturn("minecraft:the_end", 600.5, y, 600.5, YAW, PITCH);
+                QaContext.equal(back(saved, Set.of()), "minecraft:the_end 600.5 " + y + " 600.5", "the way back to a height of " + y);
+            }
+        } finally {
+            q.server(() -> {
+                level(Level.END).setBlockAndUpdate(middle, Blocks.AIR.defaultBlockState());
+                level(Level.END).setBlockAndUpdate(middle.above(highest), Blocks.AIR.defaultBlockState());
+            });
+        }
     }
 
     //? if >=26.1 {
