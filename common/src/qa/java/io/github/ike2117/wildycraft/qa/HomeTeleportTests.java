@@ -27,6 +27,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if >=26.1 {
+import net.minecraft.core.registries.Registries;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
@@ -37,6 +40,9 @@ import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 /*import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 *///?}
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+//? if >=26.1 {
+import net.minecraft.resources.Identifier;
+//?}
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,9 +60,16 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.border.WorldBorder;
+//? if >=26.1 {
+import net.minecraft.world.level.storage.LevelData;
+//?}
 import net.minecraft.world.phys.AABB;
 
 /** The Chronicle: there and back again, what stops it, where it takes a player whose way back is gone, and how it looks. */
@@ -355,6 +368,7 @@ final class HomeTeleportTests {
         try {
             test.unloadedReturn();
             test.chunksBeyondBorder();
+            test.bedsAtBorder();
             test.farSideOfBorder();
             //? if >=1.21 {
             test.brokenBed();
@@ -422,6 +436,10 @@ final class HomeTeleportTests {
             String home = back(null, Set.of("minecraft:the_nether"));
             QaContext.check(home.startsWith(OVERWORLD) && isSafe(home) && Double.parseDouble(home.split(" ")[1]) < 100,
                     "a world's spawn in a barred Nether led to " + home);
+            // As after the mod that the dimension came from was removed.
+            q.server(() -> q.level().getServer().setRespawnData(LevelData.RespawnData.of(
+                    ResourceKey.create(Registries.DIMENSION, Identifier.parse("wildycraft:no_such_place")), spawn, 0, 0)));
+            QaContext.equal(back(null, Set.of()), home, "a world's spawn in a dimension that is gone");
         } finally {
             q.cmd("setworldspawn 0 " + (int) Y + " 0");
             q.ticks(2);
@@ -586,6 +604,7 @@ final class HomeTeleportTests {
             test.oneClock();
             test.reusedCircle();
             test.stuckWatcher();
+            test.watchedAgain();
             test.trackedWhileMoving();
             test.replacedLevel();
             test.disconnected();
@@ -637,20 +656,55 @@ final class HomeTeleportTests {
         });
     }
 
-    /** A game that was stuck for a second shows somebody else's arrival as far as it really is, however many ticks it makes up for. */
+    /**
+     * A game that was stuck for a second shows somebody else's arrival as far as it really is, however many ticks it makes up for, and
+     * whether it got stuck after it had heard of the arrival or just before.
+     */
     private void stuckWatcher() {
         q.client(() -> {
             HomeTeleportClient client = HomeTeleportClient.INSTANCE;
             int somebody = Integer.MAX_VALUE;
-            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW));
-            Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
-            QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - 1_000_000_000L);
-            for (int i = 0; i < 10; i++) {
+            long second = 1_000_000_000L;
+            for (boolean before : new boolean[] {false, true}) {
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW,
+                        System.nanoTime() - (before ? second : 0)));
+                Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
+                if (!before) {
+                    QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - second);
+                }
+                for (int i = 0; i < 10; i++) {
+                    QaReflect.call(circle, "advance", false, false);
+                    int age = (int) QaReflect.call(circle, "age");
+                    QaContext.check(age >= 20 && age <= 26, "an arrival that began a second ago is at tick " + age + " after " + (i + 1)
+                            + " ticks, stuck before hearing of it: " + before);
+                }
+                QaReflect.call(circle, "clear");
+            }
+        });
+    }
+
+    /**
+     * The server tells a watcher who comes back into range how far an arrival is by its own count, which may be ahead of the one here
+     * or behind it. The circle keeps to the clock, so that no sound is heard twice or left out.
+     */
+    private void watchedAgain() {
+        q.client(() -> {
+            HomeTeleportClient client = HomeTeleportClient.INSTANCE;
+            int somebody = Integer.MAX_VALUE;
+            for (int elapsed : new int[] {HomeTeleportPhase.CONTROL_TICKS, 0}) {
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW));
+                Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
+                QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - 1_000_000_000L);
                 QaReflect.call(circle, "advance", false, false);
                 int age = (int) QaReflect.call(circle, "age");
-                QaContext.check(age >= 20 && age <= 26, "an arrival that began a second ago is at tick " + age + " after " + (i + 1) + " ticks");
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), elapsed, X + 1, Y, Z, YAW));
+                QaContext.equal(QaReflect.call(circle, "age"), age, "an arrival at tick " + age + " after the server said " + elapsed);
+                QaContext.equal(QaReflect.get(circle, "x"), X + 1, "where that arrival is");
+                QaReflect.call(circle, "advance", false, false);
+                int next = (int) QaReflect.call(circle, "age");
+                QaContext.check(next > age && next <= age + 6, "that arrival went on from tick " + age + " to " + next);
+                QaReflect.call(circle, "clear");
             }
-            QaReflect.call(circle, "clear");
         });
     }
 
@@ -833,6 +887,51 @@ final class HomeTeleportTests {
                 () -> describe(spots("arrival", level(Level.NETHER), body(0.6, 1.8), YAW, PITCH))));
     }
 
+    /** Beds and anchors in the last chunk within the border work, but nothing looks for a place beside them beyond it. */
+    private void bedsAtBorder() {
+        int bedZ = 1736;
+        int anchorZ = 1864;
+        BlockPos head = new BlockPos(EDGE - 1, (int) Y, bedZ);
+        BlockPos anchor = new BlockPos(EDGE - 1, 201, anchorZ);
+        int quietly = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        q.server(() -> {
+            BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+            q.level().setBlock(head.north(), bed.setValue(BedBlock.PART, BedPart.FOOT), quietly);
+            q.level().setBlock(head, bed.setValue(BedBlock.PART, BedPart.HEAD), quietly);
+            ServerLevel nether = level(Level.NETHER);
+            for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-3, -1, -3), anchor.offset(0, -1, 3))) {
+                nether.setBlock(pos, Blocks.STONE.defaultBlockState(), quietly);
+            }
+            nether.setBlock(anchor, Blocks.RESPAWN_ANCHOR.defaultBlockState().setValue(RespawnAnchorBlock.CHARGE, 1), quietly);
+            // The game looks at all four sides before the corners, so at the one beyond the border before it finds a corner within.
+            for (Direction side : List.of(Direction.NORTH, Direction.WEST, Direction.SOUTH)) {
+                nether.setBlock(anchor.relative(side), Blocks.STONE.defaultBlockState(), quietly);
+                nether.setBlock(anchor.relative(side).above(), Blocks.STONE.defaultBlockState(), quietly);
+            }
+        });
+        // Whoever looked to the west as they went to bed gets up on the east side, if they can.
+        q.cmd("spawnpoint @s " + (EDGE - 1) + " " + (int) Y + " " + bedZ + " 90"/*? if >=26.1 {*/ + " 0"/*?}*/);
+        withBorder(Level.OVERWORLD, 0, 2 * EDGE, () -> besideBorder(Level.OVERWORLD, head, "a bed"));
+        q.cmd("execute in minecraft:the_nether run spawnpoint @s " + (EDGE - 1) + " 201 " + anchorZ);
+        withBorder(Level.NETHER, 0, 2 * EDGE, () -> besideBorder(Level.NETHER, anchor, "an anchor"));
+        q.server(() -> {
+            QaContext.equal(level(Level.NETHER).getBlockState(anchor).getValue(RespawnAnchorBlock.CHARGE), 1, "the anchor's charge");
+            q.level().setBlock(head, Blocks.AIR.defaultBlockState(), quietly);
+            q.level().setBlock(head.north(), Blocks.AIR.defaultBlockState(), quietly);
+        });
+    }
+
+    private void besideBorder(ResourceKey<Level> dimension, BlockPos block, String what) {
+        keepsOut(dimension, EDGE, block.getZ(), what + " beside the border", "true", () -> {
+            Object to = spots("back", q.player(), null, Set.of());
+            String found = describe(to);
+            QaContext.check(to != null && QaReflect.call(to, "level") == level(dimension), what + " beside the border led to " + found);
+            QaContext.check(Math.abs((double) QaReflect.call(to, "x") - block.getX()) < 3
+                    && Math.abs((double) QaReflect.call(to, "z") - block.getZ()) < 3, what + " beside the border led to " + found);
+            return "true";
+        });
+    }
+
     /** What reaches exactly to the far sides of the border would touch the next chunk. */
     private void farSideOfBorder() {
         q.server(() -> {
@@ -938,6 +1037,12 @@ final class HomeTeleportTests {
             q.waitServer("the way back within the border to load", 200, () -> isLoaded(q.level(), EDGE - 80, 1544));
             q.ticks(20);
             QaContext.check(q.server(() -> !isLoaded(q.level(), EDGE + 80, 1544)), "a way back beyond the border was loaded ahead");
+            q.server(() -> preload(EDGE - 7.5));
+            q.waitServer("the way back beside the border to load", 200, () -> isLoaded(q.level(), EDGE - 8, 1544)
+                    && isLoaded(q.level(), EDGE - 56, 1592) && isLoaded(q.level(), EDGE - 8, 1496));
+            q.ticks(20);
+            QaContext.check(q.server(() -> !isLoaded(q.level(), EDGE, 1544) && !isLoaded(q.level(), EDGE + 32, 1544)),
+                    "a way back beside the border loaded chunks beyond it");
         });
         q.server(() -> data().setReturnPoint(null));
     }

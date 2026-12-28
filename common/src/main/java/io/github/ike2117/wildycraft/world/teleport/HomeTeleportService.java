@@ -275,13 +275,32 @@ public final class HomeTeleportService {
         }
         // Nobody arrives beyond the border, which may have moved since they left.
         if (level != null && HomeTeleportSpots.isChunkInBounds(level, chunkX, chunkZ)) {
-            ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
-            //? if >=26.1 {
-            level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunk, PRELOAD_RADIUS);
-            //?} else {
-            /*level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, PRELOAD_RADIUS, chunk.getWorldPosition());
-            *///?}
+            preload(level, chunkX, chunkZ);
         }
+    }
+
+    /** The chunks around one, but none that lie beyond the border. */
+    private static void preload(ServerLevel level, int chunkX, int chunkZ) {
+        int far = PRELOAD_RADIUS;
+        if (HomeTeleportSpots.areChunksInBounds(level, chunkX - far, chunkZ - far, chunkX + far, chunkZ + far)) {
+            hold(level, new ChunkPos(chunkX, chunkZ), far);
+            return;
+        }
+        for (int x = chunkX - far; x <= chunkX + far; x++) {
+            for (int z = chunkZ - far; z <= chunkZ + far; z++) {
+                if (HomeTeleportSpots.isChunkInBounds(level, x, z)) {
+                    hold(level, new ChunkPos(x, z), 0);
+                }
+            }
+        }
+    }
+
+    private static void hold(ServerLevel level, ChunkPos chunk, int radius) {
+        //? if >=26.1 {
+        level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunk, radius);
+        //?} else {
+        /*level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, radius, chunk.getWorldPosition());
+        *///?}
     }
 
     /** Where the cast leads, asked when it is over, as data packs may have barred a dimension meanwhile. Null if it cannot lead anywhere. */

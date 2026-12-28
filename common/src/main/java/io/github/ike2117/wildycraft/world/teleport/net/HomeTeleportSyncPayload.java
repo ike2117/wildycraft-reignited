@@ -10,11 +10,17 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /*import net.minecraft.resources.ResourceLocation;
 *///?}
 
-/** Server to client: what a player's home teleport is doing, sent as each phase begins and to those who start to see them later. */
+/**
+ * Server to client: what a player's home teleport is doing, sent as each phase begins and to those who start to see them later.
+ *
+ * @param received when it came in, by {@link System#nanoTime}. It is read off the network at once, but a game that is stuck only gets
+ *     to it later. Not sent.
+ */
 //? if >=1.21 {
-public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw) implements CustomPacketPayload {
+public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw, long received)
+        implements CustomPacketPayload {
 //?} else {
-/*public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw) {
+/*public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw, long received) {
 *///?}
     //? if >=1.21 {
     public static final CustomPacketPayload.Type<HomeTeleportSyncPayload> TYPE = new CustomPacketPayload.Type<>(WildycraftMod.id("home_teleport_sync"));
@@ -23,6 +29,10 @@ public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, doub
     //?} else {
     /*public static final ResourceLocation ID = WildycraftMod.id("home_teleport_sync");
     *///?}
+
+    public HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw) {
+        this(entityId, phase, elapsed, x, y, z, yaw, System.nanoTime());
+    }
 
     public static void write(FriendlyByteBuf buf, HomeTeleportSyncPayload payload) {
         buf.writeVarInt(payload.entityId);

@@ -299,7 +299,8 @@ specs of an earlier run.
 
 The server accepts any player name, so it only listens on 127.0.0.1. Each
 run accepts the Minecraft EULA (`eula=true`) in its own throwaway folder.
-Allow 7 GiB of free RAM.
+Allow 8 GiB of free RAM. The server has 2 GiB of heap and the G1 collector, as a small real server would. With 1 GiB and the
+serial collector it used to stand still for half a second at a time, mostly to collect what the development tools keep in memory.
 
 Results go to `build/qa/multiplayer/<time>/results.json`. Every process
 has a folder there with its `console.log`, its `screenshots` and

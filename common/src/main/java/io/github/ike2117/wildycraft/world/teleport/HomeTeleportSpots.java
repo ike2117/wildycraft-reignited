@@ -171,12 +171,14 @@ final class HomeTeleportSpots {
         if (config == null) {
             return null;
         }
+        BlockPos block = config.respawnData().pos();
         ServerLevel level = server.getLevel(config.respawnData().dimension());
-        if (level == null || !isUsable(level, barred) || !isBlockInBounds(level, config.respawnData().pos())) {
+        if (level == null || !isUsable(level, barred) || !isBlockInBounds(level, block)) {
             return null;
         }
-        Vec3 spot = ServerPlayerInvoker.wildycraft$findRespawn(level, config, false)
-                .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position()).orElse(null);
+        Vec3 spot = (BorderBed.isAt(level, block) ? BorderBed.standUp(level, block, config.respawnData().yaw(), config.forced())
+                : ServerPlayerInvoker.wildycraft$findRespawn(level, config, false)
+                        .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position())).orElse(null);
         //?} else {
         /*BlockPos block = player.getRespawnPosition();
         ServerLevel level = server.getLevel(player.getRespawnDimension());
@@ -186,12 +188,14 @@ final class HomeTeleportSpots {
         *///?}
         //? if >=1.21 && <26.1 {
         /*// True as for a player who comes back from the End, for whom no charge is used.
-        Vec3 spot = ServerPlayerInvoker.wildycraft$findRespawn(level, block, player.getRespawnAngle(), player.isRespawnForced(), true)
-                .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position()).orElse(null);
+        Vec3 spot = (BorderBed.isAt(level, block) ? BorderBed.standUp(level, block, player.getRespawnAngle(), player.isRespawnForced())
+                : ServerPlayerInvoker.wildycraft$findRespawn(level, block, player.getRespawnAngle(), player.isRespawnForced(), true)
+                        .map(found -> ((RespawnPosAngleAccessor) found).wildycraft$position())).orElse(null);
         *///?}
         //? if <1.21 {
-        /*Vec3 spot = net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(level, block,
-                player.getRespawnAngle(), player.isRespawnForced(), true).orElse(null);
+        /*Vec3 spot = (BorderBed.isAt(level, block) ? BorderBed.standUp(level, block, player.getRespawnAngle(), player.isRespawnForced())
+                : net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(level, block,
+                        player.getRespawnAngle(), player.isRespawnForced(), true)).orElse(null);
         *///?}
         return spot == null || !isSafe(level, spot.x, spot.y, spot.z, body) ? null
                 : new Destination(level, spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
@@ -201,9 +205,10 @@ final class HomeTeleportSpots {
     @Nullable
     private static Destination worldSpawn(MinecraftServer server, Body body, float yaw, float pitch, Set<String> barred) {
         //? if >=26.1 {
-        ServerLevel level = server.findRespawnDimension();
+        // Not findRespawnDimension, which says the overworld for a dimension that is gone, as after its mod was removed.
+        ServerLevel level = server.getLevel(server.getRespawnData().dimension());
         BlockPos spawn = server.getRespawnData().pos();
-        if (!isUsable(level, barred)) {
+        if (level == null || !isUsable(level, barred)) {
             // Those coordinates mean nothing in the overworld, whose middle is as good a place as any.
             level = server.overworld();
             spawn = BlockPos.ZERO;
@@ -346,7 +351,12 @@ final class HomeTeleportSpots {
         return west < border.getMaxX() && west + CHUNK > border.getMinX() && north < border.getMaxZ() && north + CHUNK > border.getMinZ();
     }
 
-    private static boolean isBlockInBounds(ServerLevel level, BlockPos block) {
+    /** The same for all chunks between two corners, as every border is a rectangle. */
+    static boolean areChunksInBounds(ServerLevel level, int west, int north, int east, int south) {
+        return isChunkInBounds(level, west, north) && isChunkInBounds(level, east, south);
+    }
+
+    static boolean isBlockInBounds(ServerLevel level, BlockPos block) {
         return isChunkInBounds(level, block.getX() >> 4, block.getZ() >> 4);
     }
 

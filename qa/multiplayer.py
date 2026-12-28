@@ -602,6 +602,14 @@ def home_teleport(run):
     run.alice.ask("shot", name="home_teleport-arrival-of-another.png")
     # Nothing on the server depends on how far an arrival is, and after a lag spike its count runs ahead of what Bob sees.
     in_step("Alice sees Bob arrive after her, as he does himself", run.alice, "Bob", run.bob)
+    # Two pictures that both stand still would agree, too.
+    before, began = [shown(viewer, "Bob") for viewer in (run.alice, run.bob)], time.monotonic()
+    time.sleep(1)
+    after, due = [shown(viewer, "Bob") for viewer in (run.alice, run.bob)], 20 * (time.monotonic() - began)
+    went = [b["teleportAge"] - a["teleportAge"] for a, b in zip(before, after)]
+    run.check("his arrival goes on for both of them", all(s["teleport"] == ARRIVING for s in before + after)
+              and all(abs(ticks - due) <= 6 for ticks in went), "%s, %s ticks later for Alice and %s for Bob after %.1f"
+              % ([(s["teleport"], s["teleportAge"]) for s in before + after], *went, due))
     players = run.server.ask("state")["players"]
     apart = sum((players["Alice"][c] - players["Bob"][c]) ** 2 for c in "xyz") ** 0.5
     run.check("they arrive beside each other, not on top", 1.5 <= apart <= 24, "%.1f blocks apart" % apart)

@@ -43,7 +43,7 @@ def run(target, spec_dir, folder, seed, steps, say, jvm=(), prepare=None, mods=(
     jars of other mods to run with, and settings for them."""
     folder.mkdir(parents=True)
     argv, env = client.load_spec(spec_dir / (target.replace(":", "-") + "-server.json"), target)
-    argv = [a for a in argv if not a.startswith(("-Xmx", "-XX:+UseSerialGC"))]
+    argv = [a for a in argv if not a.startswith(("-Xmx", "-XX:+UseG1GC"))]
     argv[1:1] = [*JVM, *jvm, "-Dwildycraft.qa.spec=chunkgen", "-Dwildycraft.qa.runtime=ChunkGenServer",
                  "-Dwildycraft.qa.side=server", "-Dwildycraft.qa.timers=true"]
     (folder / "eula.txt").write_text("eula=true\n")  # This throwaway folder's own acceptance, as in qa/multiplayer.py.

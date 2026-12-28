@@ -90,7 +90,7 @@ final class HomeCircle {
         entityId = payload.entityId();
         phase = to;
         age = Math.max(0, payload.elapsed());
-        began = System.nanoTime() - age * nanosPerTick(in);
+        began = payload.received() - age * nanosPerTick(in);
         missing = 0;
         // Whoever had this one before may have looked different, and this player may not be there yet to look at.
         scale = 1;
@@ -102,7 +102,8 @@ final class HomeCircle {
     /** News of what is going on already, such as that the player came to a halt a little further on. */
     void update(HomeTeleportSyncPayload payload) {
         anchor(payload);
-        if (Math.abs(payload.elapsed() - age) > MOST_LATE) {
+        // An arrival goes by the clock here, as the server's count of it may run ahead. Its sounds must neither repeat nor be left out.
+        if (phase != HomeTeleportPhase.ARRIVING && Math.abs(payload.elapsed() - age) > MOST_LATE) {
             age = Math.max(0, payload.elapsed());
         }
     }

@@ -181,8 +181,9 @@ final class GielinorSites {
 
     static double distance(List<Oval> ovals, double x, double z) {
         double nearest = Double.MAX_VALUE;
-        for (Oval oval : ovals) {
-            nearest = Math.min(nearest, oval.squareTo(x, z));
+        // Without an iterator, as a new world asks millions of times.
+        for (int i = 0; i < ovals.size(); i++) {
+            nearest = Math.min(nearest, ovals.get(i).squareTo(x, z));
         }
         return Math.sqrt(nearest);
     }
