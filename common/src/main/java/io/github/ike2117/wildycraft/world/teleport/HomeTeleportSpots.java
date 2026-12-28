@@ -80,6 +80,9 @@ final class HomeTeleportSpots {
             for (int i = 0; i < columns(ArrivalArea.RADIUS); i++) {
                 int x = column(i, false);
                 int z = column(i, true);
+                if (!isWithin(gielinor.getWorldBorder(), standing(x, 0, z, body))) {
+                    continue;
+                }
                 BlockPos feet = surface(gielinor, x, z);
                 if (isPick(gielinor, feet, body, pick)) {
                     return at(gielinor, feet, yaw, pitch);
@@ -173,7 +176,7 @@ final class HomeTeleportSpots {
             return null;
         }
         ServerLevel level = server.getLevel(config.respawnData().dimension());
-        if (level == null || !isUsable(level, barred)) {
+        if (level == null || !isUsable(level, barred) || !isBedInReach(level, config.respawnData().pos())) {
             return null;
         }
         TeleportTransition found = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
@@ -181,7 +184,7 @@ final class HomeTeleportSpots {
         //?} else {
         /*BlockPos block = player.getRespawnPosition();
         ServerLevel level = server.getLevel(player.getRespawnDimension());
-        if (block == null || level == null || !isUsable(level, barred)) {
+        if (block == null || level == null || !isUsable(level, barred) || !isBedInReach(level, block)) {
             return null;
         }
         *///?}
@@ -206,6 +209,10 @@ final class HomeTeleportSpots {
         //?} else {
         /*BlockPos spawn = overworld.getSharedSpawnPos();
         *///?}
+        if (!isChunkInBounds(overworld, spawn.getX() >> 4, spawn.getZ() >> 4)) {
+            // The game moves the spawn within the border, but from 26.1 only once a tick, and by the border of the spawn's own dimension.
+            return null;
+        }
         BlockPos near = nearby(overworld, surface(overworld, spawn.getX(), spawn.getZ()), body);
         return near == null ? null : at(overworld, near, yaw, pitch);
     }
@@ -266,9 +273,15 @@ final class HomeTeleportSpots {
         return level.getNearestPlayer(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, APART, false) == null;
     }
 
-    /** Whether no grass, flower or other thing that one walks through stands within so many blocks. A step or a wall may. */
+    /**
+     * Whether no grass, flower or other thing that one walks through stands within so many blocks. A step or a wall may,
+     * and what stands in a chunk beyond the border does not count.
+     */
     private static boolean isBare(ServerLevel level, BlockPos feet, int far) {
         for (BlockPos around : BlockPos.betweenClosed(feet.offset(-far, 0, -far), feet.offset(far, 1, far))) {
+            if (!isChunkInBounds(level, around.getX() >> 4, around.getZ() >> 4)) {
+                continue;
+            }
             BlockState state = level.getBlockState(around);
             if (!state.isAir() && state.getCollisionShape(level, around).isEmpty()) {
                 return false;
@@ -279,6 +292,10 @@ final class HomeTeleportSpots {
 
     /** Whether somebody can stand on top of the whole block below. */
     private static boolean isSafe(ServerLevel level, BlockPos feet, Body body) {
+        if (!isWithin(level.getWorldBorder(), standing(feet.getX(), feet.getY(), feet.getZ(), body))) {
+            // Before the ground is read, which would load its chunk.
+            return false;
+        }
         BlockPos ground = feet.below();
         return level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)
                 && isSafe(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, body);
@@ -286,7 +303,7 @@ final class HomeTeleportSpots {
 
     /** Whether somebody can stand at exactly this place: ground below them, room for them, and nothing that harms or takes them. */
     static boolean isSafe(ServerLevel level, double x, double y, double z, Body body) {
-        AABB box = body.at(x, y, z).deflate(TOUCH);
+        AABB box = room(x, y, z, body);
         BlockPos feet = BlockPos.containing(x, y, z);
         if (level.isOutsideBuildHeight(feet.below()) || level.isOutsideBuildHeight(feet.above())
                 || !isWithin(level.getWorldBorder(), box)) {
@@ -306,6 +323,30 @@ final class HomeTeleportSpots {
             }
         }
         return true;
+    }
+
+    private static AABB room(double x, double y, double z, Body body) {
+        return body.at(x, y, z).deflate(TOUCH);
+    }
+
+    /** The room somebody needs in the middle of a block. */
+    private static AABB standing(int x, int y, int z, Body body) {
+        return room(x + 0.5, y, z + 0.5, body);
+    }
+
+    /** Whether any part of a chunk lies within the world's border. Others are not worth loading. */
+    static boolean isChunkInBounds(ServerLevel level, int chunkX, int chunkZ) {
+        return reaches(level.getWorldBorder(), chunkX << 4, chunkZ << 4, 16);
+    }
+
+    /** Whether the border leaves any place to stand as close to a bed or an anchor as the game would look for one. */
+    private static boolean isBedInReach(ServerLevel level, BlockPos block) {
+        return reaches(level.getWorldBorder(), block.getX() - RADIUS, block.getZ() - RADIUS, 2 * RADIUS + 1);
+    }
+
+    /** Whether some of a square is within the border. */
+    private static boolean reaches(WorldBorder border, int west, int north, int size) {
+        return west < border.getMaxX() && west + size > border.getMinX() && north < border.getMaxZ() && north + size > border.getMinZ();
     }
 
     /** All of a body. The border's own check for boxes was content with a part of it before 1.21. */

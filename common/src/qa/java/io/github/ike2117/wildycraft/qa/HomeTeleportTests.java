@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -36,6 +37,7 @@ import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 /*import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 *///?}
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -69,6 +71,11 @@ final class HomeTeleportTests {
     private static final float PITCH = 12;
     /** Loading Gielinor takes real time, in which many ticks pass. */
     private static final int PATIENCE = 6000;
+    /** Where the corners of four chunks meet, far from everybody. */
+    private static final int CORNER_X = 4016;
+    private static final int CORNERS = 4;
+    /** A world border that runs between two chunks. */
+    private static final int EDGE = 4800;
     private static final int[] CAST_PICTURES = {4, 24, 45, 65, 85, 105, 122, 140, 158, 172, 190, 215, 235, 246, 252};
     private static final int[] ARRIVAL_PICTURES = {4, 14, 26, 38, 50, 62, 74, 90};
     private static final int[] GEAR_PICTURES = {45, 105, 172};
@@ -347,6 +354,7 @@ final class HomeTeleportTests {
         HomeTeleportTests test = new HomeTeleportTests(q);
         try {
             test.unloadedReturn();
+            test.chunksBeyondBorder();
             test.unsafeReturn();
             test.withoutReturn();
             test.barred();
@@ -431,10 +439,14 @@ final class HomeTeleportTests {
 
     private boolean fits(double width, double height) {
         return q.server(() -> {
-            Constructor<?> body = Class.forName(SPOTS + "$Body").getDeclaredConstructor(double.class, double.class);
-            body.setAccessible(true);
-            return (boolean) spots("isSafe", q.level(), X, Y, Z, body.newInstance(width, height));
+            return (boolean) spots("isSafe", q.level(), X, Y, Z, body(width, height));
         });
+    }
+
+    private static Object body(double width, double height) throws ReflectiveOperationException {
+        Constructor<?> body = Class.forName(SPOTS + "$Body").getDeclaredConstructor(double.class, double.class);
+        body.setAccessible(true);
+        return body.newInstance(width, height);
     }
 
     /** Grass would hide the circle, so ground without any comes first, however far from the middle, but grass is better than nothing. */
@@ -495,6 +507,7 @@ final class HomeTeleportTests {
         QaContext.equal(refusal(gielinor), "null", "leaving a barred Gielinor");
         QaContext.equal(back(saved, Set.of(OVERWORLD)), "null", "the way back with the Overworld barred");
         stays("a barred Overworld", saved, Set.of(OVERWORLD));
+        preloadsWithinBorder();
         outsideBorder(() -> {
             QaContext.equal(back(saved, Set.of()), "null", "the way back with nothing safe around the world's spawn");
             stays("no safe place at the world's spawn", saved, Set.of());
@@ -504,21 +517,8 @@ final class HomeTeleportTests {
 
     /** With all of the Overworld that matters outside of the world's border. */
     private void outsideBorder(Runnable action) {
-        q.server(() -> {
-            WorldBorder border = q.level().getServer().overworld().getWorldBorder();
-            border.setCenter(5000, 5000);
-            // Narrower than a player at the middle of a block, as before 26.1 the game moves the spawn to the middle of the border.
-            border.setSize(1);
-        });
-        try {
-            action.run();
-        } finally {
-            q.server(() -> {
-                WorldBorder border = q.level().getServer().overworld().getWorldBorder();
-                border.setCenter(0, 0);
-                border.setSize(WorldBorder.MAX_SIZE);
-            });
-        }
+        // Narrower than a player at the middle of a block, as before 26.1 the game moves the spawn to the middle of the border.
+        withBorder(Level.OVERWORLD, 5000, 1, action);
     }
 
     private String refusal(Set<String> barred) {
@@ -651,18 +651,164 @@ final class HomeTeleportTests {
         QaContext.check(Files.isRegularFile(HomeTeleportSettings.file()), "the game did not write " + HomeTeleportSettings.file());
     }
 
-    /** Where the book would take the player now, as "dimension x y z", or "null". */
-    /** A way back into chunks that are not loaded, across the edge of two, must still be the exact spot. */
+    /**
+     * Ways back into chunks that are not loaded, where four of them meet. At each place only one of the four decides, as
+     * it has the only ground or the only wall, so none may be left out when the game looks at ground and room.
+     */
     private void unloadedReturn() {
-        double edge = 4015.9;
-        boolean absent = q.server(() -> {
-            ServerLevel overworld = q.level().getServer().overworld();
-            return overworld.getChunkSource().getChunkNow(250, 0) == null && overworld.getChunkSource().getChunkNow(251, 0) == null;
+        q.server(() -> {
+            for (int site = 0; site < 2 * CORNERS; site++) {
+                prepareCorner(site);
+            }
         });
-        QaContext.check(absent, "the chunks of the way back were loaded before the test");
-        equalSpot(back(new SavedReturn(OVERWORLD, edge, Y, Z, YAW, PITCH), Set.of()), edge, Y, Z, "the way back into unloaded chunks");
+        q.waitServer("the chunks of the ways back to unload", 600, () -> {
+            for (int site = 0; site < 2 * CORNERS; site++) {
+                if (cornersLoaded(site) > 0) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        for (int site = 0; site < 2 * CORNERS; site++) {
+            int number = site;
+            int z = cornerZ(site);
+            String exact = OVERWORLD + " " + (double) CORNER_X + " " + Y + " " + (double) z;
+            SavedReturn saved = new SavedReturn(OVERWORLD, CORNER_X, Y, z, YAW, PITCH);
+            boolean walled = site >= CORNERS;
+            // In one go, as the chunks would not stay away from a player for long.
+            String found = q.server(() -> {
+                QaContext.equal(cornersLoaded(number), 0, "chunks loaded before the way back to " + exact);
+                return describe(spots("back", q.player(), saved, Set.of()));
+            });
+            String where = "with the only " + (walled ? "wall" : "ground") + " in unloaded chunk " + site % CORNERS + " of four";
+            QaContext.check(found.equals(exact) != walled, "the way back " + where + " led to " + found);
+        }
     }
 
+    private static int cornerZ(int site) {
+        return 128 * (site + 1);
+    }
+
+    /** The first sites have ground in one chunk only, the others ground in all four and a block at the height of the head in one. */
+    private void prepareCorner(int site) {
+        ServerLevel level = q.level();
+        for (int corner = 0; corner < CORNERS; corner++) {
+            BlockPos ground = new BlockPos(CORNER_X - corner % 2, QaSuite.FLOOR, cornerZ(site) - corner / 2);
+            boolean chosen = corner == site % CORNERS;
+            if (site < CORNERS) {
+                level.setBlock(ground, (chosen ? Blocks.STONE : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
+            } else if (chosen) {
+                level.setBlock(ground.above(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    private int cornersLoaded(int site) {
+        int loaded = 0;
+        for (int corner = 0; corner < CORNERS; corner++) {
+            loaded += isLoaded(q.level(), CORNER_X - corner % 2, cornerZ(site) - corner / 2) ? 1 : 0;
+        }
+        return loaded;
+    }
+
+    private static boolean isLoaded(ServerLevel level, int x, int z) {
+        return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
+    }
+
+    // ---- The world's border ----
+
+    /** Looking for a place never loads a chunk that lies beyond the border, and still finds one right inside of it. */
+    private void chunksBeyondBorder() {
+        withBorder(Level.OVERWORLD, 0, 2 * EDGE, () -> {
+            // The place itself is outside, but there is ground two blocks away.
+            SavedReturn beside = new SavedReturn(OVERWORLD, EDGE + 1.5, Y, 1032.5, YAW, PITCH);
+            keepsOut(Level.OVERWORLD, EDGE, 1032, "a way back just beyond the border",
+                    OVERWORLD + " " + (EDGE - 0.5) + " " + Y + " 1030.5", () -> describe(spots("back", q.player(), beside, Set.of())));
+            keepsOut(Level.OVERWORLD, EDGE, 1160, "a look for plants beside the border", "true",
+                    () -> spots("isBare", q.level(), new BlockPos(EDGE - 2, (int) Y, 1160), 2).toString());
+            q.cmd("spawnpoint @s " + (EDGE + 50) + " " + (int) Y + " 1288");
+            keepsOut(Level.OVERWORLD, EDGE + 50, 1288, "a spawn point far beyond the border", null,
+                    () -> describe(spots("back", q.player(), null, Set.of())));
+        });
+        //? if >=26.1 {
+        spawnBeyondBorder();
+        //?}
+        withBorder(Level.NETHER, 40_000, 1, () -> keepsOut(Level.NETHER, 0, 0, "an arrival with the border elsewhere", "null",
+                () -> describe(spots("arrival", level(Level.NETHER), body(0.6, 1.8), YAW, PITCH))));
+    }
+
+    //? if >=26.1 {
+    /** The game only moves the world's spawn within a border that has changed when the next tick comes. */
+    private void spawnBeyondBorder() {
+        q.cmd("spawnpoint @s " + (EDGE + 50) + " " + (int) Y + " 1288", "setworldspawn " + (EDGE + 1) + " " + (int) Y + " 1416");
+        q.ticks(2);
+        try {
+            withBorder(Level.OVERWORLD, 0, WorldBorder.MAX_SIZE, () -> keepsOut(Level.OVERWORLD, EDGE + 1, 1416,
+                    "a world's spawn that the border has just left out", "null", () -> {
+                        level(Level.OVERWORLD).getWorldBorder().setSize(2 * EDGE);
+                        return describe(spots("back", q.player(), null, Set.of()));
+                    }));
+        } finally {
+            q.cmd("setworldspawn 0 " + (int) Y + " 0");
+            q.ticks(2);
+        }
+    }
+    //?}
+
+    /** Looks for a place while the chunk of a block is not loaded, which must still be so afterwards. Any result will do for null. */
+    private void keepsOut(ResourceKey<Level> dimension, int x, int z, String what, String wanted, Callable<String> search) {
+        q.waitServer("no chunk before " + what, 600, () -> !isLoaded(level(dimension), x, z));
+        String found = q.server(() -> {
+            String result = search.call();
+            QaContext.check(!isLoaded(level(dimension), x, z), what + " loaded a chunk beyond the border");
+            return result;
+        });
+        if (wanted != null) {
+            QaContext.equal(found, wanted, what);
+        }
+    }
+
+    /** From Gielinor, the other end only begins to load if it is within the border. */
+    private void preloadsWithinBorder() {
+        withBorder(Level.OVERWORLD, 0, 2 * EDGE, () -> {
+            q.server(() -> {
+                preload(EDGE + 80.5);
+                preload(EDGE - 79.5);
+            });
+            q.waitServer("the way back within the border to load", 200, () -> isLoaded(q.level(), EDGE - 80, 1544));
+            q.ticks(20);
+            QaContext.check(q.server(() -> !isLoaded(q.level(), EDGE + 80, 1544)), "a way back beyond the border was loaded ahead");
+        });
+        q.server(() -> data().setReturnPoint(null));
+    }
+
+    private void preload(double x) throws ReflectiveOperationException {
+        data().setReturnPoint(new SavedReturn(OVERWORLD, x, Y, 1544.5, YAW, PITCH));
+        hidden(HomeTeleportService.class, "preload", q.player(), data());
+    }
+
+    private ServerLevel level(ResourceKey<Level> dimension) {
+        return Objects.requireNonNull(q.level().getServer().getLevel(dimension));
+    }
+
+    private void withBorder(ResourceKey<Level> dimension, double center, double size, Runnable action) {
+        q.server(() -> {
+            WorldBorder border = level(dimension).getWorldBorder();
+            border.setCenter(center, center);
+            border.setSize(size);
+        });
+        try {
+            action.run();
+        } finally {
+            q.server(() -> {
+                WorldBorder border = level(dimension).getWorldBorder();
+                border.setCenter(0, 0);
+                border.setSize(WorldBorder.MAX_SIZE);
+            });
+        }
+    }
+
+    /** Where the book would take the player now, as "dimension x y z", or "null". */
     private String back(SavedReturn saved, Set<String> barred) {
         return q.server(() -> {
             return describe(spots("back", q.player(), saved, barred));

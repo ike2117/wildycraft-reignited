@@ -13,7 +13,6 @@ import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Destination
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
 import io.github.ike2117.wildycraft.world.teleport.platform.HomeTeleportPlatform;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -21,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 //? if >=26.1 {
 import net.minecraft.world.InteractionResult;
@@ -263,16 +263,19 @@ public final class HomeTeleportService {
     /** Has the other end ready by the time they get there, without holding up the server. */
     private static void preload(ServerPlayer player, HomeTeleportData data) {
         ServerLevel level = gielinor(player);
-        ChunkPos chunk = new ChunkPos(0, 0);
+        int chunkX = 0;
+        int chunkZ = 0;
         HomeTeleportData.SavedReturn saved = data.returnPoint();
         if (!isOutbound(player) && saved != null) {
             level = HomeTeleportSpots.savedLevel(ServerCompat.level(player).getServer(), saved, BARRED);
-            BlockPos block = BlockPos.containing(saved.x(), saved.y(), saved.z());
-            chunk = new ChunkPos(block.getX() >> 4, block.getZ() >> 4);
+            chunkX = Mth.floor(saved.x()) >> 4;
+            chunkZ = Mth.floor(saved.z()) >> 4;
         } else if (!isOutbound(player)) {
             return;
         }
-        if (level != null) {
+        // Nobody arrives beyond the border, which may have moved since they left.
+        if (level != null && HomeTeleportSpots.isChunkInBounds(level, chunkX, chunkZ)) {
+            ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
             //? if >=26.1 {
             level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunk, PRELOAD_RADIUS);
             //?} else {
