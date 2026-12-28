@@ -68,6 +68,7 @@ final class QaSuite {
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
         System.out.println("[wildycraft-qa] times the clock went on without the client, the server or the test thread: "
                 + runtime.clock.stalls());
+        System.out.println("[wildycraft-qa] in all, " + runtime.times.count());
         runtime.reporter.suiteComplete(allPassed);
         return allPassed;
     }
@@ -76,6 +77,7 @@ final class QaSuite {
         runtime.reporter.testStart(id);
         long start = System.nanoTime();
         long firstTick = runtime.ticks();
+        QaTimes.Count first = runtime.times.count();
         int stalls = runtime.clock.stalls();
         runtime.deadline = start + TEST_LIMIT_NANOS;
         QaContext q = new QaContext(runtime);
@@ -87,6 +89,9 @@ final class QaSuite {
             List<String> missing = new ArrayList<>(spec.manifest().get(id));
             missing.removeAll(q.screenshots());
             QaContext.check(missing.isEmpty(), "missing screenshots " + missing);
+            List<String> unlisted = new ArrayList<>(q.screenshots());
+            unlisted.removeAll(spec.manifest().get(id));
+            QaContext.check(unlisted.isEmpty(), "screenshots that tests.json does not list " + unlisted);
             passed = true;
             detail = q.detail();
             if (injectFailure) {
@@ -106,7 +111,7 @@ final class QaSuite {
         } finally {
             runtime.deadline = Long.MAX_VALUE;
         }
-        System.out.println("[wildycraft-qa] " + id + " took " + (runtime.ticks() - firstTick) + " ticks");
+        System.out.println("[wildycraft-qa] " + id + " took " + (runtime.ticks() - firstTick) + " ticks, " + runtime.times.count().since(first));
         runtime.reporter.testResult(id, passed, detail, (System.nanoTime() - start) / 1_000_000L);
         return passed;
     }

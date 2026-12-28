@@ -19,12 +19,14 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Looks at Gielinor's regions, and checks that what is meant to live there can. */
+/** Checks that what is meant to live in Gielinor's regions can, and with all pictures takes one of each. */
 final class GielinorTourTests {
     private static final int VIEW = 5;
     /** How far around a stop, in blocks, mobs may look for a place to appear. */
     private static final int LIVES_WITHIN = 40;
     private static final int TRIES = 60;
+    /** How far from the middle of Karamja's volcano its lava is counted. */
+    private static final int CRATER = 80;
     /** Slimes need their own chunks far below the ground, and magma cubes and the like are not looked for on it. */
     private static final Set<String> UNDERGROUND = Set.of("minecraft:slime");
 
@@ -55,6 +57,9 @@ final class GielinorTourTests {
     /** Before the highest step in a region's ground. */
     private static void cliffs(QaContext q, GielinorBiome biome) {
         GielinorMap.Spot foot = GielinorMap.known(q).step(biome);
+        if (!q.spec.pictures()) {
+            return;
+        }
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
@@ -68,15 +73,20 @@ final class GielinorTourTests {
     /** Over the crater of Karamja's volcano, which holds a lake of lava. */
     static void volcano(QaContext q) {
         GielinorMap.Spot spot = GielinorMap.known(q).crater();
-        try (GielinorVisit visit = new GielinorVisit(q, 10)) {
-            q.gameMode(GameType.SPECTATOR);
-            q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
-            visit.go(spot.x() + 0.5, 232, spot.z() - 85.5, 0, 40);
-            q.screenshot("gielinor-karamja_volcano.png");
+        if (q.spec.pictures()) {
+            try (GielinorVisit visit = new GielinorVisit(q, 10)) {
+                q.gameMode(GameType.SPECTATOR);
+                q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
+                visit.go(spot.x() + 0.5, 232, spot.z() - 85.5, 0, 40);
+                q.screenshot("gielinor-karamja_volcano.png");
+            }
+        }
+        try (GielinorChunks land = GielinorChunks.finished(q, spot, CRATER)) {
             int lava = q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
                 int count = 0;
-                for (BlockPos pos : BlockPos.betweenClosed(spot.x() - 80, 0, spot.z() - 80, spot.x() + 80, 0, spot.z() + 80)) {
+                for (BlockPos pos : BlockPos.betweenClosed(spot.x() - CRATER, 0, spot.z() - CRATER,
+                        spot.x() + CRATER, 0, spot.z() + CRATER)) {
                     int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
                     count += QaContext.id(level.getBlockState(new BlockPos(pos.getX(), top, pos.getZ()))).equals("minecraft:lava")
                             ? 1 : 0;
@@ -89,27 +99,47 @@ final class GielinorTourTests {
     }
 
     private static void tour(QaContext q, GielinorBiome... stops) {
+        if (q.spec.pictures()) {
+            pictures(q, stops);
+        }
         GielinorMap map = GielinorMap.known(q);
+        try {
+            q.cmd("difficulty easy");
+            for (GielinorBiome stop : stops) {
+                inhabited(q, map, stop);
+            }
+        } finally {
+            q.cmd("difficulty peaceful", "time set 1000");
+        }
+    }
+
+    private static void inhabited(QaContext q, GielinorMap map, GielinorBiome stop) {
+        GielinorMap.Spot spot = map.inside(stop);
+        try (GielinorChunks land = GielinorChunks.finished(q, spot, LIVES_WITHIN)) {
+            q.note(stop.path() + " at " + spot.x() + ", " + spot.z() + ": " + ground(q, spot));
+            q.cmd("time set 18000");
+            q.ticks(3);
+            lives(q, stop, spot, map, false);
+            q.cmd("time set 6000");
+            q.ticks(3);
+            lives(q, stop, spot, map, true);
+        }
+    }
+
+    private static void pictures(QaContext q, GielinorBiome... stops) {
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
-            q.cmd("difficulty easy");
             q.view(net.minecraft.client.CameraType.FIRST_PERSON, true);
+            q.cmd("time set 6000");
             for (GielinorBiome stop : stops) {
-                GielinorMap.Spot spot = map.inside(stop);
+                GielinorMap.Spot spot = GielinorMap.known(q).inside(stop);
                 int ground = q.server(() -> Math.max(63, GielinorMap.level(q).getChunk(spot.x() >> 4, (spot.z() >> 4) - 2)
                         .getHeight(Heightmap.Types.WORLD_SURFACE, spot.x() & 15, 8)));
                 visit.go(spot.x() + 0.5, ground + 14, spot.z() - 32, 0, 22);
                 q.screenshot("gielinor-" + stop.path() + ".png");
-                q.note(stop.path() + " at " + spot.x() + ", " + spot.z() + ": " + ground(q, spot));
-                q.cmd("time set 18000");
-                q.ticks(3);
-                lives(q, stop, spot, map, false);
-                q.cmd("time set 6000");
-                q.ticks(3);
-                lives(q, stop, spot, map, true);
             }
         } finally {
-            q.cmd("difficulty peaceful", "time set 1000");
+            q.cmd("time set 1000");
         }
     }
 

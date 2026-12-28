@@ -51,6 +51,9 @@ final class QaContext {
         void run() throws Exception;
     }
 
+    /** Loading takes real time, in which many ticks pass. The test's deadline is the real limit. */
+    private static final int LOADING_TICKS = 6_000;
+
     final QaClientRuntime runtime;
     final Minecraft mc;
     final QaSpec spec;
@@ -137,6 +140,19 @@ final class QaContext {
             steps.run();
         } finally {
             runtime.clock.unseen(false);
+        }
+    }
+
+    /**
+     * Waits for the game to load its resources again. Behind its loading screen it draws the whole world, which nobody looks at and
+     * which only takes the processors from the loading, so hardly any frame is drawn. All that come after are.
+     */
+    void waitForResources(BooleanSupplier check) {
+        runtime.clock.rare(true);
+        try {
+            unseen(() -> waitClient("the resources", LOADING_TICKS, check));
+        } finally {
+            runtime.clock.rare(false);
         }
     }
 
@@ -379,20 +395,29 @@ final class QaContext {
 
     /**
      * Saves the current view as {@code <output>/screenshots/<name>}. Waits a few rendered frames so the latest game
-     * state is on screen, then waits for the file to be written.
+     * state is on screen, then waits for the file to be written. Pictures that the manifest only lists for --pictures are not
+     * taken in other runs, here and in {@link #captureFrame}.
      */
     void screenshot(String name) {
+        if (spec.leftOut().contains(name)) {
+            return;
+        }
         client(() -> QaCompat.clearToasts(mc));
         captureFrame(name, 3);
     }
 
     /** Short animations need a capture on the next frame, without the usual UI settling delay. */
     void captureFrame(String name, int frames) {
+        if (spec.leftOut().contains(name)) {
+            return;
+        }
         CompletableFuture<String> written = new CompletableFuture<>();
+        long asked = System.nanoTime();
         runtime.afterFrames(frames, () -> {
             QaCompat.screenshot(mc, spec.outputDir(), name, message -> written.complete(message.getString()));
             return null;
         });
+        long taken = System.nanoTime();
         String message;
         runtime.clock.hold();
         try {
@@ -400,6 +425,7 @@ final class QaContext {
         } finally {
             runtime.clock.release();
         }
+        runtime.times.picture(taken - asked, System.nanoTime() - taken);
         File file = new File(spec.screenshotDir(), name);
         try (InputStream in = Files.newInputStream(file.toPath())) {
             byte[] header = in.readNBytes(8);

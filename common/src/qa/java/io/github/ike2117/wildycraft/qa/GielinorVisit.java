@@ -43,6 +43,7 @@ final class GielinorVisit implements AutoCloseable {
     }
 
     private void move(double x, double y, double z, float yaw, float pitch) {
+        QaTimes.Trip trip = new QaTimes.Trip(q.runtime);
         q.cmd(String.format(Locale.ROOT, "execute in %s run tp @s %.2f %.2f %.2f %.1f %.1f", "wildycraft:gielinor", x, y, z, yaw, pitch));
         q.waitClient("Gielinor on the client", 400, () -> q.mc.screen == null && q.mc.level != null && q.mc.player != null
                 && q.mc.level.dimension() == GielinorWorld.GIELINOR && q.mc.player.position().distanceToSqr(x, y, z) < 4);
@@ -51,18 +52,34 @@ final class GielinorVisit implements AutoCloseable {
             q.mc.player.setXRot(pitch);
             q.mc.player.setYRot(yaw);
         });
+        trip.was(QaTimes.Phase.TELEPORT);
         int chunkX = (int) Math.floor(x) >> 4;
         int chunkZ = (int) Math.floor(z) >> 4;
         q.waitClient("the land around " + (int) x + ", " + (int) z, PATIENCE, () -> loaded(chunkX, chunkZ));
+        trip.was(QaTimes.Phase.CHUNKS);
+        waitForLand(trip);
+        trip.print((int) x + ", " + (int) z + " view " + view);
+    }
+
+    /** Waits until all that can be seen from here is drawn, after the game has begun to build it again. */
+    void settle() {
+        q.unseen(() -> waitForLand(new QaTimes.Trip(q.runtime)));
+    }
+
+    private void waitForLand(QaTimes.Trip trip) {
         // Between two checks the game may find more to draw, as each part shows the way to the next.
         // After a search, all of the checks start again, until the test's deadline.
         for (int settled = 0; settled < SETTLED; settled++) {
             q.ticks(10);
+            trip.was(QaTimes.Phase.PASSING);
             q.waitClient("the land to be drawn", PATIENCE, () -> QaCompat.allSectionsRendered(q.mc));
+            trip.was(QaTimes.Phase.SECTIONS);
             if (!q.client(() -> QaCompat.allSectionsFound(q.mc))) {
                 q.waitClient("the land in view to be found", PATIENCE, () -> QaCompat.allSectionsFound(q.mc));
                 settled = -1;
+                trip.restarts();
             }
+            trip.was(QaTimes.Phase.SEARCH);
         }
     }
 

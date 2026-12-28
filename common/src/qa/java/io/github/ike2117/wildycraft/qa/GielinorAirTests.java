@@ -35,6 +35,8 @@ final class GielinorAirTests {
     private static final List<GielinorBiome> WATERS = List.of(GielinorBiome.GIELINOR_BEACH, GielinorBiome.GIELINOR_RIVER, GielinorBiome.GIELINOR_OCEAN);
     private static final int REACH = 2800;
     private static final int GRID = 32;
+    /** How many places of the grid to each side count as around a river. */
+    private static final int AROUND = 3;
     /** A sound that has ended is started again within so many ticks. */
     private static final int RESTARTED = 40;
     /** The lands whose rivers are visited, and where their fog ends. As in biomes.py. */
@@ -151,11 +153,12 @@ final class GielinorAirTests {
 
     /** Real rivers in the Fremennik lands and in the Wilderness: what the camera gets, and the sound. */
     static void rivers(QaContext q) {
-        try (GielinorVisit visit = new GielinorVisit(q, 8)) {
+        try (GielinorVisit visit = new GielinorVisit(q, q.spec.pictures() ? 8 : 4)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
+            GielinorBiome[][] grid = q.server(() -> grid(GielinorMap.level(q).getChunkSource().randomState().sampler()));
             FOGS.forEach((land, end) -> {
-                GielinorMap.Spot spot = q.server(() -> river(GielinorMap.level(q).getChunkSource().randomState().sampler(), land));
+                GielinorMap.Spot spot = river(grid, land);
                 visit.go(spot.x() + 0.5, 72, spot.z() + 0.5, 0, 0);
                 q.ticks(5);
                 double fog = q.client(() -> fogEnd(q));
@@ -208,22 +211,36 @@ final class GielinorAirTests {
         return volume;
     }
 
+    /** What is at every place of a grid around the origin, with as many more places beside it as {@link #river} looks at. */
+    private static GielinorBiome[][] grid(Climate.Sampler sampler) {
+        int side = 2 * REACH / GRID + 1 + 2 * AROUND;
+        GielinorBiome[][] grid = new GielinorBiome[side][side];
+        for (int i = 0; i < side * side; i++) {
+            grid[i / side][i % side] = GielinorMap.biome(place(i / side), place(i % side), sampler);
+        }
+        return grid;
+    }
+
+    private static int place(int index) {
+        return (index - AROUND) * GRID - REACH;
+    }
+
     /** The place in a river with the most of a land around it. */
-    private static GielinorMap.Spot river(Climate.Sampler sampler, GielinorBiome land) {
+    private static GielinorMap.Spot river(GielinorBiome[][] grid, GielinorBiome land) {
         GielinorMap.Spot best = null;
         int most = 0;
-        for (int x = -REACH; x <= REACH; x += GRID) {
-            for (int z = -REACH; z <= REACH; z += GRID) {
-                if (GielinorMap.biome(x, z, sampler) != GielinorBiome.GIELINOR_RIVER) {
+        for (int column = AROUND; column < grid.length - AROUND; column++) {
+            for (int row = AROUND; row < grid.length - AROUND; row++) {
+                if (grid[column][row] != GielinorBiome.GIELINOR_RIVER) {
                     continue;
                 }
                 int around = 0;
                 for (int i = 0; i < 49; i++) {
-                    around += GielinorMap.biome(x + (i % 7 - 3) * GRID, z + (i / 7 - 3) * GRID, sampler) == land ? 1 : 0;
+                    around += grid[column + i % 7 - AROUND][row + i / 7 - AROUND] == land ? 1 : 0;
                 }
                 if (around > most) {
                     most = around;
-                    best = new GielinorMap.Spot(x, z);
+                    best = new GielinorMap.Spot(place(column), place(row));
                 }
             }
         }

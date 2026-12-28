@@ -322,7 +322,7 @@ final class GielinorTreeTests {
         }));
     }
 
-    /** Fire eats logs and leaves as it eats vanilla's, but not charred logs or leaves full of water. */
+    /** The stars in magic leaves and the embers in charred logs shine in the dark but light nothing. Fire eats logs and leaves as it eats vanilla's, but not charred logs or leaves full of water. */
     static void fire(QaContext q) {
         q.server(() -> {
             List<String> burnt = new ArrayList<>(LEAVES);
@@ -334,6 +334,11 @@ final class GielinorTreeTests {
             for (String leaves : LEAVES) {
                 BlockState wet = QaItems.block(leaves).defaultBlockState().setValue(LeavesBlock.WATERLOGGED, true);
                 QaContext.check(!burns(q.level(), wet), leaves + " burn under water");
+            }
+            for (String dark : List.of("magic_leaves", "charred_log")) {
+                for (BlockState state : QaItems.block(dark).getStateDefinition().getPossibleStates()) {
+                    QaContext.equal(state.getLightEmission(), 0, "light from " + state);
+                }
             }
         });
     }

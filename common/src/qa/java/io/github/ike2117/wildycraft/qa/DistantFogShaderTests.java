@@ -31,19 +31,24 @@ final class DistantFogShaderTests {
         Path folder = q.client(() -> q.mc.getResourcePackDirectory()).resolve(PACK);
         List<String> selected = q.client(() -> List.copyOf(q.mc.getResourcePackRepository().getSelectedIds()));
         try {
+            // The game loads the half shader last, so the other one is there already when it fails.
+            String broken = q.client(() -> read(q, "distant_fog_half.fsh")) + "\nbroken\n";
+            write(folder, "distant_fog_half.fsh", broken);
+            expectProblem(q, () -> select(q, selected, true));
+            check(q, "a broken shader", true, false);
+            Files.delete(file(folder, "distant_fog_half.fsh"));
+            // One at a time: the game loads the other one, and the fog must not be drawn with it alone.
             for (String shader : SHADERS) {
-                for (String kind : List.of(".fsh", ".json")) {
-                    String text = q.client(() -> read(q, shader + kind));
-                    QaContext.check(kind.equals(".fsh") || text.contains(LAYOUT), shader + kind + " no longer has " + LAYOUT);
-                    write(folder, shader + kind, kind.equals(".fsh") ? text + "\nbroken\n" : text.replace(LAYOUT, OLD_LAYOUT));
-                    String what = (kind.equals(".fsh") ? "a broken " : "an old ") + shader;
-                    expectProblem(q, () -> select(q, selected, true));
-                    check(q, what, false);
-                    Files.delete(file(folder, shader + kind));
-                    select(q, selected, false);
-                    check(q, what + " that is gone", true);
-                }
+                String text = q.client(() -> read(q, shader + ".json"));
+                QaContext.check(text.contains(LAYOUT), shader + ".json no longer has " + LAYOUT);
+                write(folder, shader + ".json", text.replace(LAYOUT, OLD_LAYOUT));
+                expectProblem(q, () -> select(q, selected, true));
+                boolean first = shader.equals("distant_fog");
+                check(q, "an old " + shader, !first, first);
+                Files.delete(file(folder, shader + ".json"));
             }
+            select(q, selected, false);
+            check(q, "the pack gone", true, true);
         } finally {
             for (String shader : SHADERS) {
                 Files.deleteIfExists(file(folder, shader + ".fsh"));
@@ -60,12 +65,12 @@ final class DistantFogShaderTests {
         q.client(() -> WildycraftMod.LOGGER.info("QA expect end fog-shaders {}", PACK));
     }
 
-    private static void check(QaContext q, String what, boolean drawn) {
+    private static void check(QaContext q, String what, boolean shader, boolean half) {
         q.client(() -> {
             Object pass = DistantFog.INSTANCE.pass();
-            boolean both = QaReflect.get(pass, "shader") != null && QaReflect.get(pass, "halfShader") != null;
-            QaContext.equal(both, drawn, "both shaders with " + what);
-            QaContext.equal(DistantFog.INSTANCE.isDrawn(), drawn, "the fog is drawn with " + what);
+            QaContext.equal(QaReflect.get(pass, "shader") != null, shader, "the pass has its shader with " + what);
+            QaContext.equal(QaReflect.get(pass, "halfShader") != null, half, "the pass has its shader for half the size with " + what);
+            QaContext.equal(DistantFog.INSTANCE.isDrawn(), shader && half, "the fog is drawn with " + what);
             QaContext.equal(GL33C.glGetError(), GL33C.GL_NO_ERROR, "the graphics card's error with " + what);
         });
     }

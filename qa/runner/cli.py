@@ -50,6 +50,9 @@ def parse_args(argv):
                    help="run only this suite, e.g. smoke (repeatable)")
     p.add_argument("--test", action="append", default=[], metavar="ID",
                    help="run only this test, e.g. smoke.world (repeatable)")
+    p.add_argument("--pictures", action="store_true",
+                   help="also take the pictures that only a person can judge, with the tests that do nothing else: after "
+                        "changes to visuals, terrain or assets")
     p.add_argument("--jobs", type=int, metavar="N",
                    help="clients running at once, if the free memory holds them (default: as many as fit, two CPUs each)")
     p.add_argument("--list-tests", action="store_true", help="print the selected tests and exit")
@@ -95,7 +98,7 @@ def main(argv=None, root=None):
         targets = [normalize_target(t) for t in args.target] or list(TARGETS)
         targets = [t for t in TARGETS if t in targets]
         manifest = load_manifest(root / "qa" / "tests.json")
-        tests = select_tests(manifest, args.suite, args.test)
+        tests = select_tests(manifest, args.suite, args.test, args.pictures)
     except ManifestError as e:
         say("qa/run: %s" % e)
         return EXIT_USAGE
@@ -103,6 +106,8 @@ def main(argv=None, root=None):
         for t in tests:
             say("%-28s %d screenshot(s)" % (t["id"], len(t["screenshots"])))
         say("%d test(s) in suite(s) %s" % (len(tests), ", ".join(sorted({suite_of(t["id"]) for t in tests}))))
+        if not (args.suite or args.test or args.pictures):
+            say("%d more with --pictures" % (len(manifest) - len(tests)))
         return EXIT_OK
 
     full = not (args.quick or args.target or args.suite or args.test)
@@ -130,7 +135,8 @@ def main(argv=None, root=None):
         "command": ["qa/run"] + list(sys.argv[1:] if argv is None else argv),
         "selection": {"full": full, "targets": targets, "tests": [t["id"] for t in tests],
                       "packaged": packaged, "static_checks": full, "jobs": args.jobs or 0,
-                      "inject_failure": args.inject_failure, "realtime": args.realtime, "test_timeout_s": args.test_timeout,
+                      "inject_failure": args.inject_failure, "realtime": args.realtime, "pictures": args.pictures,
+                      "test_timeout_s": args.test_timeout,
                       "target_timeout_s": args.target_timeout},
         "gradle": None, "packaged": [], "targets": [], "issues": []}
     say("Wildycraft QA %s: %d target(s) x %d test(s)%s%s" % (
@@ -178,7 +184,7 @@ def _run(root, run_dir, args, targets, tests, full, packaged, xvfb, stop_event, 
         say("[packaged %s] %s" % (target_slug(target), "ok: %d checks passed" % result["checks"] if result["passed"]
                                   else "FAILED: " + "; ".join(result["issues"][:3])))
 
-    cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, args.realtime, xvfb,
+    cfg = client.Settings(args.test_timeout, args.target_timeout, args.inject_failure, args.realtime, args.pictures, xvfb,
                           stop_event, say)
 
     jobs, short = _jobs(len(targets), args.jobs)

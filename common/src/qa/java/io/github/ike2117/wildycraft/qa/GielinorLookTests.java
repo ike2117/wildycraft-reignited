@@ -223,9 +223,7 @@ final class GielinorLookTests {
     /** Rivers and cracks hold lava, and none of it runs out even when every block of it is told to look for a way. */
     static void wildernessLava(QaContext q) {
         for (GielinorMap.Spot spot : List.of(POOL, RIVER, FALLS, CRACKS)) {
-            try (GielinorVisit visit = new GielinorVisit(q, LAVA_CHUNKS + 2)) {
-                q.gameMode(GameType.SPECTATOR);
-                visit.go(spot.x() + 0.5, 140, spot.z() + 0.5, 0, 60);
+            try (GielinorChunks land = GielinorChunks.ticking(q, spot, LAVA_CHUNKS * 16)) {
                 liesStill(q, spot, spot.equals(CRACKS) ? 150 : 1500);
             }
         }

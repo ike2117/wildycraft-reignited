@@ -7,6 +7,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
@@ -122,21 +124,22 @@ final class DistantFogTests {
 
     /** The place closest to the origin with clear air that has a dark land right ahead, and nothing else behind that. */
     static View find(Climate.Sampler sampler) {
-        View best = null;
+        List<GielinorMap.Spot> spots = new ArrayList<>();
         for (int x = -REACH; x <= REACH; x += GRID) {
             for (int z = -REACH; z <= REACH; z += GRID) {
-                GielinorMap.Spot spot = new GielinorMap.Spot(x, z);
-                if (best != null && best.spot().distance() <= spot.distance() || isFoggy(sampler, spot)) {
-                    continue;
-                }
-                for (int way = 0; way < WAYS; way++) {
-                    View view = new View(spot, way);
-                    best = isGood(sampler, view) ? view : best;
+                spots.add(new GielinorMap.Spot(x, z));
+            }
+        }
+        spots.sort(Comparator.comparingDouble(GielinorMap.Spot::distance));
+        for (GielinorMap.Spot spot : spots) {
+            for (int way = WAYS - 1; way >= 0 && !isFoggy(sampler, spot); way--) {
+                View view = new View(spot, way);
+                if (isGood(sampler, view)) {
+                    return view;
                 }
             }
         }
-        QaContext.check(best != null, "no place to see a foggy land from");
-        return best;
+        throw new QaContext.QaFailure("no place to see a foggy land from");
     }
 
     private static boolean isFoggy(Climate.Sampler sampler, GielinorMap.Spot spot) {

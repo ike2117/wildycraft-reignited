@@ -22,9 +22,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 /** The built-in resource pack that shows weapons in 3D. */
 final class WeaponModelPackTests {
-    /** A resource reload on a busy machine, with the loading overlay fading out after it. */
-    private static final int RELOAD_TICKS = 600;
-
     /** Just fits the whole player, so that plates and trims are large enough to judge. */
     static final int TORVA_FOV = 52;
 
@@ -68,7 +65,7 @@ final class WeaponModelPackTests {
         if (!changed) {
             return;
         }
-        q.waitClient("resources to reload", RELOAD_TICKS, () -> q.mc.getOverlay() == null && hasModel(q) == on);
+        q.waitForResources(() -> q.mc.getOverlay() == null && hasModel(q) == on);
         checkModels(q, on);
         q.ticks(5);
     }
@@ -114,6 +111,7 @@ final class WeaponModelPackTests {
     }
 
     static void weapons(QaContext q) {
+        boolean all = q.spec.pictures();
         Difficulty original = q.server(() -> q.level().getDifficulty());
         EquipmentTests.difficulty(q, Difficulty.NORMAL);
         try {
@@ -126,53 +124,30 @@ final class WeaponModelPackTests {
                 q.mc.options.loadSelectedResourcePacks(packs);
             });
             checkModels(q, false);
-            for (String weapon : WEAPONS) {
-                q.input.hold("wildycraft:" + weapon);
-                q.ticks(12);
-                q.screenshot(weapon + "-flat.png");
-                if (weapon.endsWith("_scimitar")) {
-                    q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
-                    q.ticks(10);
-                    profiles(q, weapon + "-flat");
-                    q.cmd("item replace entity @s weapon.offhand with air");
-                }
+            if (all) {
+                flat(q);
             }
             q.cmd("item replace entity @s weapon.mainhand with air");
             q.cmd("item replace entity @s armor.head with wildycraft:torva_full_helm",
                     "item replace entity @s armor.chest with wildycraft:torva_platebody",
                     "item replace entity @s armor.legs with wildycraft:torva_platelegs",
                     "item replace entity @s armor.feet with wildycraft:avernic_boots");
-            torva(q, "default");
-            enchanted(q, "default");
-            small(q, "default", TORVA);
+            armor(q, "default");
             toggle(q, true);
-            torva(q, "ornate");
-            enchanted(q, "ornate");
-            small(q, "ornate", TORVA);
+            armor(q, "ornate");
             offHandPose(q);
-            for (String weapon : WEAPONS) {
-                q.resetView();
-                q.input.hold("wildycraft:" + weapon);
-                q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
-                q.ticks(15);
-                q.screenshot(weapon + "-first.png");
-                ProgressionArmorTests.portrait(q, weapon + "-third.png");
-                if (weapon.endsWith("_scimitar")) {
-                    profiles(q, weapon + "-pack");
-                }
+            for (String weapon : all ? WEAPONS : List.of("dragon_scimitar")) {
+                inHand(q, weapon);
             }
             q.cmd("item replace entity @s weapon.offhand with air");
-            q.input.hold("wildycraft:dragon_scimitar");
-            q.client(() -> q.mc.player.setYRot(45));
-            q.ticks(10);
-            q.screenshot("dragon-scimitar-solo.png");
-            for (String weapon : List.of("abyssal_whip", "abyssal_tentacle")) {
-                q.view(CameraType.THIRD_PERSON_FRONT, true);
-                q.input.hold("wildycraft:" + weapon);
-                q.client(() -> q.mc.player.setYRot(-65));
-                lash(q, weapon, "third");
-                q.resetView();
-                lash(q, weapon, "first");
+            if (all) {
+                q.input.hold("wildycraft:dragon_scimitar");
+                q.client(() -> q.mc.player.setYRot(45));
+                q.ticks(10);
+                q.screenshot("dragon-scimitar-solo.png");
+            }
+            for (String weapon : all ? List.of("abyssal_whip", "abyssal_tentacle") : List.of("abyssal_whip")) {
+                lashes(q, weapon);
             }
             q.cmd("item replace entity @s weapon.offhand with air", "item replace entity @s weapon.mainhand with air",
                     "tp @s ~ ~ ~ 0 15", "summon husk ~ ~ ~2.5 {IsBaby:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
@@ -181,12 +156,65 @@ final class WeaponModelPackTests {
                     equip + "legs with wildycraft:dragon_platelegs", equip + "feet with wildycraft:dragon_boots");
             q.ticks(15);
             q.screenshot("baby-armor.png");
+            q.discardMobs();
+            ScytheSwitchTests.withModel(q);
         } finally {
             q.discardMobs();
             q.resetView();
             toggle(q, false);
             EquipmentTests.difficulty(q, original);
         }
+    }
+
+    /** The weapons without the pack. */
+    private static void flat(QaContext q) {
+        for (String weapon : WEAPONS) {
+            q.input.hold("wildycraft:" + weapon);
+            q.ticks(12);
+            q.screenshot(weapon + "-flat.png");
+            if (weapon.endsWith("_scimitar")) {
+                q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
+                q.ticks(10);
+                profiles(q, weapon + "-flat");
+                q.cmd("item replace entity @s weapon.offhand with air");
+            }
+        }
+    }
+
+    /** The Torva armor in one of its two looks. */
+    private static void armor(QaContext q, String style) {
+        torva(q, style);
+        if (q.spec.pictures()) {
+            enchanted(q, style);
+            small(q, style, TORVA);
+        }
+    }
+
+    /** One of a weapon in each hand. */
+    private static void inHand(QaContext q, String weapon) {
+        q.resetView();
+        q.input.hold("wildycraft:" + weapon);
+        q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
+        q.ticks(15);
+        q.screenshot(weapon + "-first.png");
+        if (!q.spec.pictures()) {
+            return;
+        }
+        ProgressionArmorTests.portrait(q, weapon + "-third.png");
+        if (weapon.endsWith("_scimitar")) {
+            profiles(q, weapon + "-pack");
+        }
+    }
+
+    private static void lashes(QaContext q, String weapon) {
+        q.view(CameraType.THIRD_PERSON_FRONT, true);
+        q.input.hold("wildycraft:" + weapon);
+        q.client(() -> q.mc.player.setYRot(-65));
+        if (q.spec.pictures()) {
+            lash(q, weapon, "third");
+        }
+        q.resetView();
+        lash(q, weapon, "first");
     }
 
     /** A baby and a small armor stand, whose proportions the plates are not made for, both with a whip and these pieces on, head to feet. */

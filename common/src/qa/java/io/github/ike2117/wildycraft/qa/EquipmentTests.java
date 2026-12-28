@@ -968,7 +968,9 @@ final class EquipmentTests {
         q.server(() -> lost(ravager, 70.0, "ravager hit by a real click"));
     }
 
+    /** The 3D pack is only drawn here with all pictures. That it loads and turns off again is checked with the other weapons. */
     static void scytheVisuals(QaContext q) {
+        boolean all = q.spec.pictures();
         //? if >=1.21 {
         q.note("Arm model " + q.client(() -> q.mc.player.getSkin().model()));
         //?} else {
@@ -982,24 +984,32 @@ final class EquipmentTests {
             q.ticks(44);
             WeaponModelPackTests.offByDefault(q);
             look(q, "2d");
-            walking(q, "2d-");
+            if (all) {
+                walking(q, "2d-");
+            }
             captureCleave(q, "2d-first");
             captureDrops(q, false);
             q.resetView();
-            WeaponModelPackTests.toggle(q, true);
-            look(q, "3d");
+            if (all) {
+                WeaponModelPackTests.toggle(q, true);
+                look(q, "3d");
+            }
             leftHanded(q);
-            walking(q, "");
-            switchingAway(q);
-            captureCleave(q, "first");
+            if (all) {
+                walking(q, "");
+                switchingAway(q);
+                captureCleave(q, "first");
+            }
             captureFastCleave(q);
             captureDrops(q, true);
             captureDragonDrops(q);
-            q.cmd("item replace entity @s armor.chest with minecraft:diamond_chestplate");
-            captureCleave(q, "third");
-            q.resetView();
-            WeaponModelPackTests.toggle(q, false);
-            q.screenshot("scythe-pack-off-again.png");
+            if (all) {
+                q.cmd("item replace entity @s armor.chest with minecraft:diamond_chestplate");
+                captureCleave(q, "third");
+                q.resetView();
+                WeaponModelPackTests.toggle(q, false);
+                q.screenshot("scythe-pack-off-again.png");
+            }
         } finally {
             WeaponModelPackTests.toggle(q, false);
             q.resetView();

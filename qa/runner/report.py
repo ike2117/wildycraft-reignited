@@ -21,10 +21,10 @@ def write(run_dir, summary):
 def markdown(s):
     sel = s["selection"]
     out = ["# Wildycraft QA run %s: %s" % (s["run_id"], s["status"].upper()), ""]
-    out.append("Started %s, took %s. %s run, %d target(s), %d test(s) each, %d job(s)%s." % (
+    out.append("Started %s, took %s. %s run, %d target(s), %d test(s) each, %d job(s)%s%s." % (
         s["started_at"], fmt_secs(s["duration_s"]), "Full" if sel["full"] else "Focused",
         len(sel["targets"]), len(sel["tests"]), sel["jobs"],
-        ", failure injected on purpose" if sel["inject_failure"] else ""))
+        ", with all pictures" if sel.get("pictures") else "", ", failure injected on purpose" if sel["inject_failure"] else ""))
     out += ["", "| Step | Result | Time | Evidence |", "| --- | --- | ---: | --- |"]
     g = s.get("gradle")
     if g:

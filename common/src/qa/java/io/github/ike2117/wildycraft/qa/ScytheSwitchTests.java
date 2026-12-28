@@ -35,11 +35,7 @@ final class ScytheSwitchTests {
     }
 
     static void switching(QaContext q) {
-        PrayerTests.setup(q, 99, 99);
-        q.gameMode(GameType.SURVIVAL);
-        q.cmd("item replace entity @s hotbar.0 with " + EquipmentTests.SCYTHE,
-                "item replace entity @s hotbar.1 with minecraft:iron_axe",
-                "item replace entity @s hotbar.2 with minecraft:iron_sword");
+        equip(q);
         q.note("axe, as vanilla has it: " + record(q, EMPTY, AXE, 6));
         oneCooldown(q, EMPTY, "an empty hand");
         oneCooldown(q, AXE, "an axe");
@@ -51,15 +47,33 @@ final class ScytheSwitchTests {
         } finally {
             EquipmentTests.apothicCritBase(q, originalCrit);
         }
+        if (!q.spec.pictures()) {
+            pictures(q, "2d", SCYTHE, 24);
+            return;
+        }
         pictures(q, "axe", AXE, 2, 14, 24, 40);
         pictures(q, "2d", SCYTHE, 2, 14, 24, 40);
         WeaponModelPackTests.toggle(q, true);
         try {
-            oneCooldown(q, SWORD, "a sword, with the 3D model");
             pictures(q, "3d", SCYTHE, 1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43);
         } finally {
             WeaponModelPackTests.toggle(q, false);
         }
+    }
+
+    private static void equip(QaContext q) {
+        PrayerTests.setup(q, 99, 99);
+        q.gameMode(GameType.SURVIVAL);
+        q.cmd("item replace entity @s hotbar.0 with " + EquipmentTests.SCYTHE,
+                "item replace entity @s hotbar.1 with minecraft:iron_axe",
+                "item replace entity @s hotbar.2 with minecraft:iron_sword");
+    }
+
+    /** The same with the 3D pack, for the test that has it on. */
+    static void withModel(QaContext q) {
+        q.resetView();
+        equip(q);
+        oneCooldown(q, SWORD, "a sword, with the 3D model");
     }
 
     /** The bar only ever fills, once, at the scythe's speed, and the scythe rises with it as vanilla's hand does. */
