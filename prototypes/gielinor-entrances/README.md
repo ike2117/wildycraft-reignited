@@ -4,7 +4,8 @@ Throwaway mock-ups of ways into Gielinor, kept for later ideas. Nothing here is 
 shipped: it lies outside every Gradle source set. Minecraft 26.1.2 (NeoForge) only, single-player,
 no way back, loading hidden and arrival spots picked by hand.
 
-Clips: <https://claude.ai/artifact/2qcro3jKy8gWoDojp87seV> (private).
+Clips, with sound, of all nine are in [`clips/`](clips/), and on a private page:
+<https://claude.ai/artifact/2qcro3jKy8gWoDojp87seV>.
 
 ## Kept
 
