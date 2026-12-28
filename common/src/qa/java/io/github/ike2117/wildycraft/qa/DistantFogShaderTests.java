@@ -37,15 +37,14 @@ final class DistantFogShaderTests {
             expectProblem(q, () -> select(q, selected, true));
             check(q, "a broken shader", true, false);
             Files.delete(file(folder, "distant_fog_half.fsh"));
-            // Each is refused for itself, which one load shows for both.
+            // One at a time: the game loads the other one, and the fog must not be drawn with it alone.
             for (String shader : SHADERS) {
                 String text = q.client(() -> read(q, shader + ".json"));
                 QaContext.check(text.contains(LAYOUT), shader + ".json no longer has " + LAYOUT);
                 write(folder, shader + ".json", text.replace(LAYOUT, OLD_LAYOUT));
-            }
-            expectProblem(q, () -> select(q, selected, true));
-            check(q, "old shaders", false, false);
-            for (String shader : SHADERS) {
+                expectProblem(q, () -> select(q, selected, true));
+                boolean first = shader.equals("distant_fog");
+                check(q, "an old " + shader, !first, first);
                 Files.delete(file(folder, shader + ".json"));
             }
             select(q, selected, false);

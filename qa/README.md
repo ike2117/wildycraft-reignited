@@ -248,7 +248,7 @@ into it and while the ground of other places is not (`distant_fog_unknown.png`).
 keeps of the land around the camera when the view becomes shorter or the ground becomes known late.
 The game works that fog out for every second pixel along both sides of the screen. `gielinor.distant_fog_half` checks that it looks like the
 fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
-its resources again. On 1.20.1 and 1.21.1 it also adds a resource pack with a broken shader, then with both shaders of an older version of the mod: the game has
+its resources again. On 1.20.1 and 1.21.1 it also adds a resource pack with a broken shader, then with each of the two shaders of an older version of the mod in turn: the game has
 to go on without the fog and have it again after the pack is gone, which is also the time that its resources are loaded again. The pictures `distant_fog_half….png` have both.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
