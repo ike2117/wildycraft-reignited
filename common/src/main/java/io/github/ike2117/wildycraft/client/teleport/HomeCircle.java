@@ -61,6 +61,7 @@ final class HomeCircle {
     @Nullable
     private ClientLevel level;
     private int entityId;
+    private int castId;
     private HomeTeleportPhase phase = HomeTeleportPhase.IDLE;
     private int age;
     /** When this stage was at its beginning, by the clock of this computer. */
@@ -88,6 +89,7 @@ final class HomeCircle {
     void start(ClientLevel in, HomeTeleportSyncPayload payload, HomeTeleportPhase to) {
         level = in;
         entityId = payload.entityId();
+        castId = payload.castId();
         phase = to;
         age = Math.max(0, payload.elapsed());
         began = payload.received() - age * nanosPerTick(in);
@@ -97,6 +99,17 @@ final class HomeCircle {
         slim = false;
         leftHanded = false;
         anchor(payload);
+    }
+
+    /** Goes on with an arrival that began here at that time, from an age that {@link #resumed} gave. */
+    void resume(long since, int at) {
+        began = since;
+        age = at;
+    }
+
+    /** How far an arrival is that began here at that time and was shown up to that age. Nothing before this must be seen or heard again. */
+    static int resumed(ClientLevel in, long since, int shown) {
+        return Math.max(shown, due(in, since));
     }
 
     /** News of what is going on already, such as that the player came to a halt a little further on. */
@@ -130,12 +143,17 @@ final class HomeCircle {
      * the server was stuck for a moment, neither the ticks here nor those there are a measure of that, so the clock is.
      */
     private int inRealTime(ClientLevel in) {
-        int due = (int) Math.min((System.nanoTime() - began) / nanosPerTick(in), HomeTeleportPhase.ARRIVAL_TICKS + 1);
+        int due = due(in, began);
         if (due - age > MOST_LATE) {
             return due;
         }
         // The game makes up for some of the ticks that it missed, all at once.
         return age - due > MOST_LATE ? age : age + 1;
+    }
+
+    /** The age by the clock of an arrival that began then, up to the first at which it is over. */
+    private static int due(ClientLevel in, long since) {
+        return (int) Math.min((System.nanoTime() - since) / nanosPerTick(in), HomeTeleportPhase.ARRIVAL_TICKS + 1);
     }
 
     private static long nanosPerTick(ClientLevel in) {
@@ -177,6 +195,18 @@ final class HomeCircle {
 
     boolean isOf(int id) {
         return isActive() && entityId == id;
+    }
+
+    int entityId() {
+        return entityId;
+    }
+
+    int castId() {
+        return castId;
+    }
+
+    long began() {
+        return began;
     }
 
     @Nullable

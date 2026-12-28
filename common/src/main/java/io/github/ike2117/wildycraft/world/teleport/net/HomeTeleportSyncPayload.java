@@ -13,14 +13,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * Server to client: what a player's home teleport is doing, sent as each phase begins and to those who start to see them later.
  *
+ * @param castId the same from the start of a cast to the end of its arrival, and another for every other cast of that player
  * @param received when it came in, by {@link System#nanoTime}. It is read off the network at once, but a game that is stuck only gets
  *     to it later. Not sent.
  */
 //? if >=1.21 {
-public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw, long received)
+public record HomeTeleportSyncPayload(int entityId, int castId, int phase, int elapsed, double x, double y, double z, float yaw, long received)
         implements CustomPacketPayload {
 //?} else {
-/*public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw, long received) {
+/*public record HomeTeleportSyncPayload(int entityId, int castId, int phase, int elapsed, double x, double y, double z, float yaw, long received) {
 *///?}
     //? if >=1.21 {
     public static final CustomPacketPayload.Type<HomeTeleportSyncPayload> TYPE = new CustomPacketPayload.Type<>(WildycraftMod.id("home_teleport_sync"));
@@ -30,12 +31,13 @@ public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, doub
     /*public static final ResourceLocation ID = WildycraftMod.id("home_teleport_sync");
     *///?}
 
-    public HomeTeleportSyncPayload(int entityId, int phase, int elapsed, double x, double y, double z, float yaw) {
-        this(entityId, phase, elapsed, x, y, z, yaw, System.nanoTime());
+    public HomeTeleportSyncPayload(int entityId, int castId, int phase, int elapsed, double x, double y, double z, float yaw) {
+        this(entityId, castId, phase, elapsed, x, y, z, yaw, System.nanoTime());
     }
 
     public static void write(FriendlyByteBuf buf, HomeTeleportSyncPayload payload) {
         buf.writeVarInt(payload.entityId);
+        buf.writeVarInt(payload.castId);
         buf.writeVarInt(payload.phase);
         buf.writeVarInt(payload.elapsed);
         buf.writeDouble(payload.x);
@@ -46,12 +48,13 @@ public record HomeTeleportSyncPayload(int entityId, int phase, int elapsed, doub
 
     public static HomeTeleportSyncPayload read(FriendlyByteBuf buf) {
         int entityId = buf.readVarInt();
+        int castId = buf.readVarInt();
         int phase = buf.readVarInt();
         int elapsed = buf.readVarInt();
         double x = buf.readDouble();
         double y = buf.readDouble();
         double z = buf.readDouble();
-        return new HomeTeleportSyncPayload(entityId, phase, elapsed, x, y, z, buf.readFloat());
+        return new HomeTeleportSyncPayload(entityId, castId, phase, elapsed, x, y, z, buf.readFloat());
     }
     //? if >=1.21 {
 

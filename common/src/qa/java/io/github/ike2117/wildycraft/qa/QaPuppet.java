@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit;
  */
 abstract class QaPuppet {
     private static final int BACKLOG = 4;
+    private static final double NANOS_PER_SECOND = 1e9;
 
     private final ConcurrentLinkedQueue<FutureTask<JsonElement>> requests = new ConcurrentLinkedQueue<>();
     private final List<Step> steps = new ArrayList<>();
@@ -53,6 +54,16 @@ abstract class QaPuppet {
 
     /** The state to log, without the time. */
     abstract JsonObject snapshot() throws Exception;
+
+    /**
+     * The state with the time at which it was so, in seconds, however long the request waited or the answer takes. All games run on
+     * one computer, whose monotonic clock they share.
+     */
+    final JsonObject timedSnapshot() throws Exception {
+        JsonObject state = snapshot();
+        state.addProperty("clock", System.nanoTime() / NANOS_PER_SECOND);
+        return state;
+    }
 
     final void onTick() {
         ticks++;

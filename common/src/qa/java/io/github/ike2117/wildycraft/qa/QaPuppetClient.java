@@ -141,7 +141,7 @@ public final class QaPuppetClient extends QaPuppet {
                 return new JsonPrimitive(prayer());
             }
             case "state" -> {
-                return snapshot();
+                return timedSnapshot();
             }
             case "stop" -> mc.stop();
             default -> throw new IllegalArgumentException("unknown request " + op);

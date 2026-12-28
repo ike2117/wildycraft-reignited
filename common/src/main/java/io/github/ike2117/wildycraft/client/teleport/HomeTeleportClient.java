@@ -40,6 +40,7 @@ public final class HomeTeleportClient {
     private static final int VEIL = 0xDDFBF7;
     /** Each is made when it is first needed. */
     private final HomeCircle[] circles = new HomeCircle[MOST];
+    private final HomeArrivals arrivals = new HomeArrivals();
     private final HomeReader reader = new HomeReader();
     private final Vector3d right = new Vector3d();
     private final Vector3d up = new Vector3d();
@@ -93,7 +94,7 @@ public final class HomeTeleportClient {
             }
             return;
         }
-        if (circle != null && circle.phase() == phase) {
+        if (circle != null && circle.phase() == phase && circle.castId() == payload.castId()) {
             circle.update(payload);
             if (own) {
                 reader.follow(circle.age());
@@ -104,8 +105,17 @@ public final class HomeTeleportClient {
             // The others see the arrival now, and this game as soon as it can show the place.
             return;
         }
+        int seen = own || phase != HomeTeleportPhase.ARRIVING ? HomeArrivals.NONE : arrivals.find(payload.entityId(), payload.castId());
+        int age = seen == HomeArrivals.NONE ? 0 : HomeCircle.resumed(level, arrivals.began(seen), arrivals.age(seen));
+        if (age > HomeTeleportPhase.ARRIVAL_TICKS) {
+            // It is over here, though not yet by the server's count.
+            return;
+        }
         HomeCircle next = circle == null ? unused() : circle;
         next.start(level, payload, phase);
+        if (seen != HomeArrivals.NONE) {
+            next.resume(arrivals.began(seen), age);
+        }
         if (own && phase != HomeTeleportPhase.ARRIVING) {
             reader.begin(mc.options, level, phase, next.age());
         }
@@ -162,8 +172,16 @@ public final class HomeTeleportClient {
                 circle.clear();
                 continue;
             }
-            circle.advance(circle.isOf(id), reader.isActive());
+            advance(circle, circle.isOf(id));
             active++;
+        }
+    }
+
+    private void advance(HomeCircle circle, boolean mine) {
+        boolean arriving = !mine && circle.phase() == HomeTeleportPhase.ARRIVING;
+        circle.advance(mine, reader.isActive());
+        if (arriving) {
+            arrivals.keep(circle.entityId(), circle.castId(), circle.began(), circle.age());
         }
     }
 
@@ -184,6 +202,7 @@ public final class HomeTeleportClient {
                 circle.clear();
             }
         }
+        arrivals.clear();
         reader.end(mc.options);
     }
 

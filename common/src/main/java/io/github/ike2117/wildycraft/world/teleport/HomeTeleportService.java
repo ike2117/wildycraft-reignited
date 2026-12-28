@@ -121,6 +121,8 @@ public final class HomeTeleportService {
             return false;
         }
         data.begin(HomeTeleportPhase.CASTING);
+        // Unlike the game time, this goes on while the game is frozen. Nobody can start two casts in one tick.
+        data.setCastId(ServerCompat.level(player).getServer().getTickCount());
         data.hold(hand, ServerCompat.selectedSlot(player));
         data.anchor(player);
         HomeTeleportNetwork.broadcast(player, data);

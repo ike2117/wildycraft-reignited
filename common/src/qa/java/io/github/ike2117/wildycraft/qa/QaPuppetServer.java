@@ -87,7 +87,7 @@ public final class QaPuppetServer extends QaPuppet {
             }
             case "prayer" -> prayer(player(request));
             case "setPrayer" -> setPrayer(player(request), request);
-            case "state" -> snapshot();
+            case "state" -> timedSnapshot();
             case "stop" -> {
                 server.halt(false);
                 yield new JsonArray();

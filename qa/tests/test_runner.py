@@ -16,7 +16,7 @@ import tempfile
 import textwrap
 import time
 import unittest
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -27,6 +27,7 @@ sys.path.insert(0, str(QA))
 sys.path.insert(0, str(FAKES))
 sys.dont_write_bytecode = True
 
+import multiplayer  # noqa: E402
 from pngmaker import png_bytes  # noqa: E402
 from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, report, results  # noqa: E402
 
@@ -481,6 +482,62 @@ class LogScan(unittest.TestCase):
 
 
 @unittest.skipUnless(POSIX, "POSIX process groups")
+class Viewer:
+    """A client that shows an arrival. The answer to one of its requests may be late, on its way there or on its way back."""
+
+    def __init__(self, name, speed=20, late=None, waits=0.0, answers=0.0):
+        self.name, self.speed, self.late, self.waits, self.answers = name, speed, late, waits, answers
+        self.began, self.asked = time.monotonic(), 0
+
+    def ask(self, op):
+        self.asked += 1
+        time.sleep(self.waits if self.asked == self.late else 0)
+        now = time.monotonic()
+        state = {"clock": 5000 + now, "players": {"Bob": {"teleport": "ARRIVING", "teleportAge": 10 + int(self.speed * (now - self.began))}}}
+        time.sleep(self.answers if self.asked == self.late else 0)
+        return state
+
+
+class ArrivalGoesOn(unittest.TestCase):
+    @staticmethod
+    def watch(*viewers):
+        return multiplayer.arrival_goes_on(viewers, "Bob", pause=0.5)
+
+    def test_a_late_answer_of_either_client_does_not_matter(self):
+        lates = [{"late": n, delay: 0.6} for n in (1, 2) for delay in ("waits", "answers")]
+        cases = [case for late in lates for case in ((late, {}), ({}, late))]
+        with ThreadPoolExecutor(len(cases)) as pool:
+            seen = list(pool.map(lambda case: self.watch(Viewer("Alice", **case[0]), Viewer("Bob", **case[1])), cases))
+        for case, (passed, observed) in zip(cases, seen):
+            with self.subTest(case=case):
+                self.assertTrue(passed, observed)
+
+    def test_a_late_answer_does_not_put_a_picture_out_of_step(self):
+        for late in ({"late": 1, "waits": 0.6}, {"late": 1, "answers": 0.6}):
+            for alice, bob in ((late, {}), ({}, late)):
+                with self.subTest(alice=alice, bob=bob):
+                    self.assertTrue(*multiplayer.compare_teleport(Viewer("Alice", **alice), "Bob", Viewer("Bob", **bob)))
+
+    def test_a_picture_out_of_step_fails(self):
+        behind, ahead = Viewer("Alice"), Viewer("Alice")
+        behind.began += 0.4
+        ahead.began -= 0.4
+        for alice in (behind, ahead):
+            self.assertFalse(multiplayer.compare_teleport(alice, "Bob", Viewer("Bob"))[0])
+
+    def test_an_arrival_that_stands_still_fails(self):
+        for alice, bob in ((0, 0), (0, 20), (20, 0)):
+            with self.subTest(alice=alice, bob=bob):
+                self.assertFalse(self.watch(Viewer("Alice", alice), Viewer("Bob", bob))[0])
+        self.assertFalse(self.watch(Viewer("Alice", 0, 2, waits=0.6), Viewer("Bob", 0))[0])
+
+    def test_an_arrival_that_is_over_or_out_of_sight_fails(self):
+        for player in ({"teleport": "IDLE"}, None):
+            gone = mock.Mock()
+            gone.name, gone.ask.return_value = "Alice", {"clock": 0.0, "players": {"Bob": player} if player else {}}
+            self.assertFalse(self.watch(gone, Viewer("Bob"))[0])
+
+
 class Processes(unittest.TestCase):
     def test_stop_after_launcher_exits(self):
         p = procs.start([sys.executable, "-c",

@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from runner import gradle, procs
@@ -533,6 +534,39 @@ CHRONICLE = "wildycraft:chronicle"
 CASTING, HOLDING, ARRIVING, IDLE = "CASTING", "HOLDING", "ARRIVING", "IDLE"
 
 
+def compare_teleport(viewer, who, clock):
+    """Whether the viewer's picture of that teleport is as far along as it is by `clock`, and what they saw."""
+    first, second = clock.ask("state"), viewer.ask("state")
+    there, here = first["players"][who], second["players"].get(who, {})
+    # One is asked after the other, and a game that is busy answers late. Meanwhile it goes on.
+    waited = 20 * (second["clock"] - first["clock"])
+    return (there["teleport"] == here.get("teleport") and abs(there["teleportAge"] + waited - here["teleportAge"]) <= 6,
+            "%s %s, %.1f ticks later shown %s %s" % (there["teleport"], there["teleportAge"], waited, here.get("teleport"), here.get("teleportAge")))
+
+
+def arrival_goes_on(viewers, who, pause=1.0):
+    """Whether every viewer's picture of that arrival keeps pace with the viewer's own clock, and what they saw."""
+    def sample(viewer):
+        state = viewer.ask("state")
+        shown = state["players"].get(who, {})
+        return state["clock"], shown.get("teleport"), shown.get("teleportAge")
+
+    def watch(viewer):
+        before = sample(viewer)
+        time.sleep(pause)
+        return before, sample(viewer)
+
+    # Side by side, and each by the time at which its game answered: a delay of one says nothing about the other.
+    with ThreadPoolExecutor(len(viewers)) as pool:
+        seen = list(pool.map(watch, viewers))
+    passed, observed = True, []
+    for viewer, ((began, stage, age), (ended, last_stage, last_age)) in zip(viewers, seen):
+        due = 20 * (ended - began)
+        passed = passed and stage == last_stage == ARRIVING and abs(last_age - age - due) <= 6
+        observed.append("%s: %s %s, %.1f ticks later %s %s" % (viewer.name, stage, age, due, last_stage, last_age))
+    return passed, "; ".join(observed)
+
+
 def home_teleport(run):
     """What others see of a home teleport: the one who came late, one broken off, two at once, and both after they arrive."""
     def shown(viewer, who):
@@ -551,9 +585,7 @@ def home_teleport(run):
     def in_step(what, viewer, who, clock=run.server):
         """The viewer's picture of it is as far along as the server is, or as another game is."""
         time.sleep(0.5)
-        there, here = clock.ask("state")["players"][who], shown(viewer, who)
-        run.check(what, there["teleport"] == here.get("teleport") and abs(there["teleportAge"] - here["teleportAge"]) <= 6,
-                  "%s %s, shown %s %s" % (there["teleport"], there["teleportAge"], here.get("teleport"), here.get("teleportAge")))
+        run.check(what, *compare_teleport(viewer, who, clock))
 
     run.prepare(bob=(0.5, 5.5), main=CHRONICLE)
     run.server.cmd("gamemode survival Alice", "gamemode survival Bob", "item replace entity Bob hotbar.0 with " + CHRONICLE)
@@ -603,13 +635,7 @@ def home_teleport(run):
     # Nothing on the server depends on how far an arrival is, and after a lag spike its count runs ahead of what Bob sees.
     in_step("Alice sees Bob arrive after her, as he does himself", run.alice, "Bob", run.bob)
     # Two pictures that both stand still would agree, too.
-    before, began = [shown(viewer, "Bob") for viewer in (run.alice, run.bob)], time.monotonic()
-    time.sleep(1)
-    after, due = [shown(viewer, "Bob") for viewer in (run.alice, run.bob)], 20 * (time.monotonic() - began)
-    went = [b["teleportAge"] - a["teleportAge"] for a, b in zip(before, after)]
-    run.check("his arrival goes on for both of them", all(s["teleport"] == ARRIVING for s in before + after)
-              and all(abs(ticks - due) <= 6 for ticks in went), "%s, %s ticks later for Alice and %s for Bob after %.1f"
-              % ([(s["teleport"], s["teleportAge"]) for s in before + after], *went, due))
+    run.check("his arrival goes on for both of them", *arrival_goes_on((run.alice, run.bob), "Bob"))
     players = run.server.ask("state")["players"]
     apart = sum((players["Alice"][c] - players["Bob"][c]) ** 2 for c in "xyz") ** 0.5
     run.check("they arrive beside each other, not on top", 1.5 <= apart <= 24, "%.1f blocks apart" % apart)

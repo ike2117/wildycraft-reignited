@@ -605,6 +605,8 @@ final class HomeTeleportTests {
             test.reusedCircle();
             test.stuckWatcher();
             test.watchedAgain();
+            test.shownOnce();
+            test.castIds();
             test.trackedWhileMoving();
             test.replacedLevel();
             test.disconnected();
@@ -614,7 +616,7 @@ final class HomeTeleportTests {
         } finally {
             test.tidy();
         }
-        q.note("the veil keeps to the circle's clock; another level or a disconnect gives back the camera and the keys; bent parts within "
+        q.note("the veil keeps to the circle's clock; an arrival is shown once, however slow the server is; another level or a disconnect gives back the camera and the keys; bent parts within "
                 + "bent parts and errors while drawing leave nothing behind; plates get one bent form for each limb");
     }
 
@@ -626,9 +628,9 @@ final class HomeTeleportTests {
         q.ticks(20);
         q.client(() -> {
             int far = HomeTeleportPhase.CAST_TICKS - 1;
-            QaReflect.call(HomeTeleportClient.INSTANCE, "receive", new HomeTeleportSyncPayload(q.mc.player.getId(),
-                    HomeTeleportPhase.CASTING.ordinal(), far, X, Y, Z, YAW));
             Object circle = QaReflect.call(HomeTeleportClient.INSTANCE, "find", q.mc.player.getId(), q.mc.level);
+            QaReflect.call(HomeTeleportClient.INSTANCE, "receive", new HomeTeleportSyncPayload(q.mc.player.getId(),
+                    (int) QaReflect.call(circle, "castId"), HomeTeleportPhase.CASTING.ordinal(), far, X, Y, Z, YAW));
             QaContext.equal(QaReflect.call(circle, "age"), far, "the circle's time");
             QaContext.equal(reader("age"), far, "the reader's time");
             float veil = (float) QaReflect.call(QaReflect.get(HomeTeleportClient.INSTANCE, "reader"), "veil", 0F);
@@ -642,13 +644,13 @@ final class HomeTeleportTests {
         q.client(() -> {
             HomeTeleportClient client = HomeTeleportClient.INSTANCE;
             int somebody = Integer.MAX_VALUE;
-            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, 1, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
             Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
             QaReflect.set(circle, "scale", 3F);
             QaReflect.set(circle, "slim", true);
             QaReflect.set(circle, "leftHanded", true);
-            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.IDLE.ordinal(), 0, X, Y, Z, YAW));
-            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody - 1, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, 1, HomeTeleportPhase.IDLE.ordinal(), 0, X, Y, Z, YAW));
+            QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody - 1, 1, HomeTeleportPhase.CASTING.ordinal(), 0, X, Y, Z, YAW));
             QaContext.check(QaReflect.call(client, "find", somebody - 1, q.mc.level) == circle, "the circle was not used again");
             QaContext.equal(List.of(QaReflect.get(circle, "scale"), QaReflect.get(circle, "slim"), QaReflect.get(circle, "leftHanded")),
                     List.of(1F, false, false), "size, slim arms and left hand of the next player");
@@ -666,7 +668,7 @@ final class HomeTeleportTests {
             int somebody = Integer.MAX_VALUE;
             long second = 1_000_000_000L;
             for (boolean before : new boolean[] {false, true}) {
-                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW,
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, 1, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW,
                         System.nanoTime() - (before ? second : 0)));
                 Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
                 if (!before) {
@@ -692,12 +694,12 @@ final class HomeTeleportTests {
             HomeTeleportClient client = HomeTeleportClient.INSTANCE;
             int somebody = Integer.MAX_VALUE;
             for (int elapsed : new int[] {HomeTeleportPhase.CONTROL_TICKS, 0}) {
-                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW));
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, 1, HomeTeleportPhase.ARRIVING.ordinal(), 0, X, Y, Z, YAW));
                 Object circle = QaReflect.call(client, "find", somebody, q.mc.level);
                 QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - 1_000_000_000L);
                 QaReflect.call(circle, "advance", false, false);
                 int age = (int) QaReflect.call(circle, "age");
-                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, HomeTeleportPhase.ARRIVING.ordinal(), elapsed, X + 1, Y, Z, YAW));
+                QaReflect.call(client, "receive", new HomeTeleportSyncPayload(somebody, 1, HomeTeleportPhase.ARRIVING.ordinal(), elapsed, X + 1, Y, Z, YAW));
                 QaContext.equal(QaReflect.call(circle, "age"), age, "an arrival at tick " + age + " after the server said " + elapsed);
                 QaContext.equal(QaReflect.get(circle, "x"), X + 1, "where that arrival is");
                 QaReflect.call(circle, "advance", false, false);
@@ -706,6 +708,96 @@ final class HomeTeleportTests {
                 QaReflect.call(circle, "clear");
             }
         });
+    }
+
+    /**
+     * On a slow server an arrival is over here long before it is there. Whoever comes back into range is told of it again, and sees
+     * nothing that this game has shown already, but does see the next arrival of that player, and one they come across halfway.
+     */
+    private void shownOnce() {
+        q.client(() -> {
+            int somebody = Integer.MAX_VALUE;
+            arriving(somebody, 1, 0);
+            equalAge(somebody, 0, "a new arrival");
+            later(somebody, 2);
+            int age = age(somebody);
+            QaContext.check(age >= 40 && age <= 46, "an arrival that began two seconds ago is at tick " + age);
+            // Another level and back again.
+            Object circle = circle(somebody);
+            QaReflect.set(circle, "level", null);
+            QaReflect.call(HomeTeleportClient.INSTANCE, "tick", q.mc);
+            equalAge(somebody, -1, "an arrival in a level that is gone");
+            arriving(somebody, 1, 20);
+            QaContext.check(age(somebody) >= age, "an arrival went back from tick " + age + " to " + age(somebody));
+            later(somebody, 4);
+            equalAge(somebody, -1, "an arrival that is over");
+            for (int elapsed : new int[] {50, 99}) {
+                arriving(somebody, 1, elapsed);
+                equalAge(somebody, -1, "an arrival that was over, after the server said " + elapsed);
+            }
+            // The circles that others use meanwhile make no difference.
+            arriving(somebody - 1, 1, 50);
+            equalAge(somebody - 1, 50, "an arrival first seen halfway");
+            arriving(somebody, 1, 60);
+            equalAge(somebody, -1, "an arrival that was over, while another goes on");
+            for (int elapsed : new int[] {0, 50}) {
+                arriving(somebody, 2 + elapsed, elapsed);
+                equalAge(somebody, elapsed, "another arrival of the same player");
+                later(somebody, 6);
+                equalAge(somebody, -1, "that arrival at its end");
+            }
+            QaReflect.call(circle(somebody - 1), "clear");
+            Object arrivals = QaReflect.get(HomeTeleportClient.INSTANCE, "arrivals");
+            int most = (int) QaReflect.get(arrivals, "MOST");
+            for (int i = 0; i < 3 * most; i++) {
+                QaReflect.call(arrivals, "keep", somebody - 2, i, 0L, i);
+            }
+            int last = 3 * most - 1;
+            QaContext.equal(QaReflect.call(arrivals, "age", QaReflect.call(arrivals, "find", somebody - 2, last)), last, "the latest that is kept");
+            QaContext.equal(QaReflect.call(arrivals, "find", somebody - 2, last - most), -1, "where one is kept that had to make room");
+            QaReflect.call(arrivals, "clear");
+        });
+    }
+
+    private void arriving(int entityId, int castId, int elapsed) throws ReflectiveOperationException {
+        QaReflect.call(HomeTeleportClient.INSTANCE, "receive",
+                new HomeTeleportSyncPayload(entityId, castId, HomeTeleportPhase.ARRIVING.ordinal(), elapsed, X, Y, Z, YAW));
+    }
+
+    private Object circle(int entityId) throws ReflectiveOperationException {
+        return QaReflect.call(HomeTeleportClient.INSTANCE, "find", entityId, q.mc.level);
+    }
+
+    /** How far the teleport of that player is here, or -1 if none is shown. */
+    private int age(int entityId) throws ReflectiveOperationException {
+        Object circle = circle(entityId);
+        return circle == null ? -1 : (int) QaReflect.call(circle, "age");
+    }
+
+    private void equalAge(int entityId, int wanted, String what) throws ReflectiveOperationException {
+        QaContext.equal(age(entityId), wanted, "the tick of " + what);
+    }
+
+    /** One tick, so many seconds later for that arrival. */
+    private void later(int entityId, int seconds) throws ReflectiveOperationException {
+        Object circle = circle(entityId);
+        QaReflect.set(circle, "began", (long) QaReflect.get(circle, "began") - seconds * 1_000_000_000L);
+        QaReflect.call(HomeTeleportClient.INSTANCE, "tick", q.mc);
+    }
+
+    /** The server tells its clients of each cast by another number. */
+    private void castIds() {
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            stand(X, Y, Z);
+            q.input.hold(BOOK);
+            cast();
+            q.ticks(4);
+            ids.add(q.client(() -> (int) QaReflect.call(circle(q.mc.player.getId()), "castId")));
+            QaContext.equal(ids.get(i), q.server(() -> (int) QaReflect.call(data(), "castId")), "the cast that the client shows");
+            attackToStop();
+        }
+        QaContext.check(!ids.get(0).equals(ids.get(1)), "two casts have the same number " + ids);
     }
 
     /** Whoever starts to see a player in the middle of being moved hears nothing about the place that player left. */

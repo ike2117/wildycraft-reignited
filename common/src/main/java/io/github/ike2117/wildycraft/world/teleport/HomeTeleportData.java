@@ -47,6 +47,8 @@ public final class HomeTeleportData {
     private long restUntil;
     private HomeTeleportPhase phase = HomeTeleportPhase.IDLE;
     private int phaseTicks;
+    /** Tells this cast and its arrival from all others of its player while the server runs. */
+    private int castId;
     private double anchorX;
     private double anchorY;
     private double anchorZ;
@@ -104,6 +106,14 @@ public final class HomeTeleportData {
     void begin(HomeTeleportPhase next) {
         phase = next;
         phaseTicks = 0;
+    }
+
+    int castId() {
+        return castId;
+    }
+
+    void setCastId(int id) {
+        castId = id;
     }
 
     void count() {
@@ -185,6 +195,6 @@ public final class HomeTeleportData {
 
     /** What clients are told of it. */
     public HomeTeleportSyncPayload payload(int entityId) {
-        return new HomeTeleportSyncPayload(entityId, phase.ordinal(), phaseTicks, anchorX, anchorY, anchorZ, anchorYaw);
+        return new HomeTeleportSyncPayload(entityId, castId, phase.ordinal(), phaseTicks, anchorX, anchorY, anchorZ, anchorYaw);
     }
 }
