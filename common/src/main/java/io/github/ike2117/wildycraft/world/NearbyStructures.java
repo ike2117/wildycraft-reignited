@@ -1,10 +1,14 @@
 package io.github.ike2117.wildycraft.world;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 //? if >=1.21 {
@@ -13,39 +17,117 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 /*import net.minecraft.world.level.chunk.ChunkStatus;
 *///?}
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The structures around a chunk whose features are being placed, so that these stay off them. Which structures there are is known long
  * before any feature, so all chunks agree about them. Each counts with the 12 blocks around it whose ground the game shapes for it.
+ *
+ * <p>Every chunk knows by then which structures reach into it. That answers all questions about the chunk itself and those beside it, and
+ * mostly there are none. Only for a place farther away are all chunks searched for structures that start in them, once at most.
+ * It belongs to a single feature in a single chunk: nothing here is shared between chunks, threads or worlds.
  */
 public final class NearbyStructures {
     /** How many chunks away the game lets a feature ask where a structure starts. */
     private static final int CHUNKS = 8;
-    private static final int ACROSS = 2 * CHUNKS + 1;
-    private final List<BoundingBox> boxes;
+    /** How many chunks away it lets one ask which structures reach into a chunk. */
+    private static final int BESIDE = 1;
+    private final @Nullable WorldGenRegion region;
+    private final int chunkX;
+    private final int chunkZ;
+    private final List<BoundingBox> close;
+    /** All that start within {@link #CHUNKS}, once something has asked about a place that is not close. */
+    private @Nullable List<BoundingBox> all;
 
-    private NearbyStructures(List<BoundingBox> boxes) {
-        this.boxes = boxes;
+    private NearbyStructures(@Nullable WorldGenRegion region, int chunkX, int chunkZ, List<BoundingBox> close) {
+        this.region = region;
+        this.chunkX = chunkX;
+        this.chunkZ = chunkZ;
+        this.close = close;
     }
 
     /** None at all for a level that is not being generated, where nothing is known about chunks that are not there. */
     public static NearbyStructures of(WorldGenLevel level, BlockPos origin) {
-        if (!(level instanceof WorldGenRegion region)) {
-            return new NearbyStructures(List.of());
-        }
         int chunkX = SectionPos.blockToSectionCoord(origin.getX());
         int chunkZ = SectionPos.blockToSectionCoord(origin.getZ());
-        List<BoundingBox> found = new ArrayList<>();
-        for (int i = 0; i < ACROSS * ACROSS; i++) {
-            int x = chunkX + i % ACROSS - CHUNKS;
-            int z = chunkZ + i / ACROSS - CHUNKS;
-            ChunkAccess chunk = region.hasChunk(x, z) ? region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS, false) : null;
-            if (chunk != null) {
-                collect(chunk, found);
+        if (!(level instanceof WorldGenRegion region)) {
+            return new NearbyStructures(null, chunkX, chunkZ, List.of());
+        }
+        return new NearbyStructures(region, chunkX, chunkZ, reaching(region, chunkX - BESIDE, chunkZ - BESIDE, chunkX + BESIDE, chunkZ + BESIDE));
+    }
+
+    /** Whether a single place is no more than so many blocks from a structure, without looking at more chunks than that takes. */
+    static boolean isAnyNear(WorldGenLevel level, BlockPos pos, int distance) {
+        if (!(level instanceof WorldGenRegion region)) {
+            return false;
+        }
+        int chunkX = SectionPos.blockToSectionCoord(region.getCenter().getMinBlockX());
+        int chunkZ = SectionPos.blockToSectionCoord(region.getCenter().getMinBlockZ());
+        int west = SectionPos.blockToSectionCoord(pos.getX() - distance);
+        int north = SectionPos.blockToSectionCoord(pos.getZ() - distance);
+        int east = SectionPos.blockToSectionCoord(pos.getX() + distance);
+        int south = SectionPos.blockToSectionCoord(pos.getZ() + distance);
+        boolean isClose = west >= chunkX - BESIDE && north >= chunkZ - BESIDE && east <= chunkX + BESIDE && south <= chunkZ + BESIDE;
+        List<BoundingBox> found = isClose ? reaching(region, west, north, east, south) : starting(region, chunkX, chunkZ);
+        return touches(found, pos.getX(), pos.getZ(), distance);
+    }
+
+    /** The structures that reach into any of a few chunks, which have to be the one whose features are being placed or beside it. */
+    private static List<BoundingBox> reaching(WorldGenRegion region, int west, int north, int east, int south) {
+        List<BoundingBox> found = List.of();
+        for (int x = west; x <= east; x++) {
+            for (int z = north; z <= south; z++) {
+                ChunkAccess chunk = region.getChunk(x, z, ChunkStatus.STRUCTURE_REFERENCES);
+                if (chunk.hasAnyStructureReferences()) {
+                    found = found.isEmpty() ? new ArrayList<>() : found;
+                    resolve(region, chunk, found);
+                }
             }
         }
-        return new NearbyStructures(found);
+        return found;
+    }
+
+    private static void resolve(WorldGenRegion region, ChunkAccess chunk, List<BoundingBox> found) {
+        for (Map.Entry<Structure, LongSet> each : chunk.getAllReferences().entrySet()) {
+            for (LongIterator starts = each.getValue().iterator(); starts.hasNext();) {
+                long at = starts.nextLong();
+                int x = ChunkPos.getX(at);
+                int z = ChunkPos.getZ(at);
+                // One that starts 9 chunks away may reach into the chunk beside this one, but the game does not let us ask about it.
+                StructureStart start = region.hasChunk(x, z) ? region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(each.getKey()) : null;
+                if (start != null && start.isValid() && !found.contains(start.getBoundingBox())) {
+                    found.add(start.getBoundingBox());
+                }
+            }
+        }
+    }
+
+    /** Whether a column is no more than so many blocks from one. */
+    public boolean isNear(int x, int z, int distance) {
+        boolean isClose = SectionPos.blockToSectionCoord(x - distance) >= chunkX - BESIDE && SectionPos.blockToSectionCoord(x + distance) <= chunkX + BESIDE
+                && SectionPos.blockToSectionCoord(z - distance) >= chunkZ - BESIDE && SectionPos.blockToSectionCoord(z + distance) <= chunkZ + BESIDE;
+        return touches(isClose ? close : everyStart(), x, z, distance);
+    }
+
+    private List<BoundingBox> everyStart() {
+        if (all == null) {
+            all = region == null ? List.of() : starting(region, chunkX, chunkZ);
+        }
+        return all;
+    }
+
+    private static List<BoundingBox> starting(WorldGenRegion region, int chunkX, int chunkZ) {
+        List<BoundingBox> found = new ArrayList<>();
+        for (int x = chunkX - CHUNKS; x <= chunkX + CHUNKS; x++) {
+            for (int z = chunkZ - CHUNKS; z <= chunkZ + CHUNKS; z++) {
+                if (region.hasChunk(x, z)) {
+                    collect(region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS), found);
+                }
+            }
+        }
+        return found;
     }
 
     private static void collect(ChunkAccess chunk, List<BoundingBox> found) {
@@ -56,8 +138,7 @@ public final class NearbyStructures {
         }
     }
 
-    /** Whether a column is no more than so many blocks from one. */
-    public boolean isNear(int x, int z, int distance) {
+    private static boolean touches(List<BoundingBox> boxes, int x, int z, int distance) {
         // By index, as every column of the Wilderness asks this several times.
         for (int i = 0; i < boxes.size(); i++) {
             if (boxes.get(i).intersects(x - distance, z - distance, x + distance, z + distance)) {

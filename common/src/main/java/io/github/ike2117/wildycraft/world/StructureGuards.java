@@ -1,6 +1,9 @@
 package io.github.ike2117.wildycraft.world;
 
 import dev.architectury.event.events.common.TickEvent;
+import io.github.ike2117.wildycraft.WildycraftMod;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +24,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 //?} else {
 /*import net.minecraft.world.entity.MobSpawnType;
 *///?}
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -31,7 +36,6 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
@@ -41,8 +45,8 @@ import net.minecraft.world.phys.AABB;
  * Monsters that appear by themselves need the dark, and structures have lights.
  *
  * <p>It remembers nothing: from time to time it counts who is there and lets more appear if there are too few. So it goes on by itself after
- * a world has been opened again. While nobody is inside, the guards are soon complete. Against someone who fights
- * them there, they come back one by one.
+ * a world has been opened again, once all that were saved there are loaded. While nobody is inside, the guards are soon complete. Against
+ * someone who fights them there, they come back one by one.
  */
 public final class StructureGuards {
     /** So many are alive in a structure at a time, unless a player brings others along. */
@@ -63,21 +67,30 @@ public final class StructureGuards {
     /** None appears closer than this to a player. */
     private static final double SURPRISE = 5;
     private static final int TRIES = 12;
-    private static final int MOST_PLAYERS = 256;
+    /** More players than this are looked at in turn. */
+    private static final int PLAYERS_PER_PULSE = 64;
+    /** Enough to see that none are missing, and to keep some that others have brought from wandering off. */
     private static final int MOST_COUNTED = 64;
     /** Chunks around a player that may have a structure within {@link #NEAR}: it is known to the chunks up to 12 blocks around it. */
     private static final int CHUNKS = 3;
     private static final int ACROSS = 2 * CHUNKS + 1;
 
+    // Only used within one pulse, and empty between two, so that nothing of a world stays here.
+    /** The chunks that have been looked at. */
+    private final LongSet seen = new LongOpenHashSet();
+    /** The chunks where structures start that reach into those. */
+    private final LongSet origins = new LongOpenHashSet();
+    private final List<Entity> found = new ArrayList<>(MOST_COUNTED);
+
     private StructureGuards() {
     }
 
     static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(StructureGuards::levelTick);
+        TickEvent.SERVER_LEVEL_POST.register(new StructureGuards()::levelTick);
     }
 
-    private static void levelTick(ServerLevel level) {
-        if (level.getGameTime() % PULSE == 0 && !level.players().isEmpty() && maySpawn(level)) {
+    private void levelTick(ServerLevel level) {
+        if (level.dimension() == GielinorWorld.GIELINOR && level.getGameTime() % PULSE == 0 && !level.players().isEmpty() && maySpawn(level)) {
             pulse(level);
         }
     }
@@ -94,77 +107,126 @@ public final class StructureGuards {
         *///?}
     }
 
-    /** Looks after every guarded structure that a player is near, each of them once. */
-    private static void pulse(ServerLevel level) {
-        List<StructureStart> starts = new ArrayList<>();
+    /**
+     * Looks after every guarded structure that a player is near, each of them once. Among very many players, one group is looked at after
+     * the other, and once all have been, the next round begins.
+     */
+    private void pulse(ServerLevel level) {
+        forget();
         List<ServerPlayer> players = level.players();
-        for (int i = 0; i < players.size() && i < MOST_PLAYERS; i++) {
+        int groups = Mth.positiveCeilDiv(players.size(), PLAYERS_PER_PULSE);
+        long pulse = level.getGameTime() / PULSE;
+        int first = (int) (pulse % groups) * PLAYERS_PER_PULSE;
+        for (int i = first; i < Math.min(players.size(), first + PLAYERS_PER_PULSE); i++) {
             if (counts(players.get(i))) {
-                collect(level, players.get(i).blockPosition(), starts);
+                collect(level, players.get(i).blockPosition());
             }
         }
-        for (StructureStart start : starts) {
-            tend(level, start);
+        boolean respawns = pulse / groups % PULSES_PER_RESPAWN == 0;
+        for (LongIterator each = origins.iterator(); each.hasNext();) {
+            long origin = each.nextLong();
+            // One that is not there comes later, when a player is closer: nothing here waits for a chunk.
+            LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(origin), ChunkPos.getZ(origin));
+            if (chunk != null) {
+                tendAll(level, chunk, respawns);
+            }
         }
+        forget();
+    }
+
+    private void forget() {
+        seen.clear();
+        origins.clear();
+        found.clear();
+    }
+
+    /** A chunk as the game writes it in references to structures. */
+    private static long key(int chunkX, int chunkZ) {
+        //? if >=26.1 {
+        return ChunkPos.pack(chunkX, chunkZ);
+        //?} else {
+        /*return ChunkPos.asLong(chunkX, chunkZ);
+        *///?}
     }
 
     private static boolean counts(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator();
     }
 
-    private static void collect(ServerLevel level, BlockPos player, List<StructureStart> starts) {
+    /** Finds out where the guarded structures around a player start, from all chunks that nobody has looked at yet. */
+    private void collect(ServerLevel level, BlockPos player) {
         int chunkX = SectionPos.blockToSectionCoord(player.getX());
         int chunkZ = SectionPos.blockToSectionCoord(player.getZ());
         for (int i = 0; i < ACROSS * ACROSS; i++) {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX + i % ACROSS - CHUNKS, chunkZ + i / ACROSS - CHUNKS);
+            int x = chunkX + i % ACROSS - CHUNKS;
+            int z = chunkZ + i / ACROSS - CHUNKS;
+            LevelChunk chunk = seen.add(key(x, z)) ? level.getChunkSource().getChunkNow(x, z) : null;
             if (chunk == null || !chunk.hasAnyStructureReferences()) {
                 continue;
             }
             for (Map.Entry<Structure, LongSet> each : chunk.getAllReferences().entrySet()) {
                 if (each.getKey() instanceof GielinorStructure structure && structure.guards().isPresent()) {
-                    level.structureManager().fillStartsForStructure(structure, each.getValue(), start -> add(starts, start, player));
+                    origins.addAll(each.getValue());
                 }
             }
         }
     }
 
-    private static void add(List<StructureStart> starts, StructureStart start, BlockPos player) {
-        List<StructurePiece> pieces = start.getPieces();
-        if (pieces.isEmpty() || starts.contains(start)) {
-            return;
-        }
-        BoundingBox box = pieces.get(0).getBoundingBox();
-        if (box.inflatedBy(NEAR).isInside(player)) {
-            starts.add(start);
+    private void tendAll(ServerLevel level, LevelChunk origin, boolean respawns) {
+        for (StructureStart start : origin.getAllStarts().values()) {
+            if (start.isValid() && start.getStructure() instanceof GielinorStructure structure && structure.guards().isPresent()
+                    && start.getPieces().get(0) instanceof PoolElementStructurePiece piece && isAnyoneWithin(level, piece.getBoundingBox(), NEAR)) {
+                tend(level, piece, structure.guards().get(), respawns);
+            }
         }
     }
 
-    private static void tend(ServerLevel level, StructureStart start) {
-        if (!(start.getStructure() instanceof GielinorStructure structure) || structure.guards().isEmpty()
-                || !(start.getPieces().get(0) instanceof PoolElementStructurePiece piece)) {
+    private void tend(ServerLevel level, PoolElementStructurePiece piece, GielinorStructure.Guards guards, boolean respawns) {
+        BoundingBox box = piece.getBoundingBox();
+        BoundingBox around = box.inflatedBy(AROUND);
+        if (!isAllThere(level, around)) {
             return;
         }
-        GielinorStructure.Guards guards = structure.guards().get();
-        BoundingBox box = piece.getBoundingBox();
-        List<? extends Entity> found = level.getEntities(guards.entity(), AABB.of(box.inflatedBy(AROUND)), Entity::isAlive);
-        for (int i = 0; i < found.size() && i < MOST_COUNTED; i++) {
+        level.getEntities(guards.entity(), AABB.of(around), Entity::isAlive, found, MOST_COUNTED);
+        for (int i = 0; i < found.size(); i++) {
             keepHome(found.get(i), box);
         }
         int missing = ALIVE - found.size();
-        boolean inside = isAnyoneInside(level, box);
-        if (missing <= 0 || inside && level.getGameTime() / PULSE % PULSES_PER_RESPAWN != 0) {
+        found.clear();
+        boolean inside = isAnyoneWithin(level, box, INSIDE);
+        if (missing <= 0 || inside && !respawns) {
             return;
         }
         BoundingBox area = area(piece, guards);
+        if (!box.isInside(area.minX(), area.minY(), area.minZ()) || !box.isInside(area.maxX(), area.maxY(), area.maxZ())) {
+            WildycraftMod.LOGGER.error("The guards of a structure at {} should appear outside of its first piece, in {}", box, area);
+            return;
+        }
         for (int i = 0; i < Math.min(missing, inside ? 1 : REFILL); i++) {
             spawn(level, guards.entity(), area, box);
         }
     }
 
-    private static boolean isAnyoneInside(ServerLevel level, BoundingBox box) {
-        BoundingBox around = box.inflatedBy(INSIDE);
+    /**
+     * Whether all chunks that a box touches are loaded, with the entities saved in them. Those come later than the blocks. Without them, guards
+     * would seem to be missing that are only not back yet, and there would be too many in the end.
+     */
+    private static boolean isAllThere(ServerLevel level, BoundingBox box) {
+        for (int x = SectionPos.blockToSectionCoord(box.minX()); x <= SectionPos.blockToSectionCoord(box.maxX()); x++) {
+            for (int z = SectionPos.blockToSectionCoord(box.minZ()); z <= SectionPos.blockToSectionCoord(box.maxZ()); z++) {
+                if (level.getChunkSource().getChunkNow(x, z) == null || !level.areEntitiesLoaded(key(x, z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Asks all players, of whom the server's settings allow only so many. */
+    private static boolean isAnyoneWithin(ServerLevel level, BoundingBox box, int distance) {
+        BoundingBox around = box.inflatedBy(distance);
         List<ServerPlayer> players = level.players();
-        for (int i = 0; i < players.size() && i < MOST_PLAYERS; i++) {
+        for (int i = 0; i < players.size(); i++) {
             if (counts(players.get(i)) && around.isInside(players.get(i).blockPosition())) {
                 return true;
             }
@@ -199,7 +261,8 @@ public final class StructureGuards {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < TRIES; i++) {
             pos.set(area.minX() + random.nextInt(area.getXSpan()), area.minY(), area.minZ() + random.nextInt(area.getZSpan()));
-            if (!findFloor(level, type, pos, area.maxY())) {
+            // First of all, so that nothing is asked of a chunk that is not there.
+            if (!level.isPositionEntityTicking(pos) || !findFloor(level, type, pos, area.getYSpan())) {
                 continue;
             }
             //? if >=26.1 {
@@ -215,9 +278,10 @@ public final class StructureGuards {
         }
     }
 
-    /** Moves a position up to the lowest place where one can stand. */
-    private static boolean findFloor(ServerLevel level, EntityType<?> type, BlockPos.MutableBlockPos pos, int highest) {
-        for (int y = pos.getY(); y <= highest; y++) {
+    /** Moves a position up to the lowest place where one can stand, by fewer blocks than there are layers. */
+    private static boolean findFloor(ServerLevel level, EntityType<?> type, BlockPos.MutableBlockPos pos, int layers) {
+        int lowest = pos.getY();
+        for (int y = lowest; y < lowest + Math.min(layers, GielinorStructure.Guards.HIGHEST); y++) {
             pos.setY(y - 1);
             BlockState floor = level.getBlockState(pos);
             boolean firm = floor.isFaceSturdy(level, pos, Direction.UP);
@@ -237,7 +301,7 @@ public final class StructureGuards {
         //?} else {
         /*AABB body = type.getAABB(x, pos.getY(), z);
         *///?}
-        return level.isPositionEntityTicking(pos) && level.getFluidState(pos).isEmpty() && level.noCollision(body)
+        return level.getFluidState(pos).isEmpty() && level.noCollision(body)
                 && !level.hasNearbyAlivePlayer(x, pos.getY(), z, SURPRISE);
     }
 }

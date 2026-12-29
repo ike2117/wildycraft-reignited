@@ -33,6 +33,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
@@ -349,6 +351,30 @@ final class QaCompat {
         return key.identifier().getPath();
         //?} else {
         /*return key.location().getPath();
+        *///?}
+    }
+
+    /** What is on a banner from its base up, each as "pattern/color". */
+    static List<String> patterns(BannerBlockEntity banner) {
+        //? if >=1.21 {
+        return banner.getPatterns().layers().stream().map(layer -> layer.pattern().unwrapKey().map(QaCompat::path).orElse("?") + "/"
+                + layer.color().getName()).toList();
+        //?} else {
+        /*// The first one is the cloth itself.
+        return banner.getPatterns().stream().skip(1).map(layer -> layer.getFirst().unwrapKey().map(QaCompat::path).orElse("?") + "/"
+                + layer.getSecond().getName()).toList();
+        *///?}
+    }
+
+    /** The loot that a chest will have once somebody opens it, or an empty text if it has been opened or never had any. */
+    static String lootTable(RandomizableContainerBlockEntity chest) throws ReflectiveOperationException {
+        //? if >=26.1 {
+        return chest.getLootTable() == null ? "" : chest.getLootTable().identifier().toString();
+        //?} elif >=1.21 {
+        /*return chest.getLootTable() == null ? "" : chest.getLootTable().location().toString();
+        *///?} else {
+        /*Object table = QaReflect.get(chest, "lootTable");
+        return table == null ? "" : table.toString();
         *///?}
     }
 

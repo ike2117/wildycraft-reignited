@@ -121,7 +121,9 @@ public final class WarCratersFeature extends Feature<NoneFeatureConfiguration> {
         int reach = crater.reach();
         boolean reaches = crater.x() + reach >= field.minX - 1 && crater.x() - reach <= field.minX + Battlefield.CHUNK
                 && crater.z() + reach >= field.minZ - 1 && crater.z() - reach <= field.minZ + Battlefield.CHUNK;
-        if (reaches && !field.structures.isNear(crater.x(), crater.z(), reach) && isWellInside(field, crater) && !field.lava.isNear(crater.x(), crater.z(), reach, OFF_LAVA)) {
+        // The structures come last, as the first crater that asks about them has to search all chunks around.
+        if (reaches && isWellInside(field, crater) && !field.lava.isNear(crater.x(), crater.z(), reach, OFF_LAVA)
+                && !field.structures.isNear(crater.x(), crater.z(), reach)) {
             craters.add(crater);
         }
     }

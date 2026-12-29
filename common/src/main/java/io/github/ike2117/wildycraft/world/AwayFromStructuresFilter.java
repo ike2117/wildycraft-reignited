@@ -23,7 +23,7 @@ final class AwayFromStructuresFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        return !NearbyStructures.of(context.getLevel(), pos).isNear(pos.getX(), pos.getZ(), MARGIN);
+        return !NearbyStructures.isAnyNear(context.getLevel(), pos, MARGIN);
     }
 
     @Override

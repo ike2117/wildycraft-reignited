@@ -31,8 +31,9 @@ jigsaw pool:
   beside them once the chunks around are there.
 - Craters, trenches, chasms and skeletons of the Wilderness ask `NearbyStructures` and stay 12 blocks away. Lakes and
   trees have the placement `wildycraft:away_from_structures`. A new feature that digs or builds needs one of the two.
-- `guards` names a mob and the part of the template where it appears. `StructureGuards` keeps 12 alive while a player is
-  within 40 blocks. They are wither skeletons for now, until there are mobs of our own.
+- `guards` names a mob and the part of the template where it appears: from its lowest corner to its highest, with no
+  number above 63 and at most 16 layers. `StructureGuards` keeps 12 alive while a player is within 40 blocks. It counts
+  only once all chunks up to 24 blocks around are loaded with their entities, and never loads any itself. They are wither skeletons for now, until there are mobs of our own.
 
 **Why not only `spawn_overrides`.** Gielinor's monsters need a block light of 0, and never appear within 24 blocks of a
 player. In the test world, with wither skeletons as the temple's only monster in `spawn_overrides`, none appeared inside

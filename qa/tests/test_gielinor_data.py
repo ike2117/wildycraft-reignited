@@ -12,6 +12,45 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def read_nbt(data):
+    """What is in a file of the game's binary format, without the code that writes ours: names and lists as Python has them."""
+    at = 0
+
+    def take(form):
+        nonlocal at
+        value = struct.unpack_from(">" + form, data, at)
+        at += struct.calcsize(">" + form)
+        return value[0]
+
+    def text():
+        nonlocal at
+        size = take("H")
+        at += size
+        return data[at - size:at].decode("utf-8")
+
+    def value(kind):
+        if kind == 3:
+            return take("i")
+        if kind == 8:
+            return text()
+        if kind == 9:
+            inner = take("b")
+            return [value(inner) for _ in range(take("i"))]
+        if kind != 10:
+            raise ValueError("a tag of kind %d" % kind)
+        found = {}
+        for inner in iter(lambda: take("b"), 0):
+            name = text()
+            found[name] = value(inner)
+        return found
+
+    kind, name = take("b"), text()
+    found = value(kind)
+    if name or at != len(data):
+        raise ValueError("more than one thing in the file")
+    return found
+
+
 def land(rule):
     """The blocks that a rule can place."""
     if rule["type"] == "minecraft:condition":
@@ -63,6 +102,44 @@ class GielinorData(unittest.TestCase):
         for path, value in files.items():
             if path.endswith(".nbt"):
                 self.assertEqual(gzip.decompress(value)[:3], b"\x0a\x00\x00", path)
+
+    def test_chaos_temple_has_its_details(self):
+        """Read from the files themselves: what newer versions store in another way is there in the way of 1.20.1, which they convert."""
+        for path in ("common/src/main/resources/data/wildycraft/structure", "common/versions/1.20.1/resources/data/wildycraft/structures"):
+            template = read_nbt(gzip.decompress((ROOT / path / "chaos_temple/nave.nbt").read_bytes()))
+            self.assertEqual(template["DataVersion"], 3465)
+            blocks = [(template["palette"][each["state"]], each.get("nbt"), each["pos"]) for each in template["blocks"]]
+            self.assertEqual([state.get("Properties") for state, _, _ in blocks if state["Name"] == "minecraft:chain"], [{"axis": "y"}] * 8)
+            self.assertEqual([(state["Name"], state["Properties"]) for state, _, _ in blocks if state["Name"].endswith("banner")],
+                             [("minecraft:red_wall_banner", {"facing": "south"})] * 5)
+            for state, nbt, _ in blocks:
+                if state["Name"].endswith("banner"):
+                    self.assertEqual(nbt, {"id": "minecraft:banner", "Patterns": [
+                        {"Pattern": name, "Color": 15} for name in ("gru", "gru", "sku", "bts")]})
+            self.assertEqual([nbt for state, nbt, _ in blocks if state["Name"] == "minecraft:chest"],
+                             [{"id": "minecraft:chest", "LootTable": "wildycraft:chests/chaos_temple"}])
+            self.assertFalse([state for state, _, _ in blocks if "spawner" in state["Name"]])
+            guards = json.loads((ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure/chaos_temple.json").read_text(encoding="utf-8"))["guards"]
+            for low, high, size in zip(guards["from"], guards["to"], template["size"]):
+                self.assertTrue(0 <= low <= high < size, "guards appear outside of the template")
+
+    def test_chaos_temple_loot(self):
+        """Up to adamant, with a small chance of a rune bar or dragon bones and nothing better."""
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            pools = json.loads((ROOT / path / "chests/chaos_temple.json").read_text(encoding="utf-8"))["pools"]
+            chance = {}
+            for pool in pools:
+                total = sum(entry["weight"] for entry in pool["entries"])
+                for entry in pool["entries"]:
+                    chance[entry.get("name")] = entry["weight"] / total
+            self.assertLessEqual({"wildycraft:" + name for name in (
+                "big_bones", "charred_bones", "prayer_potion_2", "prayer_potion_3", "mithril_bar", "adamant_bar", "mithril_scimitar", "mithril_med_helm",
+                "adamant_scimitar", "adamant_med_helm", "rune_bar", "dragon_bones")}, set(chance))
+            for rare in ("wildycraft:rune_bar", "wildycraft:dragon_bones"):
+                self.assertLess(chance[rare], 0.05, rare)
+            best = re.compile(r"rune_|raw_runite|runite_|dragon_|torva_|bandos_|abyssal_|primordial_|avernic_|scythe_|neitiznot|fighter_torso|superior_bones|"
+                              r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted_golden_apple|totem_of_undying|spawner|_spawn_egg")
+            self.assertEqual({name for name in chance if name and best.search(name)}, {"wildycraft:rune_bar", "wildycraft:dragon_bones"})
 
     def test_blocks_are_complete(self):
         """Every one has its textures and a name, and no texture is there for nothing."""

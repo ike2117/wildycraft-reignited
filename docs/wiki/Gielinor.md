@@ -207,7 +207,7 @@ Ruined temples stand in the Wilderness, about one for every 450 by 450 blocks
 near the middle of the map and fewer in the wild lands. They keep to level
 ground away from lava, and never stand in the Volcanic Wilderness.
 `/locate structure wildycraft:chaos_temple` points to a place within some 40
-blocks of one.
+blocks of one, though not always of the closest.
 
 - **The altar.** On the steps at the far end stands a [Dark Prayer
   Altar](Prayer.md#prayer-altars). Use it where it is: it drops nothing when
@@ -215,8 +215,9 @@ blocks of one.
 - **The guards.** Twelve wither skeletons fill the temple soon after you come
   near. While you are inside, a new one appears every five seconds as long as
   fewer than twelve are left, by day and by night. They do not follow you far.
-  Once you leave, all of them come back. In Peaceful, or with the game rule
-  for mob spawning off, there are none.
+  Once you leave, all of them come back. In Peaceful there are none. With the
+  game rule for mob spawning (`doMobSpawning`, or `spawn_mobs` from 26.1) off,
+  no new ones appear, but those that are there stay until they are killed.
 - **The chest.** It stands at the end of the aisle to the right of the altar,
   behind the steps. It holds bones, prayer potions, Mithril and Adamant, with
   a small chance of a Rune Bar or Dragon Bones.

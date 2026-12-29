@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.WildycraftMod;
@@ -51,13 +52,15 @@ public final class GielinorStructure extends Structure {
     private static final int REACH = 80;
     /** How deep a hole below a structure is filled up. */
     private static final int FOUNDATION = 24;
-    static final MapCodec<GielinorStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+    static final MapCodec<GielinorStructure> CODEC = RecordCodecBuilder.<GielinorStructure>mapCodec(instance -> instance.group(
             settingsCodec(instance),
             StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(structure -> structure.startPool),
             Codec.intRange(0, MOST_PIECES_DEEP).fieldOf("size").forGetter(structure -> structure.size),
             Codec.intRange(1, WIDEST).fieldOf("room").forGetter(structure -> structure.room),
             Codec.BOOL.optionalFieldOf("off_lava", false).forGetter(structure -> structure.offLava),
-            Guards.CODEC.optionalFieldOf("guards").forGetter(structure -> structure.guards)).apply(instance, GielinorStructure::new));
+            Guards.CODEC.optionalFieldOf("guards").forGetter(structure -> structure.guards)).apply(instance, GielinorStructure::new))
+            // Here and not in the codec of the guards: 1.20.1 takes an optional field with an error for one that is not there.
+            .flatXmap(GielinorStructure::check, DataResult::success);
     //? if >=1.21 {
     static final StructureType<GielinorStructure> TYPE = () -> CODEC;
     //?} else {
@@ -69,10 +72,22 @@ public final class GielinorStructure extends Structure {
      * Who guards a structure, and in which part of its first piece they appear: from one corner to the other, as positions in the template.
      */
     public record Guards(EntityType<?> entity, BlockPos from, BlockPos to) {
+        /** The most that a corner may be from that of the template, and the part's most layers. */
+        private static final int FARTHEST = 63;
+        static final int HIGHEST = 16;
         private static final Codec<Guards> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("entity").forGetter(Guards::entity),
                 BlockPos.CODEC.fieldOf("from").forGetter(Guards::from),
                 BlockPos.CODEC.fieldOf("to").forGetter(Guards::to)).apply(instance, Guards::new));
+
+        private boolean isBounded() {
+            return isOrdered(from.getX(), to.getX()) && isOrdered(from.getY(), to.getY()) && isOrdered(from.getZ(), to.getZ())
+                    && to.getY() - from.getY() < HIGHEST;
+        }
+
+        private static boolean isOrdered(int from, int to) {
+            return from >= 0 && from <= to && to <= FARTHEST;
+        }
     }
 
     private final Holder<StructureTemplatePool> startPool;
@@ -89,6 +104,15 @@ public final class GielinorStructure extends Structure {
         this.room = room;
         this.offLava = offLava;
         this.guards = guards;
+    }
+
+    private static DataResult<GielinorStructure> check(GielinorStructure structure) {
+        Guards guards = structure.guards.orElse(null);
+        if (guards == null || guards.isBounded()) {
+            return DataResult.success(structure);
+        }
+        return DataResult.error(() -> "Guards need a part of the first piece, from its lowest corner to its highest, with no number above "
+                + Guards.FARTHEST + " and at most " + Guards.HIGHEST + " layers: not " + guards.from().toShortString() + " to " + guards.to().toShortString());
     }
 
     public Optional<Guards> guards() {
