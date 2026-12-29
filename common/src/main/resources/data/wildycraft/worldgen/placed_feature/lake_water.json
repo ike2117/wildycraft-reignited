@@ -58,6 +58,9 @@
       "type": "wildycraft:away_from_arrival"
     },
     {
+      "type": "wildycraft:away_from_structures"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

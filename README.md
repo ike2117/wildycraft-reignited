@@ -100,7 +100,7 @@ A dimension with the caves of Minecraft 1.6.4 and 22 biomes after RuneScape's re
 - **Fog.** The Wilderness, Morytania, Tirannwn and the Fremennik lands show their fog from outside as well, except while a shader pack of Iris or Oculus is on.
 - **Forinthry Stone.** Forinthry Cinder, the ground of the Wilderness, smelts into a building stone with bricks, stairs, slabs, walls, a pillar, chiseled and cracked blocks, and two with glowing embers. The [wiki](docs/wiki/Gielinor.md#forinthry-stone) has the recipes.
 - **Existing worlds** get the dimension when they are next opened. Minecraft can warn once about experimental settings, as with any modded dimension.
-- There are no structures yet, not even monster rooms. The [plan](docs/design/gielinor-structures.md) lists what is meant to come.
+- **Structures.** The first is the ruined [chaos temple](docs/wiki/Gielinor.md#chaos-temples) of the Wilderness, which has a Dark Prayer Altar and a chest and swarms with wither skeletons. There are no others yet, not even monster rooms. The [plan](docs/design/gielinor-structures.md) lists what is meant to come.
 - Data packs can use the biome tags `#wildycraft:is_gielinor`, `is_misthalin`, `is_wilderness`, `is_morytania`, `is_kharidian`, `is_karamja`, `is_fremennik` and `is_fossil_island`. The data files come from [a generator](tools/gielinor/README.md).
 
 ## Project layout

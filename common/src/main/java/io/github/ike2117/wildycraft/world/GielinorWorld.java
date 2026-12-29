@@ -34,6 +34,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
  * Gielinor, a dimension with its own terrain, biomes and 1.6.4 caves. Data files describe all of it; this registers the
@@ -59,6 +60,8 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.FEATURE);
     private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
+    private static final DeferredRegister<StructureType<?>> STRUCTURES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_TYPE);
     private static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PARTICLE_TYPE);
     private static final List<String> ARCTIC_SOUNDS = List.of("ambient.arctic.loop", "ambient.arctic.additions");
@@ -100,17 +103,21 @@ public final class GielinorWorld {
         FEATURES.register("troll_rock", TrollRockFeature::new);
         PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
+        PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);
+        STRUCTURES.register("gielinor", () -> GielinorStructure.TYPE);
         BIOME_SOURCES.register();
         DENSITY_FUNCTIONS.register();
         CARVERS.register();
         FEATURES.register();
         PLACEMENTS.register();
+        STRUCTURES.register();
         PARTICLES.register();
         // The biomes' files name them.
         for (String sound : ARCTIC_SOUNDS) {
             SOUNDS.register(sound, () -> SoundEvent.createVariableRangeEvent(WildycraftMod.id(sound)));
         }
         SOUNDS.register();
+        StructureGuards.register();
         LifecycleEvent.SERVER_LEVEL_LOAD.register(GielinorWorld::check);
     }
 

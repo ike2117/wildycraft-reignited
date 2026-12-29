@@ -1491,6 +1491,47 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.chaos_temple",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "chaos_temple-exterior.png"
+      ],
+      "pictures": [
+        "chaos_temple-behind.png",
+        "chaos_temple-doorway.png",
+        "chaos_temple-nave.png",
+        "chaos_temple-altar.png",
+        "chaos_temple-chest.png",
+        "chaos_temple-above.png"
+      ]
+    },
+    {
+      "id": "gielinor.chaos_temple_guards",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "chaos_temple-guards.png"
+      ],
+      "pictures": [
+        "chaos_temple-guards_exterior.png"
+      ]
+    },
+    {
+      "id": "gielinor.chaos_temple_guards_return",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "teleport.round_trip",
       "tags": [
         "teleport",

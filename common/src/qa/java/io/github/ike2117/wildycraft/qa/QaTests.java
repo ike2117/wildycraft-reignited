@@ -149,6 +149,10 @@ final class QaTests {
         tests.put("gielinor.look_magic_leaves", GielinorLookTests::magicLeaves);
         tests.put("gielinor.look_saplings", GielinorSaplingTests::look);
         tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
+        // After the landscapes: the search for temples loads chunks far and wide, which leaves the client of 1.20.1 too little memory for these.
+        tests.put("gielinor.chaos_temple", ChaosTempleTests::generates);
+        tests.put("gielinor.chaos_temple_guards", ChaosTempleTests::guards);
+        tests.put("gielinor.chaos_temple_guards_return", ChaosTempleTests::guardsReturn);
         tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
         tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
         tests.put("teleport.return_rules", HomeTeleportTests::returnRules);

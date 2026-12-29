@@ -33,9 +33,11 @@ record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable G
     private static final int NEVER = Seams.NONE;
 
     static LavaCracks of(WorldGenLevel level) {
-        RandomState state = level.getLevel().getChunkSource().randomState();
-        return new LavaCracks(new Seams(level.getSeed() ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"),
-                GielinorAtlas.find(level.getLevel()));
+        return of(level.getSeed(), level.getLevel().getChunkSource().randomState(), GielinorAtlas.find(level.getLevel()));
+    }
+
+    static LavaCracks of(long seed, RandomState state, @Nullable GielinorAtlas atlas) {
+        return new LavaCracks(new Seams(seed ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"), atlas);
     }
 
     private static NormalNoise noise(RandomState state, String name) {

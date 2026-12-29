@@ -1,0 +1,30 @@
+{
+  "type": "wildycraft:gielinor",
+  "biomes": "#wildycraft:has_structure/chaos_temple",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "start_pool": "wildycraft:chaos_temple/start",
+  "start_jigsaw": "wildycraft:anchor",
+  "size": 1,
+  "room": 16,
+  "off_lava": true,
+  "guards": {
+    "entity": "minecraft:wither_skeleton",
+    "from": [
+      5,
+      1,
+      3
+    ],
+    "to": [
+      17,
+      5,
+      18
+    ]
+  }
+}

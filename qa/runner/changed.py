@@ -56,7 +56,7 @@ _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")
 _FOG_CLIENT_CLASS_RE = re.compile(r"/client/world/(?:DistantFog|FogMap|GielinorFog|GielinorHaze|ShaderPacks)[^/]*\.java$")
 _WORLDGEN_CHUNK_CLASS_RE = re.compile(
-    r"/world/(?:Lava|Crater|Wilderness|Biome|GroundBlocks|Atlas|AwayFrom|Terrain|Seams|PointMemo)[^/]*\.java$"
+    r"/world/(?:Lava|Crater|Wilderness|Biome|GroundBlocks|Atlas|AwayFrom|Terrain|Seams|PointMemo|NearbyStructures|StructureGuards|StructureSites)[^/]*\.java$"
 )
 
 
@@ -263,6 +263,11 @@ def _rules() -> tuple[_Rule, ...]:
                 or "/data/wildycraft/dimension_type/gielinor" in f"/{p.lower()}"
             ),
             tags=("worldgen-map", "worldgen-chunks", "trees", "tour"),
+        ),
+        _Rule(
+            name="gielinor structures",
+            match=lambda p: "chaos_temple" in p.lower() and _is_asset_or_data(p.lower()),
+            tags=("wilderness", "worldgen-chunks"),
         ),
         _Rule(
             name="gielinor terrain",

@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. None of these exist yet: Gielinor generates terrain, biomes, caves, ores and plants only.
+A plan. The chaos temple ruins exist. All others are still to come.
 
 ## Approach
 
@@ -10,9 +10,36 @@ A plan. None of these exist yet: Gielinor generates terrain, biomes, caves, ores
 - Each has a biome tag, `#wildycraft:has_structure/<name>`. Vanilla's own `has_structure` and `is_*` tags leave out
   Gielinor's biomes on purpose, so that villages and the like stay away. Adding a biome to one of those brings them back.
 - Each has its own loot table, and a test in the `gielinor` QA suite that locates it, visits it and takes a picture.
-- Structure files whose format differs belong in `common/versions/<mc>/resources`. `tools/gielinor` can write them.
+- Templates and loot tables of 1.20.1 lie in other folders, but have the same content. Templates say that they are from 1.20.1, and newer versions of the
+  game convert them by themselves. So blocks have the names of 1.20.1 in them, such as `chain`.
 - Caves are dug before features are placed but after structures are chosen. The classic carvers know nothing of
   structures, so underground rooms need `encapsulate` or walls of their own.
+
+## What there is to build on
+
+`tools/gielinor/structures.py` writes all files of a structure, and its blocks come from a module of their own such as
+`chaos_temple.py`. In Java, the structure type `wildycraft:gielinor` (`GielinorStructure`) puts together the pieces of a
+jigsaw pool:
+
+- `room` is how far it reaches from its middle. `StructureSites` tries 49 places within 36 blocks of the one that chance
+  picked, and takes the closest that is in the right biome, on ground that varies by 6 blocks at most and, with
+  `off_lava`, away from the Wilderness's lava rivers and cracks. If there is none, there is no structure, so `spacing`
+  has to make up for that.
+- The first piece needs one jigsaw block with the name `wildycraft:anchor`, in the middle of its lowest layer. That
+  layer replaces the ground.
+- Holes below it are filled with blackstone, up to 24 blocks deep. Walls, bars, fences and stairs are joined to what is
+  beside them once the chunks around are there.
+- Craters, trenches, chasms and skeletons of the Wilderness ask `NearbyStructures` and stay 12 blocks away. Lakes and
+  trees have the placement `wildycraft:away_from_structures`. A new feature that digs or builds needs one of the two.
+- `guards` names a mob and the part of the template where it appears: from its lowest corner to its highest, with no
+  number above 63 and at most 16 layers. `StructureGuards` keeps 12 alive while a player is within 40 blocks. It counts
+  only once all chunks up to 24 blocks around are loaded with their entities, and never loads any itself. They are wither skeletons for now, until there are mobs of our own.
+
+**Why not only `spawn_overrides`.** Gielinor's monsters need a block light of 0, and never appear within 24 blocks of a
+player. In the test world, with wither skeletons as the temple's only monster in `spawn_overrides`, none appeared inside
+in four times 1,200 ticks: by day and by night, with a player inside and 46 blocks away. Around it were 70 other
+monsters, which is all that the game allows. So its `spawn_overrides` have an empty list, which keeps creepers from
+appearing in it, and the guards come from `StructureGuards`.
 
 ## Quick follow-up: monster rooms
 
@@ -26,7 +53,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 | Priority | Biomes | Structure | Size | What it is for |
 | --- | --- | --- | --- | --- |
 | P0 | `misthalin_plains` | River keep and courtyard, in the manner of Lumbridge | Large | A safe landmark near the middle, and where a portal could arrive. Oak Prayer Altar, furnace, anvil, starter chests |
-| P0 | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar, which has no survival source yet, guarded by undead |
+| Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | P0 | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by. Bone and potion loot, and later fast travel |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
