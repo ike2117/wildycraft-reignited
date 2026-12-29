@@ -48,7 +48,7 @@ final class GielinorWastelandTests {
     private GielinorWastelandTests() {
     }
 
-    static void ground(QaContext q) {
+    static void ground(QaServerContext q) {
         for (GielinorMap.Spot spot : PLACES) {
             Land land = survey(q, spot);
             int same = 0;
@@ -67,14 +67,14 @@ final class GielinorWastelandTests {
             int trapped = COLUMNS - free(land.heights());
             q.note("around " + spot + ": " + 100 * same / solid + " of 100 columns like the next one, " + 1000 * walls / pairs
                     + " of 1000 at a wall, " + trapped + " of " + COLUMNS + " without a way out");
-            QaContext.check(100 * same > CALM * solid, "the ground around " + spot + " changes too often: " + 100 * same / solid);
-            QaContext.check(1000 * walls > WALLS * pairs, "too few obstacles around " + spot + ": " + 1000 * walls / pairs);
-            QaContext.check(1000 * trapped < TRAPS * COLUMNS, trapped + " columns around " + spot + " are traps");
+            QaServerContext.check(100 * same > CALM * solid, "the ground around " + spot + " changes too often: " + 100 * same / solid);
+            QaServerContext.check(1000 * walls > WALLS * pairs, "too few obstacles around " + spot + ": " + 1000 * walls / pairs);
+            QaServerContext.check(1000 * trapped < TRAPS * COLUMNS, trapped + " columns around " + spot + " are traps");
         }
     }
 
     /** The molten core of a crater has a level floor. The lava that comes first once left pillars of old ground beside it. */
-    static void moltenCraters(QaContext q) throws ReflectiveOperationException {
+    static void moltenCraters(QaServerContext q) throws ReflectiveOperationException {
         Class<?> feature = Class.forName("io.github.ike2117.wildycraft.world.feature.WarCratersFeature");
         Class<?> field = Class.forName("io.github.ike2117.wildycraft.world.feature.Battlefield");
         Method craters = feature.getDeclaredMethod("craters", field);
@@ -98,7 +98,7 @@ final class GielinorWastelandTests {
             cores += q.server(() -> isCoreLevel(GielinorMap.level(q), middle)) ? 1 : 0;
         }
         q.note(cores + " of " + middles.size() + " craters have lava in the middle, and each of them a level core");
-        QaContext.check(cores * 4 >= CORES, "only " + cores + " of " + middles.size() + " craters have lava in the middle");
+        QaServerContext.check(cores * 4 >= CORES, "only " + cores + " of " + middles.size() + " craters have lava in the middle");
     }
 
     /** Whether there is lava in a crater's middle, and not only magma, as where the ground was uneven. If there is, all that surely belongs to its core has to be about as high. */
@@ -113,7 +113,7 @@ final class GielinorWastelandTests {
         }
         for (int i = 0; i < 9; i++) {
             int height = ground(level, middle.getX() + i % 3 - 1, middle.getZ() + i / 3 - 1);
-            QaContext.check(Math.abs(height - floor) <= UNEVEN, "the core of the crater at " + middle.toShortString() + " is at " + floor
+            QaServerContext.check(Math.abs(height - floor) <= UNEVEN, "the core of the crater at " + middle.toShortString() + " is at " + floor
                     + ", but at " + height + " right beside its middle");
         }
         return true;
@@ -129,7 +129,7 @@ final class GielinorWastelandTests {
     }
 
     /** No crater is round: neither its edge nor its rim, which is broken somewhere. And from everywhere in it one can walk out. */
-    static void craterShapes(QaContext q) {
+    static void craterShapes(QaServerContext q) {
         int round = 0;
         double[] blend = new double[2];
         for (int seed = 0; seed < CRATERS; seed++) {
@@ -155,14 +155,14 @@ final class GielinorWastelandTests {
                 highest = Math.max(highest, rim);
             }
             round += farthest < 1.25 * nearest ? 1 : 0;
-            QaContext.check(lowest < 0.07 * radius && highest > 2 * lowest, "the rim of crater " + seed + " is " + lowest + " to " + highest);
+            QaServerContext.check(lowest < 0.07 * radius && highest > 2 * lowest, "the rim of crater " + seed + " is " + lowest + " to " + highest);
             blend[0] += nearest / radius / CRATERS;
             blend[1] += farthest / radius / CRATERS;
             int trapped = COLUMNS - free(alone(shape));
-            QaContext.equal(trapped, 0, "columns without a way out of crater " + seed);
+            QaServerContext.equal(trapped, 0, "columns without a way out of crater " + seed);
         }
         q.note("the edges of " + CRATERS + " craters are " + blend[0] + " to " + blend[1] + " radii from the middle, and " + round + " are nearly round");
-        QaContext.check(round * 20 < CRATERS, round + " of " + CRATERS + " craters are nearly round");
+        QaServerContext.check(round * 20 < CRATERS, round + " of " + CRATERS + " craters are nearly round");
     }
 
     /** The heights of even land with one crater in its middle. */
@@ -174,7 +174,7 @@ final class GielinorWastelandTests {
         return heights;
     }
 
-    private static Land survey(QaContext q, GielinorMap.Spot spot) {
+    private static Land survey(QaServerContext q, GielinorMap.Spot spot) {
         Land land = new Land(new int[COLUMNS], new Block[COLUMNS]);
         for (int chunk = 0; chunk < CHUNKS * CHUNKS; chunk++) {
             int chunkX = (spot.x() >> 4) - CHUNKS / 2 + chunk % CHUNKS;

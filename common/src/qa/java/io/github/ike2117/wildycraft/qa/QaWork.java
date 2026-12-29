@@ -10,17 +10,23 @@ import java.util.function.Function;
 
 /** Long calculations that need nothing of the running game, such as the maps of other seeds, on a few threads at once. */
 final class QaWork {
-    private static final int THREADS = 4;
+    private static final int DEFAULT_THREADS = 4;
+    private static final int MAX_THREADS = 8;
 
     private QaWork() {
+    }
+
+    private static int threads() {
+        int configured = Integer.getInteger("wildycraft.qa.work_threads", DEFAULT_THREADS);
+        return Math.max(1, Math.min(MAX_THREADS, configured));
     }
 
     /**
      * Works on all inputs, several at a time, and hands the results over on the test thread in the order of the inputs. The
      * first one that failed, in that order, fails the test. Game time goes on by a tick after each.
      */
-    static <I, O> void inOrder(QaContext q, List<I> inputs, Function<I, O> work, Consumer<O> results) {
-        ExecutorService threads = Executors.newFixedThreadPool(THREADS, task -> {
+    static <I, O> void inOrder(QaServerContext q, List<I> inputs, Function<I, O> work, Consumer<O> results) {
+        ExecutorService threads = Executors.newFixedThreadPool(threads(), task -> {
             Thread thread = new Thread(task, "Wildycraft QA sums");
             thread.setDaemon(true);
             return thread;
@@ -30,11 +36,11 @@ final class QaWork {
             inputs.forEach(input -> futures.add(threads.submit(() -> work.apply(input))));
             int done = 0;
             for (Future<O> future : futures) {
-                results.accept(q.runtime.await(future, "a calculation"));
+                results.accept(q.host.await(future, "a calculation"));
                 done++;
                 q.ticks(1);
             }
-            QaContext.equal(done, inputs.size(), "finished calculations");
+            QaServerContext.equal(done, inputs.size(), "finished calculations");
         } finally {
             threads.shutdownNow();
         }

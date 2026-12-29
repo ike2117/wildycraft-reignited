@@ -111,7 +111,7 @@ ALWAYS_BAD = (
 )
 
 
-def scan(lines, other_mods="none"):
+def scan(lines, other_mods="none", *, require_atlas=True):
     """Return a list of human-readable issues (empty when the log looks healthy)."""
     accepted = OTHER_MODS_ERRORS.get(other_mods, ())
     issues, atlases = [], []
@@ -170,9 +170,9 @@ def scan(lines, other_mods="none"):
     if expected:
         issues.append("unclosed marker: QA expect begin %s %s" % expected)
 
-    if not atlases:
+    if require_atlas and not atlases:
         issues.append("no blocks atlas line found (game did not finish loading resources)")
-    elif any(level != REQUIRED_MIPMAPS for level in atlases):
+    elif atlases and any(level != REQUIRED_MIPMAPS for level in atlases):
         issues.append("blocks atlas mipmap levels %s, expected x%s" % (
             ", ".join("x" + a for a in atlases), REQUIRED_MIPMAPS))
     return _dedupe(issues)
@@ -209,9 +209,9 @@ def _dedupe(items):
     return out
 
 
-def scan_file(path, other_mods="none"):
+def scan_file(path, other_mods="none", *, require_atlas=True):
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
-            return scan(f, other_mods)
+            return scan(f, other_mods, require_atlas=require_atlas)
     except OSError as e:
-        return ["cannot read client log: %s" % e]
+        return ["cannot read %s log: %s" % ("client" if require_atlas else "server", e)]

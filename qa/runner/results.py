@@ -37,7 +37,7 @@ def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def validate(path, token, expected_ids):
+def validate(path, token, expected_ids, *, label="client"):
     """Return (tests, complete, issues).
 
     tests: {id: {"status": passed|failed|started|missing, "detail", "duration_ms"}}
@@ -53,7 +53,7 @@ def validate(path, token, expected_ids):
     except OSError as e:
         return tests, None, ["cannot read results.jsonl: %s" % e]
     if raw and not raw.endswith(b"\n"):
-        issues.append("results.jsonl ends with an incomplete line (client stopped mid-write)")
+        issues.append("results.jsonl ends with an incomplete line (%s stopped mid-write)" % label)
     expected = list(expected_ids)
     next_index, current, finished = 0, None, False
     lines = raw.split(b"\n")
@@ -126,13 +126,13 @@ def validate(path, token, expected_ids):
             finished = True
         else:  # FATAL
             detail = rec.get("detail")
-            issues.append("client reported FATAL: %s" % (detail if isinstance(detail, str) else "(no detail)"))
+            issues.append("%s reported FATAL: %s" % (label, detail if isinstance(detail, str) else "(no detail)"))
     statuses = [t["status"] for t in tests.values()]
     missing = [tid for tid, test in tests.items() if test["status"] == "missing"]
     if missing:
         issues.append("missing tests: " + ", ".join(missing))
     if complete is None and not finished:
-        issues.append("no SUITE_COMPLETE record (client crashed, hung or was stopped)")
+        issues.append("no SUITE_COMPLETE record (%s crashed, hung or was stopped)" % label)
     if complete is True and any(s != "passed" for s in statuses):
         issues.append("SUITE_COMPLETE claims success but not every test passed")
     if complete is False and statuses and all(s == "passed" for s in statuses):

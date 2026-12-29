@@ -16,14 +16,14 @@ final class GielinorChunks implements AutoCloseable {
     private static final int FINISHED = 0;
     private static final int TICKING = 1;
 
-    private final QaContext q;
+    private final QaServerContext q;
     private final int west;
     private final int north;
     private final int east;
     private final int south;
     private final int reach;
 
-    private GielinorChunks(QaContext q, GielinorMap.Spot middle, int blocks, int reach) {
+    private GielinorChunks(QaServerContext q, GielinorMap.Spot middle, int blocks, int reach) {
         this.q = q;
         this.west = middle.x() - blocks >> 4;
         this.north = middle.z() - blocks >> 4;
@@ -33,12 +33,12 @@ final class GielinorChunks implements AutoCloseable {
     }
 
     /** All chunks within so many blocks of a place, finished but standing still. */
-    static GielinorChunks finished(QaContext q, GielinorMap.Spot middle, int blocks) {
+    static GielinorChunks finished(QaServerContext q, GielinorMap.Spot middle, int blocks) {
         return new GielinorChunks(q, middle, blocks, FINISHED).load();
     }
 
     /** All chunks within so many blocks of a place, in which blocks and fluids tick, and those beside them. */
-    static GielinorChunks ticking(QaContext q, GielinorMap.Spot middle, int blocks) {
+    static GielinorChunks ticking(QaServerContext q, GielinorMap.Spot middle, int blocks) {
         return new GielinorChunks(q, middle, blocks, TICKING).load();
     }
 
@@ -55,8 +55,8 @@ final class GielinorChunks implements AutoCloseable {
     }
 
     private void watched(boolean watched) {
-        q.runtime.clock.unseen(!watched);
-        q.runtime.clock.rare(!watched);
+        q.host.unseen(!watched);
+        q.rare(!watched);
     }
 
     /** Whether all chunks that the tickets reach are there. */

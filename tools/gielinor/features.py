@@ -12,6 +12,8 @@ def modifier(kind, **values):
 SQUARE = modifier("in_square")
 BIOME = modifier("biome")
 OFF_RIVERS = {"type": "wildycraft:away_from_lava_rivers"}
+# Draws no random number, so it moves nothing.
+OFF_STRUCTURES = {"type": "wildycraft:away_from_structures"}
 
 
 def count(number):
@@ -235,9 +237,9 @@ def configured():
 # ---- Placed features ----
 
 
-def wood(name, *counts):
+def wood(name, *counts, more=()):
     return feature(name, weighted(*counts), SQUARE, modifier("surface_water_depth_filter", max_water_depth=0),
-                   on("OCEAN_FLOOR"), BIOME)
+                   on("OCEAN_FLOOR"), *more, BIOME)
 
 
 def classic_lake(name, chance, height, *more):
@@ -251,7 +253,7 @@ def classic_lake(name, chance, height, *more):
         {"type": "minecraft:inside_world_bounds", "offset": [0, -5, 0]}]}
     return feature(name, rarity(chance), SQUARE, modifier("random_offset", xz_spread=-4, y_spread=0), height,
                    modifier("environment_scan", direction_of_search="down", max_steps=32, target_condition=ground),
-                   {"type": "wildycraft:away_from_arrival"}, *more, BIOME)
+                   {"type": "wildycraft:away_from_arrival"}, *more, OFF_STRUCTURES, BIOME)
 
 
 def lava_lake_heights(low, high):
@@ -278,7 +280,7 @@ def placed():
         return feature(name, count(number), SQUARE, height, BIOME)
 
     def pool(chance):
-        return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), OFF_RIVERS, BIOME)
+        return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), OFF_RIVERS, OFF_STRUCTURES, BIOME)
 
     def flowers(name, chance):
         return feature(name, rarity(chance), SQUARE, on("MOTION_BLOCKING"), BIOME)
@@ -344,8 +346,8 @@ def placed():
         "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
         "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
         "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),
-        "trees_wilderness": wood("trees_wilderness", (0, 9), (1, 2)),
-        "trees_wilderness_volcanic": wood("trees_wilderness_volcanic", (0, 4), (1, 1)),
+        "trees_wilderness": wood("trees_wilderness", (0, 9), (1, 2), more=(OFF_STRUCTURES,)),
+        "trees_wilderness_volcanic": wood("trees_wilderness_volcanic", (0, 4), (1, 1), more=(OFF_STRUCTURES,)),
     }
 
 

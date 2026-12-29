@@ -4,7 +4,7 @@ import dev.architectury.platform.Platform;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -13,7 +13,10 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -24,16 +27,20 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 //? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.inventory.ContainerInput;
@@ -42,9 +49,6 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import org.lwjgl.glfw.GLFW;
 //?} else {
 /*import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.GameRules;
 *///?}
@@ -59,19 +63,6 @@ import net.minecraft.world.level.GameRules;
 
 /** The few client APIs the harness needs that differ between the supported Minecraft versions. */
 final class QaCompat {
-    /** Game rules renamed to snake_case ids in 26.1. */
-    private static final Map<String, String> GAME_RULES = Map.of(
-            "doDaylightCycle", "advance_time",
-            "doWeatherCycle", "advance_weather",
-            "doMobSpawning", "spawn_mobs",
-            "randomTickSpeed", "random_tick_speed",
-            "naturalRegeneration", "natural_health_regeneration",
-            "doTileDrops", "block_drops",
-            "doPatrolSpawning", "spawn_patrols",
-            "doTraderSpawning", "spawn_wandering_traders",
-            "doInsomnia", "spawn_phantoms",
-            "showDeathMessages", "show_death_messages");
-
     /** The agent's switch, in the bootstrap class loader, which this code is not compiled against. */
     private static final Field SKIP_FRAME = skipFrameField();
 
@@ -135,25 +126,37 @@ final class QaCompat {
 
     /** Starts creating a new flat, peaceful, creative world with cheats. */
     static void createFlatWorld(Minecraft mc, String name, long seed) {
-        WorldOptions options = new WorldOptions(seed, false, false);
+        WorldOptions options = new WorldOptions(seed, true, false);
         //? if >=26.1 {
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, options, WorldPresets::createFlatWorldDimensions,
-                new TitleScreen());
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
+                registries -> WorldPresets.createFlatWorldDimensions(registries).replaceOverworldGenerator(registries, withoutVillages(
+                        registries.lookupOrThrow(Registries.BIOME), registries.lookupOrThrow(Registries.STRUCTURE_SET),
+                        registries.lookupOrThrow(Registries.PLACED_FEATURE))), new TitleScreen());
         //?} elif >=1.21 {
         /*LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options, registries -> registries
-                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                .createWorldDimensions(), new TitleScreen());
+                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()
+                .replaceOverworldGenerator(registries, withoutVillages(registries.registryOrThrow(Registries.BIOME).asLookup(),
+                        registries.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),
+                        registries.registryOrThrow(Registries.PLACED_FEATURE).asLookup())), new TitleScreen());
         *///?} else {
         /*LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options, registries -> registries
-                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                .createWorldDimensions());
+                .registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()
+                .replaceOverworldGenerator(registries, withoutVillages(registries.registryOrThrow(Registries.BIOME).asLookup(),
+                        registries.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),
+                        registries.registryOrThrow(Registries.PLACED_FEATURE).asLookup())));
         *///?}
+    }
+
+    /** Gielinor has structures, so the test world does. But none belong beside the arena. */
+    private static FlatLevelSource withoutVillages(HolderGetter<Biome> biomes, HolderGetter<StructureSet> structures, HolderGetter<PlacedFeature> features) {
+        FlatLevelGeneratorSettings usual = FlatLevelGeneratorSettings.getDefault(biomes, structures, features);
+        return new FlatLevelSource(usual.withBiomeAndLayers(usual.getLayersInfo(), Optional.of(HolderSet.direct()), usual.getBiome()));
     }
 
     /** Saves and leaves the single-player world for the title screen, as the pause menu does. */
@@ -244,21 +247,12 @@ final class QaCompat {
 
     /** The kinds of mob that a biome lists. */
     static List<EntityType<?>> spawns(Biome biome, MobCategory category) {
-        //? if >=26.1 {
-        return biome.getMobSettings().getMobs(category).unwrap().stream()
-                .<EntityType<?>>map(entry -> entry.value().type()).toList();
-        //?} else {
-        /*return biome.getMobSettings().getMobs(category).unwrap().stream().<EntityType<?>>map(entry -> entry.type).toList();
-        *///?}
+        return QaServerCompat.spawns(biome, category);
     }
 
     /** Whether a mob's own rules let it appear at a place in a new or an existing chunk. */
     static boolean maySpawn(EntityType<?> type, ServerLevel level, BlockPos place, RandomSource random) {
-        //? if >=26.1 {
-        return SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, place, random);
-        //?} else {
-        /*return SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, place, random);
-        *///?}
+        return QaServerCompat.maySpawn(type, level, place, random);
     }
 
     static void clearToasts(Minecraft mc) {
@@ -310,13 +304,7 @@ final class QaCompat {
 
     /** The key of something in a registry. */
     static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, String namespace, String name) {
-        //? if >=26.1 {
-        return ResourceKey.create(registry, Identifier.fromNamespaceAndPath(namespace, name));
-        //?} elif >=1.21 {
-        /*return ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(namespace, name));
-        *///?} else {
-        /*return ResourceKey.create(registry, new ResourceLocation(namespace, name));
-        *///?}
+        return QaServerCompat.key(registry, namespace, name);
     }
 
     /** The name of a tag. */
@@ -326,25 +314,36 @@ final class QaCompat {
 
     /** A key's name without its namespace. */
     static String path(ResourceKey<?> key) {
-        //? if >=26.1 {
-        return key.identifier().getPath();
+        return QaServerCompat.path(key);
+    }
+
+    /** What is on a banner from its base up, each as "pattern/color". */
+    static List<String> patterns(BannerBlockEntity banner) {
+        //? if >=1.21 {
+        return banner.getPatterns().layers().stream().map(layer -> layer.pattern().unwrapKey().map(QaCompat::path).orElse("?") + "/"
+                + layer.color().getName()).toList();
         //?} else {
-        /*return key.location().getPath();
+        /*// The first one is the cloth itself.
+        return banner.getPatterns().stream().skip(1).map(layer -> layer.getFirst().unwrapKey().map(QaCompat::path).orElse("?") + "/"
+                + layer.getSecond().getName()).toList();
+        *///?}
+    }
+
+    /** The loot that a chest will have once somebody opens it, or an empty text if it has been opened or never had any. */
+    static String lootTable(RandomizableContainerBlockEntity chest) throws ReflectiveOperationException {
+        //? if >=26.1 {
+        return chest.getLootTable() == null ? "" : chest.getLootTable().identifier().toString();
+        //?} elif >=1.21 {
+        /*return chest.getLootTable() == null ? "" : chest.getLootTable().location().toString();
+        *///?} else {
+        /*Object table = QaReflect.get(chest, "lootTable");
+        return table == null ? "" : table.toString();
         *///?}
     }
 
     /** The /gamerule name of a rule known by its pre-26.1 name. */
     static String gameRule(String name) {
-        //? if >=26.1 {
-        if (name.equals("keepInventory")) return "keep_inventory";
-        String renamed = GAME_RULES.get(name);
-        if (renamed == null) {
-            throw new IllegalArgumentException("No 26.1 name for game rule " + name);
-        }
-        return renamed;
-        //?} else {
-        /*return name;
-        *///?}
+        return QaServerCompat.gameRule(name);
     }
 
     /** The /attribute id of a vanilla attribute; 1.21.2 dropped the generic. prefix. */

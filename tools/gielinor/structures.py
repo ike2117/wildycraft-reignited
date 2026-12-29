@@ -1,0 +1,174 @@
+"""Gielinor's structures: templates, jigsaw pools, where they stand, biome tags and loot.
+
+Each has an entry in STRUCTURES, and its blocks come from a module of its own. The Java class GielinorStructure picks the place,
+and StructureGuards keeps mobs in it. Every version reads the same template: it says that it is from 1.20.1, and the game brings
+it up to date by itself, as it does with its own. So blocks have the names of 1.20.1 here.
+"""
+import chaos_temple
+import nbt
+
+NS = "wildycraft"
+# Minecraft 1.20.1.
+DATA_VERSION = 3465
+EMPTY = "minecraft:empty"
+ANCHOR = "wildycraft:anchor"
+BLACK = 15
+
+
+def banner(*patterns):
+    return {"id": "minecraft:banner", "Patterns": [{"Pattern": name, "Color": BLACK} for name in patterns]}
+
+
+# What the blocks hold that are more than a state.
+TEMPLE_DATA = {
+    chaos_temple.CLOTH: banner("gru", "gru", "sku", "bts"),
+    "chest[facing=west]": {"id": "minecraft:chest", "LootTable": "wildycraft:chests/chaos_temple"},
+}
+
+
+def split(block):
+    """A block written as in a command, as the game stores a state."""
+    name, _, rest = block.partition("[")
+    if ":" not in name:
+        name = ("wildycraft:" if name in OURS else "minecraft:") + name
+    state = {"Name": name}
+    if rest:
+        state["Properties"] = dict(pair.split("=") for pair in rest.rstrip("]").split(","))
+    return state
+
+
+def ours():
+    import blocks
+    import stones
+    import woods
+    return {*blocks.BLOCKS, *stones.BLOCKS, "dark_prayer_altar", *("%s_%s" % (wood, part) for wood in woods.WOODS for part in (
+        "planks", "slab", "stairs", "fence"))}
+
+
+OURS = ours()
+
+
+def template(cells, inside, data, anchor):
+    """A template from {(x, y, z): block}. Columns that are inside are cleared up to the top, and others keep the land's blocks.
+
+    Returns the template and the corner that the positions count from. The anchor's column is the one that the place picked for
+    a structure is about, however it is turned."""
+    low = [min(p[i] for p in cells) for i in range(3)]
+    high = [max(p[i] for p in cells) for i in range(3)]
+    full = {(x, y, z): "minecraft:air" for x in range(low[0], high[0] + 1) for z in range(low[2], high[2] + 1) if inside(x, z)
+            for y in range(1, high[1] + 1)}
+    full.update(cells)
+    palette, written = {}, []
+    for (x, y, z), block in sorted(full.items(), key=lambda e: (e[0][1], e[0][0], e[0][2])):
+        entry = {"pos": [x - low[0], y - low[1], z - low[2]]}
+        more = data.get(block)
+        if (x, y, z) == anchor:
+            more = {"id": "minecraft:jigsaw", "name": ANCHOR, "target": EMPTY, "pool": EMPTY, "joint": "aligned", "final_state": split(block)["Name"]}
+            block = "minecraft:jigsaw[orientation=up_south]"
+        entry["state"] = palette.setdefault(block, len(palette))
+        if more:
+            entry["nbt"] = more
+        written.append(entry)
+    return {"DataVersion": DATA_VERSION, "size": [high[i] - low[i] + 1 for i in range(3)],
+            "palette": [split(block) for block in palette], "blocks": written, "entities": []}, low
+
+
+def pool(*pieces):
+    """Pieces are (template, weight)."""
+    return {"fallback": EMPTY, "elements": [{"weight": weight, "element": {
+        "element_type": "minecraft:single_pool_element", "location": "wildycraft:" + name, "projection": "rigid",
+        "processors": EMPTY}} for name, weight in pieces]}
+
+
+def structure(name, step="surface_structures", **more):
+    return {
+        "type": "wildycraft:gielinor", "biomes": "#wildycraft:has_structure/" + name, "step": step,
+        "terrain_adaptation": "beard_thin",
+        # No monster of the biome appears in it: neither creepers nor any beyond what StructureGuards counts.
+        "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}},
+        "start_pool": "wildycraft:%s/start" % name, "start_jigsaw": ANCHOR, "size": 1, **more}
+
+
+def structure_set(name, spacing, separation, salt):
+    """One in every square of so many chunks, wherever the land allows it."""
+    return {"structures": [{"structure": "wildycraft:" + name, "weight": 1}],
+            "placement": {"type": "minecraft:random_spread", "spacing": spacing, "separation": separation, "salt": salt}}
+
+
+# ---- Loot ----
+
+
+def item(name, weight, low=1, high=1, damage=None):
+    entry = {"type": "minecraft:item", "name": name if ":" in name else "wildycraft:" + name, "weight": weight}
+    functions = []
+    if high > 1:
+        functions.append({"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}})
+    if damage:
+        # What is left of it, from 0 to 1.
+        functions.append({"function": "minecraft:set_damage", "damage": {"type": "minecraft:uniform", "min": damage[0], "max": damage[1]}})
+    return {**entry, "functions": functions} if functions else entry
+
+
+def rolls(low, high, *entries, nothing=0):
+    entries = [*entries, *([{"type": "minecraft:empty", "weight": nothing}] if nothing else [])]
+    return {"rolls": low if low == high else {"type": "minecraft:uniform", "min": low, "max": high}, "entries": entries}
+
+
+def chest(*pools):
+    return {"type": "minecraft:chest", "pools": list(pools)}
+
+
+TEMPLE_LOOT = chest(
+    # What was brought for the altar.
+    rolls(2, 3, item("minecraft:bone", 25, 3, 8), item("big_bones", 18, 1, 4), item("charred_bones", 10, 1, 2),
+          item("prayer_potion_2", 12), item("prayer_potion_3", 6), item("super_restore_2", 4), item("minecraft:blaze_powder", 8, 1, 3),
+          item("minecraft:red_candle", 10, 2, 5)),
+    # What the war left.
+    rolls(2, 3, item("minecraft:gold_ingot", 16, 2, 6), item("minecraft:gold_nugget", 14, 4, 12), item("minecraft:coal", 14, 4, 10),
+          item("minecraft:arrow", 12, 4, 12), item("mithril_bar", 12, 1, 3), item("minecraft:obsidian", 10, 1, 3),
+          item("forinthry_bricks", 10, 4, 12), item("adamant_bar", 7, 1, 2), item("smouldering_forinthry_bricks", 6, 2, 6),
+          item("rune_bar", 2)),
+    rolls(1, 1, item("mithril_scimitar", 12, damage=(0.3, 0.8)), item("mithril_med_helm", 8, damage=(0.3, 0.8)),
+          item("adamant_scimitar", 6, damage=(0.25, 0.7)), item("minecraft:golden_apple", 6),
+          item("adamant_med_helm", 4, damage=(0.25, 0.7)), item("dragon_bones", 4), item("prayer_regeneration_potion_2", 3), nothing=55))
+
+
+# ---- All of them ----
+
+
+def temple():
+    cells = chaos_temple.build()
+    made, low = template(cells, lambda x, z: abs(x) <= 7 and -9 <= z <= 9, TEMPLE_DATA, anchor=(0, 0, 4))
+    # The nave and its steps, where skeletons appear: from the wall behind the altar to the door.
+    nave = {"from": [-6 - low[0], 1, -7 - low[2]], "to": [6 - low[0], 5, 8 - low[2]]}
+    return {
+        "templates": {"chaos_temple/nave": made},
+        "pools": {"chaos_temple/start": pool(("chaos_temple/nave", 1))},
+        "structure": structure("chaos_temple", room=16, off_lava=True, guards={"entity": "minecraft:wither_skeleton", **nave}),
+        # About one in 450 x 450 blocks of the Wilderness on the map: of the places that this picks, some half have the ground for it.
+        "set": structure_set("chaos_temple", 20, 12, 1_620_041_503),
+        "biomes": ["wildycraft:wilderness"],
+        "loot": {"chests/chaos_temple": TEMPLE_LOOT},
+    }
+
+
+STRUCTURES = {"chaos_temple": temple}
+
+
+def files(shared, versioned):
+    """Every file by path: JSON values, and bytes for templates."""
+    result = {}
+    old = versioned % "1.20.1" + "/data/%s/" % NS
+    data = shared + "/data/%s/" % NS
+    for name, build in STRUCTURES.items():
+        made = build()
+        for path, value in made["templates"].items():
+            result[data + "structure/%s.nbt" % path] = result[old + "structures/%s.nbt" % path] = nbt.file(value)
+        for path, value in made["pools"].items():
+            result[data + "worldgen/template_pool/%s.json" % path] = value
+        result[data + "worldgen/structure/%s.json" % name] = made["structure"]
+        result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
+        result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
+        for path, value in made["loot"].items():
+            result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
+    return result

@@ -1,24 +1,124 @@
 """The single Gradle invocation (static checks, packaged-jar probes, launch specs) and its results."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 from . import procs
 from .manifest import target_slug
 
 _FAILED_TASK = re.compile(r"(?:^> Task (\S+) FAILED|Execution failed for task '([^']+)')")
 
+SOURCE_PATHS = (
+    "build.gradle",
+    "settings.gradle",
+    "stonecutter.gradle",
+    "gradle.properties",
+    "gradle",
+    "versions",
+    "common/build.gradle",
+    "common/gradle.properties",
+    "common/src",
+    "common/versions",
+    "common/packs",
+    "forge/build.gradle",
+    "forge/gradle.properties",
+    "forge/versions",
+    "forge/src",
+    "neoforge/build.gradle",
+    "neoforge/gradle.properties",
+    "neoforge/versions",
+    "neoforge/src",
+    "qa/agent",
+    "qa/tests.json",
+)
+_IGNORED_DIRS = {"build", ".gradle", "__pycache__"}
+_OTHER_WOODS_ENV = "ORG_GRADLE_PROJECT_qaOtherWoods"
+_OTHER_WOODS_PROP = "-Dwildycraft.qa.other_woods="
+
 
 def gradlew(root):
     return root / ("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
-def command(root, run_dir, targets, *, static, packaged, daemon=True):
+def spec_filename(target, side="client"):
+    slug = target_slug(target)
+    return "%s-server.json" % slug if side == "server" else "%s.json" % slug
+
+
+def stamp_filename(target, side="client"):
+    return "built-%s-%s.json" % (target_slug(target), side)
+
+
+def spec_cache_dir(root):
+    return Path(root) / "build" / "qa" / "runner-cache"
+
+
+def current_other_woods():
+    """Effective optional-mods mode requested via ORG_GRADLE_PROJECT_qaOtherWoods (default 'none')."""
+    value = os.environ.get(_OTHER_WOODS_ENV, "").strip()
+    return value or "none"
+
+
+def source_inventory(root):
+    """Return sorted [[rel_posix_path, size, mtime_ns], ...] for all tracked build/source inputs.
+
+    Fails closed by raising OSError if any input cannot be read or walked."""
+    root = Path(root)
+    entries = []
+    for rel in SOURCE_PATHS:
+        path = root / rel
+        if not path.exists():
+            continue
+        if path.is_file():
+            st = path.stat()
+            entries.append([rel, st.st_size, st.st_mtime_ns])
+        elif path.is_dir():
+            def onerror(err):
+                raise err
+            for dirpath, dirnames, filenames in os.walk(path, onerror=onerror):
+                dirnames[:] = sorted(d for d in dirnames if d not in _IGNORED_DIRS)
+                for name in sorted(filenames):
+                    fpath = Path(dirpath) / name
+                    st = fpath.stat()
+                    entries.append([fpath.relative_to(root).as_posix(), st.st_size, st.st_mtime_ns])
+    entries.sort(key=lambda e: e[0])
+    return entries
+
+
+def _spec_other_woods(spec_bytes):
+    try:
+        data = json.loads(spec_bytes.decode("utf-8"))
+        cmd = data.get("command") or []
+    except (UnicodeDecodeError, ValueError, AttributeError):
+        return None
+    for arg in reversed(cmd):
+        if isinstance(arg, str) and arg.startswith(_OTHER_WOODS_PROP):
+            return arg[len(_OTHER_WOODS_PROP):]
+    return "none"
+
+
+def _diff_inventory(old_inv, new_inv):
+    old_map = {e[0]: (e[1], e[2]) for e in old_inv}
+    new_map = {e[0]: (e[1], e[2]) for e in new_inv}
+    for path in sorted(set(old_map) | set(new_map)):
+        if path not in old_map:
+            return "%s was added" % path
+        if path not in new_map:
+            return "%s was deleted" % path
+        if old_map[path] != new_map[path]:
+            return "%s changed" % path
+    return None
+
+
+def command(root, run_dir, targets, *, static, packaged, daemon=True, sides=("client",), spec_dir=None):
     argv = [str(gradlew(root)), "--console=plain", "--continue", "--max-workers=3"]
     if not daemon:
         argv.append("--no-daemon")
@@ -29,8 +129,123 @@ def command(root, run_dir, targets, *, static, packaged, daemon=True):
     argv.append("qaPrepare")
     if packaged:
         argv += [":%s:qaPackaged" % t for t in targets] + ["-PqaPackagedOutput=%s" % (run_dir / "packaged")]
-    argv += ["-PqaSpecDir=%s" % (run_dir / "specs"), "-PqaTargets=%s" % ",".join(targets)]
+    out_specs = spec_dir if spec_dir is not None else (run_dir / "specs")
+    argv += ["-PqaSpecDir=%s" % out_specs, "-PqaTargets=%s" % ",".join(targets)]
+    sides = tuple(sides)
+    if sides and sides != ("client",):
+        argv.append("-PqaSides=%s" % ",".join(sides))
     return argv
+
+
+def cache_specs(root, run_dir, targets, sides, inventory=None, other_woods=None):
+    """Copy exported specs into build/qa/runner-cache and write JSON freshness stamps for --skip-build.
+
+    `inventory` should be captured BEFORE Gradle runs so edits during a build cannot be marked fresh."""
+    cache = spec_cache_dir(root)
+    cache.mkdir(parents=True, exist_ok=True)
+    src_dir = Path(run_dir) / "specs"
+    if inventory is None:
+        inventory = source_inventory(root)
+    if other_woods is None:
+        other_woods = current_other_woods()
+    for target in targets:
+        for side in sides:
+            spec_file = src_dir / spec_filename(target, side)
+            if spec_file.is_file():
+                raw = spec_file.read_bytes()
+                shutil.copy2(spec_file, cache / spec_file.name)
+                stamp = {
+                    "schema": 1,
+                    "target": target,
+                    "side": side,
+                    "other_woods": other_woods,
+                    "spec_sha256": hashlib.sha256(raw).hexdigest(),
+                    "inventory": inventory,
+                }
+                (cache / stamp_filename(target, side)).write_text(
+                    json.dumps(stamp, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def reuse_cached_specs(root, run_dir, targets, sides):
+    """Copy cached specs from build/qa/runner-cache into run_dir/specs for a --skip-build run."""
+    cache = spec_cache_dir(root)
+    dst_dir = Path(run_dir) / "specs"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for target in targets:
+        for side in sides:
+            name = spec_filename(target, side)
+            shutil.copy2(cache / name, dst_dir / name)
+
+
+def check_skip_build(root, targets, sides):
+    """Verify build/qa/runner-cache has fresh specs & build stamps for every (target, side).
+
+    Returns (ok, error_message)."""
+    root = Path(root)
+    cache = spec_cache_dir(root)
+    try:
+        current_inv = source_inventory(root)
+    except OSError as e:
+        return False, "cannot use --skip-build: failed to scan sources: %s" % e
+    wanted_woods = current_other_woods()
+    checked = 0
+    for target in targets:
+        for side in sides:
+            spec_path = cache / spec_filename(target, side)
+            stamp_path = cache / stamp_filename(target, side)
+            if not spec_path.is_file() or not stamp_path.is_file():
+                return False, (
+                    "cannot use --skip-build: missing cached %s spec for %s in %s "
+                    "(run once without --skip-build first)" % (side, target, cache))
+            try:
+                spec_bytes = spec_path.read_bytes()
+                stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                return False, "cannot use --skip-build: unreadable cached spec/stamp for %s (%s): %s" % (
+                    target, side, e)
+            if not isinstance(stamp, dict) or stamp.get("schema") != 1:
+                return False, "cannot use --skip-build: stale stamp format for %s (%s)" % (target, side)
+            if stamp.get("other_woods", "none") != wanted_woods:
+                return False, (
+                    "cannot use --skip-build: cached %s spec for %s was built with qaOtherWoods=%s, "
+                    "not %s (rerun without --skip-build)"
+                    % (side, target, stamp.get("other_woods", "none"), wanted_woods))
+            actual_woods = _spec_other_woods(spec_bytes)
+            if actual_woods != wanted_woods:
+                return False, (
+                    "cannot use --skip-build: cached %s spec for %s carries qaOtherWoods=%s, "
+                    "not %s (rerun without --skip-build)" % (side, target, actual_woods, wanted_woods))
+            if hashlib.sha256(spec_bytes).hexdigest() != stamp.get("spec_sha256"):
+                return False, (
+                    "cannot use --skip-build: cached %s spec for %s was modified outside the runner "
+                    "(rerun without --skip-build)" % (side, target))
+            diff = _diff_inventory(stamp.get("inventory", []), current_inv)
+            if diff is not None:
+                return False, (
+                    "cannot use --skip-build: %s since the cached QA specs were built "
+                    "(rerun without --skip-build)" % diff)
+            checked += 1
+    if checked == 0:
+        return False, "cannot use --skip-build: no target specs selected"
+    return True, None
+
+
+def stop_daemon(root, say, timeout=30.0):
+    """Run `./gradlew --stop` to free RAM when concurrent QA processes need it."""
+    say("[gradle] stopping daemon to free memory for QA processes")
+    argv = [str(gradlew(root)), "--stop"]
+    try:
+        proc = procs.start(argv, cwd=root, env=dict(os.environ),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        procs.stop(proc, grace=5.0)
+    else:
+        procs.forget(proc)
+    return proc.returncode
 
 
 def run(argv, root, log_path, say, heartbeat=60.0):

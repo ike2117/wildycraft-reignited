@@ -970,7 +970,7 @@ final class EquipmentTests {
 
     /** The 3D pack is only drawn here with all pictures. That it loads and turns off again is checked with the other weapons. */
     static void scytheVisuals(QaContext q) {
-        boolean all = q.spec.pictures();
+        boolean all = q.pictures();
         //? if >=1.21 {
         q.note("Arm model " + q.client(() -> q.mc.player.getSkin().model()));
         //?} else {

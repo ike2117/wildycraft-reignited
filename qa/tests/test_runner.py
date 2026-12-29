@@ -29,7 +29,7 @@ sys.dont_write_bytecode = True
 
 import multiplayer  # noqa: E402
 from pngmaker import png_bytes  # noqa: E402
-from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, report, results  # noqa: E402
+from runner import cli, client, display, gradle, logscan, manifest, png, procs, puppets, report, results, server  # noqa: E402
 
 POSIX = os.name == "posix"
 TESTS = {"tests": [
@@ -179,12 +179,58 @@ class Manifest(unittest.TestCase):
             {"tests": [{"id": "m1.a", "screenshots": ["a.png"]}, {"id": "m1.b", "pictures": ["a.png"]}]},
             {"tests": [{"id": "m1.a", "only_with_pictures": "yes"}]},
             {"tests": [{"id": "m1.a", "pictures": ["a.png"], "only_with_pictures": True}]},
+            {"tests": [{"id": "m1.a", "tags": "smoke"}]},
+            {"tests": [{"id": "m1.a", "tags": ["Smoke"]}]},
+            {"tests": [{"id": "m1.a", "tags": ["bad_tag"]}]},
+            {"tests": [{"id": "m1.a", "tags": ["dup", "dup"]}]},
+            {"tests": [{"id": "m1.a", "side": "both"}]},
+            {"tests": [{"id": "m1.a", "side": 1}]},
         ]
         for data in bad:
             with self.assertRaises(manifest.ManifestError, msg=data):
                 self.load(data)
         with self.assertRaises(manifest.ManifestError):
             manifest.load_manifest(Path("/nonexistent/tests.json"))
+
+    def test_tags_exclude_and_pictures_for(self):
+        data = {"tests": [
+            {"id": "s1.a", "tags": ["smoke", "fast"], "side": "server", "screenshots": ["a.png"]},
+            {"id": "s1.tour", "tags": ["tour"], "side": "server_without_pictures", "screenshots": [], "pictures": ["t.png"]},
+            {"id": "s2.fog", "tags": ["fog", "visuals"], "screenshots": ["f.png"], "pictures": ["f2.png"]},
+            {"id": "s2.look", "tags": ["look", "visuals"], "screenshots": ["l.png"], "only_with_pictures": True},
+        ]}
+        m = self.load(data)
+        self.assertEqual(manifest.all_tags(m), ["fast", "fog", "look", "smoke", "tour", "visuals"])
+
+        # Union of suite, tag and test_id; exclude_tags applied afterwards.
+        sel = manifest.select_tests(m, [], ["s2.fog"], tags=["smoke"])
+        self.assertEqual([t["id"] for t in sel], ["s1.a", "s2.fog"])
+        sel = manifest.select_tests(m, [], [], exclude_tags=["fog"])
+        self.assertEqual([t["id"] for t in sel], ["s1.a", "s1.tour"])
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, [], ["s2.fog"], exclude_tags=["fog"])
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, [], [], tags=["unknown"])
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, [], [], exclude_tags=["unknown"])
+        with self.assertRaises(manifest.ManifestError):
+            manifest.select_tests(m, [], [], pictures_for=["unknown"])
+
+        # --pictures-for scopes extra pictures & only_with_pictures, and flips server_without_pictures to client.
+        by_id = {t["id"]: t for t in manifest.select_tests(m, [], [], pictures_for=["tour", "look"])}
+        self.assertEqual(set(by_id), {"s1.a", "s1.tour", "s2.fog", "s2.look"})
+        self.assertTrue(manifest.can_run_on_server(by_id["s1.a"]))
+        self.assertTrue(by_id["s1.tour"]["pictures_enabled"])
+        self.assertEqual(by_id["s1.tour"]["screenshots"], ["t.png"])
+        self.assertFalse(manifest.can_run_on_server(by_id["s1.tour"]))
+        self.assertFalse(by_id["s2.fog"]["pictures_enabled"])
+        self.assertEqual(by_id["s2.fog"]["screenshots"], ["f.png"])
+        self.assertTrue(by_id["s2.look"]["pictures_enabled"])
+
+        # Without pictures enabled on tour, server_without_pictures can run on server.
+        no_pic = {t["id"]: t for t in manifest.select_tests(m, [], [])}
+        self.assertTrue(manifest.can_run_on_server(no_pic["s1.tour"]))
+        self.assertEqual(no_pic["s1.tour"]["screenshots"], [])
 
     def test_pictures_only_when_asked(self):
         def chosen(*args):
@@ -198,9 +244,15 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
+        self.assertEqual(len(tests), 141)
+        self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 49)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 54)
+        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 49)
 
     def test_unknown_selection(self):
         m = self.load(TESTS)
@@ -480,6 +532,21 @@ class LogScan(unittest.TestCase):
         x0 = self.NOISE.replace("1024x1024x4", "1024x1024x0")
         self.assertTrue(any("mipmap" in i for i in logscan.scan(x0.splitlines())))
 
+    def test_server_log_does_not_require_atlas(self):
+        clean_server = [
+            "[17:12:41] [main/INFO] (mixin) SpongePowered MIXIN Subsystem Version=0.8.7",
+            "[17:12:47] [Server thread/INFO] (Minecraft) Done (0.500s)! For help, type \"help\"",
+        ]
+        self.assertEqual(logscan.scan(clean_server, require_atlas=False), [])
+        self.assertTrue(any("no blocks atlas" in i for i in logscan.scan(clean_server, require_atlas=True)))
+        for bad in (
+            "[1:0:0] [Server thread/WARN] (wildycraft) Server config issue",
+            "[1:0:0] [Server thread/ERROR] (Minecraft) Real server error",
+            "[1:0:0] [main/ERROR] (Mixin) Mixin apply for mod wildycraft failed wildycraft.mixins.json:Foo",
+            "#@!@# Game crashed! Crash report saved to: crash-reports/x.txt",
+        ):
+            self.assertTrue(logscan.scan(clean_server + [bad], require_atlas=False), bad)
+
 
 class Viewer:
     """A client that shows an arrival. The answer to one of its requests may be late, on its way there or on its way back."""
@@ -640,10 +707,15 @@ class Processes(unittest.TestCase):
                 self.assertRegex(x.display, r"^:\d+$")
                 pid = x.proc.pid
             self.assertFalse(alive(pid))
-        env = display.client_env({"XAUTHORITY": "/x", "WAYLAND_DISPLAY": "w", "DISPLAY": ":1"}, ":7")
+        env = display.client_env({"XAUTHORITY": "/x", "WAYLAND_DISPLAY": "w", "DISPLAY": ":1"}, ":7", lp_threads=3)
         self.assertEqual(env["DISPLAY"], ":7")
+        self.assertEqual(env["LP_NUM_THREADS"], "3")
         self.assertNotIn("XAUTHORITY", env)
         self.assertNotIn("WAYLAND_DISPLAY", env)
+        kept = display.client_env({"LP_NUM_THREADS": "1"}, ":7", lp_threads=4)
+        self.assertEqual(kept["LP_NUM_THREADS"], "1")
+        no_disp = display.client_env({}, None, lp_threads=3)
+        self.assertNotIn("LP_NUM_THREADS", no_disp)
 
     def test_missing_xvfb_bin_is_actionable(self):
         old = os.environ.get("XVFB_BIN")
@@ -1045,6 +1117,384 @@ class EndToEnd(unittest.TestCase):
             self.assertFalse(alive(pid), "client %d left running" % pid)
         for pidfile in self.state.glob("xvfb-*.pid"):
             self.assertFalse(alive(int(pidfile.read_text())), "Xvfb left running")
+
+    def test_tags_list_pictures_for_and_exhaustive(self):
+        tagged = {"tests": [
+            {"id": "m1.metals", "tags": ["smoke", "metals"], "screenshots": ["metals.png"], "pictures": ["metals-back.png"]},
+            {"id": "m1.look", "tags": ["look"], "screenshots": ["look.png"], "only_with_pictures": True},
+            {"id": "m3.hoes", "tags": ["tools"], "screenshots": [], "pictures": ["hoes.png"]},
+        ]}
+        (self.root / "qa" / "tests.json").write_text(json.dumps(tagged))
+        self.configure()
+
+        code, out, _ = self.qa("--list-tags")
+        self.assertEqual(code, 0, out)
+        self.assertIn("metals", out)
+        self.assertIn("4 tag(s) across 3 test(s)", out)
+        self.assertFalse((self.root / "build").exists(), "--list-tags must not create build/")
+
+        # Scoped --pictures-for enables pictures only on matching tags and includes matching only_with_pictures tests.
+        code, out, s = self.qa("--target", "forge:1.20.1,neoforge:26.1.2", "--pictures-for", "metals,look")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(s["selection"]["tests"], ["m1.metals", "m1.look", "m3.hoes"])
+        self.assertEqual(s["selection"]["pictures_for"], ["metals", "look"])
+        forge_spec = json.loads((Path(s["run_dir"]) / "forge-1.20.1" / "run-spec.json").read_text())
+        neo26_spec = json.loads((Path(s["run_dir"]) / "neoforge-26.1.2" / "run-spec.json").read_text())
+        self.assertEqual(forge_spec["picture_tests"], ["m1.metals", "m1.look"])
+        self.assertFalse(forge_spec["pictures"])
+        self.assertFalse(forge_spec["exhaustive"])
+        self.assertTrue(neo26_spec["exhaustive"])
+        self.assertEqual(forge_spec["screenshot_dir"], str(Path(s["run_dir"]) / "forge-1.20.1" / "screenshots"))
+        self.assertIn("pictures for metals, look", (Path(s["run_dir"]) / "summary.md").read_text())
+
+        # --exhaustive enables exhaustive sweeps on forge:1.20.1 too; --tag and --exclude-tag filter properly.
+        code, out, s = self.qa("--target", "forge:1.20.1", "--tag", "smoke,tools", "--exclude-tag", "tools", "--exhaustive")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(s["selection"]["tests"], ["m1.metals"])
+        forge_spec = json.loads((Path(s["run_dir"]) / "forge-1.20.1" / "run-spec.json").read_text())
+        self.assertTrue(forge_spec["exhaustive"])
+
+        # Missing scoped pictures must fail.
+        self.configure(modes={"forge:1.20.1": "no_pictures"})
+        code, out, s = self.qa("--target", "forge:1.20.1", "--tag", "metals", "--pictures-for", "metals")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(s["targets"][0]["tests"][0]["status"], "failed")
+
+    def test_changed_cli_wiring(self):
+        tagged = {"tests": [
+            {"id": "m1.metals", "tags": ["smoke"], "screenshots": ["metals.png"], "pictures": ["metals-extra.png"]},
+            {"id": "m3.hoes", "tags": ["tools"], "screenshots": []},
+        ]}
+        (self.root / "qa" / "tests.json").write_text(json.dumps(tagged))
+        self.configure()
+        stub = textwrap.dedent("""\
+            import sys, types
+            sys.path.insert(0, %r)
+            mod = types.ModuleType("runner.changed")
+            class ChangedError(Exception): pass
+            mod.ChangedError = ChangedError
+            def select_changed(root, manifest, ref=None):
+                if ref == "bad-ref":
+                    raise ChangedError("unknown ref bad-ref")
+                return {
+                    "base": ref or "origin/main",
+                    "suites": [],
+                    "tags": ["smoke"],
+                    "tests": [],
+                    "pictures_for": ["smoke"],
+                    "reasons": ["matched smoke via " + (ref or "auto")],
+                    "warnings": ["unmapped file foo.txt"],
+                    "matched_paths": ["common/src/Foo.java"],
+                    "unmatched_paths": ["foo.txt"],
+                }
+            mod.select_changed = select_changed
+            sys.modules["runner.changed"] = mod
+            from runner import cli, client
+            cli.MEMINFO = %r
+            client.STOP_GRACE = 0.5
+            sys.exit(cli.main(sys.argv[1:], root=%r))
+        """ % (str(QA), str(self.state / "meminfo"), str(self.root)))
+        p = subprocess.run([sys.executable, "-B", "-c", stub, "--target", "forge:1.20.1", "--changed"],
+                           env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("unmapped file foo.txt", p.stdout)
+        self.assertIn("matched smoke via auto", p.stdout)
+        s = self.summary()
+        self.assertFalse(s["selection"]["full"])
+        self.assertEqual(s["selection"]["tests"], ["m1.metals"])
+        self.assertEqual(s["selection"]["pictures_for"], ["smoke"])
+
+        p2 = subprocess.run([sys.executable, "-B", "-c", stub, "--changed", "main", "--list-tests"],
+                            env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(p2.returncode, 0, p2.stdout + p2.stderr)
+        self.assertIn("matched smoke via main", p2.stdout)
+
+        p3 = subprocess.run([sys.executable, "-B", "-c", stub, "--changed", "bad-ref"],
+                            env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(p3.returncode, 2, p3.stdout + p3.stderr)
+        self.assertIn("unknown ref bad-ref", p3.stdout)
+
+    def test_skip_build_cache_and_staleness(self):
+        self.configure()
+        # Disallowed on full runs or with --packaged.
+        self.assertEqual(self.qa("--skip-build")[0], 2)
+        self.assertEqual(self.qa("--target", "forge:1.20.1", "--packaged", "--skip-build")[0], 2)
+        # Missing cache fails fast.
+        code, out, _ = self.qa("--target", "forge:1.20.1", "--skip-build")
+        self.assertEqual(code, 2, out)
+        self.assertIn("missing cached", out)
+
+        # Populate cache with a normal run.
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        (self.state / "gradle-argv.json").unlink()
+
+        # Cached --skip-build succeeds without running Gradle.
+        code, out, s = self.qa("--target", "forge:1.20.1", "--skip-build")
+        self.assertEqual(code, 0, out)
+        self.assertFalse((self.state / "gradle-argv.json").exists(), "Gradle must not run with --skip-build")
+        self.assertTrue(s["gradle"]["skipped"])
+        self.assertIn("Gradle (skipped)", (Path(s["run_dir"]) / "summary.md").read_text())
+
+        # Missing cache for another target fails fast.
+        code, out, _ = self.qa("--target", "neoforge:26.1.2", "--skip-build")
+        self.assertEqual(code, 2, out)
+        self.assertIn("missing cached", out)
+
+        # Added/modified source file invalidates cache.
+        src = self.root / "common" / "src" / "Mod.java"
+        src.parent.mkdir(parents=True)
+        src.write_text("// changed\n")
+        code, out, _ = self.qa("--target", "forge:1.20.1", "--skip-build")
+        self.assertEqual(code, 2, out)
+        self.assertIn("was added", out)
+
+        # Rebuild with the new file, then deleting it must also invalidate the cache.
+        code, out, _ = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        src.unlink()
+        code, out, _ = self.qa("--target", "forge:1.20.1", "--skip-build")
+        self.assertEqual(code, 2, out)
+        self.assertIn("was deleted", out)
+
+        # Rebuild cleanly, then changing ORG_GRADLE_PROJECT_qaOtherWoods must invalidate the cache.
+        code, out, _ = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        code_str = (
+            "import sys; sys.path.insert(0, %r); from runner.cli import main; "
+            "from runner import cli; cli.MEMINFO = %r; sys.exit(main(sys.argv[1:], root=%r))"
+            % (str(QA), str(self.state / "meminfo"), str(self.root))
+        )
+        p = subprocess.run([sys.executable, "-B", "-c", code_str, "--target", "forge:1.20.1", "--skip-build"],
+                           env={**self.env(), "ORG_GRADLE_PROJECT_qaOtherWoods": "compat"},
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("qaOtherWoods", p.stdout)
+
+    def test_smart_daemon_stop_and_thread_capping(self):
+        # Plentiful RAM: daemon is used (no --no-daemon).
+        self.memory(64)
+        self.configure()
+        code, out, s = self.qa()
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertNotIn("--no-daemon", argv)
+        self.assertFalse((self.state / "gradle-stopped").exists())
+        env_dump = json.loads((Path(s["run_dir"]) / "forge-1.20.1" / "fake-env.json").read_text())
+        self.assertIsNotNone(env_dump["work_threads"])
+        if display.needs_xvfb():
+            self.assertIsNotNone(env_dump["LP_NUM_THREADS"])
+
+        # Tight RAM (4 GiB < 3.5 GiB client + 1 GiB reserved): Gradle uses --no-daemon up front
+        # without killing unrelated daemons via `--stop`.
+        self.memory(4)
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertIn("--no-daemon", argv)
+        self.assertFalse((self.state / "gradle-stopped").exists())
+
+    def test_server_only_run_needs_no_xvfb(self):
+        srv_manifest = {"tests": [
+            {"id": "g1.atlas", "tags": ["worldgen-map"], "side": "server", "screenshots": ["atlas.png"]},
+            {"id": "g1.borders", "tags": ["worldgen-map"], "side": "server", "screenshots": []},
+        ]}
+        (self.root / "qa" / "tests.json").write_text(json.dumps(srv_manifest))
+        self.configure(host_display=True)
+        code_str = (
+            "import sys; sys.path.insert(0, %r); from runner.cli import main; "
+            "from runner import cli, client; cli.MEMINFO = %r; client.STOP_GRACE = 0.5; client.EXIT_GRACE = 1; "
+            "sys.exit(main(sys.argv[1:], root=%r))"
+            % (str(QA), str(self.state / "meminfo"), str(self.root))
+        )
+        # Put only python3 (for fake_java.py's shebang) on PATH and clear XVFB_BIN so Xvfb cannot be found.
+        only_py = Path(self.tmp.name) / "only-py"
+        only_py.mkdir()
+        (only_py / "python3").symlink_to(sys.executable)
+        no_xvfb_env = dict(self.env(), XVFB_BIN="", PATH=str(only_py))
+        p = subprocess.run([sys.executable, "-B", "-c", code_str, "--target", "forge:1.20.1"],
+                           env=no_xvfb_env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        s = self.summary()
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertIn("-PqaSides=server", argv)
+        t = s["targets"][0]
+        d = Path(s["run_dir"]) / t["dir"]
+        self.assertTrue(t["passed"])
+        self.assertEqual(t["log"], "forge-1.20.1/server/server.log")
+        self.assertFalse((d / "client.log").exists())
+        self.assertFalse((d / "run-spec.json").exists())
+        self.assertFalse((d / "xvfb.log").exists())
+        self.assertTrue((d / "server" / "server.log").is_file())
+        self.assertFalse((d / "server" / "game" / "world").exists(), "server world should be cleaned after pass")
+        self.assertTrue((d / "screenshots" / "atlas.png").is_file())
+        s_env = json.loads((d / "server" / "fake-env.json").read_text())
+        self.assertEqual(s_env["side"], "server")
+        self.assertIsNone(s_env["DISPLAY"])
+        self.assertIsNone(s_env["XAUTHORITY"])
+        self.assertIsNone(s_env["WAYLAND_DISPLAY"])
+        self.assertIsNotNone(s_env["work_threads"])
+        md = (Path(s["run_dir"]) / "summary.md").read_text()
+        self.assertIn("[server.log](forge-1.20.1/server/server.log)", md)
+        self.assertIn("(forge-1.20.1/screenshots/atlas.png)", md)
+
+        # Server log scanning catches Wildycraft warnings/errors even with require_atlas=False.
+        self.configure(server_modes={"forge:1.20.1": "bad_log"})
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 1, out)
+        issues = " ".join(s["targets"][0]["issues"])
+        self.assertIn("Wildycraft warning", issues)
+        self.assertIn("data/recipe validation", issues)
+        self.assertNotIn("no blocks atlas", issues)
+
+    def test_split_server_and_client_merge_and_inject_failure(self):
+        mixed = {"tests": [
+            {"id": "c1.first", "tags": ["smoke"], "screenshots": ["c1.png"]},
+            {"id": "g1.s1", "tags": ["worldgen-map"], "side": "server", "screenshots": ["atlas.png"]},
+            {"id": "g1.s2", "tags": ["worldgen-map"], "side": "server", "screenshots": []},
+            {"id": "c2.mid", "tags": ["ui"], "screenshots": ["c2.png"]},
+            {"id": "g1.s3", "tags": ["trees"], "side": "server", "screenshots": []},
+            {"id": "g1.s4", "tags": ["trees"], "side": "server", "screenshots": []},
+        ]}
+        expected_order = [t["id"] for t in mixed["tests"]]
+        (self.root / "qa" / "tests.json").write_text(json.dumps(mixed))
+        self.configure()
+
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertIn("-PqaSides=client,server", argv)
+        t = s["targets"][0]
+        self.assertTrue(t["passed"])
+        self.assertEqual([x["id"] for x in t["tests"]], expected_order)
+        self.assertEqual(t["log"], "forge-1.20.1/client.log")
+        self.assertEqual(t["server_log"], "forge-1.20.1/server/server.log")
+        self.assertIsNotNone(t["client_duration_s"])
+        self.assertIsNotNone(t["server_duration_s"])
+        d = Path(s["run_dir"]) / t["dir"]
+        self.assertFalse((d / "game" / "saves").exists())
+        self.assertFalse((d / "server" / "game" / "world").exists())
+        md = (Path(s["run_dir"]) / "summary.md").read_text()
+        self.assertIn("[client.log](forge-1.20.1/client.log)", md)
+        self.assertIn("[server.log](forge-1.20.1/server/server.log)", md)
+
+        # --client-only disables splitting.
+        code, out, s = self.qa("--target", "forge:1.20.1", "--client-only")
+        self.assertEqual(code, 0, out)
+        argv = json.loads((self.state / "gradle-argv.json").read_text())
+        self.assertFalse(any(a.startswith("-PqaSides=") for a in argv))
+        self.assertFalse((Path(s["run_dir"]) / "forge-1.20.1" / "server").exists())
+
+        # Fewer than 4 server tests alongside a client test stays client-only.
+        code, out, s = self.qa("--target", "forge:1.20.1", "--test", "c1.first,g1.s1,g1.s2,g1.s3")
+        self.assertEqual(code, 0, out)
+        self.assertFalse((Path(s["run_dir"]) / "forge-1.20.1" / "server").exists())
+
+        # Tight RAM that cannot overlap server + client falls back to client-only instead of serializing into waves.
+        self.memory(5)
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("running on clients only", out)
+        self.assertFalse((Path(s["run_dir"]) / "forge-1.20.1" / "server").exists())
+        self.memory(64)
+
+        # --inject-failure when tests[0] is on client: only client injects failure.
+        code, out, s = self.qa("--target", "forge:1.20.1", "--inject-failure")
+        self.assertEqual(code, 1, out)
+        t = s["targets"][0]
+        self.assertEqual(t["issues"], [])
+        self.assertEqual([x["status"] for x in t["tests"]],
+                         ["failed", "passed", "passed", "passed", "passed", "passed"])
+
+        # --inject-failure when tests[0] is on server: only server injects failure.
+        server_first = {"tests": [mixed["tests"][1], mixed["tests"][0], *mixed["tests"][2:]]}
+        (self.root / "qa" / "tests.json").write_text(json.dumps(server_first))
+        code, out, s = self.qa("--target", "forge:1.20.1", "--inject-failure")
+        self.assertEqual(code, 1, out)
+        t = s["targets"][0]
+        self.assertEqual(t["issues"], [])
+        self.assertEqual([x["status"] for x in t["tests"]],
+                         ["failed", "passed", "passed", "passed", "passed", "passed"])
+
+        # Server-side failure in a split run fails the merged target cleanly.
+        self.configure(server_modes={"forge:1.20.1": "bad_log"})
+        code, out, s = self.qa("--target", "forge:1.20.1")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(s["targets"][0]["passed"])
+        self.assertIn("Wildycraft warning", " ".join(s["targets"][0]["issues"]))
+
+
+class ServerClosure(unittest.TestCase):
+    """Static guard: every class reachable from QaServerRuntime/QaServerTests must be DistCleaner-safe."""
+
+    def test_server_runtime_has_no_client_references_and_matches_manifest(self):
+        import re
+
+        qa_dir = REPO / "common" / "src" / "qa" / "java" / "io" / "github" / "ike2117" / "wildycraft" / "qa"
+        m = manifest.load_manifest(REPO / "qa" / "tests.json")
+        manifest_server_ids = [t["id"] for t in m if t["side"] in ("server", "server_without_pictures")]
+
+        server_tests_src = (qa_dir / "QaServerTests.java").read_text(encoding="utf-8")
+        reg_ids = re.findall(r'\.put\(\s*"([^"]+)"\s*,', server_tests_src)
+        self.assertEqual(reg_ids, manifest_server_ids,
+                         "QaServerTests.all() must match server-capable tests.json entries in exact order")
+
+        all_qa_classes = {p.stem: p for p in qa_dir.glob("*.java")}
+        forbidden = (
+            "net.minecraft.client.",
+            "io.github.ike2117.wildycraft.client.",
+            "QaClientRuntime",
+            "QaContext",
+            "QaCompat",
+            "QaSuite",
+            "QaTests",
+        )
+        visited, queue = set(), ["QaServerRuntime", "QaServerSuite", "QaServerTests"]
+        while queue:
+            name = queue.pop(0)
+            if name in visited or name not in all_qa_classes:
+                continue
+            visited.add(name)
+            text = all_qa_classes[name].read_text(encoding="utf-8")
+            # Strip comments before checking references.
+            code = re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+            for bad in forbidden:
+                if bad.endswith("."):
+                    self.assertNotIn(bad, code, "%s references client package %s" % (name, bad))
+                else:
+                    self.assertIsNone(re.search(r"\b%s\b" % re.escape(bad), code),
+                                      "%s references client-side QA class %s" % (name, bad))
+            for ident in set(re.findall(r"\b[A-Z][A-Za-z0-9_]*\b", code)):
+                if ident in all_qa_classes and ident not in visited:
+                    queue.append(ident)
+        self.assertGreaterEqual(len(visited), 20)
+
+    def test_other_woods_screenshots_and_tag_picture_tests(self):
+        m = manifest.load_manifest(REPO / "qa" / "tests.json")
+        # Default (none): woods.other_mods expects no screenshots.
+        none_sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="none")
+        self.assertEqual(none_sel[0]["screenshots"], [])
+        # With planks or compat: woods.other_mods expects woods-other_mods.png.
+        for mode in ("planks", "compat"):
+            sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods=mode)
+            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png"])
+        # Selecting by tag includes only_with_pictures tests carrying that tag.
+        saplings = manifest.select_tests(m, [], [], tags=["saplings"])
+        self.assertIn("gielinor.look_saplings", [t["id"] for t in saplings])
+
+    def test_unexpected_screenshot_fails_target_after_merge(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_dir = Path(d)
+            shots = run_dir / "forge-1.20.1" / "screenshots"
+            shots.mkdir(parents=True)
+            (shots / "expected.png").write_bytes(png_bytes())
+            (shots / "stray.png").write_bytes(png_bytes())
+            rec = {"target": "forge:1.20.1", "dir": "forge-1.20.1", "status": "passed",
+                   "passed": True, "issues": [], "tests": []}
+            cli._check_unexpected_shots(rec, [{"id": "a.a", "screenshots": ["expected.png"]}], run_dir)
+            self.assertFalse(rec["passed"])
+            self.assertEqual(rec["status"], "failed")
+            self.assertIn("unexpected screenshot(s): stray.png", rec["issues"])
 
 
 if __name__ == "__main__":

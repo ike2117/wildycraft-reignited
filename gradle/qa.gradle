@@ -1,18 +1,19 @@
-// Test-only gameplay harness: builds the QA agent and runtime and exports direct client launch specs for ./qa/run.
+// Test-only gameplay harness: builds the QA agent and runtime and exports direct launch specs for ./qa/run.
 // Applied to the root project (stonecutter.gradle) and to every version node (shared.gradle). Nothing here is part of
 // main, jar, shadowJar, releaseJar or a normal runClient.
 //
-//   ./gradlew qaPrepare [-PqaSpecDir=<absolute dir>] [-PqaTargets=forge:1.20.1,neoforge:26.1.2]
+//   ./gradlew qaPrepare [-PqaSpecDir=<absolute dir>] [-PqaTargets=forge:1.20.1,neoforge:26.1.2] [-PqaSides=client,server]
 //
-// writes <qaSpecDir>/<loader>-<version>.json (default build/qa/specs, every target) as
+// writes <qaSpecDir>/<loader>-<version>.json (client) and/or <loader>-<version>-server.json (dedicated server)
+// (default build/qa/specs, every target, client side) as
 //   {"target": "neoforge:26.1.2", "command": [java, jvm args..., main class, game args...], "env": {...}}
-// The command starts the same development client as runClient, plus the QA agent, without Gradle. It uses the working
-// directory as the game directory, so the caller runs it inside a fresh, isolated directory. The agent does nothing
-// unless -Dwildycraft.qa.spec=<run spec> is added right after the java executable.
+// The command starts the same development client/server as runClient/runServer, plus the QA agent, without Gradle.
+// It uses the working directory as the game directory, so the caller runs it inside a fresh, isolated directory.
+// The agent does nothing unless -Dwildycraft.qa.spec=<run spec> is added right after the java executable.
 //
 //   ./gradlew qaPrepareMultiplayer (same options)
 //
-// also writes <qaSpecDir>/<loader>-<version>-server.json, the development dedicated server, for qa/multiplayer.py.
+// always exports both client and dedicated server launch specs for qa/multiplayer.py and qa/chunkgen.py.
 //
 // -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well. See qa/README.md.
 
@@ -57,15 +58,25 @@ if (project == rootProject) {
     if (!unknown.isEmpty()) {
         throw new GradleException("Unknown qaTargets ${unknown}; expected some of ${QA_TARGETS}")
     }
+    def sides = (findProperty('qaSides') ?: 'client').toString().split(',')*.trim().findAll()
+    def unknownSides = sides - ['client', 'server']
+    if (sides.isEmpty() || !unknownSides.isEmpty()) {
+        throw new GradleException("Unknown qaSides ${unknownSides}; expected some of client,server")
+    }
     tasks.register('qaPrepare') {
         group = 'verification'
-        description = 'Builds the QA harness and writes a direct client launch spec for each selected target.'
-        dependsOn selected.collect { ":${it}:exportQaLaunchSpec" }
+        description = 'Builds the QA harness and writes direct launch specs for each selected target and side.'
+        if ('client' in sides) {
+            dependsOn selected.collect { ":${it}:exportQaLaunchSpec" }
+        }
+        if ('server' in sides) {
+            dependsOn selected.collect { ":${it}:exportQaServerLaunchSpec" }
+        }
     }
     tasks.register('qaPrepareMultiplayer') {
         group = 'verification'
         description = 'Like qaPrepare, plus a dedicated server launch spec for each selected target.'
-        dependsOn 'qaPrepare', selected.collect { ":${it}:exportQaServerLaunchSpec" }
+        dependsOn selected.collect { ":${it}:exportQaLaunchSpec" }, selected.collect { ":${it}:exportQaServerLaunchSpec" }
     }
     return
 }

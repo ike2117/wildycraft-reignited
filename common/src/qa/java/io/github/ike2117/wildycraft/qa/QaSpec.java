@@ -16,16 +16,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The run spec written by ./qa/run for one target, named by {@code -Dwildycraft.qa.spec}, and the test manifest
  * (qa/tests.json) packaged with the runtime.
  *
- * @param pictures whether the run takes the pictures that only a person can judge as well
- * @param leftOut  the names of those pictures, if it does not
+ * @param pictures     whether the run takes the pictures that only a person can judge as well
+ * @param pictureTests if non-null, only these test ids take those pictures; overrides {@code pictures}
+ * @param exhaustive   whether full-size seed sweeps run (false in quick non-exhaustive runs)
+ * @param leftOut      the names of those pictures that this run does without
  */
-record QaSpec(String target, String runToken, List<String> tests, File gameDir, File outputDir, boolean injectFailure,
-              boolean realtime, boolean pictures, Map<String, List<String>> manifest, Set<String> leftOut) {
+record QaSpec(String target, String runToken, List<String> tests, File gameDir, File outputDir, File screenshotDir,
+              boolean injectFailure, boolean realtime, boolean pictures, Set<String> pictureTests, boolean exhaustive,
+              Map<String, List<String>> manifest, Set<String> leftOut) {
 
     static QaSpec read() throws IOException {
         String path = System.getProperty("wildycraft.qa.spec");
@@ -40,30 +44,53 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
         }
         File gameDir = new File(json.get("game_dir").getAsString());
         File outputDir = new File(json.get("output_dir").getAsString());
-        if (!gameDir.isAbsolute() || !outputDir.isAbsolute()) {
-            throw new IOException("game_dir and output_dir must be absolute");
+        File screenshotDir = json.has("screenshot_dir") && !json.get("screenshot_dir").isJsonNull()
+                ? new File(json.get("screenshot_dir").getAsString()) : new File(outputDir, "screenshots");
+        if (!gameDir.isAbsolute() || !outputDir.isAbsolute() || !screenshotDir.isAbsolute()) {
+            throw new IOException("game_dir, output_dir and screenshot_dir must be absolute");
         }
         boolean pictures = json.has("pictures") && json.get("pictures").getAsBoolean();
+        Set<String> pictureTests = readPictureTests(json);
+        boolean exhaustive = !json.has("exhaustive") || json.get("exhaustive").getAsBoolean();
         Set<String> leftOut = new HashSet<>();
+        Predicate<String> takePictures = pictureTests != null ? pictureTests::contains : id -> pictures;
         return new QaSpec(json.get("target").getAsString(), json.get("run_token").getAsString(), List.copyOf(tests),
-                gameDir, outputDir, json.has("inject_failure") && json.get("inject_failure").getAsBoolean(),
-                json.has("realtime") && json.get("realtime").getAsBoolean(), pictures, readManifest(pictures, leftOut), leftOut);
+                gameDir, outputDir, screenshotDir,
+                json.has("inject_failure") && json.get("inject_failure").getAsBoolean(),
+                json.has("realtime") && json.get("realtime").getAsBoolean(),
+                pictures, pictureTests, exhaustive, readManifest(takePictures, leftOut), leftOut);
+    }
+
+    private static Set<String> readPictureTests(JsonObject json) {
+        if (!json.has("picture_tests") || json.get("picture_tests").isJsonNull()) {
+            return null;
+        }
+        Set<String> ids = new HashSet<>();
+        for (JsonElement element : json.getAsJsonArray("picture_tests")) {
+            ids.add(element.getAsString());
+        }
+        return Set.copyOf(ids);
     }
 
     /** Test id to expected screenshot names, in manifest order. Those that this run does without go to {@code leftOut}. */
-    private static Map<String, List<String>> readManifest(boolean pictures, Set<String> leftOut) throws IOException {
+    private static Map<String, List<String>> readManifest(Predicate<String> takePictures, Set<String> leftOut) throws IOException {
         try (InputStream in = QaSpec.class.getResourceAsStream("/wildycraft-qa/tests.json")) {
             if (in == null) {
                 throw new IOException("wildycraft-qa/tests.json is missing from the QA runtime jar");
             }
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, List<String>> manifest = new LinkedHashMap<>();
+            boolean otherWoods = !"none".equals(System.getProperty("wildycraft.qa.other_woods", "none"));
             for (JsonElement element : json.getAsJsonArray("tests")) {
                 JsonObject test = element.getAsJsonObject();
+                String id = test.get("id").getAsString();
                 List<String> shots = new ArrayList<>(names(test, "screenshots"));
-                (pictures ? shots : leftOut).addAll(names(test, "pictures"));
-                if (manifest.put(test.get("id").getAsString(), List.copyOf(shots)) != null) {
-                    throw new IOException("Duplicate test id " + test.get("id"));
+                (takePictures.test(id) ? shots : leftOut).addAll(names(test, "pictures"));
+                if (otherWoods) {
+                    shots.addAll(names(test, "other_woods_screenshots"));
+                }
+                if (manifest.put(id, List.copyOf(shots)) != null) {
+                    throw new IOException("Duplicate test id " + id);
                 }
             }
             return manifest;
@@ -79,8 +106,9 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
         return names;
     }
 
-    File screenshotDir() {
-        return new File(outputDir, "screenshots");
+    /** Whether pictures are enabled for {@code testId} in this run. */
+    boolean picturesFor(String testId) {
+        return pictureTests != null ? pictureTests.contains(testId) : pictures;
     }
 
     /** Minecraft version of this target, such as 26.1.2. */
