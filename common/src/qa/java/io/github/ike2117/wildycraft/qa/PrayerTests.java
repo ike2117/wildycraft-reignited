@@ -4,8 +4,11 @@ import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import io.github.ike2117.wildycraft.client.prayer.ClientPrayer;
+import io.github.ike2117.wildycraft.compat.PrayerAltarOffering;
+import io.github.ike2117.wildycraft.compat.PrayerAltarTooltips;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
 import io.github.ike2117.wildycraft.client.prayer.PrayerBookScreen;
+import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerData;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 //? if >=26.1 {
@@ -49,6 +53,7 @@ import net.minecraft.core.Holder;
 //?}
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -259,7 +264,65 @@ final class PrayerTests {
         offerAllBones(q);
         gildedCandles(q);
         altarTiers(q);
+        compatData(q);
         restoreAndScreenshot(q);
+    }
+
+    /** Verifies shared JEI/Jade Prayer Altar offering & tooltip data without requiring those optional mods. */
+    private static void compatData(QaContext q) {
+        q.server(() -> {
+            List<PrayerAltarOffering> offerings = PrayerAltarOffering.collectOfferings();
+            QaContext.check(offerings.size() >= 10, "expected at least 10 prayer offerings, got " + offerings.size());
+            QaContext.near(offerings.get(0).baseXp(), 25.0, 0.001, "lowest offering XP should be bone (25)");
+            QaContext.check(offerings.stream().anyMatch(o -> !o.buryable() && o.offering().is(Items.BLAZE_ROD)),
+                    "altar-only blaze rod should be present and non-buryable");
+            QaContext.check(PrayerAltarOffering.collectAltars().size() >= 3, "should collect at least the 3 core altars");
+            boundedAltarScan();
+            QaContext.equal(PrayerAltarOffering.collectPotions().size(), 12, "should collect all 12 prayer potion doses");
+
+            BlockPos gildedPos = new BlockPos(0, QaSuite.FLOOR + 1, ALTAR_Z);
+            BlockPos darkPos = new BlockPos(1, QaSuite.FLOOR + 1, ALTAR_Z);
+            List<Component> gildedLines =
+                    PrayerAltarTooltips.lines(q.level(), gildedPos, PrayerAltarBlock.Tier.GILDED);
+            QaContext.equal(gildedLines.size(), 2, "gilded altar should report multiplier and candle lines");
+            List<Component> darkLines =
+                    PrayerAltarTooltips.lines(q.level(), darkPos, PrayerAltarBlock.Tier.DARK);
+            QaContext.check(darkLines == PrayerAltarTooltips.lines(q.level(), darkPos, PrayerAltarBlock.Tier.DARK),
+                    "the tooltip should not be made anew each time");
+            QaContext.equal(PrayerAltarTooltips.lines(q.level(), darkPos, PrayerAltarBlock.Tier.OAK).stream()
+                    .map(Component::getString).toList(), List.of("Offering XP: 2x"), "wooden altar tooltip");
+            QaContext.equal(darkLines.size(), 2, "dark altar should report multiplier and save chance lines");
+            QaContext.equal(darkLines.get(0).getString(), "Offering XP: 3.5x", "Dark altar multiplier line");
+            QaContext.equal(darkLines.get(1).getString(), "Save Chance: 50%", "Dark altar save chance line");
+        });
+        q.setblock(-1, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:candle[lit=true]");
+        candleLines(q, "Offering XP: 3x", "Lit Candles: 1 / 2 (+0.5x each)");
+        q.setblock(1, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:candle[lit=true]");
+        candleLines(q, "Offering XP: 3.5x", "Lit Candles: 2 / 2 (Max)");
+        for (int x : new int[]{-1, 1}) {
+            q.setblock(x, QaSuite.FLOOR + 1, ALTAR_Z + 1, "minecraft:air");
+        }
+        candleLines(q, "Offering XP: 2.5x", "Lit Candles: 0 / 2 (+0.5x each)");
+    }
+
+    /** The scan stops where it is told to, whether it found altars or not. */
+    private static void boundedAltarScan() throws Exception {
+        long registered = BuiltInRegistries.ITEM.stream().filter(item -> item instanceof BlockItem block
+                && block.getBlock() instanceof PrayerAltarBlock).count();
+        QaContext.equal((long) PrayerAltarOffering.collectAltars().size(), registered, "altars found among all items");
+        Item maple = BuiltInRegistries.ITEM.stream().filter(item -> item.toString().contains("maple_prayer_altar"))
+                .findFirst().orElseThrow();
+        List<Item> items = List.of(Items.BONE, Items.STONE, maple);
+        QaContext.expectLog("altar-scan", () -> {
+            QaContext.equal(PrayerAltarOffering.altarItems(items, 3).size(), 4, "altars with the third item looked at");
+            QaContext.equal(PrayerAltarOffering.altarItems(items, 2).size(), 3, "altars with only two items looked at");
+        });
+    }
+
+    private static void candleLines(QaContext q, String multiplier, String candles) {
+        List<String> lines = q.server(() -> PrayerAltarTooltips.lines(q.level(), new BlockPos(0, QaSuite.FLOOR + 1, ALTAR_Z),
+                PrayerAltarBlock.Tier.GILDED).stream().map(Component::getString).toList());
+        QaContext.equal(lines, List.of(multiplier, candles), "Gilded altar tooltip");
     }
 
     /** The Gilded altar offers every bone outside the armor slots at 2.5x. */

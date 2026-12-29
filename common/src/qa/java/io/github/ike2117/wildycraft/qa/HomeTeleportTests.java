@@ -870,7 +870,7 @@ final class HomeTeleportTests {
         QaContext.equal(phase(), HomeTeleportPhase.IDLE, "the cast after a disconnect");
     }
 
-    private void settings() throws IOException {
+    private void settings() throws Exception {
         Path file = Files.createTempFile("home_teleport", ".json");
         List<String> problems = new ArrayList<>();
         try {
@@ -883,8 +883,27 @@ final class HomeTeleportTests {
                 QaContext.equal(HomeTeleportSettings.read(file, problems::add), Set.of(), "barred dimensions of " + broken);
                 QaContext.equal(problems.size(), 1, "problems told of for " + broken + ": " + problems);
             }
+            problems.clear();
+            Files.writeString(file, "{broken");
+            QaContext.check(!HomeTeleportSettings.save(file, List.of("the_nether"), problems::add),
+                    "saving over a corrupt file should fail");
+            QaContext.equal(problems.size(), 1, "corrupt save problems: " + problems);
+            QaContext.equal(Files.readString(file), "{broken", "corrupt home_teleport file must not be overwritten");
+            Files.deleteIfExists(file);
+            problems.clear();
+            QaContext.check(HomeTeleportSettings.save(file, List.of("the_nether", "some_mod:moon", "", "the_nether"), problems::add),
+                    "saving valid barred dimensions should succeed");
+            QaContext.equal(problems.size(), 0, "no save problems expected: " + problems);
+            QaContext.equal(HomeTeleportSettings.read(file, problems::add),
+                    Set.of("minecraft:the_nether", "some_mod:moon"), "saved barred dimensions");
+            QaContext.equal(problems.size(), 0, "no problems reading saved barred dimensions: " + problems);
+            String saved = Files.readString(file);
+            QaContext.check(!HomeTeleportSettings.save(file, List.of("the_end", "the nether"), problems::add),
+                    "saving an invalid dimension should fail");
+            QaContext.equal(problems.size(), 1, "problems with an invalid dimension: " + problems);
+            QaContext.equal(Files.readString(file), saved, "the file after an invalid dimension");
         } finally {
-            Files.delete(file);
+            Files.deleteIfExists(file);
         }
         QaContext.check(Files.isRegularFile(HomeTeleportSettings.file()), "the game did not write " + HomeTeleportSettings.file());
     }

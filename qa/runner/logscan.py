@@ -49,6 +49,7 @@ _CLOSED_FRAME = re.compile(r"^at (\S+/)?(io\.netty|java)\.")
 # Wildycraft messages, by level, that a test may provoke between its markers. A stack trace is only expected if a third part says how
 # its first line begins.
 _SCYTHE_FILE = r"\S.*[/\\]config[/\\]wildycraft[/\\]scythe_targets\.json"
+_SETTINGS_FILE = r"\S.*[/\\]config[/\\]wildycraft[/\\](equipment|scythe|scythe_targets|home_teleport)\.json"
 _DAMAGE_FILE = r"\S.*[/\\]scythe\d+\.json"
 EXPECTED = {
     "scythe-damage": (
@@ -59,6 +60,19 @@ EXPECTED = {
         ("WARN", re.compile(r"^\d+ problems in " + _SCYTHE_FILE + r", first ones: ")),
         ("ERROR", re.compile(r"^Could not read " + _SCYTHE_FILE + r": ")),
     ),
+    "config-session": (
+        ("ERROR", re.compile(r"^The settings screen leaves (equipment|scythe|scythe_targets|home_teleport)\.json alone: ")),
+        ("ERROR", re.compile(r'^Refusing to overwrite the invalid "(armorDamageScale|attackDamage)" in ' + _SETTINGS_FILE + "$")),
+        ("ERROR", re.compile(r"^Refusing to overwrite " + _SETTINGS_FILE + r", which has errors in it: ")),
+        ("ERROR", re.compile(r"^Refusing to save \d+ bytes to " + _SETTINGS_FILE + r", which may hold \d+$")),
+        ("WARN", re.compile(r"^\d+ problems in " + _SCYTHE_FILE + r", first ones: ")),
+    ),
+    "config-reload": (
+        ("ERROR", re.compile(r"^Could not read " + _SCYTHE_FILE + r": ")),
+    ),
+    "altar-scan": (
+        ("WARN", re.compile(r"^Stopped looking for Prayer Altars after 2 items with 3 found$")),
+    ),
     "fog-shaders": (
         ("ERROR", re.compile(r"^Cannot load the shaders of the distant fog$"),
          re.compile(r"^net\.minecraft\.server\.ChainedJsonException: Invalid shaders/core/distant_fog(_half)?\.json: "
@@ -66,7 +80,7 @@ EXPECTED = {
         ("ERROR", re.compile(r"^The shader wildycraft:distant_fog(_half)? is not one for this version of the mod\.")),
     ),
 }
-ON_RENDER_THREAD = ("fog-shaders",)
+ON_RENDER_THREAD = ("fog-shaders", "config-session")
 # Errors of the mods that -PqaOtherWoods adds, by what it was given: the whole message, and the lines below it. They are about
 # code and data of theirs, and nothing else of those mods is accepted.
 _SPAWNS = (

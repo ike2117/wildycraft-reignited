@@ -4,17 +4,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ConfigFiles;
 import io.github.ike2117.wildycraft.compat.ServerCompat;
-import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -22,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
@@ -29,10 +26,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The settings file {@code config/wildycraft/scythe_targets.json}, which sets the size of single mobs and the limits
  * for all others. One instance per server, used on its thread only. A file with errors in it is never overwritten.
+ * The settings screen changes the same file from the client's thread, so each change holds {@link #FILE_LOCK} from
+ * reading the file to replacing it.
  */
 public final class ScytheTargetOverrides {
     public static final int MAX_OVERRIDES = 4096;
     private static final long MAX_FILE_BYTES = 1 << 20;
+    private static final Object FILE_LOCK = new Object();
     private static final String FILE = "scythe_targets.json";
     private static final String BOSSES = "includeConventionBosses";
     private static final String THRESHOLDS = "thresholds";
@@ -73,16 +73,90 @@ public final class ScytheTargetOverrides {
 
     /** Reads the file again, or goes back to the defaults if there is none. False, changing nothing, if it is broken. */
     public boolean reload() {
-        JsonObject root = read();
+        synchronized (FILE_LOCK) {
+            JsonObject root = read();
+            if (root == null) {
+                return false;
+            }
+            rules = parse(root);
+            return true;
+        }
+    }
+
+    /**
+     * The rules in {@code path}, or the defaults if there is no such file or it is broken. Tells {@code problems} what is
+     * wrong with the settings that {@link #saveRules} changes; sizes set for unknown mobs are not among that.
+     */
+    public static ScytheTargetRules readFromDisk(Path path, Consumer<String> problems) {
+        ScytheTargetOverrides loader = new ScytheTargetOverrides(Objects.requireNonNull(path, "path"));
+        JsonObject root = loader.read(problems);
+        if (root == null) {
+            return ScytheTargetRules.DEFAULT;
+        }
+        settingProblems(root).forEach(problems);
+        return loader.parse(root);
+    }
+
+    /**
+     * Saves everything but the sizes of single mobs, which it keeps along with any other content. False, changing
+     * nothing, if the limits make no sense or the file there has errors in it.
+     */
+    public static boolean saveRules(Path path, boolean bossesLarge, ScytheTargetRules.Thresholds thresholds,
+            Consumer<String> problems) {
+        Objects.requireNonNull(thresholds, "thresholds");
+        if (!validThresholds(thresholds)) {
+            problems.accept("Refusing to save " + thresholds + " to " + path);
+            return false;
+        }
+        ScytheTargetOverrides editor = new ScytheTargetOverrides(Objects.requireNonNull(path, "path"));
+        synchronized (FILE_LOCK) {
+            return editor.changeRules(bossesLarge, thresholds, problems);
+        }
+    }
+
+    private boolean changeRules(boolean bossesLarge, ScytheTargetRules.Thresholds thresholds, Consumer<String> problems) {
+        JsonObject root = read(problems);
         if (root == null) {
             return false;
         }
-        rules = parse(root);
-        return true;
+        List<String> wrong = settingProblems(root);
+        if (!wrong.isEmpty()) {
+            problems.accept("Refusing to overwrite " + path + ", which has errors in it: " + String.join("; ", wrong));
+            return false;
+        }
+        root.addProperty(BOSSES, bossesLarge);
+        JsonObject limits = section(root, THRESHOLDS, new Problems());
+        putThresholds(limits, thresholds);
+        root.add(THRESHOLDS, limits);
+        return save(root, problems) == Change.SAVED;
+    }
+
+    /** What is wrong with the settings other than the sizes of single mobs. */
+    private static List<String> settingProblems(JsonObject root) {
+        Problems problems = new Problems();
+        bossesLarge(root, problems);
+        section(root, OVERRIDES, problems);
+        thresholds(section(root, THRESHOLDS, problems), problems);
+        return problems.first;
+    }
+
+    private static boolean validThresholds(ScytheTargetRules.Thresholds limits) {
+        return isLimit(limits.mediumVolume()) && isLimit(limits.mediumMinWidth())
+                && isLimit(limits.largeVolume()) && isLimit(limits.largeMinWidth()) && limits.inOrder();
+    }
+
+    private static boolean isLimit(float number) {
+        return Float.isFinite(number) && number > 0.0F;
     }
 
     /** Sets the size of a mob and saves it. Edits made to the file since the last reload are kept, and take effect. */
     public Change set(EntityType<?> type, ScytheSize size) {
+        synchronized (FILE_LOCK) {
+            return addOverride(type, size);
+        }
+    }
+
+    private Change addOverride(EntityType<?> type, ScytheSize size) {
         JsonObject root = read();
         JsonObject overrides = root == null ? null : overrides(root);
         if (overrides == null) {
@@ -94,17 +168,23 @@ public final class ScytheTargetOverrides {
             return Change.FAILED;
         }
         overrides.addProperty(ServerCompat.entityId(type), size.serializedName());
-        return save(root);
+        return save(root, WildycraftMod.LOGGER::error);
     }
 
     /** Removes the size set for a mob, so its tags and hitbox decide again. */
     public Change clear(EntityType<?> type) {
+        synchronized (FILE_LOCK) {
+            return removeOverride(type);
+        }
+    }
+
+    private Change removeOverride(EntityType<?> type) {
         JsonObject root = read();
         JsonObject overrides = root == null ? null : overrides(root);
         if (overrides == null) {
             return Change.FAILED;
         }
-        return removeAll(overrides, type) ? save(root) : Change.NOT_SET;
+        return removeAll(overrides, type) ? save(root, WildycraftMod.LOGGER::error) : Change.NOT_SET;
     }
 
     // ---- File ----
@@ -112,75 +192,38 @@ public final class ScytheTargetOverrides {
     /** The file's contents, the defaults if there is no file, or null (after logging why) if it cannot be used. */
     @Nullable
     private JsonObject read() {
-        if (!Files.exists(path)) {
-            return defaults();
-        }
-        try {
-            if (Files.size(path) > MAX_FILE_BYTES) {
-                WildycraftMod.LOGGER.error("{} is larger than {} bytes; not reading it", path, MAX_FILE_BYTES);
-                return null;
-            }
-            JsonElement root = JsonParser.parseString(Files.readString(path));
-            if (root.isJsonObject()) {
-                return root.getAsJsonObject();
-            }
-            WildycraftMod.LOGGER.error("{} does not hold a JSON object", path);
-        } catch (JsonParseException e) {
-            // A typo in the file: where it is helps, a stack trace does not.
-            String reason = String.valueOf(e.getMessage()).lines().findFirst().orElse("");
-            WildycraftMod.LOGGER.error("Could not read {}: {}", path, reason);
-        } catch (IOException e) {
-            WildycraftMod.LOGGER.error("Could not read {}", path, e);
-        }
-        return null;
+        return read(WildycraftMod.LOGGER::error);
     }
 
-    private Change save(JsonObject root) {
-        Path temporary = path.resolveSibling(FILE + ".tmp");
-        try {
-            Files.createDirectories(Objects.requireNonNull(path.getParent()));
-            Files.writeString(temporary, GSON.toJson(root) + "\n");
-            replace(temporary);
-        } catch (IOException e) {
-            WildycraftMod.LOGGER.error("Could not save {}", path, e);
-            discard(temporary);
+    @Nullable
+    private JsonObject read(Consumer<String> problems) {
+        return Files.exists(path) ? ConfigFiles.readObjectOrNew(path, MAX_FILE_BYTES, problems) : defaults();
+    }
+
+    private Change save(JsonObject root, Consumer<String> problems) {
+        if (!ConfigFiles.writeAtomic(path, GSON.toJson(root) + "\n", MAX_FILE_BYTES, problems)) {
             return Change.FAILED;
         }
         rules = parse(root);
         return Change.SAVED;
     }
 
-    private static void discard(Path temporary) {
-        try {
-            Files.deleteIfExists(temporary);
-        } catch (IOException e) {
-            WildycraftMod.LOGGER.warn("Could not delete {}", temporary, e);
-        }
-    }
-
-    /** In one step where the file system can, so a crash leaves either the old file or the new one. */
-    private void replace(Path temporary) throws IOException {
-        try {
-            Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            WildycraftMod.LOGGER.debug("No atomic move for {}", path, e);
-            Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
     /** A new file spells out every setting, so there is something to edit. */
     private static JsonObject defaults() {
-        ScytheTargetRules.Thresholds limits = ScytheTargetRules.Thresholds.DEFAULT;
         JsonObject thresholds = new JsonObject();
-        thresholds.addProperty("mediumVolume", limits.mediumVolume());
-        thresholds.addProperty("mediumMinWidth", limits.mediumMinWidth());
-        thresholds.addProperty("largeVolume", limits.largeVolume());
-        thresholds.addProperty("largeMinWidth", limits.largeMinWidth());
+        putThresholds(thresholds, ScytheTargetRules.Thresholds.DEFAULT);
         JsonObject root = new JsonObject();
         root.addProperty(BOSSES, true);
         root.add(THRESHOLDS, thresholds);
         root.add(OVERRIDES, new JsonObject());
         return root;
+    }
+
+    private static void putThresholds(JsonObject section, ScytheTargetRules.Thresholds limits) {
+        section.addProperty("mediumVolume", limits.mediumVolume());
+        section.addProperty("mediumMinWidth", limits.mediumMinWidth());
+        section.addProperty("largeVolume", limits.largeVolume());
+        section.addProperty("largeMinWidth", limits.largeMinWidth());
     }
 
     /** The overrides to edit, added if missing; null (after logging) if something else is in their place. */
@@ -223,13 +266,7 @@ public final class ScytheTargetOverrides {
 
     private ScytheTargetRules parse(JsonObject root) {
         Problems problems = new Problems();
-        JsonElement bosses = root.get(BOSSES);
-        boolean bossesLarge = true;
-        if (bosses != null && bosses.isJsonPrimitive() && bosses.getAsJsonPrimitive().isBoolean()) {
-            bossesLarge = bosses.getAsBoolean();
-        } else if (bosses != null) {
-            problems.add(BOSSES, " is not true or false");
-        }
+        boolean bossesLarge = bossesLarge(root, problems);
         Map<String, ScytheSize> listed = listed(section(root, OVERRIDES, problems), problems);
         Map<EntityType<?>, ScytheSize> sizes = new IdentityHashMap<>();
         listed.forEach((id, size) -> {
@@ -247,6 +284,17 @@ public final class ScytheTargetOverrides {
         }
         return new ScytheTargetRules(Collections.unmodifiableMap(sizes), Collections.unmodifiableMap(listed),
                 thresholds, bossesLarge);
+    }
+
+    private static boolean bossesLarge(JsonObject root, Problems problems) {
+        JsonElement bosses = root.get(BOSSES);
+        if (bosses != null && bosses.isJsonPrimitive() && bosses.getAsJsonPrimitive().isBoolean()) {
+            return bosses.getAsBoolean();
+        }
+        if (bosses != null) {
+            problems.add(BOSSES, " is not true or false");
+        }
+        return true;
     }
 
     private static JsonObject section(JsonObject root, String name, Problems problems) {
@@ -287,7 +335,7 @@ public final class ScytheTargetOverrides {
                 limit(section, "mediumMinWidth", normal.mediumMinWidth(), problems),
                 limit(section, "largeVolume", normal.largeVolume(), problems),
                 limit(section, "largeMinWidth", normal.largeMinWidth(), problems));
-        if (read.largeVolume() < read.mediumVolume() || read.largeMinWidth() < read.mediumMinWidth()) {
+        if (!read.inOrder()) {
             problems.add(THRESHOLDS, " has large limits below the medium ones; using the default limits");
             return normal;
         }
@@ -301,7 +349,7 @@ public final class ScytheTargetOverrides {
         }
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
             float number = value.getAsFloat();
-            if (Float.isFinite(number) && number > 0.0F) {
+            if (isLimit(number)) {
                 return number;
             }
         }

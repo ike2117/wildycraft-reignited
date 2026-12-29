@@ -98,6 +98,18 @@ public final class PrayerContent {
     private PrayerContent() {
     }
 
+    public static Item gildedAltar() {
+        return GILDED.get();
+    }
+
+    public static Item oakAltar() {
+        return OAK.get();
+    }
+
+    public static Item darkAltar() {
+        return DARK.get();
+    }
+
     public static void register() {
         BLOCKS.register();
         ITEMS.register();

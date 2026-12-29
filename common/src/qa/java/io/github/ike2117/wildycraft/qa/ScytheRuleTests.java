@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.lang.reflect.Array;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -104,8 +105,21 @@ final class ScytheRuleTests {
             reads(file, "{\"attackDamage\": 1.5}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
             reads(file, "{\"attackDamage\": \"55\"}", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
             reads(file, "{broken", ScytheSettings.DEFAULT_ATTACK_DAMAGE);
+            List<String> saveProblems = new ArrayList<>();
+            QaContext.check(!ScytheSettings.save(file, 120, saveProblems::add), "saving over a corrupt scythe file should fail");
+            QaContext.equal(saveProblems.size(), 1, "corrupt scythe save problems: " + saveProblems);
+            QaContext.equal(Files.readString(file), "{broken", "corrupt scythe file must not be overwritten");
+            Files.deleteIfExists(file);
+            saveProblems.clear();
+            QaContext.check(ScytheSettings.save(file, 120, saveProblems::add), "saving a valid scythe damage should succeed");
+            QaContext.equal(saveProblems.size(), 0, "no save problems expected: " + saveProblems);
+            QaContext.near(ScytheSettings.read(file), 120.0, 0.0, "damage read back after save");
+            QaContext.check(!ScytheSettings.save(file, 0, saveProblems::add), "saving 0 scythe damage should fail");
+            QaContext.check(!ScytheSettings.save(file, 2049, saveProblems::add), "saving 2049 scythe damage should fail");
+            QaContext.equal(saveProblems.size(), 2, "out-of-range scythe save problems: " + saveProblems);
+            QaContext.near(ScytheSettings.read(file), 120.0, 0.0, "damage unchanged after rejected saves");
         } finally {
-            Files.delete(file);
+            Files.deleteIfExists(file);
         }
     }
 

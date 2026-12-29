@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import dev.architectury.platform.Platform;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.ConfigFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,16 +74,48 @@ public final class EquipmentSettings {
         if (value == null) {
             return DEFAULT_ARMOR_DAMAGE_SCALE;
         }
-        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
-            // A number too large for a double is infinite here, so out of range.
-            double scale = value.getAsDouble();
-            if (scale >= MIN_ARMOR_DAMAGE_SCALE && scale <= MAX_ARMOR_DAMAGE_SCALE) {
-                return scale;
-            }
+        if (isScale(value)) {
+            return value.getAsDouble();
         }
         problems.accept("\"" + ARMOR_DAMAGE_SCALE + "\" in " + path + " is not a number from " + MIN_ARMOR_DAMAGE_SCALE
                 + " to " + MAX_ARMOR_DAMAGE_SCALE + "; using " + DEFAULT_ARMOR_DAMAGE_SCALE);
         return DEFAULT_ARMOR_DAMAGE_SCALE;
+    }
+
+    private static boolean isScale(JsonElement value) {
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+            return false;
+        }
+        // A number too large for a double is infinite here, so out of range.
+        double scale = value.getAsDouble();
+        return scale >= MIN_ARMOR_DAMAGE_SCALE && scale <= MAX_ARMOR_DAMAGE_SCALE;
+    }
+
+    /** Saves {@code scale} to the settings file without overwriting corrupt files. Returns false if rejected or failed. */
+    public static boolean save(double scale) {
+        return save(file(), scale, WildycraftMod.LOGGER::error);
+    }
+
+    /**
+     * Saves {@code scale} to {@code path}, keeping its other content. False, telling {@code problems} why and changing
+     * nothing, if the scale is out of range or the file there has errors in it by now.
+     */
+    public static boolean save(Path path, double scale, Consumer<String> problems) {
+        if (!Double.isFinite(scale) || scale < MIN_ARMOR_DAMAGE_SCALE || scale > MAX_ARMOR_DAMAGE_SCALE) {
+            problems.accept("Refusing to save out-of-range " + ARMOR_DAMAGE_SCALE + " (" + scale + ") to " + path);
+            return false;
+        }
+        JsonObject root = ConfigFiles.readObjectOrNew(path, MAX_FILE_BYTES, problems);
+        if (root == null) {
+            return false;
+        }
+        JsonElement current = root.get(ARMOR_DAMAGE_SCALE);
+        if (current != null && !isScale(current)) {
+            problems.accept("Refusing to overwrite the invalid \"" + ARMOR_DAMAGE_SCALE + "\" in " + path);
+            return false;
+        }
+        root.addProperty(ARMOR_DAMAGE_SCALE, scale);
+        return ConfigFiles.writeAtomic(path, root + "\n", MAX_FILE_BYTES, problems);
     }
 
     private static void write(Path path) {

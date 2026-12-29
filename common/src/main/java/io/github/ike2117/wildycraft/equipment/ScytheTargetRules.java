@@ -21,6 +21,11 @@ public record ScytheTargetRules(Map<EntityType<?>, ScytheSize> sizes, Map<String
     /** Lower limits of a standing hitbox, in blocks and cubic blocks. A size needs both of its limits. */
     public record Thresholds(float mediumVolume, float mediumMinWidth, float largeVolume, float largeMinWidth) {
         public static final Thresholds DEFAULT = new Thresholds(1.75F, 0.8F, 6.0F, 1.2F);
+
+        /** Whether the large limits are at least the medium ones, as they must be. */
+        public boolean inOrder() {
+            return largeVolume >= mediumVolume && largeMinWidth >= mediumMinWidth;
+        }
     }
 
     /** The rules of the server this entity is on; the defaults on a client. */

@@ -13,6 +13,7 @@ import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.GielinorHaze;
 import io.github.ike2117.wildycraft.client.world.GielinorSky;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
+import io.github.ike2117.wildycraft.forge.client.compat.ConfigScreenCompat;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
@@ -54,6 +55,7 @@ public final class WildycraftForgeClient {
 
     public static void init(IEventBus modEventBus) {
         WildycraftClient.init();
+        ConfigScreenCompat.register();
         modEventBus.addListener(WildycraftForgeClient::onAddPacks);
         modEventBus.addListener(GielinorBoatRenderer::onRenderers);
         modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
