@@ -5,6 +5,7 @@ x is east, y up and z south. y 0 is the ground's top block, and the floors lie o
 """
 import math
 import random
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -139,11 +140,11 @@ class Build:
             print("%s: drops loose %s at %s" % (path.stem, self.blocks.pop(p), p))
         lines = ["site %d %d" % SITE]
         for (x, y, z), block in sorted(self.blocks.items(), key=lambda e: (e[0][1], e[0])):
-            name = block.split("[")[0]
+            bare = name = re.split(r"[\[{]", block)[0]
             name = name if ":" in name else ("wildycraft:" if name in OURS else "minecraft:") + name
             if name not in known:
                 sys.exit("no block " + name)
-            lines.append("b %d %d %d %s%s" % (x, y, z, name, block[len(block.split("[")[0]):]))
+            lines.append("b %d %d %d %s%s" % (x, y, z, name, block[len(bare):]))
         lines += ["shot %s %.2f %.2f %.2f %.1f %.1f %d" % s for s in self.shots]
         path.write_text("\n".join(lines) + "\n")
         size = [max(p[i] for p in self.blocks) - min(p[i] for p in self.blocks) + 1 for i in range(3)]
@@ -405,6 +406,235 @@ def nave_altar(b):
     b.set(5, F + 1, -8, FI + "brick_wall")
     b.candles(6, F + 2, -8, 2)
     b.set(-5, F + 1, -7, "skeleton_skull[rotation=10]")
+
+
+# ---- A1 and A2: the Ashen Nave with more inside. The shell is A's own. ----
+
+# A red cloth with a black skull. The black at its foot reads as burnt and torn.
+CLOTH = "red_wall_banner[facing=south]{patterns:[%s]}" % ",".join(
+    '{pattern:"minecraft:%s",color:"black"}' % each for each in ("gradient_up", "gradient_up", "skull", "triangles_bottom"))
+
+
+def vigil():
+    """A1: the raised altar, in the warm light of candles and braziers."""
+    b = nave()
+    b.drop(0, F + 1, 1)
+    b.drop(1, F + 1, 1)
+    dressing(b, lambda: b.pick(("red_candle", 3), ("black_candle", 1)))
+    chancel(b)
+    dark, red = "nether_bricks", "red_nether_bricks"
+    for x in range(-3, 4):
+        for z in range(-8, -3):
+            b.set(x, F + 1, z, red if abs(x) <= 1 else dark)
+        b.set(x, F + 1, -3, stairs("red_nether_brick" if abs(x) <= 1 else "nether_brick", "north"))
+    for x in range(-2, 3):
+        for z in (-8, -7, -6):
+            b.set(x, F + 2, z, red if x == 0 else dark)
+        b.set(x, F + 2, -5, stairs("red_nether_brick" if abs(x) <= 1 else "nether_brick", "north"))
+    b.set(3, F + 1, -3, "nether_brick_slab")
+    reredos(b, F + 3)
+    b.set(0, F + 3, -6, "smouldering_chiseled_forinthry_stone")
+    b.set(0, F + 4, -6, "dark_prayer_altar[facing=south]")
+    # Candles climb from the steps to the shoulders of the screen.
+    for x in (-2, 2):
+        b.set(x, F + 3, -7, "polished_blackstone_bricks")
+        b.candles(x, F + 4, -7, 4)
+        b.candles(x, F + 3, -6, 4 if x < 0 else 3)
+    b.set(-1, F + 3, -7, "polished_blackstone_brick_slab")
+    b.set(1, F + 3, -7, "wither_skeleton_skull[rotation=9]")
+    for x, y, z, n, color in ((-3, F + 2, -7, 3, "black"), (3, F + 2, -7, 4, "red"), (2, F + 2, -4, 1, "black"),
+                              (-2, F + 2, -4, 3, "red")):
+        b.candles(x, y, z, n, color)
+    # Two hearths let into the steps, so that no pale logs show, whose smoke goes out through the roof.
+    for side in (-1, 1):
+        b.set(side * 3, F + 2, -5, "campfire[facing=south,lit=true]")
+        b.set(side * 3, F + 2, -4, "polished_blackstone_brick_slab")
+        b.set(side * 3, F + 2, -6, "polished_blackstone_bricks")
+        b.set(side * 4, F + 1, -5, "polished_blackstone_bricks")
+        b.set(side * 4, F + 2, -5, "polished_blackstone_brick_slab")
+    # Cracks that still glow run from the altar down the aisle.
+    for x, z in ((0, -2), (0, -1), (-1, 0), (0, 2), (1, 3), (0, 6)):
+        b.set(x, F, z, "smouldering_forinthry_bricks")
+    b.set(5, F + 1, -7, "chest[facing=west]")
+    b.set(6, F + 1, -8, "polished_blackstone_bricks")
+    b.candles(6, F + 2, -8, 2)
+    b.set(5, F + 1, -8, FI + "brick_wall")
+    b.set(6, F + 1, -6, FI + "brick_slab")
+    b.set(-5, F + 1, -7, "skeleton_skull[rotation=10]")
+    b.set(-6, F + 1, -7, FI + "brick_slab")
+    lantern(b, -2, -5, 1, None)
+    lantern(b, 5, -5, 3, None)
+    takes(b, "a1", (-0.6, 5.5, -1.7), (1.2, 4.5, -7.2))
+    return b
+
+
+def rite():
+    """A2: the altar in a sunken pit before the back wall, in the cold light of soul fire."""
+    b = nave()
+    b.fill((0, 3), F + 1, 1, AIR)
+    dressing(b, lambda: "red_candle")
+    chancel(b)
+    pit = {(x, z) for x in range(-4, 5) for z in range(-7, 0) if abs(x) <= (4 if -6 <= z <= -2 else 3)}
+    for x in range(-6, 7):
+        for z in range(-8, 1):
+            if (x, z) in pit:
+                b.drop(x, F + 1, z)
+                for y in (-1, 0, F):
+                    b.dig(x, y, z)
+                b.set(x, -2, z, b.pick(("deepslate_tiles", 45), ("cracked_deepslate_tiles", 25), ("polished_blackstone", 18), ("soul_soil", 12)))
+                b.set(x, -3, z, "blackstone")
+            elif any((x + dx, z + dz) in pit for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+                b.set(x, F, z, b.pick(("polished_blackstone", 6), ("polished_blackstone_bricks", 3), ("chiseled_polished_blackstone", 1)))
+                b.set(x, 0, z, b.pick(("chiseled_forinthry_stone", 3), (FI + "bricks", 5), ("nether_bricks", 2)))
+                b.set(x, -1, z, b.pick((FI + "bricks", 5), ("cracked_forinthry_bricks", 3), ("nether_bricks", 2)))
+                b.set(x, -2, z, "blackstone")
+    # Steps down from the aisle.
+    for x in (-1, 0, 1):
+        b.set(x, F, 0, stairs("red_nether_brick", "south"))
+        b.set(x, 0, 0, b.wall())
+        b.set(x, 0, -1, stairs("red_nether_brick", "south"))
+        b.set(x, -1, -1, b.wall())
+        b.set(x, -1, -2, stairs("red_nether_brick", "south"))
+        b.set(x, F, 1, "red_nether_bricks")
+    for x in (-3, 3):
+        b.set(x, F, 0, "polished_blackstone")
+        b.set(x, F + 1, 0, "polished_blackstone_wall")
+    b.candles(-3, F + 2, 0, 3)
+    b.set(3, F + 2, 0, "wither_skeleton_skull[rotation=9]")
+    # The screen now goes down to the floor of the pit.
+    reredos(b, F + 1)
+    for x in range(-3, 4):
+        for y in (-1, 0, F):
+            b.set(x, y, -8, {0: "smouldering_chiseled_forinthry_stone" if y == 0 else "smouldering_forinthry_bricks", 2: FI + "pillar[axis=y]"}.get(abs(x), "nether_bricks"))
+    # Red lines run from the altar to the corners, where the stone weeps.
+    for x, z in ((2, -5), (3, -5), (4, -5), (-2, -5), (-3, -5), (2, -3), (-2, -3), (0, -3), (2, -7), (-2, -7), (0, -7)):
+        b.set(x, -2, z, "red_nether_bricks")
+    for x in (-3, 3):
+        b.set(x, -2, -2, "crying_obsidian")
+    for x in (-1, 0, 1):
+        for z in (-6, -5, -4):
+            b.set(x, -1, z, "red_nether_bricks" if x and z != -5 else "polished_blackstone_bricks")
+    b.set(0, -1, -3, stairs("polished_blackstone_brick", "north"))
+    b.set(0, 0, -5, "smouldering_chiseled_forinthry_stone")
+    b.set(0, F, -5, "dark_prayer_altar[facing=south]")
+    b.candles(-1, 0, -4, 4)
+    b.candles(1, 0, -6, 3)
+    b.candles(-1, 0, -6, 3)
+    b.candles(1, 0, -4, 2)
+    for x in (-3, 3):
+        b.set(x, -1, -6, "chiseled_polished_blackstone")
+        b.set(x, 0, -6, "soul_soil")
+        b.set(x, F, -6, "soul_fire")
+    # A weeping stone hangs in chains over the altar.
+    for y in (F + 5, F + 6):
+        b.set(0, y, -5, "iron_chain[axis=y]")
+    b.set(0, F + 4, -5, "crying_obsidian")
+    for x in (-3, 3):
+        for y in (F + 4, F + 5, F + 6):
+            b.set(x, y, -5, "iron_chain[axis=y]")
+        b.fill((min(x, x // 3), max(x, x // 3)), F + 4, -5, "iron_chain[axis=x]")
+    # The chest lies in a barred hole in the side of the pit.
+    for z in (-5, -4, -3):
+        for y in (-1, 0):
+            b.set(-6, y, z, b.wall())
+            b.dig(-5, y, z)
+        b.set(-5, -2, z, "blackstone")
+    b.set(-5, -1, -4, "chest[facing=east]")
+    b.fill(-5, (-1, 0), -5, "iron_bars")
+    b.set(-5, 0, -3, "iron_bars")
+    b.set(-5, -1, -3, "skeleton_skull[rotation=12]")
+    b.rubble(3.8, -3, 1.3, 1.6, 1.4, -1)
+    # Round the rim.
+    for x, z, n in ((-5, -7, 3), (5, -6, 2), (-5, -1, 1), (5, -2, 1)):
+        b.candles(x, F + 1, z, n)
+    b.set(6, F + 1, -7, "skeleton_skull[rotation=6]")
+    lantern(b, -5, -5, 1, "soul_lantern")
+    takes(b, "a2", (2.9, 2.5, -1.6), (0.1, 1.0, -5.6))
+    return b
+
+
+def chancel(b):
+    """Takes out all that A has between its walls, north of the aisle."""
+    for x in range(-6, 7):
+        for z in range(-8, -2):
+            for y in range(F + 1, F + 7):
+                b.drop(x, y, z)
+    # The top of A's screen goes on above, so the outline stays.
+    for p in ((-6, F + 6, -8), (6, F + 6, -8)):
+        b.set(*p, "cobweb")
+
+
+def reredos(b, foot):
+    """A's screen, from its foot to where it always ended, and a red cloth on each side."""
+    ember, stone = "smouldering_chiseled_forinthry_stone", "chiseled_forinthry_stone"
+    rows = ["..E..", ".SES.", "PSRSP", "PEREP", "PRERP", "PEREP", "PSRSP", "PSESP", "PERSP"]
+    keys = {"E": ember, "S": stone, "P": FI + "pillar[axis=y]", "R": "smouldering_forinthry_bricks"}
+    for i, row in enumerate(rows):
+        y = F + 9 - i
+        for j, key in enumerate(row):
+            if key != "." and y >= foot:
+                b.set(j - 2, y, -8, keys[key])
+    for x in (-3, 3):
+        b.set(x, F + 6, -8, CLOTH)
+
+
+def lantern(b, x, z, links, kind):
+    """A chain from the tie beam, with or without its light."""
+    for y in range(F + 7 - links, F + 7):
+        b.set(x, y, z, "iron_chain[axis=y]")
+    if kind:
+        b.set(x, F + 6 - links, z, kind + "[hanging=true]")
+
+
+def dressing(b, candle):
+    """What both takes have in the nave: a loft and a gallery for shadow, pews, cloths, a screen and candles."""
+    top = F + 6
+    for x in range(-6, 7):
+        for z in range(-8, -1):
+            # The loft is open over the altar, with a torn edge.
+            edge = (2.4 if x < 0 else 3.6) + b.r.uniform(-0.6, 0.9)
+            if abs(x) >= edge and (x < 0 or z <= -4) and not b.has(x, top + 1, z):
+                b.set(x, top + 1, z, b.pick(("charred_planks", 8), ("charred_slab[type=top]", 2)))
+    # The gallery above the door.
+    pillar(b, -4, 7, 5)
+    b.drop(-4, F + 6, 7)
+    for x in range(-6, 1):
+        for z in range(5, 9):
+            if z > 5 or x < -2 and b.r.random() < 0.6:
+                b.set(x, top, z, "charred_planks" if z > 6 or b.r.random() < 0.7 else "charred_slab[type=top]")
+    b.fill((-6, 0), top - 1, 8, log("x"))
+    for x in (-6, -5, -3):
+        b.set(x, top + 1, 6, "charred_fence")
+    # Pews that look to the altar, the best of them in the west.
+    for z, xs in ((1, (-6, -5, -3)), (5, (-6, -5, -4, -3)), (6, (3, 4)), (-1, ())):
+        for x in xs:
+            if not b.has(x, F + 1, z):
+                b.set(x, F + 1, z, stairs("charred", "south"))
+    # A screen shuts off the aisles.
+    for x, high in ((-6, 4), (-5, 3), (5, 2), (6, 4)):
+        for y in range(F + 1, F + 1 + high):
+            if not b.has(x, y, -1):
+                b.set(x, y, -1, "iron_bars")
+    for x in (-4, 4):
+        b.set(x, F + 5, 0, CLOTH)
+    b.set(-4, F + 5, 4, CLOTH)
+    # Few and small lights, so that the dark grows towards the altar.
+    for x, z, n in ((-2, 7, 2), (2, 7, 1), (-2, 2, 1), (2, 2, 2), (-2, -1, 2), (3, -1, 1), (-5, 3, 1)):
+        if not b.has(x, F + 1, z):
+            b.set(x, F + 1, z, "%s[candles=%d,lit=true]" % (candle(), n))
+    b.set(-3, F + 1, 7, "skeleton_skull[rotation=1]")
+    for z, x, n in ((-1, -2, 3), (-1, 2, 1)):
+        for y in range(top + 1 - n, top + 1):
+            b.set(x, y, z, "iron_chain[axis=y]")
+
+
+def takes(b, name, close, target):
+    b.shots = []
+    b.shot(name + "_1_doorway", (0.5, F + 0.5 + EYE, 10.4), (0.5, 4.0, -8), 70)
+    b.shot(name + "_2_mid_nave", (0.5, F + 1 + EYE, 3.3), (0.5, 3.4 if name == "a1" else 2.4, -8), 70)
+    b.shot(name + "_3_altar", close, target, 70)
+    b.shot(name + "_4_from_above", (6.3, 13.4, -0.6), (-0.4, 1.0, -4.6), 75)
+    b.shot(name + "_5_exterior", (19, 10, 25), (0.5, 6, -1), 50)
 
 
 # ---- B: Sunken Sanctum ----
@@ -805,7 +1035,7 @@ def main():
     with zipfile.ZipFile(JAR) as jar:
         known = {"minecraft:" + Path(n).stem for n in jar.namelist() if n.startswith("assets/minecraft/blockstates/")}
     known |= {"wildycraft:" + n for n in OURS}
-    for name, build in (("a", nave), ("b", sanctum), ("c", bastion)):
+    for name, build in (("a", nave), ("a1", vigil), ("a2", rite), ("b", sanctum), ("c", bastion)):
         build().write(out / (name + ".txt"), known)
 
 

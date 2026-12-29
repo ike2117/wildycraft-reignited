@@ -17,7 +17,7 @@ QA = ROOT / "common/src/qa/java/io/github/ike2117/wildycraft/qa"
 WIRED = [QA / "QaTests.java", ROOT / "qa/tests.json", ROOT / "qa/runner/display.py"]
 CODE = QA / "ChaosTemplePreview.java"
 OUT = ROOT / "build/look-test/chaos-temple"
-METHODS = {"a": "ashenNave", "b": "sunkenSanctum", "c": "cinderBastion", "scout": "scout"}
+METHODS = {"a": "ashenNave", "a1": "ashenNaveVigil", "a2": "ashenNaveRite", "b": "sunkenSanctum", "c": "cinderBastion", "scout": "scout"}
 
 
 def main():
@@ -56,7 +56,9 @@ def main():
         if "floor at" in l or "cannot" in l or "chaos.scout" in l:
             print(l[:4000])
     for f in (last / "screenshots").glob("*.png"):
-        shutil.copy(f, OUT / f.name)
+        folder = OUT / "atmosphere" if f.name.startswith(("a1_", "a2_")) else OUT
+        folder.mkdir(exist_ok=True)
+        shutil.copy(f, folder / f.name)
     return code
 
 

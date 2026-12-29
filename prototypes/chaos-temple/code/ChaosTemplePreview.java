@@ -15,12 +15,16 @@ import net.minecraft.client.CameraType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /** Prototype only, 26.1.2 only: puts a build written by generate.py on the ground of the Wilderness and photographs it. */
 final class ChaosTemplePreview {
@@ -42,6 +46,14 @@ final class ChaosTemplePreview {
 
     static void ashenNave(QaContext q) throws IOException {
         shoot(q, "a");
+    }
+
+    static void ashenNaveVigil(QaContext q) throws IOException {
+        shoot(q, "a1");
+    }
+
+    static void ashenNaveRite(QaContext q) throws IOException {
+        shoot(q, "a2");
     }
 
     static void sunkenSanctum(QaContext q) throws IOException {
@@ -118,7 +130,7 @@ final class ChaosTemplePreview {
             for (Shot shot : shots) {
                 q.client(() -> q.mc.options.fov().set(shot.fov()));
                 visit.go(site[0] + shot.x(), floor + shot.y(), site[1] + shot.z(), shot.yaw(), shot.pitch());
-                q.ticks(20);
+                q.ticks(40);
                 q.screenshot(shot.name() + ".png");
             }
             q.client(() -> q.mc.options.fov().set(fov));
@@ -156,9 +168,14 @@ final class ChaosTemplePreview {
         }
         BlockPos origin = new BlockPos(site[0], floor, site[1]);
         Map<BlockPos, BlockState> wanted = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> data = new HashMap<>();
         for (Map.Entry<BlockPos, String> each : blocks.entrySet()) {
-            wanted.put(origin.offset(each.getKey()), BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK),
-                    each.getValue(), false).blockState());
+            BlockStateParser.BlockResult parsed = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK),
+                    each.getValue(), true);
+            wanted.put(origin.offset(each.getKey()), parsed.blockState());
+            if (parsed.nbt() != null) {
+                data.put(origin.offset(each.getKey()), parsed.nbt());
+            }
         }
         wanted.forEach((pos, state) -> put(level, pos, state, before));
         int gone = 0;
@@ -170,8 +187,20 @@ final class ChaosTemplePreview {
             }
             level.setBlock(each.getKey(), shaped, QUIET);
         }
+        data.forEach((pos, tag) -> fill(level, pos, tag));
         q.note(wanted.size() + " blocks, " + gone + " of them cannot stay");
         return floor;
+    }
+
+    /** Gives a block its data, such as the patterns of a banner. */
+    private static void fill(ServerLevel level, BlockPos pos, CompoundTag tag) {
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (entity == null) {
+            throw new IllegalStateException("nothing takes the data at " + pos.toShortString());
+        }
+        entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        entity.setChanged();
+        level.sendBlockUpdated(pos, entity.getBlockState(), entity.getBlockState(), QUIET);
     }
 
     /** Takes away every tree and skeleton of the terrain that reaches into the site, all of it, as half of one would hang in the air. */
