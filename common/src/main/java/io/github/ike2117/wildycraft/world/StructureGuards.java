@@ -6,8 +6,10 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -75,12 +77,24 @@ public final class StructureGuards {
     private static final int CHUNKS = 3;
     private static final int ACROSS = 2 * CHUNKS + 1;
 
+    // Far more than there ever should be. Whatever has more cannot be looked at as a whole, and then no guards appear there.
+    /** Players in Gielinor. */
+    private static final int MOST_PLAYERS = 1024;
+    /** Kinds of structures that one chunk knows of, or that start in it. */
+    private static final int MOST_KINDS = 64;
+    /** Chunks where structures start, in one pulse. */
+    private static final int MOST_ORIGINS = 256;
+    /** Blocks from one end of a structure's first piece to the other, in every direction. */
+    private static final int WIDEST = 128;
+
     // Only used within one pulse, and empty between two, so that nothing of a world stays here.
     /** The chunks that have been looked at. */
     private final LongSet seen = new LongOpenHashSet();
     /** The chunks where structures start that reach into those. */
     private final LongSet origins = new LongOpenHashSet();
     private final List<Entity> found = new ArrayList<>(MOST_COUNTED);
+    /** What the log has already been told that there is too much of. This stays, and is never more than the few limits above. */
+    private final Set<String> reported = new HashSet<>();
 
     private StructureGuards() {
     }
@@ -114,6 +128,9 @@ public final class StructureGuards {
     private void pulse(ServerLevel level) {
         forget();
         List<ServerPlayer> players = level.players();
+        if (isTooMuch(players.size(), MOST_PLAYERS, "players in Gielinor")) {
+            return;
+        }
         int groups = Mth.positiveCeilDiv(players.size(), PLAYERS_PER_PULSE);
         long pulse = level.getGameTime() / PULSE;
         int first = (int) (pulse % groups) * PLAYERS_PER_PULSE;
@@ -140,6 +157,17 @@ public final class StructureGuards {
         found.clear();
     }
 
+    /** Whether something is beyond its limit, which the log is told once for each limit. */
+    private boolean isTooMuch(int count, int most, String what) {
+        if (count <= most) {
+            return false;
+        }
+        if (reported.add(what)) {
+            WildycraftMod.LOGGER.warn("No guards appear where there are more than {} {}: {}", most, what, count);
+        }
+        return true;
+    }
+
     /** A chunk as the game writes it in references to structures. */
     private static long key(int chunkX, int chunkZ) {
         //? if >=26.1 {
@@ -164,16 +192,28 @@ public final class StructureGuards {
             if (chunk == null || !chunk.hasAnyStructureReferences()) {
                 continue;
             }
-            for (Map.Entry<Structure, LongSet> each : chunk.getAllReferences().entrySet()) {
-                if (each.getKey() instanceof GielinorStructure structure && structure.guards().isPresent()) {
-                    origins.addAll(each.getValue());
-                }
+            collect(chunk.getAllReferences());
+        }
+    }
+
+    private void collect(Map<Structure, LongSet> references) {
+        if (isTooMuch(references.size(), MOST_KINDS, "kinds of structures known to a chunk")) {
+            return;
+        }
+        for (Map.Entry<Structure, LongSet> each : references.entrySet()) {
+            if (each.getKey() instanceof GielinorStructure structure && structure.guards().isPresent()
+                    && !isTooMuch(origins.size() + each.getValue().size(), MOST_ORIGINS, "guarded structures near players")) {
+                origins.addAll(each.getValue());
             }
         }
     }
 
     private void tendAll(ServerLevel level, LevelChunk origin, boolean respawns) {
-        for (StructureStart start : origin.getAllStarts().values()) {
+        Map<Structure, StructureStart> starts = origin.getAllStarts();
+        if (isTooMuch(starts.size(), MOST_KINDS, "kinds of structures that start in a chunk")) {
+            return;
+        }
+        for (StructureStart start : starts.values()) {
             if (start.isValid() && start.getStructure() instanceof GielinorStructure structure && structure.guards().isPresent()
                     && start.getPieces().get(0) instanceof PoolElementStructurePiece piece && isAnyoneWithin(level, piece.getBoundingBox(), NEAR)) {
                 tend(level, piece, structure.guards().get(), respawns);
@@ -183,6 +223,10 @@ public final class StructureGuards {
 
     private void tend(ServerLevel level, PoolElementStructurePiece piece, GielinorStructure.Guards guards, boolean respawns) {
         BoundingBox box = piece.getBoundingBox();
+        int widest = Math.max(box.getYSpan(), Math.max(box.getXSpan(), box.getZSpan()));
+        if (isTooMuch(widest, WIDEST, "blocks across the first piece of a structure")) {
+            return;
+        }
         BoundingBox around = box.inflatedBy(AROUND);
         if (!isAllThere(level, around)) {
             return;
@@ -209,7 +253,7 @@ public final class StructureGuards {
 
     /**
      * Whether all chunks that a box touches are loaded, with the entities saved in them. Those come later than the blocks. Without them, guards
-     * would seem to be missing that are only not back yet, and there would be too many in the end.
+     * would seem to be missing that are only not back yet, and there would be too many in the end. The box is no larger than {@link #WIDEST} and twice {@link #AROUND}.
      */
     private static boolean isAllThere(ServerLevel level, BoundingBox box) {
         for (int x = SectionPos.blockToSectionCoord(box.minX()); x <= SectionPos.blockToSectionCoord(box.maxX()); x++) {
@@ -222,16 +266,21 @@ public final class StructureGuards {
         return true;
     }
 
-    /** Asks all players, of whom the server's settings allow only so many. */
+    /** Asks all players, who are no more than {@link #MOST_PLAYERS} in a pulse. */
     private static boolean isAnyoneWithin(ServerLevel level, BoundingBox box, int distance) {
-        BoundingBox around = box.inflatedBy(distance);
         List<ServerPlayer> players = level.players();
         for (int i = 0; i < players.size(); i++) {
-            if (counts(players.get(i)) && around.isInside(players.get(i).blockPosition())) {
+            if (counts(players.get(i)) && isWithin(players.get(i).blockPosition(), box, distance)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean isWithin(BlockPos pos, BoundingBox box, int distance) {
+        return pos.getX() >= box.minX() - distance && pos.getX() <= box.maxX() + distance
+                && pos.getY() >= box.minY() - distance && pos.getY() <= box.maxY() + distance
+                && pos.getZ() >= box.minZ() - distance && pos.getZ() <= box.maxZ() + distance;
     }
 
     /** Where guards appear, turned the way the structure is. */
