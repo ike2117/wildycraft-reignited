@@ -77,9 +77,9 @@ from closer up.
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone with leaning spires, embers in the air, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
 | White | **Troll Country** | The highest land of all: bare mountains with peaks up to about Y 300, that rise in steps like Trollheim: walls with level bands of olive, grey, dark and brown rock, ledges with snow on them from about Y 100 up, jagged crags, boulders and a few pines. Extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
 | Pale blue | **Fremennik Icelands** | A storm that never ends: low dark clouds, mist, snow that the wind drives past, and the wind itself, with ice that groans far away. Snowy coast and small islands, old blue ice between the drifts and the bare grey rock, and pines that the wind has bent or killed. |
-| Slate blue | **Fremennik Peaks** | High mountains in the middle of the Icelands, up to about Y 310, of nearly black rock with long tongues of ice on their walls. Passes run between them, low enough to walk through, but one hardly sees farther than 80 blocks. Goats, wolves and strays, emeralds, and extra coal, iron and Mithril. |
+| Slate blue | **Fremennik Peaks** | High mountains in the middle of the Icelands, up to about Y 310, of nearly black rock with long tongues of ice on their walls. Passes run between them, low enough to walk through, but one hardly sees farther than 90 blocks. Goats, wolves and strays, emeralds, and extra coal, iron and Mithril. |
 | Orange | **Kandarin** | Green oak woods with copper-red maples among them, mossy rocks, grey roads and patches of blue flowers. Extra coal. |
-| Teal | **Tirannwn** | A secluded old forest behind a wall of evergreens: huge elder trees with a roof of leaves high over your head, dark pines between them, cool mist that hides all that is farther than some 90 blocks, narrow rivers, and small hidden glades with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
+| Teal | **Tirannwn** | A secluded old forest behind a wall of evergreens: huge elder trees with a roof of leaves high over your head, dark pines between them, cool mist that hides all that is farther than some 95 blocks, narrow rivers, and small hidden glades with teal mushrooms, pale rocks and, rarely, a magic tree. Amethyst geodes below. |
 | Olive and very dark green | **Morytania** | Two dark lands with mist on the ground. Mort Myre is a wide muddy bog of shallow pools with knotted roots, fallen logs, weeping willows and reeds, and bubbles that rise and burst. The Haunted Woods have brambles, dark stones and dead trees that claw at the sky, between others whose flat roof shuts out the light. Where the two meet, the River Salve runs all along the border to Misthalin. |
 | Sand | **Kharidian Desert** | Dunes, clusters of cacti, banded sandstone cliffs and husks, and extra gold. Oases lie out in the sand: ponds in a green hollow with date palms, flowers and melons, which passes through dry scrub into the dunes. |
 | Bright green with a red dot | **Karamja** | A thick jungle around a tall, almost bare volcano with a lake of lava in its crater: straight, bent and twin palms, some with vines on them, over young trees, bamboo, ferns and broad leaves. Extra gold. Always an island in open sea. |
@@ -87,8 +87,10 @@ from closer up.
 | Purple, pink and near black | **Fossil Island** | Always an island, with a narrow beach with palms around three large parts: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
 
 The Wilderness, Morytania, Tirannwn and the Fremennik lands have fog of their own. You can see it from outside too: it lies over
-the land up to some 40 blocks above the ground, thickens toward the inside, and drifts slowly. While a shader pack of Iris or Oculus is on,
-only the fog around you is there, as the pack draws its own. Sodium, or Iris without a pack, changes nothing.
+the land up to some 40 blocks above the ground, thickens toward the inside, and drifts slowly. Most shader packs leave out the fog of the game, so while
+one of Iris or Oculus is on, this fog is also the one around you above ground, and as solid in the distance as the game's. It stays close to the ground, just as it
+does when seen from outside, so from high up on a mountain you can often see farther than without a pack. It is drawn after the pack is done, so its colours may not quite match
+the pack's sky, and a pack that keeps the game's fog shows both. Sodium, or Iris without a pack, changes nothing.
 
 Oaks here have shapes of their own, but are made of Minecraft's oak. All leaves can be composted.
 

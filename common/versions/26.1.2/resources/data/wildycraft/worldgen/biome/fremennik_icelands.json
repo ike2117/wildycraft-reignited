@@ -7,9 +7,9 @@
     "minecraft:visual/sky_color": "#536270",
     "minecraft:visual/water_fog_color": "#081320",
     "minecraft:visual/cloud_color": "#b05e6c78",
-    "minecraft:visual/fog_start_distance": 8,
-    "minecraft:visual/fog_end_distance": 112,
-    "minecraft:visual/sky_fog_end_distance": 96,
+    "minecraft:visual/fog_start_distance": 10,
+    "minecraft:visual/fog_end_distance": 120,
+    "minecraft:visual/sky_fog_end_distance": 104,
     "minecraft:visual/sky_light_color": "#c8d6e4",
     "minecraft:visual/sky_light_factor": 0.92,
     "minecraft:visual/ambient_particles": [

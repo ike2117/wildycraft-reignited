@@ -7,6 +7,8 @@ const float THICKEST = 4.5;
 const float AROUND = 1024.0;
 const float CELL = 8.0;
 const float HIGHEST = 255.0 * 1.5;
+// Nothing of the world is closer to the camera than this.
+const float HAND = 0.25;
 // Turns the drifts away from the axes of the world. Along those, a line of sight would stay in one plane of the noise and show it as a streak.
 const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758, -0.2424, 0.7809);
 
@@ -18,7 +20,7 @@ const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758,
 #define CameraColorEnd number(5)
 // Up to about where above the ground all of the fog is there, where it ends, the highest ground, and where the camera's own fog starts.
 #define LayerCameraStart number(6)
-// How much the fog hides at most, how uneven it is, how pale, and the time in ticks.
+// How much the fog of a land hides at most as seen from outside, how uneven it is, how pale, and the time in ticks.
 #define Look number(7)
 // The colour of each land's fog and where that ends.
 #define ColorEnd(land) number(8 + (land))
@@ -27,6 +29,8 @@ const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758,
 // How far the camera is underground, from 0 to 1, and the lowest ground on the map.
 #define BURIED number(15).w
 #define LOWEST number(16).w
+// Where the fog of the camera's place ends, also while a shader pack leaves the air clear.
+#define PLACE_END number(17).w
 // West, north, east and south of the box around all fog, as seen from the camera.
 #define Box number(22)
 
@@ -83,6 +87,10 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
     vec4 point = TO_WORLD * vec4(screen, depth, 1.0);
     vec3 seen = point.xyz / point.w;
     float dist = length(seen);
+    // Iris and Oculus draw the hand before this, at depths that would put it right at the camera.
+    if (!sky && dist < HAND) {
+        return vec4(0.0);
+    }
     vec3 way = seen / dist;
     float flat_ = max(length(way.xz), 0.001);
 
@@ -125,6 +133,9 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
     vec4 shares = vec4(0.0);
     vec3 moreShares = vec3(0.0);
     float thick = 0.0;
+    // The same without the drifts and without fading out where the map ends, and hardly thinner over the lower ground below a slope.
+    // Each step counts for exactly its own part of the way here, so that the grain does not change where the fog is solid.
+    float even = 0.0;
     // Behind fog as thick as that, more of it no longer changes what a pixel shows.
     for (int i = first; i <= last && thick < THICKEST; i++) {
         float u = (float(i) + grain) / float(STEPS);
@@ -151,8 +162,12 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
         float full = layer.x * (0.4 + 1.2 * drift);
         float down = clamp((layer.y - up) / (layer.y - full), 0.0, 1.0);
         float there = 1.0 - smoothstep(0.75, 1.0, t * flat_ / eye.w);
-        there *= down * down * mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), look.y);
-        there *= (1.0 - buried) * 1.5 * root * (to - from) / float(STEPS);
+        there *= mix(1.0, 1.7 * smoothstep(0.22, 0.75, drift), look.y);
+        there *= down * down * (1.0 - buried) * 1.5 * root * (to - from) / float(STEPS);
+        vec2 ends = vec2(float(i), float(i + 1)) / float(STEPS);
+        ends *= sqrt(ends);
+        float stretch = (1.0 - buried) * (to - from) * (ends.y - ends.x);
+        even += (dot(lands, rates) + dot(ground.rgb, moreRates)) * down * (2.0 - down) * stretch;
         vec4 parts = lands * rates * there;
         vec3 moreParts = ground.rgb * moreRates * there;
         // What is behind thick fog adds nothing to its colour.
@@ -182,27 +197,42 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
 
     // 1 outside of the land, 0 where the camera's own fog is already that of the land.
     float outside = clamp(log2(max(CameraColorEnd.w, 1.0) / colorEnd.w) / 2.5, 0.0, 1.0);
-    // From outside it closes in more gently than the game's fog, which would show as an edge against the sky.
+    // From outside it closes in more gently than the game's fog, which would show as an edge against the sky. Inside a land it is as
+    // thick as that, whether the game draws it or not.
+    float away = clamp(log2(max(PLACE_END, 1.0) / colorEnd.w) / 2.5, 0.0, 1.0);
     float through = max(thick - clear / all, 0.0);
-    float fog = mix(min(through, 1.0), 1.0 - exp(-1.6 * through), outside);
+    // How much this stands in for the game's own fog, which a shader pack leaves out: 1 inside of a land, and always 0 without a pack.
+    // Looking from one land into the thicker fog of another still counts as that.
+    float inside = smoothstep(0.0, 0.5, outside - away);
+    // The game's fog is solid where it ends. Thin drifts do not let one see farther, but close to the camera they stay what they are.
+    float solid = clamp(even - clear / all, 0.0, 1.0);
+    float close = min(through, 1.0);
+    close += inside * solid * max(solid - close, 0.0);
+    float fog = mix(close, 1.0 - exp(-1.6 * through), away * (1.0 - inside));
     if (sky) {
         fog *= outside;
     } else {
         float own = clamp((dist - LayerCameraStart.w) / max(CameraColorEnd.w - LayerCameraStart.w, 1.0), 0.0, 1.0) * (1.0 - outside);
         fog = max(0.0, 1.0 - (1.0 - fog) / max(1.0 - own, 0.001)) * min(1.0, outside * 12.0);
     }
-    fog *= Look.x;
+    fog *= mix(Look.x, 1.0, inside);
     if (fog <= 0.0) {
         return vec4(0.0);
     }
     // Seen from outside, daylight falls on it. The closer the camera's air is to that of the land, the closer to its own colour it is.
     // Where the game's fog hides the edge of the view, the ground has become a part of the sky.
     float edge = sky ? 1.0 : clamp(10.0 * max(dist * flat_, abs(seen.y)) / EyeRange.w - 9.0, 0.0, 1.0);
+    // Inside of a land without the game's fog, all that is hidden has the one colour of the sky at the horizon.
+    edge = mix(edge, 1.0, inside);
     vec3 color = mix(colorEnd.rgb, CameraColorEnd.rgb, mix(Look.z, max(Look.z, light), edge) * outside);
     return vec4(color, fog);
 }
 
-// Fine grain, without which the few colours of a screen would show as stripes.
+// Fine grain, without which the few colours of a screen would show as stripes. Fog that is solid but for less than a screen can show stays
+// solid, or the grain would let what is behind it shine through.
 vec4 grainy(vec4 fog, float grain) {
+    if (fog.a > 254.5 / 255.0) {
+        return vec4(fog.rgb, 1.0);
+    }
     return vec4(fog.rgb, clamp(fog.a + (grain - 0.5) / 128.0, 0.0, 1.0));
 }

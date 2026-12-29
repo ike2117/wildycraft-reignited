@@ -1025,7 +1025,11 @@
         "look-distant_fog.png",
         "look-distant_fog_off.png",
         "look-distant_fog_inside.png",
-        "look-distant_fog_inside_off.png"
+        "look-distant_fog_inside_off.png",
+        "look-distant_fog_shader.png",
+        "look-distant_fog_shader_off.png",
+        "look-distant_fog_shader_inside.png",
+        "look-distant_fog_shader_inside_off.png"
       ]
     },
     {

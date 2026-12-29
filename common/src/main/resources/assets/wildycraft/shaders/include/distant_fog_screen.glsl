@@ -18,6 +18,10 @@ void main() {
     float depth = texelFetch(DepthSampler, pixel, 0).r;
     bool sky = depth >= 1.0;
     float here = sky ? 0.0 : ahead(depth);
+    // The hand that Iris and Oculus have drawn by now. See fogAt.
+    if (!sky && here < HAND) {
+        discard;
+    }
     float most = OFF.x + OFF.y * here;
     vec4 sum = vec4(0.0);
     float weights = 0.0;
@@ -29,8 +33,9 @@ void main() {
         if (sky != (other >= 1.0)) {
             continue;
         }
-        float farther = sky ? 0.0 : ahead(other) - here;
-        if (abs(farther) > most) {
+        float there = sky ? 0.0 : ahead(other);
+        float farther = sky ? 0.0 : there - here;
+        if (abs(farther) > most || (!sky && there < HAND)) {
             continue;
         }
         float near = 1.0 - 0.9 * abs(farther) / most;

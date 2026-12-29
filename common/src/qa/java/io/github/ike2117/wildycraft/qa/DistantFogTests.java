@@ -4,13 +4,11 @@ import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.FogMap;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
 //? if >=26.1 {
 import net.minecraft.server.level.ParticleStatus;
@@ -21,7 +19,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** The fog of a land shows from outside of it, adds nothing inside, and leaves the picture alone while a shader pack is in use. */
+/** The fog of a land shows from outside of it and adds nothing inside, where a shader pack leaves it to this to show it. */
 final class DistantFogTests {
     private static final int VIEW = 8;
     /** The land begins somewhere between these two distances from the place outside, and goes on up to the third. */
@@ -69,11 +67,12 @@ final class DistantFogTests {
             q.cmd("time set 6000");
             // A leaf that falls right in front of the camera would count as a change.
             q.client(() -> q.mc.options.particles().set(ParticleStatus.MINIMAL));
-            double outside = change(q, visit, packs, asked, view.spot(), view.yaw(), "look-distant_fog");
-            double inside = change(q, visit, packs, asked, view.ahead(INSIDE), view.yaw(), "look-distant_fog_inside");
+            double outside = change(q, visit, view.spot(), view.yaw(), "look-distant_fog");
+            double inside = change(q, visit, view.ahead(INSIDE), view.yaw(), "look-distant_fog_inside");
             q.note("the fog changes a pixel by " + outside + " from outside and by " + inside + " inside");
             QaContext.check(outside > SEEN, "from outside, the fog only changes a pixel by " + outside);
             QaContext.check(inside < SAME, "inside, the fog changes a pixel by " + inside);
+            withShaderPack(q, visit, packs, view);
         } finally {
             q.client(() -> {
                 QaReflect.set(packs, "inUse", asked);
@@ -82,19 +81,39 @@ final class DistantFogTests {
         }
     }
 
-    /** How much the ground and the horizon differ at a place between the game as it is and one with a shader pack in use. */
-    private static double change(QaContext q, GielinorVisit visit, Object packs, Object asked, GielinorMap.Spot at, float yaw, String name)
-            throws IOException {
-        int ground = ground(q, at);
-        q.client(() -> QaReflect.set(packs, "inUse", asked));
-        visit.go(at.x() + 0.5, ground + UP, at.z() + 0.5, yaw, 0);
-        q.ticks(FADE);
-        q.screenshot(name + ".png");
+    /** A shader pack leaves out the game's fog, so this draws all of it then, also inside a land, unless the camera is blind. */
+    private static void withShaderPack(QaContext q, GielinorVisit visit, Object packs, View view)
+            throws IOException, ReflectiveOperationException {
         q.client(() -> QaReflect.set(packs, "inUse", MethodHandles.constant(boolean.class, true)));
+        double outside = change(q, visit, view.spot(), view.yaw(), "look-distant_fog_shader");
         q.ticks(2);
-        q.screenshot(name + "_off.png");
-        BufferedImage on = ImageIO.read(new File(q.spec.screenshotDir(), name + ".png"));
-        BufferedImage off = ImageIO.read(new File(q.spec.screenshotDir(), name + "_off.png"));
+        QaContext.check(q.client(DistantFog.INSTANCE::isDrawn), "no fog is drawn from outside with a shader pack");
+        double inside = change(q, visit, view.ahead(INSIDE), view.yaw(), "look-distant_fog_shader_inside");
+        q.ticks(2);
+        QaContext.check(q.client(DistantFog.INSTANCE::isDrawn), "no fog is drawn inside with a shader pack");
+        q.note("with a shader pack the fog changes a pixel by " + outside + " from outside and by " + inside + " inside");
+        QaContext.check(outside > SEEN, "with a shader pack, the fog only changes a pixel by " + outside + " from outside");
+        QaContext.check(inside > SAME, "with a shader pack, the fog only changes a pixel by " + inside + " inside");
+        DistantFogSolidTests.solidAtItsEnd(q, visit, view, INSIDE, INSIDE - BEHIND);
+        for (String effect : List.of("blindness", "darkness")) {
+            q.cmd("effect give @a minecraft:" + effect + " 30");
+            try {
+                q.ticks(FADE);
+                QaContext.check(!q.client(DistantFog.INSTANCE::isDrawn), "the fog is drawn over " + effect);
+            } finally {
+                q.cmd("effect clear @a");
+            }
+        }
+    }
+
+    /** How much the ground and the horizon differ at a place with and without the fog that shows from afar. */
+    private static double change(QaContext q, GielinorVisit visit, GielinorMap.Spot at, float yaw, String name)
+            throws IOException, ReflectiveOperationException {
+        visit.go(at.x() + 0.5, ground(q, at) + UP, at.z() + 0.5, yaw, 0);
+        q.ticks(FADE);
+        BufferedImage[] both = DistantFogCaveTests.withAndWithout(q, name, () -> null);
+        BufferedImage on = both[0];
+        BufferedImage off = both[1];
         long sum = 0;
         int top = on.getHeight() * 2 / 5;
         for (int y = top; y < on.getHeight(); y++) {
