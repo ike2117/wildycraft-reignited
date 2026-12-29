@@ -143,17 +143,22 @@ final class QaContext {
         }
     }
 
+    /** The same while only the server matters, for longer: hardly any frame is drawn. Every tick still takes place, on the client as well. */
+    void unattended(Runnable steps) {
+        runtime.clock.rare(true);
+        try {
+            unseen(steps);
+        } finally {
+            runtime.clock.rare(false);
+        }
+    }
+
     /**
      * Waits for the game to load its resources again. Behind its loading screen it draws the whole world, which nobody looks at and
      * which only takes the processors from the loading, so hardly any frame is drawn. All that come after are.
      */
     void waitForResources(BooleanSupplier check) {
-        runtime.clock.rare(true);
-        try {
-            unseen(() -> waitClient("the resources", LOADING_TICKS, check));
-        } finally {
-            runtime.clock.rare(false);
-        }
+        unattended(() -> waitClient("the resources", LOADING_TICKS, check));
     }
 
     /** Waits, checking once per client tick on the server thread, until {@code check} holds. */

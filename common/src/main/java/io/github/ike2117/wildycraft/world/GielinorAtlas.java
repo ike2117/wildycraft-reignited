@@ -382,6 +382,11 @@ final class GielinorAtlas {
         if (chunks.getGenerator().getBiomeSource() instanceof GielinorBiomeSource) {
             return of(sampler);
         }
+        return ofTerrain(sampler);
+    }
+
+    /** The map that the terrain behind a sampler follows, or null if it is another dimension's. */
+    static @Nullable GielinorAtlas ofTerrain(Climate.Sampler sampler) {
         GielinorAtlasSource source = behind(sampler);
         return source == null ? null : source.get();
     }

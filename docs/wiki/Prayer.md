@@ -53,11 +53,12 @@ Mobs only drop special bones when a player kills them.
 
 | Prayer Altar (left to right) | XP multiplier | How to get it |
 | --- | --- | --- |
-| Dark | ×3.5 | Creative only |
+| Dark | ×3.5 | Not at all: use the one in a [chaos temple](Gielinor.md#chaos-temples) of the Wilderness, or Creative |
 | Gilded | ×2.5 to ×3.5 | Creative only |
 | Oak, or any other wood | ×2 | Craft it using the recipe below |
 
-- **Dark Prayer Altar.** Each offering has a 50% chance to be saved.
+- **Dark Prayer Altar.** Each offering has a 50% chance to be saved. It drops
+  nothing when it is broken, and withstands explosions like Obsidian.
 - **Gilded Prayer Altar.** Each lit Candle beside it adds 0.5 to the multiplier,
   up to ×3.5.
 

@@ -970,6 +970,33 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.chaos_temple",
+      "screenshots": [
+        "chaos_temple-exterior.png"
+      ],
+      "pictures": [
+        "chaos_temple-behind.png",
+        "chaos_temple-doorway.png",
+        "chaos_temple-nave.png",
+        "chaos_temple-altar.png",
+        "chaos_temple-chest.png",
+        "chaos_temple-above.png"
+      ]
+    },
+    {
+      "id": "gielinor.chaos_temple_guards",
+      "screenshots": [
+        "chaos_temple-guards.png"
+      ],
+      "pictures": [
+        "chaos_temple-guards_exterior.png"
+      ]
+    },
+    {
+      "id": "gielinor.chaos_temple_guards_return",
+      "screenshots": []
+    },
+    {
       "id": "teleport.round_trip",
       "screenshots": []
     },
