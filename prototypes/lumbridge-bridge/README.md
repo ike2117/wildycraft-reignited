@@ -17,7 +17,9 @@ lamps leads there from the gate. They use the castle's stone, white bands and la
 | dock | A short pier of the same kind, 28 blocks out: steps, a shed, a fish stall, a crane over a goods boat, a jetty, and a mast with lanterns and a ferry bell at the end | `dock` in `living.py` |
 
 D leaves out what has no room: below 28 blocks the steps and boats, and with only one pier the fishing place and the goods.
-The small rowing boats, rods and fish are entities, not blocks. Boats have other ids in 1.20.1 and 1.21.1 (`minecraft:boat` with a `Type`) than in 26.1.2.
+The small rowing boats, rods, lines and fish are entities, not blocks. A rod is made of thin `block_display` pieces, as no block is thin and slanting:
+`Living.rod` plants it in a flower pot, leans it on the post of the rail before that, and hangs its line down to a float on the river. A fish lies flat on
+a closed barrel (`Living.fish`). Boats have other ids in 1.20.1 and 1.21.1 (`minecraft:boat` with a `Type`) than in 26.1.2.
 
 ## How they stretch
 
