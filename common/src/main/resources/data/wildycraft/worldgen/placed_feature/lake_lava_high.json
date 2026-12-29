@@ -825,6 +825,9 @@
       "type": "wildycraft:away_from_lava_rivers"
     },
     {
+      "type": "wildycraft:away_from_structures"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

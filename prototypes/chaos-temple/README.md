@@ -1,7 +1,7 @@
 # Chaos temple prototypes
 
 Candidate looks for the Wilderness's "Chaos temple ruins". The owner picked A and asked for more atmosphere inside, so A1 and A2 are
-two interiors for it, in A's own shell. Nothing here is compiled, tested or shipped: it
+two interiors for it, in A's own shell. The one with A1 was built, with the altar one block lower: see `tools/gielinor/chaos_temple.py`. Nothing here is compiled, tested or shipped: it
 lies outside every Gradle source set. There is no worldgen, loot or spawning. Minecraft 26.1.2 (NeoForge) only.
 
 | | Design | Method in `generate.py` |

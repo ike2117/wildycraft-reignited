@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -19,6 +20,11 @@ public final class WildernessLava {
 
     public static WildernessLava of(WorldGenLevel level) {
         return new WildernessLava(LavaCracks.of(level));
+    }
+
+    /** The same before there is a level, for choosing where a structure stands. */
+    static WildernessLava of(long seed, RandomState state) {
+        return new WildernessLava(LavaCracks.of(seed, state, GielinorAtlas.ofTerrain(state.sampler())));
     }
 
     /** Whether lava is fewer than so many blocks from a column. For cracks, that is up to {@link LavaCracks#SCORCHED}. */

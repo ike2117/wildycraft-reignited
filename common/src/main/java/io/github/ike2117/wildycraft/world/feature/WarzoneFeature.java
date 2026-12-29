@@ -14,6 +14,8 @@ public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
     private static final long SALT = 0x424F4E4553303031L;
     private static final int BONES_CELL = 128;
     private static final double OFF_LAVA = 2;
+    /** The most that a skeleton reaches from its middle. */
+    private static final int BONES_REACH = 9;
 
     public WarzoneFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -43,7 +45,7 @@ public final class WarzoneFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = field.random(SALT, cellX, cellZ);
         int x = cellX * BONES_CELL + random.nextInt(BONES_CELL);
         int z = cellZ * BONES_CELL + random.nextInt(BONES_CELL);
-        return field.contains(x, z) && field.isWild(x, z) && field.ground.isEven(x, z, 4, 2) && !field.lava.isNear(x, z, 8, OFF_LAVA)
+        return field.contains(x, z) && field.isWild(x, z) && !field.structures.isNear(x, z, BONES_REACH) && field.ground.isEven(x, z, 4, 2) && !field.lava.isNear(x, z, 8, OFF_LAVA)
                 && Ribs.place(field.ground, random, x, z, 6 + random.nextInt(3), 4);
     }
 }

@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.NearbyStructures;
 import io.github.ike2117.wildycraft.world.WildernessLava;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,8 @@ final class Battlefield {
     final WorldGenLevel level;
     final Ground ground;
     final WildernessLava lava;
+    /** The war left these standing: nothing here digs or raises the ground in or beside them. */
+    final NearbyStructures structures;
     /** A noise in waves of some 16 blocks, for uneven edges. */
     final NormalNoise bends;
     /** The first column of the chunk. */
@@ -53,6 +56,7 @@ final class Battlefield {
         this.level = level;
         ground = new Ground(level);
         lava = WildernessLava.of(level);
+        structures = NearbyStructures.of(level, origin);
         scars = Ground.noise(level, "gielinor_scars");
         bends = Ground.noise(level, "gielinor_cracks");
         minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
@@ -104,6 +108,9 @@ final class Battlefield {
 
     /** Whether nothing has changed the ground of a column yet or stands on it. */
     boolean isUntouched(int x, int z) {
+        if (structures.isNear(x, z, 0)) {
+            return false;
+        }
         int bare = ground.bare(x, z);
         return bare != Ground.WET && ground.isEarth(x, bare, z) && !ground.isSolid(x, bare + 1, z);
     }
@@ -156,8 +163,11 @@ final class Battlefield {
         return sink(x, z, floor, block, true);
     }
 
-    /** Whether a column can be dug down to a height: not where something has dug deeper, in a trap, or beside water or lava. */
+    /** Whether a column can be dug down to a height: not where something has dug deeper, in a trap, at a structure, or beside water or lava. */
     boolean canSink(int x, int z, int floor, boolean byLava) {
+        if (structures.isNear(x, z, 0)) {
+            return false;
+        }
         int bare = ground.bare(x, z);
         return bare != Ground.WET && bare >= floor && ground.floor(x, z) >= floor && !isHollow(x, z, bare) && isOpen(x, z, floor, byLava);
     }

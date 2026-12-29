@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Checks that Gielinor's data files are the ones tools/gielinor/generate.py writes."""
+import gzip
 import json
 import re
 import struct
@@ -34,6 +35,34 @@ class GielinorData(unittest.TestCase):
         for folder in ("common/src/main/resources", *("common/versions/%s/resources" % v for v in generate.VERSIONS)):
             for path in (ROOT / folder / "data/wildycraft/worldgen").rglob("*.json"):
                 self.assertIn(str(path), known, "nothing writes this file any more")
+            for path in (ROOT / folder / "data/wildycraft").rglob("*.nbt"):
+                self.assertIn(str(path), known, "nothing writes this file any more")
+
+    def test_structures_are_complete(self):
+        """Every block and item of the mod that they use exists, chests have their loot, and all versions have the same files."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import generate
+        import structures
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+        blocks = {"wildycraft:" + path.stem for path in (assets / "blockstates").glob("*.json")}
+        items = {"wildycraft:" + path.stem for path in (assets / "items").glob("*.json")}
+        files = generate.build()
+        for name, build in structures.STRUCTURES.items():
+            made = build()
+            for template in made["templates"].values():
+                names = {state["Name"] for state in template["palette"]}
+                self.assertEqual({each for each in names if each.startswith("wildycraft:")} - blocks, set())
+                anchors = [each for each in template["blocks"] if each.get("nbt", {}).get("name") == structures.ANCHOR]
+                self.assertEqual(len(anchors), 1, name)
+                for table in {each["nbt"]["LootTable"] for each in template["blocks"] if "LootTable" in each.get("nbt", {})}:
+                    self.assertIn(table.split(":")[1], made["loot"])
+            for table in made["loot"].values():
+                found = {entry["name"] for pool in table["pools"] for entry in pool["entries"] if "name" in entry}
+                self.assertEqual({each for each in found if each.startswith("wildycraft:")} - items, set())
+        for path, value in files.items():
+            if path.endswith(".nbt"):
+                self.assertEqual(gzip.decompress(value)[:3], b"\x0a\x00\x00", path)
 
     def test_blocks_are_complete(self):
         """Every one has its textures and a name, and no texture is there for nothing."""

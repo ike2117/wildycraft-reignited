@@ -5,6 +5,7 @@
     python3 tools/gielinor/generate.py --check         fail if a file is not what this script writes
 """
 import argparse
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biomes  # noqa: E402
 import blocks  # noqa: E402
 import features  # noqa: E402
+import structures  # noqa: E402
 import surface  # noqa: E402
 import terrain  # noqa: E402
 
@@ -23,7 +25,7 @@ VERSIONS = ("1.20.1", "1.21.1", "26.1.2")
 
 
 def build():
-    """Returns {path from the repository root: JSON value}."""
+    """Returns {path from the repository root: JSON value, or bytes}."""
     files = {}
 
     def shared(path, value):
@@ -55,6 +57,7 @@ def build():
         for name in biomes.BIOMES:
             versioned(version, "wildycraft/worldgen/biome/" + name, biomes.biome(name, modern))
     files.update(blocks.files(SHARED, VERSIONED))
+    files.update(structures.files(SHARED, VERSIONED))
     return files
 
 
@@ -62,8 +65,20 @@ def render(value):
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
 
+def is_current(path, value):
+    """Of a compressed file, only what is in it counts, as not every Python compresses alike."""
+    if not path.is_file():
+        return False
+    if isinstance(value, bytes):
+        return gzip.decompress(path.read_bytes()) == gzip.decompress(value)
+    return path.read_text(encoding="utf-8") == render(value)
+
+
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(value, bytes):
+        path.write_bytes(value)
+        return
     path.write_text(render(value), encoding="utf-8")
 
 
@@ -75,7 +90,7 @@ def main():
     stale = []
     for path, value in files.items():
         target = ROOT / path
-        if not target.is_file() or target.read_text(encoding="utf-8") != render(value):
+        if not is_current(target, value):
             stale.append(path)
             if not args.check:
                 write(target, value)

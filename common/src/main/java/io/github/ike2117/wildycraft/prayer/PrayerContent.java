@@ -26,6 +26,10 @@ public final class PrayerContent {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.ITEM);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BLOCK);
 
+    /** How well altars withstand blasts: like stone, and the dark one, which nobody can bring back, like obsidian. */
+    private static final float BLAST = 6.0F;
+    private static final float OBSIDIAN = 1200.0F;
+
     public static final RegistrySupplier<Item> PRAYER_BOOK = ITEMS.register("prayer_book",
             () -> new PrayerBookItem(itemProperties("prayer_book").stacksTo(1).rarity(Rarity.UNCOMMON)));
     private static final RegistrySupplier<Item> GILDED = altar("prayer_altar", PrayerAltarBlock.Tier.GILDED,
@@ -44,7 +48,7 @@ public final class PrayerContent {
 
     private static RegistrySupplier<Item> altar(String name, PrayerAltarBlock.Tier tier, MapColor color, SoundType sound) {
         RegistrySupplier<Block> block = BLOCKS.register(name, () -> new PrayerAltarBlock(tier,
-                altarProperties(blockProperties(name), color, sound)));
+                altarProperties(blockProperties(name), color, sound).explosionResistance(tier == PrayerAltarBlock.Tier.DARK ? OBSIDIAN : BLAST)));
         //? if >=26.1 {
         return ITEMS.register(name, () -> new BlockItem(block.get(), itemProperties(name).useBlockDescriptionPrefix()));
         //?} else {
@@ -54,7 +58,7 @@ public final class PrayerContent {
 
     /** What all altars have in common. Those of other woods are in {@link WoodenAltars}. */
     static BlockBehaviour.Properties altarProperties(BlockBehaviour.Properties properties, MapColor color, SoundType sound) {
-        return properties.mapColor(color).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+        return properties.mapColor(color).strength(3.0F, BLAST).requiresCorrectToolForDrops()
                 .sound(sound).noOcclusion().lightLevel(state -> 7);
     }
 

@@ -259,6 +259,12 @@ The game works that fog out for every second pixel along both sides of the scree
 fog of a shader that does so for every pixel, which only this test has, also after the window has changed its size and the game has loaded
 its resources again. On 1.20.1 and 1.21.1 it also adds a resource pack with a broken shader, then with each of the two shaders of an older version of the mod in turn: the game has
 to go on without the fog and have it again after the pack is gone, which is also the time that its resources are loaded again. The pictures `distant_fog_half….png` have both.
+`gielinor.chaos_temple` finds the temples around the origin and compares three of them with their template, block by block. It also checks that the ground
+fits, that one can walk to the altar and the chest, and that the chest has loot. In its pictures nothing should float, and the altar should stand in the
+middle of its steps between the candles. `gielinor.chaos_temple_guards` counts its wither skeletons: they come when a player is near, come back after they have been
+killed, also after the world has been opened again, and stay away in Peaceful and while the game rule forbids mobs. It notes how long that took.
+The test world has structures for this, but its Overworld has none.
+Both run after the landscapes, as the search for temples leaves the client of 1.20.1 too little memory to draw these in time.
 The `gielinor.sapling…` tests grow every kind of Gielinor's saplings, also where there is no room, and count how often they grow and drop.
 In `look-planted-trees` the five trees should look like those of the worldgen, and in the pictures of saplings each should differ from its neighbours.
 `gielinor.seeds_near` checks that the steps of Troll Country end at its borders, in all of its worlds.
