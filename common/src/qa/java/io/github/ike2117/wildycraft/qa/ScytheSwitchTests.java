@@ -47,7 +47,7 @@ final class ScytheSwitchTests {
         } finally {
             EquipmentTests.apothicCritBase(q, originalCrit);
         }
-        if (!q.spec.pictures()) {
+        if (!q.pictures()) {
             pictures(q, "2d", SCYTHE, 24);
             return;
         }

@@ -153,7 +153,7 @@ final class GielinorAirTests {
 
     /** Real rivers in the Fremennik lands and in the Wilderness: what the camera gets, and the sound. */
     static void rivers(QaContext q) {
-        try (GielinorVisit visit = new GielinorVisit(q, q.spec.pictures() ? 8 : 4)) {
+        try (GielinorVisit visit = new GielinorVisit(q, q.pictures() ? 8 : 4)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             GielinorBiome[][] grid = q.server(() -> grid(GielinorMap.level(q).getChunkSource().randomState().sampler()));

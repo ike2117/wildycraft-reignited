@@ -29,3 +29,5 @@ jobs:
         run: ./gradlew checkstyleRulesTest
       - name: Check rules and build with zero warnings
         run: ./gradlew check collectJars --continue
+      - name: Verify release jars on production servers
+        run: ./gradlew -I qa/packaged/probe.gradle --continue :forge:1.20.1:qaPackaged :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged

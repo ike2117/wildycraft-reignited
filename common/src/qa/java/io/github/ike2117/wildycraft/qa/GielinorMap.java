@@ -51,12 +51,12 @@ final class GielinorMap {
         this.step = step;
     }
 
-    static ServerLevel level(QaContext q) {
-        return Objects.requireNonNull(q.mc.getSingleplayerServer().getLevel(GielinorWorld.GIELINOR), "no Gielinor dimension");
+    static ServerLevel level(QaServerContext q) {
+        return Objects.requireNonNull(q.minecraftServer().getLevel(GielinorWorld.GIELINOR), "no Gielinor dimension");
     }
 
     /** The map of the world that is open, worked out afresh. */
-    static GielinorMap sample(QaContext q) {
+    static GielinorMap sample(QaServerContext q) {
         return sample(q, sampler(q), STEP);
     }
 
@@ -64,17 +64,17 @@ final class GielinorMap {
      * The same, but only worked out once for each world that is opened. For tests that look for a place, not for those that
      * check whether the map stays the same.
      */
-    static GielinorMap known(QaContext q) {
+    static GielinorMap known(QaServerContext q) {
         Climate.Sampler sampler = sampler(q);
-        return q.runtime.maps.computeIfAbsent(sampler, any -> sample(q, sampler, STEP));
+        return q.host.maps().computeIfAbsent(sampler, any -> sample(q, sampler, STEP));
     }
 
-    private static Climate.Sampler sampler(QaContext q) {
+    private static Climate.Sampler sampler(QaServerContext q) {
         return q.server(() -> level(q).getChunkSource().randomState().sampler());
     }
 
     /** The map of any world, with one sample every {@code step} blocks. */
-    static GielinorMap sample(QaContext q, Climate.Sampler sampler, int step) {
+    static GielinorMap sample(QaServerContext q, Climate.Sampler sampler, int step) {
         GielinorMap map = new GielinorMap(step);
         List<Integer> parts = IntStream.range(0, SIZE / ROWS).boxed().toList();
         QaWork.inOrder(q, parts, part -> map.fill(sampler, part * ROWS, (part + 1) * ROWS), any -> { });
@@ -161,7 +161,7 @@ final class GielinorMap {
                 }
             }
         }
-        QaContext.check(best != null, "no " + biome.path() + " on the map");
+        QaServerContext.check(best != null, "no " + biome.path() + " on the map");
         return best;
     }
 
@@ -204,7 +204,7 @@ final class GielinorMap {
                 }
             }
         }
-        QaContext.check(best != null && highest > 8, "the highest step in " + biome.path() + " is " + highest);
+        QaServerContext.check(best != null && highest > 8, "the highest step in " + biome.path() + " is " + highest);
         return best;
     }
 
@@ -222,7 +222,7 @@ final class GielinorMap {
                 }
             }
         }
-        QaContext.check(best != null && deepest > 10, "Karamja's volcano has a crater " + deepest + " blocks deep");
+        QaServerContext.check(best != null && deepest > 10, "Karamja's volcano has a crater " + deepest + " blocks deep");
         return best;
     }
 

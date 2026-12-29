@@ -17,6 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -27,7 +29,7 @@ final class QaSuite {
     static final String WORLD = "wildycraft-qa";
     /** Tests stay inside this arena around the origin, which is reset before each test. */
     static final int ARENA = 24;
-    static final int FLOOR = -61;
+    static final int FLOOR = QaServerContext.FLOOR;
     private static final long TEST_LIMIT_NANOS = 110_000_000_000L;
     private static final long STARTUP_LIMIT_NANOS = 600_000_000_000L;
 
@@ -80,6 +82,7 @@ final class QaSuite {
         QaTimes.Count first = runtime.times.count();
         int stalls = runtime.clock.stalls();
         runtime.deadline = start + TEST_LIMIT_NANOS;
+        runtime.activeTestId = id;
         QaContext q = new QaContext(runtime);
         boolean passed;
         String detail;
@@ -109,6 +112,7 @@ final class QaSuite {
                 detail += " | the clock was out of step during this test, see client.log";
             }
         } finally {
+            runtime.activeTestId = null;
             runtime.deadline = Long.MAX_VALUE;
         }
         System.out.println("[wildycraft-qa] " + id + " took " + (runtime.ticks() - firstTick) + " ticks, " + runtime.times.count().since(first));
@@ -188,19 +192,7 @@ final class QaSuite {
             ServerPlayer player = q.player();
             player.getInventory().clearContent();
             player.removeAllEffects();
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int x = -ARENA; x <= ARENA; x++) {
-                for (int z = -ARENA; z <= ARENA; z++) {
-                    for (int y = FLOOR - 2; y <= FLOOR + 20; y++) {
-                        BlockState wanted = y == FLOOR ? Blocks.GRASS_BLOCK.defaultBlockState()
-                                : y < FLOOR ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
-                        pos.set(x, y, z);
-                        if (level.getBlockState(pos) != wanted) {
-                            level.setBlock(pos, wanted, Block.UPDATE_CLIENTS);
-                        }
-                    }
-                }
-            }
+            resetArena(level);
             AABB box = new AABB(-ARENA - 8, FLOOR - 4, -ARENA - 8, ARENA + 8, FLOOR + 40, ARENA + 8);
             for (Entity entity : level.getEntities((Entity) null, box, entity -> !(entity instanceof Player))) {
                 entity.discard();
@@ -218,5 +210,55 @@ final class QaSuite {
             player.setDeltaMovement(0, 0, 0);
         });
         q.input.moveTo(0.5, -60, 0.5);
+    }
+
+    private static void resetArena(ServerLevel level) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int minChunk = (-ARENA) >> 4;
+        int maxChunk = ARENA >> 4;
+        for (int cx = minChunk; cx <= maxChunk; cx++) {
+            for (int cz = minChunk; cz <= maxChunk; cz++) {
+                resetChunk(level, level.getChunk(cx, cz), cx, cz, pos);
+            }
+        }
+    }
+
+    private static void resetChunk(ServerLevel level, LevelChunk chunk, int cx, int cz, BlockPos.MutableBlockPos pos) {
+        int minX = Math.max(-ARENA, cx << 4);
+        int maxX = Math.min(ARENA, (cx << 4) + 15);
+        int minZ = Math.max(-ARENA, cz << 4);
+        int maxZ = Math.min(ARENA, (cz << 4) + 15);
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        for (int y = FLOOR - 2; y <= FLOOR; y++) {
+            LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+            resetLayer(level, section, minX, maxX, minZ, maxZ, y, y == FLOOR ? grass : dirt, pos);
+        }
+        BlockState air = Blocks.AIR.defaultBlockState();
+        int minSection = (FLOOR + 1) >> 4;
+        int maxSection = (FLOOR + 20) >> 4;
+        for (int secY = minSection; secY <= maxSection; secY++) {
+            LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(secY << 4));
+            if (section.hasOnlyAir()) {
+                continue;
+            }
+            int yFrom = Math.max(FLOOR + 1, secY << 4);
+            int yTo = Math.min(FLOOR + 20, (secY << 4) + 15);
+            for (int y = yFrom; y <= yTo; y++) {
+                resetLayer(level, section, minX, maxX, minZ, maxZ, y, air, pos);
+            }
+        }
+    }
+
+    private static void resetLayer(ServerLevel level, LevelChunkSection section, int minX, int maxX, int minZ, int maxZ,
+                                   int y, BlockState wanted, BlockPos.MutableBlockPos pos) {
+        int ly = y & 15;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (section.getBlockState(x & 15, ly, z & 15) != wanted) {
+                    level.setBlock(pos.set(x, y, z), wanted, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
     }
 }

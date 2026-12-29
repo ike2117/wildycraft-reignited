@@ -72,7 +72,7 @@ final class GielinorTreeTests {
         Map<BlockPos, BlockState> found = new LinkedHashMap<>();
         for (BlockPos pos : box()) {
             BlockState state = level.getBlockState(pos);
-            if (QaContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
+            if (QaServerContext.id(state).startsWith(WildycraftMod.MOD_ID) || state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
                     || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)) {
                 found.put(pos.immutable(), state);
             }
@@ -98,12 +98,12 @@ final class GielinorTreeTests {
     // ---- Standing ----
 
     /** On a slope, by water and over a cave, no tree floats, replaces a fluid or reaches into the cave, and nor do its vines. */
-    static void stand(QaContext q) {
+    static void stand(QaServerContext q) {
         for (int run : new int[] {40, 3, 1}) {
             q.server(() -> lay(q.level(), run));
             for (String kind : Stream.concat(LEAFY.stream(), OTHERS.stream()).toList()) {
                 int count = q.server(() -> standing(q.level(), kind, run));
-                QaContext.check(count > 0 || run < 40, "no " + kind + " grows on level ground");
+                QaServerContext.check(count > 0 || run < 40, "no " + kind + " grows on level ground");
             }
         }
         q.server(() -> box().forEach(pos -> q.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
@@ -115,13 +115,13 @@ final class GielinorTreeTests {
             boolean grew = grow(level, kind, seed);
             Map<BlockPos, BlockState> tree = grown(level);
             String name = kind + " " + seed + " on a slope of 1 in " + run;
-            QaContext.equal(tree.isEmpty(), !grew, "whether nothing is there of " + name);
+            QaServerContext.equal(tree.isEmpty(), !grew, "whether nothing is there of " + name);
             for (BlockPos pos : tree.keySet()) {
                 int ground = MIDDLE.getY() - 1 + Math.floorDiv(pos.getX() - MIDDLE.getX(), run);
-                QaContext.check(pos.getY() > ground, name + " is in the ground, a stream or the cave at " + pos.toShortString());
+                QaServerContext.check(pos.getY() > ground, name + " is in the ground, a stream or the cave at " + pos.toShortString());
             }
             List<BlockPos> floating = floating(level, tree, SLENDER.contains(kind));
-            QaContext.check(floating.isEmpty(), floating.size() + " blocks of " + name + " float: " + floating.stream().limit(5).toList());
+            QaServerContext.check(floating.isEmpty(), floating.size() + " blocks of " + name + " float: " + floating.stream().limit(5).toList());
             tree.keySet().forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
             count += grew ? 1 : 0;
         }
@@ -164,7 +164,7 @@ final class GielinorTreeTests {
     }
 
     /** Small mushrooms stand around a large one of Isafdar, each on a stem of its own. */
-    static void families(QaContext q) {
+    static void families(QaServerContext q) {
         q.server(() -> {
             lay(q.level(), 40);
             int whole = 0;
@@ -178,7 +178,7 @@ final class GielinorTreeTests {
             }
             box().forEach(pos -> q.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
             // Some small ones would stand in the streams beside.
-            QaContext.check(whole >= SEEDS * 2 / 3, "only " + whole + " of " + SEEDS + " families have small mushrooms");
+            QaServerContext.check(whole >= SEEDS * 2 / 3, "only " + whole + " of " + SEEDS + " families have small mushrooms");
         });
     }
 
@@ -201,7 +201,7 @@ final class GielinorTreeTests {
     // ---- Leaves ----
 
     /** Leaves stay as long as the tree stands, and all of them fall once its logs are gone. */
-    static void leaves(QaContext q) {
+    static void leaves(QaServerContext q) {
         q.server(() -> lay(q.level(), 40));
         for (String kind : LEAFY) {
             q.server(() -> {
@@ -221,12 +221,12 @@ final class GielinorTreeTests {
     static void falls(ServerLevel level, String name) {
         List<BlockPos> leaves = leavesOf(level);
         List<BlockState> barked = grown(level).values().stream().filter(GielinorTreeTests::hasBarkAllRound).toList();
-        QaContext.check(barked.isEmpty(), name + " has wood with bark on its ends: " + barked);
-        QaContext.check(!leaves.isEmpty(), name + " has " + leaves.size() + " leaves");
-        QaContext.check(leaves.stream().noneMatch(pos -> level.getBlockState(pos).getValue(LeavesBlock.PERSISTENT)),
+        QaServerContext.check(barked.isEmpty(), name + " has wood with bark on its ends: " + barked);
+        QaServerContext.check(!leaves.isEmpty(), name + " has " + leaves.size() + " leaves");
+        QaServerContext.check(leaves.stream().noneMatch(pos -> level.getBlockState(pos).getValue(LeavesBlock.PERSISTENT)),
                 name + " has leaves that never fall");
         age(level, leaves, 2);
-        QaContext.equal(leavesOf(level).size(), leaves.size(), "leaves of " + name + " while it stands");
+        QaServerContext.equal(leavesOf(level).size(), leaves.size(), "leaves of " + name + " while it stands");
         grown(level).forEach((pos, state) -> {
             if (state.is(BlockTags.LOGS)) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -234,12 +234,12 @@ final class GielinorTreeTests {
         });
         age(level, leaves, 3 * LeavesBlock.DECAY_DISTANCE);
         // Vines do not age, but fall with the wood that they hold on to.
-        QaContext.equal(grown(level).size(), 0, "leaves and vines of " + name + " after it was felled");
+        QaServerContext.equal(grown(level).size(), 0, "leaves and vines of " + name + " after it was felled");
     }
 
     /** Trees are made of ordinary logs, as Minecraft's are. The blocks with bark on all six sides are for builders. */
     static boolean hasBarkAllRound(BlockState state) {
-        return state.is(BlockTags.LOGS) && (QaContext.id(state).endsWith("_wood")
+        return state.is(BlockTags.LOGS) && (QaServerContext.id(state).endsWith("_wood")
                 || state.hasProperty(GielinorLogBlock.BARK) && state.getValue(GielinorLogBlock.BARK));
     }
 
@@ -265,7 +265,7 @@ final class GielinorTreeTests {
     }
 
     /** The same in the woods as they were generated, where trees grow through each other and against slopes. */
-    static void woods(QaContext q) {
+    static void woods(QaServerContext q) {
         for (GielinorMap.Spot spot : WOODS) {
             Map<BlockPos, BlockState> leaves = new HashMap<>();
             Map<BlockPos, BlockState> logs = new HashMap<>();
@@ -281,11 +281,11 @@ final class GielinorTreeTests {
                     && Math.abs((pos.getZ() >> 4) - (spot.z() >> 4)) < 2).toList();
             List<BlockPos> dying = inner.stream().filter(pos -> !alive.containsKey(pos)).toList();
             long persistent = inner.stream().filter(pos -> leaves.get(pos).getValue(LeavesBlock.PERSISTENT)).count();
-            QaContext.check(logs.values().stream().noneMatch(GielinorTreeTests::hasBarkAllRound), "wood with bark on its ends around " + spot);
-            QaContext.check(inner.size() > 200, "only " + inner.size() + " leaves around " + spot);
-            QaContext.check(dying.isEmpty(), dying.size() + " leaves around " + spot + " are too far from wood: "
+            QaServerContext.check(logs.values().stream().noneMatch(GielinorTreeTests::hasBarkAllRound), "wood with bark on its ends around " + spot);
+            QaServerContext.check(inner.size() > 200, "only " + inner.size() + " leaves around " + spot);
+            QaServerContext.check(dying.isEmpty(), dying.size() + " leaves around " + spot + " are too far from wood: "
                     + dying.stream().limit(5).toList());
-            QaContext.equal(persistent, 0L, "leaves around " + spot + " that never fall");
+            QaServerContext.equal(persistent, 0L, "leaves around " + spot + " that never fall");
             q.note(inner.size() + " leaves live around " + spot.x() + ", " + spot.z());
         }
     }
@@ -305,39 +305,44 @@ final class GielinorTreeTests {
     // ---- Timber ----
 
     /** The game knows leaves for what they are. */
-    static void timber(QaContext q) {
-        q.server(() -> LEAVES.forEach(leaves -> QaContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves")));
+    static void timber(QaServerContext q) {
+        q.server(() -> LEAVES.forEach(leaves -> QaServerContext.check(QaItems.stack(leaves).is(ItemTags.LEAVES), leaves + " are no leaves")));
     }
 
-    private static final BlockPos BENCH = new BlockPos(0, QaSuite.FLOOR + 1, 4);
+    static final List<String> WOOD_NAMES = List.of("willow", "yew", "charred", "bleached", "maple", "palm", "magic");
+    private static final BlockPos BENCH = new BlockPos(0, QaServerContext.FLOOR + 1, 4);
     private static final int BURNING = 6000;
 
+    static boolean burns(String wood) {
+        return !wood.equals("charred");
+    }
+
     /** A composter takes all leaves. The first of them always counts. */
-    static void compost(QaContext q) {
+    static void compost(QaServerContext q) {
         q.server(() -> LEAVES.forEach(leaves -> {
             BlockState empty = Blocks.COMPOSTER.defaultBlockState();
             q.level().setBlockAndUpdate(BENCH, empty);
-            BlockState filled = ComposterBlock.insertItem(q.player(), empty, q.level(), QaItems.stack(leaves), BENCH);
-            QaContext.equal(filled.getValue(ComposterBlock.LEVEL), 1, "how full a composter is with " + leaves);
+            BlockState filled = ComposterBlock.insertItem(null, empty, q.level(), QaItems.stack(leaves), BENCH);
+            QaServerContext.equal(filled.getValue(ComposterBlock.LEVEL), 1, "how full a composter is with " + leaves);
         }));
     }
 
     /** The stars in magic leaves and the embers in charred logs shine in the dark but light nothing. Fire eats logs and leaves as it eats vanilla's, but not charred logs or leaves full of water. */
-    static void fire(QaContext q) {
+    static void fire(QaServerContext q) {
         q.server(() -> {
             List<String> burnt = new ArrayList<>(LEAVES);
-            WoodSetTests.WOODS.stream().filter(WoodSetTests::burns).forEach(wood -> burnt.add(wood + "_log"));
+            WOOD_NAMES.stream().filter(GielinorTreeTests::burns).forEach(wood -> burnt.add(wood + "_log"));
             for (String block : burnt) {
-                QaContext.check(burns(q.level(), QaItems.block(block).defaultBlockState()), block + " does not burn");
+                QaServerContext.check(burns(q.level(), QaItems.block(block).defaultBlockState()), block + " does not burn");
             }
-            QaContext.check(!burns(q.level(), QaItems.block("charred_log").defaultBlockState()), "charred logs burn again");
+            QaServerContext.check(!burns(q.level(), QaItems.block("charred_log").defaultBlockState()), "charred logs burn again");
             for (String leaves : LEAVES) {
                 BlockState wet = QaItems.block(leaves).defaultBlockState().setValue(LeavesBlock.WATERLOGGED, true);
-                QaContext.check(!burns(q.level(), wet), leaves + " burn under water");
+                QaServerContext.check(!burns(q.level(), wet), leaves + " burn under water");
             }
             for (String dark : List.of("magic_leaves", "charred_log")) {
                 for (BlockState state : QaItems.block(dark).getStateDefinition().getPossibleStates()) {
-                    QaContext.equal(state.getLightEmission(), 0, "light from " + state);
+                    QaServerContext.equal(state.getLightEmission(), 0, "light from " + state);
                 }
             }
         });

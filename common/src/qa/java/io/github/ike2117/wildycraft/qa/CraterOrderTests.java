@@ -80,7 +80,7 @@ final class CraterOrderTests {
     private CraterOrderTests() {
     }
 
-    static void sameInAnyOrder(QaContext q) {
+    static void sameInAnyOrder(QaServerContext q) {
         List<Hole> craters = q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             shellHoles(level, everyChunkKnows(level));
@@ -89,11 +89,11 @@ final class CraterOrderTests {
             return found.stream().filter(hole -> hole.glow() < HOLE).toList();
         });
         long cores = craters.stream().filter(hole -> hole.glow() < GLOWING).count();
-        QaContext.check(cores >= LEAST, "only " + cores + " craters with a molten core");
+        QaServerContext.check(cores >= LEAST, "only " + cores + " craters with a molten core");
         for (boolean caves : new boolean[] {false, true}) {
             int lava = q.server(() -> craters.stream().mapToInt(crater -> dig(GielinorMap.level(q), crater, 1, caves)).sum());
             q.note(lava + " blocks of lava in " + craters.size() + " craters" + (caves ? " above caves" : ""));
-            QaContext.check(lava > 4 * cores, "only " + lava + " blocks of lava in " + cores + " cores");
+            QaServerContext.check(lava > 4 * cores, "only " + lava + " blocks of lava in " + cores + " cores");
         }
         for (boolean caves : new boolean[] {false, true}) {
             q.note(q.server(() -> made(GielinorMap.level(q), caves)) + " blocks of lava in " + MADE + " more" + (caves ? " above caves" : ""));
@@ -125,12 +125,12 @@ final class CraterOrderTests {
         List<Set<Hole>> lists = lists(level, MIDDLE, CHUNKS, 1);
         Set<Hole> all = new LinkedHashSet<>();
         lists.forEach(all::addAll);
-        QaContext.check(all.stream().filter(hole -> hole.glow() == HOLE).count() >= LEAST, "only " + all.size() + " craters and shell holes");
+        QaServerContext.check(all.stream().filter(hole -> hole.glow() == HOLE).count() >= LEAST, "only " + all.size() + " craters and shell holes");
         for (Hole hole : all) {
             for (int i = 0; i < CHUNKS * CHUNKS; i++) {
                 int x = (MIDDLE.x() >> 4) + i % CHUNKS - CHUNKS / 2;
                 int z = (MIDDLE.z() >> 4) + i / CHUNKS - CHUNKS / 2;
-                QaContext.check(!hole.reaches(x, z) || lists.get(i).contains(hole), "the chunk " + x + ", " + z + " does not know of " + hole);
+                QaServerContext.check(!hole.reaches(x, z) || lists.get(i).contains(hole), "the chunk " + x + ", " + z + " does not know of " + hole);
             }
         }
         return all;
@@ -149,11 +149,11 @@ final class CraterOrderTests {
             dug++;
             int beyond = hole.x() + (west == 0 ? -1 : 1);
             for (Land land : finished(level, hole, 1, false)) {
-                QaContext.check(land.top(hole.x(), hole.z(), false) < TOP, "nothing is dug in the middle of " + hole);
-                QaContext.check(land.top(beyond, hole.z(), false) < TOP, "nothing is dug beyond the border of a chunk in " + hole);
+                QaServerContext.check(land.top(hole.x(), hole.z(), false) < TOP, "nothing is dug in the middle of " + hole);
+                QaServerContext.check(land.top(beyond, hole.z(), false) < TOP, "nothing is dug beyond the border of a chunk in " + hole);
             }
         }
-        QaContext.check(dug >= SHELLS, "only " + dug + " shell holes at the border of a chunk");
+        QaServerContext.check(dug >= SHELLS, "only " + dug + " shell holes at the border of a chunk");
     }
 
     /** Digs the middles of many craters one column after the other, from both ends. */
@@ -195,7 +195,7 @@ final class CraterOrderTests {
                 found.add(new BlockPos(x - EDGE, 0, z));
             }
         }
-        QaContext.equal(found.size(), MADE, "places with uneven ground");
+        QaServerContext.equal(found.size(), MADE, "places with uneven ground");
         return found;
     }
 
@@ -228,7 +228,7 @@ final class CraterOrderTests {
         Set<BlockPos> differ = new LinkedHashSet<>(one.blocks.keySet());
         differ.addAll(other.blocks.keySet());
         differ.removeIf(pos -> one.get(pos).equals(other.get(pos)));
-        QaContext.check(differ.isEmpty(), differ.size() + " blocks around " + hole + " depend on the order of the chunks, caves " + one.caves + ": "
+        QaServerContext.check(differ.isEmpty(), differ.size() + " blocks around " + hole + " depend on the order of the chunks, caves " + one.caves + ": "
                 + differ.stream().limit(4).map(pos -> pos.toShortString() + " " + one.get(pos) + " or " + other.get(pos)).toList());
     }
 
@@ -239,7 +239,7 @@ final class CraterOrderTests {
             int dx = i % (2 * CORE + 1) - CORE;
             int dz = i / (2 * CORE + 1) - CORE;
             boolean deep = dx * dx + dz * dz > CORE * CORE || one.top(hole.x() + dx, hole.z() + dz, false) < TOP;
-            QaContext.check(deep, "old ground stands " + dx + ", " + dz + " from the middle of " + hole + ", caves " + caves);
+            QaServerContext.check(deep, "old ground stands " + dx + ", " + dz + " from the middle of " + hole + ", caves " + caves);
         }
         return one.lava();
     }
@@ -324,7 +324,7 @@ final class CraterOrderTests {
                 count++;
                 for (Direction side : Direction.values()) {
                     BlockPos beside = block.getKey().relative(side);
-                    QaContext.check(side == Direction.UP || get(beside).is(Blocks.LAVA) || GroundBlocks.isSolid(get(beside)),
+                    QaServerContext.check(side == Direction.UP || get(beside).is(Blocks.LAVA) || GroundBlocks.isSolid(get(beside)),
                             "the lava at " + block.getKey().toShortString() + " runs out to " + beside.toShortString() + ", caves " + caves);
                 }
             }

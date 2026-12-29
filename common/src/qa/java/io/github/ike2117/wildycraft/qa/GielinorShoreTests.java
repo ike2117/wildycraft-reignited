@@ -67,17 +67,17 @@ final class GielinorShoreTests {
     // ---- The sea ----
 
     /** Where the biome is the sea or a river there is water, also below high mountains. Seen once with dry sand up to Y 77. */
-    static void drySea(QaContext q) {
+    static void drySea(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         int[] seen = new int[1];
         QaWork.inOrder(q, LongStream.of(SEA_SEEDS).boxed().toList(), seed -> sea(level, worlds.apply(seed), seed), found -> {
             seen[0] += found.columns();
-            QaContext.check(found.dry().isEmpty(), found.dry().size() + " dry places in the sea with seed " + found.seed() + ": "
+            QaServerContext.check(found.dry().isEmpty(), found.dry().size() + " dry places in the sea with seed " + found.seed() + ": "
                     + found.dry().stream().limit(5).toList());
         });
         q.note(seen[0] + " places in seas and rivers have water");
-        QaContext.check(seen[0] > 10_000, "only " + seen[0] + " places in the sea");
+        QaServerContext.check(seen[0] > 10_000, "only " + seen[0] + " places in the sea");
     }
 
     private record Sea(long seed, int columns, List<String> dry) {
@@ -109,11 +109,11 @@ final class GielinorShoreTests {
     }
 
     /** In any world, Karamja and Fossil Island are islands far from all other land, and Fossil Island has three large parts. */
-    static void islands(QaContext q) {
+    static void islands(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         List<Long> seeds = LongStream.concat(LongStream.of(ISLAND_SEEDS), LongStream.range(0, MORE_ISLANDS)).boxed().toList();
         QaWork.inOrder(q, seeds, seed -> Map.entry(seed, GielinorIslands.flaws(worlds.apply(seed).sampler())),
-                world -> QaContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
+                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
     }
 
     // ---- Cliffs ----
@@ -122,7 +122,7 @@ final class GielinorShoreTests {
      * No band of Troll Country's rock stops in the middle of a wall. That was so wherever a part of a mountain's face was in the
      * biome of the sea, and in walls that stand in water. So this looks at every wall, whatever its biome and however high.
      */
-    static void trollBands(QaContext q) {
+    static void trollBands(QaServerContext q) {
         Map<String, Integer> broken = new TreeMap<>();
         List<String> places = new ArrayList<>();
         int[] counts = new int[2];
@@ -134,9 +134,9 @@ final class GielinorShoreTests {
             }
         }
         q.note(counts[0] + " blocks of " + counts[1] + " columns of wall are in their band");
-        QaContext.check(counts[1] >= ENOUGH_WALLS, "only " + counts[1] + " columns of wall");
+        QaServerContext.check(counts[1] >= ENOUGH_WALLS, "only " + counts[1] + " columns of wall");
         int all = broken.values().stream().mapToInt(Integer::intValue).sum();
-        QaContext.check(all * STRAY < counts[0], "in walls and not in their band: " + broken + ", as at " + places);
+        QaServerContext.check(all * STRAY < counts[0], "in walls and not in their band: " + broken + ", as at " + places);
     }
 
     private static void walls(ServerLevel level, int chunkX, int chunkZ, int[] counts, Map<String, Integer> broken, List<String> places) {
@@ -159,7 +159,7 @@ final class GielinorShoreTests {
                 boolean banded = state.equals(TrollRock.at(x, y, z));
                 counts[0] += banded ? 1 : 0;
                 if (!banded && PLAIN.contains(state.getBlock())) {
-                    broken.merge(QaContext.id(state) + " in " + QaCompat.path(level.getBiome(pos).unwrapKey().orElseThrow()), 1, Integer::sum);
+                    broken.merge(QaServerContext.id(state) + " in " + QaServerCompat.path(level.getBiome(pos).unwrapKey().orElseThrow()), 1, Integer::sum);
                     if (places.size() < 8) {
                         places.add(pos.toShortString() + " from " + foot + " to " + top);
                     }
@@ -196,7 +196,7 @@ final class GielinorShoreTests {
      * The tar swamp is wet, and what grows there is not burnt. Each part of the island has its own plants, and none has the sand
      * of the coast.
      */
-    static void fossilParts(QaContext q) {
+    static void fossilParts(QaServerContext q) {
         Map<GielinorBiome, Map<String, Integer>> all = new EnumMap<>(GielinorBiome.class);
         PARTS.forEach((part, spot) -> {
             Map<String, Integer> found = all.computeIfAbsent(part, any -> new TreeMap<>());
@@ -206,15 +206,15 @@ final class GielinorShoreTests {
                 q.server(() -> count(GielinorMap.level(q).getChunk(chunkX, chunkZ), part, found));
             }
             q.note(part.path() + ": " + found);
-            QaContext.equal(found.getOrDefault("sand", 0), 0, "sand on the ground of " + part.path());
-            QaContext.equal(found.getOrDefault("charred_log", 0), 0, "charred logs in " + part.path());
+            QaServerContext.equal(found.getOrDefault("sand", 0), 0, "sand on the ground of " + part.path());
+            QaServerContext.equal(found.getOrDefault("charred_log", 0), 0, "charred logs in " + part.path());
         });
         Map<String, Integer> swamp = all.get(GielinorBiome.FOSSIL_TAR_SWAMP);
         int wet = 100 * swamp.getOrDefault(WET, 0) / swamp.get(TOTAL);
         q.note(wet + "% of the tar swamp is under water");
-        QaContext.check(wet >= 20 && wet <= 70, wet + "% of the tar swamp is under water");
+        QaServerContext.check(wet >= 20 && wet <= 70, wet + "% of the tar swamp is under water");
         for (String block : List.of("bone_block", "terracotta_mushroom_cap", "bleached_log", "mud")) {
-            QaContext.check(swamp.getOrDefault(block, 0) > 20, "only " + swamp.get(block) + " " + block + " in the tar swamp");
+            QaServerContext.check(swamp.getOrDefault(block, 0) > 20, "only " + swamp.get(block) + " " + block + " in the tar swamp");
         }
         only(all, "bone_block", GielinorBiome.FOSSIL_TAR_SWAMP);
         only(all, "oak_log", GielinorBiome.FOSSIL_VALLEY);
@@ -222,7 +222,7 @@ final class GielinorShoreTests {
     }
 
     private static void only(Map<GielinorBiome, Map<String, Integer>> all, String block, GielinorBiome home) {
-        all.forEach((part, found) -> QaContext.check(found.getOrDefault(block, 0) > 20 == (part == home),
+        all.forEach((part, found) -> QaServerContext.check(found.getOrDefault(block, 0) > 20 == (part == home),
                 found.getOrDefault(block, 0) + " " + block + " in " + part.path()));
     }
 
@@ -242,14 +242,14 @@ final class GielinorShoreTests {
                 boolean water = state.is(Blocks.WATER);
                 ground = water || GroundBlocks.isEarth(state);
                 if (!state.isAir()) {
-                    found.merge(water ? WET : QaContext.id(state).replaceAll(".*:", ""), 1, Integer::sum);
+                    found.merge(water ? WET : QaServerContext.id(state).replaceAll(".*:", ""), 1, Integer::sum);
                 }
             }
         }
     }
 
     /** The pools of the swamp stay where they are: no water has air beside or below it, but where a cave was dug into a bank. */
-    static void tarStays(QaContext q) {
+    static void tarStays(QaServerContext q) {
         GielinorMap.Spot spot = PARTS.get(GielinorBiome.FOSSIL_TAR_SWAMP);
         List<String> open = new ArrayList<>();
         int[] seen = new int[1];
@@ -258,8 +258,8 @@ final class GielinorShoreTests {
                     (spot.z() >> 4) + chunk / PART_CHUNKS - PART_CHUNKS / 2, open, seen));
         }
         q.note(seen[0] + " blocks of water at the top of the tar swamp lie still");
-        QaContext.check(seen[0] > 1000, "only " + seen[0] + " blocks of water in the tar swamp");
-        QaContext.check(open.isEmpty(), open.size() + " ways out for the water of the tar swamp: " + open.stream().limit(8).toList());
+        QaServerContext.check(seen[0] > 1000, "only " + seen[0] + " blocks of water in the tar swamp");
+        QaServerContext.check(open.isEmpty(), open.size() + " ways out for the water of the tar swamp: " + open.stream().limit(8).toList());
     }
 
     private static void open(ServerLevel level, int chunkX, int chunkZ, List<String> open, int[] seen) {

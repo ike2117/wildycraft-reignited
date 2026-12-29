@@ -30,7 +30,7 @@ final class GielinorScreenTests {
     private GielinorScreenTests() {
     }
 
-    static void screen(QaContext q) {
+    static void screen(QaServerContext q) {
         Count count = new Count(new int[2], new int[2], new int[2]);
         for (int i = 0; i < CHUNKS * CHUNKS; i++) {
             int chunkX = (CORNER.x() >> 4) + i % CHUNKS;
@@ -41,10 +41,10 @@ final class GielinorScreenTests {
         int inside = count.percent(count.low(), 1);
         int roof = count.percent(count.roofed(), 1);
         q.note("leaves at eye level: " + border + "% at the border and " + inside + "% inside, where " + roof + "% has a roof of leaves");
-        QaContext.check(Math.min(count.all()[0], count.all()[1]) >= ENOUGH, "too little of the forest: " + count.all()[0] + ", " + count.all()[1]);
-        QaContext.check(border >= 40 && border > 2 * inside, "the border is open: leaves at " + border + "% of it, and at " + inside + "% inside");
-        QaContext.check(inside <= 20, "no room to walk: leaves at " + inside + "% of the ground");
-        QaContext.check(roof >= 60, "only " + roof + "% of the forest has a roof");
+        QaServerContext.check(Math.min(count.all()[0], count.all()[1]) >= ENOUGH, "too little of the forest: " + count.all()[0] + ", " + count.all()[1]);
+        QaServerContext.check(border >= 40 && border > 2 * inside, "the border is open: leaves at " + border + "% of it, and at " + inside + "% inside");
+        QaServerContext.check(inside <= 20, "no room to walk: leaves at " + inside + "% of the ground");
+        QaServerContext.check(roof >= 60, "only " + roof + "% of the forest has a roof");
     }
 
     private static void look(ServerLevel level, int chunkX, int chunkZ, Count count) {

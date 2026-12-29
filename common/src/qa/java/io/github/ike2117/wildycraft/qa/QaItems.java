@@ -47,7 +47,7 @@ final class QaItems {
     }
 
     static Item item(String path) {
-        QaContext.check(BuiltInRegistries.ITEM.containsKey(WildycraftMod.id(path)), "no item wildycraft:" + path);
+        QaServerContext.check(BuiltInRegistries.ITEM.containsKey(WildycraftMod.id(path)), "no item wildycraft:" + path);
         //? if >=26.1 {
         return BuiltInRegistries.ITEM.getValue(WildycraftMod.id(path));
         //?} else {
@@ -62,18 +62,18 @@ final class QaItems {
     /** One of vanilla's items. */
     static ItemStack vanilla(String path) {
         //? if >=26.1 {
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(QaCompat.key(Registries.ITEM, "minecraft", path)));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(QaServerCompat.key(Registries.ITEM, "minecraft", path)));
         //?} else {
-        /*return new ItemStack(BuiltInRegistries.ITEM.get(QaCompat.key(Registries.ITEM, "minecraft", path)));
+        /*return new ItemStack(BuiltInRegistries.ITEM.get(QaServerCompat.key(Registries.ITEM, "minecraft", path)));
         *///?}
     }
 
     /** One of vanilla's blocks. */
     static Block vanillaBlock(String path) {
         //? if >=26.1 {
-        return BuiltInRegistries.BLOCK.getValue(QaCompat.key(Registries.BLOCK, "minecraft", path));
+        return BuiltInRegistries.BLOCK.getValue(QaServerCompat.key(Registries.BLOCK, "minecraft", path));
         //?} else {
-        /*return BuiltInRegistries.BLOCK.get(QaCompat.key(Registries.BLOCK, "minecraft", path));
+        /*return BuiltInRegistries.BLOCK.get(QaServerCompat.key(Registries.BLOCK, "minecraft", path));
         *///?}
     }
 
@@ -87,7 +87,7 @@ final class QaItems {
     }
 
     /** For how many ticks something burns in a furnace. The loaders decide it before 26.1, which this is not compiled against. */
-    static int burnTime(QaContext q, ItemStack stack) {
+    static int burnTime(QaServerContext q, ItemStack stack) {
         //? if >=26.1 {
         return q.level().fuelValues().burnDuration(stack);
         //?} else {
@@ -106,7 +106,7 @@ final class QaItems {
     }
 
     /** What a furnace makes of something; empty if nothing. */
-    static ItemStack smelt(QaContext q, ItemStack stack) {
+    static ItemStack smelt(QaServerContext q, ItemStack stack) {
         //? if >=1.21 {
         SingleRecipeInput input = new SingleRecipeInput(stack);
         //?} else {
@@ -126,7 +126,7 @@ final class QaItems {
     }
 
     /** Everything that a stonecutter makes of something. */
-    static List<ItemStack> carve(QaContext q, ItemStack stack) {
+    static List<ItemStack> carve(QaServerContext q, ItemStack stack) {
         //? if >=1.21 {
         SingleRecipeInput input = new SingleRecipeInput(stack);
         //?} else {
@@ -146,9 +146,9 @@ final class QaItems {
     }
 
     /** Whether the player's recipe book has one of the mod's recipes. */
-    static boolean knows(QaContext q, String recipe) {
+    static boolean knows(QaServerContext q, String recipe) {
         //? if >=26.1 {
-        return q.player().getRecipeBook().contains(PrayerTests.recipeKey(recipe));
+        return q.player().getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, WildycraftMod.id(recipe)));
         //?} else {
         /*return q.player().getRecipeBook().contains(WildycraftMod.id(recipe));
         *///?}
@@ -156,11 +156,11 @@ final class QaItems {
 
     /** Count and id only, such as "9 wildycraft:rune_bar". */
     static String label(ItemStack stack) {
-        return stack.getCount() + " " + QaContext.id(stack);
+        return stack.getCount() + " " + QaServerContext.id(stack);
     }
 
     static Block block(String path) {
-        QaContext.check(BuiltInRegistries.BLOCK.containsKey(WildycraftMod.id(path)), "no block wildycraft:" + path);
+        QaServerContext.check(BuiltInRegistries.BLOCK.containsKey(WildycraftMod.id(path)), "no block wildycraft:" + path);
         //? if >=26.1 {
         return BuiltInRegistries.BLOCK.getValue(WildycraftMod.id(path));
         //?} else {
@@ -191,27 +191,31 @@ final class QaItems {
     }
 
     //? if >=1.21 {
-    static ItemStack enchant(QaContext q, ItemStack stack, ResourceKey<Enchantment> enchantment, int level) {
-        stack.enchant(PrayerItemTests.enchantment(q, enchantment), level);
+    static ItemStack enchant(QaServerContext q, ItemStack stack, ResourceKey<Enchantment> enchantment, int level) {
+        stack.enchant(enchantment(q, enchantment), level);
         return stack;
     }
 
-    static int level(QaContext q, ItemStack stack, ResourceKey<Enchantment> enchantment) {
-        return EnchantmentHelper.getItemEnchantmentLevel(PrayerItemTests.enchantment(q, enchantment), stack);
+    static int level(QaServerContext q, ItemStack stack, ResourceKey<Enchantment> enchantment) {
+        return EnchantmentHelper.getItemEnchantmentLevel(enchantment(q, enchantment), stack);
+    }
+
+    private static Holder<Enchantment> enchantment(QaServerContext q, ResourceKey<Enchantment> key) {
+        return q.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
     }
     //?} else {
-    /*static ItemStack enchant(QaContext q, ItemStack stack, Enchantment enchantment, int level) {
+    /*static ItemStack enchant(QaServerContext q, ItemStack stack, Enchantment enchantment, int level) {
         stack.enchant(enchantment, level);
         return stack;
     }
 
-    static int level(QaContext q, ItemStack stack, Enchantment enchantment) {
+    static int level(QaServerContext q, ItemStack stack, Enchantment enchantment) {
         return EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
     }
     *///?}
 
     /** What an anvil makes of a damaged copy of an item and something else; empty if it refuses. */
-    static ItemStack anvil(QaContext q, ItemStack damaged, ItemStack addition) {
+    static ItemStack anvil(QaServerContext q, ItemStack damaged, ItemStack addition) {
         AnvilMenu anvil = new AnvilMenu(0, q.player().getInventory());
         anvil.getSlot(0).set(damaged.copy());
         anvil.getSlot(1).set(addition.copy());
@@ -219,8 +223,8 @@ final class QaItems {
     }
 
     /** What a crafting grid makes; empty if nothing. */
-    static ItemStack craft(QaContext q, int width, int height, List<ItemStack> grid) {
-        QaContext.equal(grid.size(), width * height, "grid size");
+    static ItemStack craft(QaServerContext q, int width, int height, List<ItemStack> grid) {
+        QaServerContext.equal(grid.size(), width * height, "grid size");
         //? if >=1.21 {
         CraftingInput input = CraftingInput.of(width, height, grid);
         var recipe = q.level().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, q.level());
@@ -244,7 +248,7 @@ final class QaItems {
     }
 
     /** What every recipe makes that takes a crafting grid, of which there should not be more than one. */
-    static List<ItemStack> craftAll(QaContext q, int width, int height, List<ItemStack> grid) {
+    static List<ItemStack> craftAll(QaServerContext q, int width, int height, List<ItemStack> grid) {
         //? if >=1.21 {
         CraftingInput input = CraftingInput.of(width, height, grid);
         //?} else {
@@ -267,7 +271,7 @@ final class QaItems {
     }
 
     /** The paths of all of the mod's recipes. */
-    static List<String> recipes(QaContext q) {
+    static List<String> recipes(QaServerContext q) {
         return q.level().getServer().getRecipeManager().getRecipes().stream()
                 //? if >=26.1 {
                 .map(recipe -> recipe.id().identifier())

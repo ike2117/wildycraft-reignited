@@ -3,19 +3,24 @@
 Run commands from the repository root.
 
 ```sh
-./qa/run            # everything, before a merge
-./qa/run --quick    # while developing
-./qa/run --pictures # once after changes to visuals, terrain or assets
+./qa/run                                # everything, before opening or merging a PR
+./qa/run --quick --changed              # while developing: affected tests across all 3 versions
+./qa/run --quick --tag fog              # run a focused slice of a large suite
+./qa/run --quick --tag trees --skip-build # rerun without rebuilding when sources are unchanged
+./qa/run --pictures-for fog             # full run, with extra pictures only for the named suite/tag
+./qa/run --pictures                     # full run with every picture (global visuals, terrain or assets)
+./qa/run --list-tags
 ./qa/run --list-tests
 ./qa/run --target neoforge:26.1.2 --test smoke.world
 ```
 
 With no options, `./qa/run` makes one Gradle invocation to run
 `check collectJars`, try the three [packaged jars](packaged/README.md) on
-production servers and prepare the three development clients (Forge 1.20.1,
-NeoForge 1.21.1 and NeoForge 26.1.2). Each client then creates one fresh
-single-player world and runs every test in it, one after the other. The
-arena and the player are reset before each test.
+production servers and prepare the three development targets (Forge 1.20.1,
+NeoForge 1.21.1 and NeoForge 26.1.2). Server-only tests run on headless
+dedicated servers in parallel with the development clients, which create one
+fresh single-player world and run the remaining tests one after the other
+with the arena and player reset before each test.
 Multiplayer and dedicated-server gameplay has [its own runner](#multiplayer).
 The release jars in a real game client have [their own check](packaged/README.md#client-check),
 which `./qa/run` does not include.
@@ -23,12 +28,35 @@ which `./qa/run` does not include.
 Every client and server here loads the mods that Wildycraft requires, among
 them Apothic Attributes and its library Placebo.
 
-`--quick` or any target, suite or test filter gives a focused run, which
-skips the build checks and the packaged jars. `--quick` alone still runs
-every test on every client. Combine it with `--suite` or `--test` to check
-one change in about a minute. Add `--packaged` to include the packaged jars
-of the selected targets, or `--skip-packaged` to leave them out of a full
-run.
+`--quick` or any target, suite, tag, test or `--changed` filter gives a focused
+run, which skips the build checks and the packaged jars. `--quick` alone still
+runs every test on every target. Combine it with `--changed`, `--tag` or
+`--suite` to check one change across all three versions in about 1–3 minutes.
+Add `--packaged` to include the packaged jars of the selected targets, or
+`--skip-packaged` to leave them out of a full run.
+
+- `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
+  as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
+  `troll`, `fossil`, `trees`, `saplings`, `tour`, `look`) and `equipment`
+  (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
+  `fast`.
+- `--changed [REF]`: inspects git changes (against the merge-base with `main`
+  on feature branches, or `HEAD` plus the working tree) and picks matching
+  suites, tags or tests and scoped `--pictures-for` across all three versions,
+  printing why each was chosen. Add `--list-tests` to preview the selection.
+- `--pictures-for NAME`: enables extra pictures (and `only_with_pictures`
+  tests) only for the named suite or tag, avoiding a full 392-screenshot
+  `--pictures` run (313 additional pictures) when only one feature's visuals
+  changed.
+- `--skip-build`: reuses the last cached launch specs under
+  `build/qa/runner-cache/` when no sources or optional-mod settings have
+  changed since; refuses with an error if anything changed.
+- `--exhaustive`: runs the full 48-seed sweep in `gielinor` on all three
+  versions. By default `neoforge:26.1.2` runs all 48 seeds while `1.20.1` and
+  `1.21.1` check fingerprints, map sheets, regression seeds and a smaller
+  sample.
+- `--client-only`: forces every test onto dev clients instead of splitting
+  server-only tests onto headless servers.
 
 ## Pictures
 
@@ -50,10 +78,14 @@ at them (see [Reading a run](#reading-a-run)). It adds:
   `winged_armor`, among them the scythe in 3D
 
 It combines with every filter, as in `./qa/run --quick --suite stone
---pictures`. A picture test also runs without it when `--test` or
-`--suite` names it. In [tests.json](tests.json), `pictures` lists what a
-test takes on top, and `only_with_pictures` marks a test that has nothing
-else to do. In both kinds of run, a picture that is missing or that is not listed fails its test.
+--pictures`. When only one feature's visuals changed, use `--pictures-for
+<suite|tag>` instead of `--pictures` to take extra pictures (and
+`only_with_pictures` tests) only for that suite or tag. A picture test also
+runs without either flag when `--test`, `--suite` or `--tag` names it (for
+example, `--tag saplings` includes `gielinor.look_saplings`). In
+[tests.json](tests.json), `pictures` lists what a test takes on top, and
+`only_with_pictures` marks a test that has nothing else to do. In both kinds of
+run, a picture that is missing or that is not listed fails its test.
 
 ## Environment
 
@@ -100,11 +132,27 @@ other threads wait for it, for up to 10 seconds. `smoke.lockstep` checks
 that by hanging each of them in turn.
 
 Work that needs no game, such as checking the maps of many seeds, is spread
-over four threads
-([QaWork](../common/src/qa/java/io/github/ike2117/wildycraft/qa/QaWork.java)).
+over multiple threads (default 4, scaled by `-Dwildycraft.qa.work_threads`
+based on concurrency;
+[QaWork](../common/src/qa/java/io/github/ike2117/wildycraft/qa/QaWork.java)).
 Its results are still checked one by one in a fixed order. The test world is
-mapped once per client; only `gielinor.same_map` and `gielinor.reopened_world`, which are about that,
+mapped once per process; only `gielinor.same_map` and `gielinor.reopened_world`, which are about that,
 map it again.
+
+### Headless server track
+
+The 54 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+shores, trees, groves, lava, and tours when pictures are off) run automatically
+on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
+at 2.5 GiB of RAM each) unless `--client-only` is passed.
+
+- Server-only selections (`--tag trees`, `--tag wilderness`, `--tag troll`,
+  etc.) never start a client or Xvfb at all.
+- Mixed and full runs execute each target's headless server and dev client
+  concurrently within the machine's RAM budget, merging their outcomes into one
+  manifest-ordered summary.
+- Gradle uses its warm daemon when RAM allows, and switches to `--no-daemon`
+  automatically when free memory is tight for the planned clients and servers.
 
 `--realtime` plays at normal speed and draws every frame. Use it when a
 result may depend on that. The multiplayer runner always does, as it
@@ -120,8 +168,9 @@ error and 130 on interruption.
 - For a packaged jar, open `packaged/<target>/result.json` and the
   `qa-packaged.log` beside it.
 - Check `gradle.log` for build failures. For gameplay issues, start with
-  the first failing assertion in the target's `results.jsonl` and read the
-  surrounding events in `client.log`.
+  the first failing assertion in the target's `results.jsonl` (or
+  `server/results.jsonl` for headless server tests) and read the surrounding
+  events in `client.log`, or `server/server.log`.
 - `client.log` says how many ticks each test took, and how much of its
   time went into drawing, and for each view of Gielinor how long the chunks, the
   drawing and the search for more to draw took
@@ -327,7 +376,9 @@ was. See [chunkgen/README.md](chunkgen/README.md).
 ## Testing the runner
 
 `python3 -B qa/tests/test_runner.py -v` runs the runner's self-tests with
-simulated builds and clients, and `python3 -B qa/tests/test_chunkgen.py` those of the chunk generation tools. To check failure reporting in Minecraft,
+simulated builds and clients, `python3 -B qa/tests/test_changed.py -v` checks
+`--changed` selection, and `python3 -B qa/tests/test_chunkgen.py` runs those
+of the chunk generation tools. To check failure reporting in Minecraft,
 add `--inject-failure` to a focused run and expect exit code 1.
 
 ## Adding a gameplay check
@@ -341,10 +392,14 @@ add `--inject-failure` to a focused run and expect exit code 1.
    `q.waitServer` or `q.waitClient` and a tick limit, and put the observed
    values in failure messages.
 3. Register the method in `QaTests.all()` and add the same ID in the same
-   position in [tests.json](tests.json). The prefix before the dot names
-   the suite. List every screenshot by a unique filename and take it with
-   `q.screenshot`. Put those that no check needs under `pictures`: they are skipped without `--pictures`. If getting there takes time, ask
-   `q.spec.pictures()` first. Keep assertions out of a test that is `only_with_pictures`.
+   position in [tests.json](tests.json), with `tags` for filtering (and
+   `side` set to `"server"` or `"server_without_pictures"` when the test needs
+   no client or player — also register those in `QaServerTests`). The prefix
+   before the dot names the suite. List every screenshot by a unique filename
+   and take it with `q.screenshot`. Put those that no check needs under
+   `pictures`: they are skipped without `--pictures` or a matching
+   `--pictures-for`. If getting there takes time, ask `q.pictures()` first.
+   Keep assertions out of a test that is `only_with_pictures`.
 
 The harness is never part of a release jar. `gradle/qa.gradle` builds it
 into separate jars that only the QA launch specs load.

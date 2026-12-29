@@ -1,0 +1,77 @@
+package io.github.ike2117.wildycraft.qa;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Every headless server-capable gameplay test by id. Must never reference client classes or {@link QaContext} so
+ * dedicated-server runs stay DistCleaner-safe on Forge 1.20.1 and NeoForge 1.21.1.
+ */
+final class QaServerTests {
+    @FunctionalInterface
+    interface Test {
+        void run(QaServerContext q) throws Exception;
+    }
+
+    private QaServerTests() {
+    }
+
+    static Map<String, Test> all() {
+        Map<String, Test> tests = new LinkedHashMap<>();
+        tests.put("gielinor.classic_carvers", GielinorAtlasTests::classicCarvers);
+        tests.put("gielinor.atlas", GielinorAtlasTests::atlas);
+        tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
+        tests.put("gielinor.borders", GielinorSeedTests::borders);
+        tests.put("gielinor.islands", GielinorShoreTests::islands);
+        tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
+        tests.put("gielinor.oases", GielinorOasisTests::oases);
+        tests.put("gielinor.oases_meet", GielinorOasisTests::meet);
+        tests.put("gielinor.seeds_near", GielinorSeedTests::near);
+        tests.put("gielinor.craters", GielinorSeedTests::craters);
+        tests.put("gielinor.seeds_far", GielinorSeedTests::far);
+        tests.put("gielinor.same_map", GielinorSeedTests::sameMap);
+        tests.put("gielinor.replaced_terrain", GielinorSeedTests::replacedTerrain);
+        tests.put("gielinor.lakes_sink", GielinorGroundTests::lakesSink);
+        tests.put("gielinor.crater_elsewhere", GielinorGroundTests::craterElsewhere);
+        tests.put("gielinor.mixed_biomes", GielinorGroundTests::mixedBiomes);
+        tests.put("gielinor.old_worlds", GielinorGroundTests::oldWorlds);
+        tests.put("gielinor.steady_seeds", GielinorGroundTests::steadySeeds);
+        tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
+        tests.put("gielinor.cinder", GielinorGroundTests::cinder);
+        tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
+        tests.put("gielinor.crater_shapes", GielinorWastelandTests::craterShapes);
+        tests.put("gielinor.molten_craters", GielinorWastelandTests::moltenCraters);
+        tests.put("gielinor.crater_order", CraterOrderTests::sameInAnyOrder);
+        tests.put("gielinor.mounds", GielinorGroundTests::mounds);
+        tests.put("gielinor.troll_rock", GielinorGroundTests::trollRock);
+        tests.put("gielinor.troll_bands", GielinorShoreTests::trollBands);
+        tests.put("gielinor.fossil_parts", GielinorShoreTests::fossilParts);
+        tests.put("gielinor.tar_stays", GielinorShoreTests::tarStays);
+        tests.put("gielinor.arrival", GielinorGroundTests::arrival);
+        tests.put("gielinor.seamless", GielinorGroundTests::seamless);
+        tests.put("gielinor.no_steps", GielinorGroundTests::noSteps);
+        tests.put("gielinor.emeralds", GielinorGroundTests::emeralds);
+        tests.put("gielinor.peaks", GielinorPeakHeightTests::peaks);
+        tests.put("gielinor.summit", GielinorPeakHeightTests::summit);
+        tests.put("gielinor.fremennik_peaks", GielinorFremennikTests::everywhere);
+        tests.put("gielinor.trees_stand", GielinorTreeTests::stand);
+        tests.put("gielinor.leaves", GielinorTreeTests::leaves);
+        tests.put("gielinor.woods", GielinorTreeTests::woods);
+        tests.put("gielinor.timber", GielinorTreeTests::timber);
+        tests.put("gielinor.groves", GielinorGroveTests::sameInAnyOrder);
+        tests.put("gielinor.screen", GielinorScreenTests::screen);
+        tests.put("gielinor.sunflowers", GielinorGroveTests::sunflowers);
+        tests.put("gielinor.lonely_trees", GielinorGroveTests::lonelyTrees);
+        tests.put("gielinor.bounded_groves", GielinorGroveTests::boundedLists);
+        tests.put("gielinor.mushroom_families", GielinorTreeTests::families);
+        tests.put("gielinor.compost", GielinorTreeTests::compost);
+        tests.put("gielinor.fire", GielinorTreeTests::fire);
+        tests.put("gielinor.tour_heartland", GielinorTourServer::heartland);
+        tests.put("gielinor.tour_north", GielinorTourServer::north);
+        tests.put("gielinor.tour_east", GielinorTourServer::east);
+        tests.put("gielinor.tour_islands", GielinorTourServer::islands);
+        tests.put("gielinor.volcano", GielinorTourServer::volcano);
+        tests.put("gielinor.wilderness_lava", GielinorLavaTests::wildernessLava);
+        return tests;
+    }
+}
