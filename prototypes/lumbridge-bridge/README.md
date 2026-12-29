@@ -1,0 +1,52 @@
+# Bridges beside Lumbridge Castle: prototypes
+
+Three candidate bridges over the Lum, for the owner to choose from. Nothing here is compiled, tested or shipped: it lies outside every Gradle
+source set, and there is no worldgen or loot. Pictures are from Minecraft 26.1.2 (NeoForge), with blocks that 1.20.1 and 1.21.1 have as well.
+The designs are our own, with nothing copied from RuneScape.
+
+All three start on the lawn beside the castle, on the side away from its landing, 26 blocks from the castle's middle line. A paved path with
+lamps leads there from the gate. They use the castle's stone, white bands and lamps.
+
+| | Design | Method in `generate.py` |
+| --- | --- | --- |
+| A | Timber deck on stone piers, 5 blocks wide (3 to walk on), flat | `timber` |
+| B | Round stone arches with a low parapet, 7 wide (5 to walk on), rises 1.5 blocks | `arches` |
+| C | Pointed arches with battlements, two turrets on the middle pier and a gatehouse on the far bank, 7 wide, rises 2.5 blocks | `gated` |
+
+## How they stretch
+
+`Bridge.__init__` measures the river and picks how many spans there are and how wide each is, so that whole spans fit. Piers are always 3
+wide. A span is 7 to 10 blocks in A, 9 to 13 in B and 10 to 16 in C, where the number of spans is even so that a pier stands in the middle.
+What is left over (up to a few blocks) goes into the ends. Piers follow the riverbed down.
+
+`Bridge.check` makes sure that one can walk from the gate to the end of the far path without a jump and that boats fit below every span.
+
+| Seed | River flows past the castle's | Width at the bridge | Spans A / B / C |
+| --- | --- | --- | --- |
+| 2 (main pictures) | north | 56 to 59 | 5 / 4 / 4 |
+| 1 | north | 31 | 3 / 2 / 2 |
+| 4 (second long view) | south | 21 | 2 / 2 / 2 |
+| 5 | east | 28 | 3 / 2 / 2 |
+| 42 (third long view) | north | 111 | 9 / 8 / 6 |
+| 3 | west | more than 130, no far bank in the survey | none |
+
+## Taking the pictures again
+
+From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa/README.md) for the rest):
+
+```sh
+python3 prototypes/lumbridge-bridge/shoot.py scout --seed 2       # measures a world first, once for each seed
+python3 prototypes/lumbridge-bridge/shoot.py                      # all pictures of seed 2, about 95 seconds
+python3 prototypes/lumbridge-bridge/shoot.py b --only 3,4         # only some of one design
+python3 prototypes/lumbridge-bridge/shoot.py --long --seed 42     # the long views in another world
+python3 prototypes/lumbridge-bridge/widths.py build/look-test/lumbridge-bridge/builds/*/land.txt
+```
+
+Pictures go to `build/look-test/lumbridge-bridge/`, and the measured land and lists of blocks to `builds/<seed>/` in there.
+
+- `generate.py` draws in the castle's frame with the builder in `tools/gielinor/lumbridge_castle.py`. It stops at a block that one of the
+  three versions does not have.
+- `code/LumbridgeBridgePreview.java` finds the generated castle, builds beside it, takes the pictures and puts the land back.
+- `shoot.py` builds once and gives each design a client of its own, as many at a time as the QA harness would. Do not run it beside
+  `./qa/run`. It changes `QaTests.java`, `QaSuite.java` and `qa/tests.json` for that time, and does not start if one of them has changes. If it
+  is killed, restore those with `git checkout` and delete `LumbridgeBridgePreview.java` from the QA source set.

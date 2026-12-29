@@ -1,0 +1,324 @@
+package io.github.ike2117.wildycraft.qa;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.LumbridgeSite;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.CameraType;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Prototype only, 26.1.2 only: measures the Lum beside the generated castle for generate.py, and photographs the bridges that it wrote.
+ * All positions are in the castle's frame, see {@link LumbridgeCastle}: x over the river, z along it.
+ */
+final class LumbridgeBridgePreview {
+    private static final int VIEW = 14;
+    private static final int WEST = -60;
+    private static final int EAST = 150;
+    private static final int SIDE = 70;
+    private static final int TALL = 40;
+    private static final int LEAFY = 6;
+    private static final int MOST = 80_000;
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    private record Shot(String name, Vec3 eye, Vec3 target, int fov) {
+    }
+
+    /** What generate.py wrote. */
+    private static final class Plan {
+        final Map<BlockPos, String> blocks = new LinkedHashMap<>();
+        final List<int[]> ground = new ArrayList<>();
+        final List<int[]> clear = new ArrayList<>();
+        final List<Shot> shots = new ArrayList<>();
+    }
+
+    private LumbridgeBridgePreview() {
+    }
+
+    static void scout(QaContext q) throws IOException {
+        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+            q.gameMode(GameType.SPECTATOR);
+            LumbridgeCastle castle = arrive(q, visit);
+            q.note("bridge scout " + castle.site());
+            List<String> lines = q.server(() -> survey(GielinorMap.level(q), castle));
+            Files.write(Path.of(System.getenv("LUMBRIDGE_BRIDGE_DIR"), "land.txt"), lines);
+        }
+    }
+
+    static void a(QaContext q) throws IOException {
+        shoot(q, "a");
+    }
+
+    static void b(QaContext q) throws IOException {
+        shoot(q, "b");
+    }
+
+    static void c(QaContext q) throws IOException {
+        shoot(q, "c");
+    }
+
+    private static LumbridgeCastle arrive(QaContext q, GielinorVisit visit) {
+        LumbridgeCastle castle = q.server(() -> LumbridgeCastle.find(GielinorMap.level(q)));
+        look(visit, castle, new Vec3(45, 60, 20), new Vec3(46, 0, 20));
+        return castle;
+    }
+
+    /** One line for each column: x, z, the ground's highest block, and then ~ if the river is over it and t if a tree is. */
+    private static List<String> survey(ServerLevel level, LumbridgeCastle castle) {
+        List<String> lines = new ArrayList<>();
+        for (int x = WEST; x <= EAST; x++) {
+            for (int z = -SIDE; z <= SIDE; z++) {
+                BlockPos at = castle.at(x, 0, z);
+                int top = top(level, at.getX(), at.getZ());
+                boolean wet = level.getFluidState(new BlockPos(at.getX(), 62, at.getZ())).is(Fluids.WATER);
+                boolean tree = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 1 > Math.max(top, 62);
+                lines.add(x + " " + z + " " + (top - LumbridgeSite.SURFACE) + " " + (wet ? "~" : ".") + (tree ? "t" : "."));
+            }
+        }
+        return lines;
+    }
+
+    private static int top(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        for (int i = 0; i < 2 * TALL && !GroundBlocks.isEarth(level.getBlockState(pos)); i++) {
+            pos.move(0, -1, 0);
+        }
+        return pos.getY();
+    }
+
+    // ---- Pictures ----
+
+    private static Plan read(String design) throws IOException {
+        Plan plan = new Plan();
+        for (String line : Files.readAllLines(Path.of(System.getenv("LUMBRIDGE_BRIDGE_DIR"), design + ".txt"))) {
+            String[] part = line.split(" ");
+            switch (part[0]) {
+                case "b" -> plan.blocks.put(new BlockPos(number(part[1]), number(part[2]), number(part[3])), part[4]);
+                case "ground" -> plan.ground.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
+                case "clear" -> plan.clear.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
+                case "shot" -> plan.shots.add(new Shot(part[1], point(part, 2), point(part, 5), number(part[8])));
+                default -> throw new IllegalStateException("what is " + line);
+            }
+        }
+        return plan;
+    }
+
+    private static int number(String text) {
+        return Integer.parseInt(text);
+    }
+
+    private static Vec3 point(String[] part, int from) {
+        return new Vec3(Double.parseDouble(part[from]), Double.parseDouble(part[from + 1]), Double.parseDouble(part[from + 2]));
+    }
+
+    private static void shoot(QaContext q, String design) throws IOException {
+        Plan plan = read(design);
+        int width = q.client(() -> q.mc.getWindow().getScreenWidth());
+        int height = q.client(() -> q.mc.getWindow().getScreenHeight());
+        int fov = q.client(() -> q.mc.options.fov().get());
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+            resize(q, 1920, 1080);
+            q.gameMode(GameType.SPECTATOR);
+            q.view(CameraType.FIRST_PERSON, true);
+            q.cmd("time set 4000");
+            LumbridgeCastle castle = arrive(q, visit);
+            q.server(() -> build(q, GielinorMap.level(q), castle, plan, before));
+            for (Shot shot : plan.shots) {
+                q.client(() -> q.mc.options.fov().set(shot.fov()));
+                look(visit, castle, shot.eye(), shot.target());
+                q.ticks(40);
+                q.screenshot(shot.name() + ".png");
+            }
+        } finally {
+            q.client(() -> q.mc.options.fov().set(fov));
+            q.server(() -> before.forEach((pos, state) -> GielinorMap.level(q).setBlock(pos, state, QUIET)));
+            resize(q, width, height);
+            q.cmd("time set 1000");
+        }
+    }
+
+    private static void look(GielinorVisit visit, LumbridgeCastle castle, Vec3 eye, Vec3 target) {
+        Vec3 from = castle.point(eye);
+        Vec3 way = castle.point(target).subtract(from);
+        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
+        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
+        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
+    }
+
+    private static void resize(QaContext q, int width, int height) {
+        q.client(() -> q.mc.getWindow().setWindowed(width, height));
+        q.waitClient("a window of " + width + "x" + height, 6000,
+                () -> q.mc.getMainRenderTarget().width == width && q.mc.getMainRenderTarget().height == height);
+        q.ticks(2);
+    }
+
+    // ---- Building ----
+
+    private static void build(QaContext q, ServerLevel level, LumbridgeCastle castle, Plan plan, Map<BlockPos, BlockState> before)
+            throws CommandSyntaxException {
+        clearTrees(level, castle, plan, before);
+        for (int[] each : plan.ground) {
+            BlockPos at = castle.at(each[0], each[1], each[2]);
+            turf(level, at.getX(), at.getZ(), at.getY(), before);
+        }
+        Map<String, BlockStateParser.BlockResult> parsed = new HashMap<>();
+        Map<BlockPos, BlockState> wanted = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> data = new HashMap<>();
+        for (Map.Entry<BlockPos, String> each : plan.blocks.entrySet()) {
+            BlockStateParser.BlockResult result = parsed.get(each.getValue());
+            if (result == null) {
+                result = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), each.getValue(), true);
+                parsed.put(each.getValue(), result);
+            }
+            BlockPos pos = castle.at(each.getKey());
+            wanted.put(pos, soaked(level, pos, result.blockState().rotate(castle.rotation())));
+            if (result.nbt() != null) {
+                data.put(pos, result.nbt());
+            }
+        }
+        wanted.forEach((pos, state) -> put(level, pos, state, before));
+        int gone = 0;
+        for (Map.Entry<BlockPos, BlockState> each : wanted.entrySet()) {
+            BlockState shaped = Block.updateFromNeighbourShapes(level.getBlockState(each.getKey()), level, each.getKey());
+            if (shaped.getBlock() != each.getValue().getBlock()) {
+                gone++;
+                q.note("cannot stay: " + each.getValue() + " at " + each.getKey().toShortString());
+            }
+            level.setBlock(each.getKey(), shaped, QUIET);
+        }
+        data.forEach((pos, tag) -> fill(level, pos, tag));
+        q.note("bridge of " + wanted.size() + " blocks, " + gone + " of them cannot stay");
+    }
+
+    private static BlockState soaked(ServerLevel level, BlockPos pos, BlockState state) {
+        return state.hasProperty(BlockStateProperties.WATERLOGGED) && level.getFluidState(pos).is(Fluids.WATER)
+                ? state.setValue(BlockStateProperties.WATERLOGGED, true) : state;
+    }
+
+    /** Gives a block its data, such as the patterns of a banner. */
+    private static void fill(ServerLevel level, BlockPos pos, CompoundTag tag) {
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (entity == null) {
+            throw new IllegalStateException("nothing takes the data at " + pos.toShortString());
+        }
+        entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        entity.setChanged();
+        level.sendBlockUpdated(pos, entity.getBlockState(), entity.getBlockState(), QUIET);
+    }
+
+    /** Gives a column its new top, with solid ground under it. */
+    private static void turf(ServerLevel level, int x, int z, int target, Map<BlockPos, BlockState> before) {
+        int top = top(level, x, z);
+        for (int y = Math.max(top, target) + 3; y > target; y--) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty()) {
+                put(level, pos, Blocks.AIR.defaultBlockState(), before);
+            }
+        }
+        for (int y = Math.min(top, target); y < target; y++) {
+            put(level, new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), before);
+        }
+        put(level, new BlockPos(x, target, z), Blocks.GRASS_BLOCK.defaultBlockState(), before);
+        if (Math.floorMod(x * 31 + z * 17 + x * z, 7) < 2) {
+            put(level, new BlockPos(x, target + 1, z), Blocks.SHORT_GRASS.defaultBlockState(), before);
+        }
+    }
+
+    /** Takes away whole trees that reach into the bridge or stand in front of a camera, and leaves the others whole. */
+    private static void clearTrees(ServerLevel level, LumbridgeCastle castle, Plan plan, Map<BlockPos, BlockState> before) {
+        List<int[]> spots = new ArrayList<>();
+        for (int[] each : plan.clear) {
+            BlockPos at = castle.at(each[0], 0, each[1]);
+            spots.add(new int[]{at.getX(), at.getZ(), each[2]});
+        }
+        List<BlockPos> logs = new ArrayList<>();
+        List<BlockPos> leaves = new ArrayList<>();
+        List<BlockPos> vines = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(castle.at(WEST, -7, -SIDE), castle.at(EAST, TALL, SIDE))) {
+            BlockState state = level.getBlockState(pos);
+            // The castle's own wood is no tree.
+            if (state.isAir() || castle.box().isInside(pos)) {
+                continue;
+            }
+            if (state.is(BlockTags.LOGS)) {
+                logs.add(pos.immutable());
+            } else if (state.is(BlockTags.LEAVES)) {
+                leaves.add(pos.immutable());
+            } else if (state.is(Blocks.VINE) || state.is(Blocks.BEE_NEST)) {
+                vines.add(pos.immutable());
+            }
+        }
+        Set<BlockPos> standing = new HashSet<>(logs);
+        Set<BlockPos> felled = new HashSet<>();
+        List<BlockPos> todo = new ArrayList<>(logs.stream().filter(pos -> isInWay(spots, pos, 3)).toList());
+        for (int i = 0; i < todo.size() && i < MOST; i++) {
+            BlockPos at = todo.get(i);
+            if (!standing.remove(at)) {
+                continue;
+            }
+            felled.add(at);
+            for (BlockPos beside : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+                if (standing.contains(beside)) {
+                    todo.add(beside.immutable());
+                }
+            }
+        }
+        for (BlockPos leaf : leaves) {
+            boolean orphan = felled.stream().anyMatch(log -> log.distManhattan(leaf) <= LEAFY + 3)
+                    && standing.stream().noneMatch(log -> log.distManhattan(leaf) <= LEAFY - 1);
+            if (orphan || isInWay(spots, leaf, 0)) {
+                put(level, leaf, Blocks.AIR.defaultBlockState(), before);
+            }
+        }
+        felled.forEach(pos -> put(level, pos, filling(level, pos), before));
+        vines.stream().filter(pos -> isInWay(spots, pos, LEAFY)).forEach(pos -> put(level, pos, Blocks.AIR.defaultBlockState(), before));
+    }
+
+    /** What takes the place of a trunk: water in the river, ground for roots, or nothing. */
+    private static BlockState filling(ServerLevel level, BlockPos pos) {
+        if (level.getFluidState(pos.above()).is(Fluids.WATER) || level.getFluidState(pos).is(Fluids.WATER)) {
+            return Blocks.WATER.defaultBlockState();
+        }
+        int earth = 0;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            earth += GroundBlocks.isEarth(level.getBlockState(pos.relative(side))) ? 1 : 0;
+        }
+        return earth > 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
+    }
+
+    private static boolean isInWay(List<int[]> spots, BlockPos pos, int more) {
+        return spots.stream().anyMatch(spot -> Math.hypot(spot[0] - pos.getX(), spot[1] - pos.getZ()) <= spot[2] + more);
+    }
+
+    private static void put(ServerLevel level, BlockPos pos, BlockState state, Map<BlockPos, BlockState> before) {
+        before.putIfAbsent(pos.immutable(), level.getBlockState(pos));
+        level.setBlock(pos, state, QUIET);
+    }
+}
