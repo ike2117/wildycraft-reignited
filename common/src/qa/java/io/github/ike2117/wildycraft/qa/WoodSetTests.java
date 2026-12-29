@@ -37,7 +37,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * to be the same in every way but its looks, its sounds, how hard its logs are and whether it burns.
  */
 final class WoodSetTests {
-    static final List<String> WOODS = List.of("willow", "yew", "charred", "bleached", "maple", "palm", "magic");
+    static final List<String> WOODS = GielinorTreeTests.WOOD_NAMES;
     /** What spruce is made into. S stands for the wood's name. */
     private static final List<String> BLOCKS = Stream.concat(Stream.of("S_log", "S_wood", "stripped_S_log", "stripped_S_wood", "S_planks",
             "S_stairs", "S_slab", "S_fence", "S_fence_gate", "S_door", "S_trapdoor", "S_sign", "S_wall_sign", "S_hanging_sign",
@@ -61,7 +61,7 @@ final class WoodSetTests {
     }
 
     static boolean burns(String wood) {
-        return !wood.equals("charred");
+        return GielinorTreeTests.burns(wood);
     }
 
     private static Block spruce(String name) {

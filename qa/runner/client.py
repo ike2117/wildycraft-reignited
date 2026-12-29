@@ -34,10 +34,12 @@ OTHER_WOODS = "-Dwildycraft.qa.other_woods="
 
 
 class Settings:
-    def __init__(self, test_timeout, target_timeout, inject_failure, realtime, pictures, xvfb, stop_event, say):
+    def __init__(self, test_timeout, target_timeout, inject_failure, realtime, pictures, xvfb, stop_event, say,
+                 *, exhaustive=False, work_threads=None, lp_threads=None):
         self.test_timeout, self.target_timeout = test_timeout, target_timeout
         self.inject_failure, self.realtime, self.xvfb = inject_failure, realtime, xvfb
         self.pictures, self.stop_event, self.say = pictures, stop_event, say
+        self.exhaustive, self.work_threads, self.lp_threads = exhaustive, work_threads, lp_threads
 
 
 class Pictures:
@@ -121,20 +123,38 @@ def write_scythe_settings(game_dir):
     (folder / "scythe.json").write_text('{"attackDamage": 40}\n', encoding="utf-8")
 
 
-def run_target(target, tests, run_dir, spec_path, cfg):
-    """Run one target and return its summary record. Never raises for expected failures."""
+def run_target(target, tests, run_dir, spec_path, cfg, *, inject_failure=None, exhaustive=None,
+               work_threads=None, lp_threads=None, known_shots=None):
+    """Run one target's client tests and return its summary record. Never raises for expected failures."""
     slug = target_slug(target)
     out = run_dir / slug
     game, shots = out / "game", out / "screenshots"
-    for d in (out, game, shots):
-        d.mkdir()  # fresh folders only: a pre-existing one would mean stale data
+    out.mkdir(exist_ok=True)
+    shots.mkdir(exist_ok=True)
+    game.mkdir()  # fresh folder only: a pre-existing one would mean stale data
     expected = [t["id"] for t in tests]
+    inject = cfg.inject_failure if inject_failure is None else inject_failure
+    exh = cfg.exhaustive if exhaustive is None else exhaustive
+    w_threads = cfg.work_threads if work_threads is None else work_threads
+    l_threads = cfg.lp_threads if lp_threads is None else lp_threads
+    picture_tests = [t["id"] for t in tests if t.get("pictures_enabled", cfg.pictures)]
     rec = {"target": target, "dir": slug, "status": "error", "passed": False, "exit_code": None,
            "duration_s": None, "startup_s": None, "log": "%s/client.log" % slug,
            "issues": [], "tests": []}
     token = secrets.token_hex(16)
-    spec = {"target": target, "run_token": token, "tests": expected,
-            "realtime": cfg.realtime, "pictures": cfg.pictures, "game_dir": str(game), "output_dir": str(out), "inject_failure": cfg.inject_failure}
+    spec = {
+        "target": target,
+        "run_token": token,
+        "tests": expected,
+        "realtime": cfg.realtime,
+        "pictures": cfg.pictures,
+        "picture_tests": picture_tests,
+        "exhaustive": exh,
+        "game_dir": str(game),
+        "output_dir": str(out),
+        "screenshot_dir": str(shots),
+        "inject_failure": inject,
+    }
     run_spec = out / "run-spec.json"
     run_spec.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
     write_options(game, cfg.realtime)
@@ -143,10 +163,14 @@ def run_target(target, tests, run_dir, spec_path, cfg):
         argv, spec_env = load_spec(spec_path, target)
     except ValueError as e:
         rec["issues"].append(str(e))
-        return _finish(rec, tests, out, {t: {"status": "not run", "detail": "", "duration_ms": None}
-                                         for t in expected}, {}, Pictures(tests, shots))
+        return finish_record(rec, tests, shots, game,
+                             {t: {"status": "not run", "detail": "", "duration_ms": None} for t in expected},
+                             {}, Pictures(tests, shots), known_shots=known_shots, disposable=DISPOSABLE)
     argv = [a.replace(PLACEHOLDER, str(game)) for a in argv]
-    argv.insert(1, "-Dwildycraft.qa.spec=%s" % run_spec)
+    jvm_props = ["-Dwildycraft.qa.spec=%s" % run_spec]
+    if w_threads is not None and w_threads >= 1:
+        jvm_props.append("-Dwildycraft.qa.work_threads=%d" % w_threads)
+    argv[1:1] = jvm_props
     extra_env = {k: v.replace(PLACEHOLDER, str(game)) for k, v in spec_env.items()}
 
     started = time.monotonic()
@@ -156,10 +180,10 @@ def run_target(target, tests, run_dir, spec_path, cfg):
         if cfg.xvfb:
             with display.Xvfb(cfg.xvfb, out / "xvfb.log") as xvfb:
                 exit_code, timed_out = _launch(target, argv, extra_env, xvfb.display, game, out,
-                                               token, cfg, rec, observed, pictures, started)
+                                               token, cfg, rec, observed, pictures, started, l_threads)
         else:
             exit_code, timed_out = _launch(target, argv, extra_env, None, game, out,
-                                           token, cfg, rec, observed, pictures, started)
+                                           token, cfg, rec, observed, pictures, started, l_threads)
     except display.DisplayError as e:
         rec["issues"].append(str(e))
         exit_code, timed_out = None, None
@@ -187,22 +211,23 @@ def run_target(target, tests, run_dir, spec_path, cfg):
             rec["issues"].append("client exited with code 0 although tests failed")
     if exit_code is not None:  # the client actually ran
         rec["issues"].extend(logscan.scan_file(out / "client.log", other_mods(argv)))
-    rec["issues"].extend(_crash_files(game))
+    rec["issues"].extend(crash_files(game, run_dir))
     for st in status.values():
         if st["status"] == "missing":
             st["status"] = "not run"
         elif st["status"] == "started":
             st["status"] = "incomplete"
-    if cfg.inject_failure and not any(s["status"] == "failed" for s in status.values()):
+    if inject and not any(s["status"] == "failed" for s in status.values()):
         rec["issues"].append("--inject-failure was requested but no test reported a failure")
-    return _finish(rec, tests, out, status, observed, pictures)
+    return finish_record(rec, tests, shots, game, status, observed, pictures,
+                         known_shots=known_shots, disposable=DISPOSABLE)
 
 
-def _launch(target, argv, extra_env, disp, game, out, token, cfg, rec, observed, pictures, started):
+def _launch(target, argv, extra_env, disp, game, out, token, cfg, rec, observed, pictures, started, lp_threads):
     """Run the client until it exits or a watchdog fires. Returns (exit_code, timeout_message)."""
     slug = target_slug(target)
     # The launch spec can supply loader variables, but the worker owns its display.
-    env = display.client_env({**os.environ, **extra_env}, disp)
+    env = display.client_env({**os.environ, **extra_env}, disp, lp_threads=lp_threads)
     (out / "launch.json").write_text(json.dumps(
         {"argv": argv, "env_overrides": extra_env, "cwd": str(game), "display": disp},
         indent=2) + "\n", encoding="utf-8")
@@ -214,70 +239,75 @@ def _launch(target, argv, extra_env, disp, game, out, token, cfg, rec, observed,
             rec["issues"].append("cannot launch %s: %s" % (argv[0], e))
             return None, None
         cfg.say("[%s] launched%s" % (slug, " on display %s" % disp if disp else ""))
-        last_progress, current, finished_at, timeout = started, None, None, None
-        began = {}
-        hard_deadline = started + cfg.target_timeout
-        try:
-            while proc.poll() is None:
-                if cfg.stop_event.wait(0.5):
-                    timeout = "interrupted by user"
-                    break
-                now = time.monotonic()
-                for r in tail.poll():
-                    if r.get("run_token") != token:
-                        continue
-                    last_progress = now
-                    if rec["startup_s"] is None:
-                        rec["startup_s"] = round(now - started, 1)
-                    kind, tid = r.get("type"), r.get("id")
-                    if kind in ("TEST_START", "TEST_RESULT") and not isinstance(tid, str):
-                        continue  # The final validation reports invalid IDs with line numbers.
-                    if kind == "TEST_START":
-                        current, began[tid] = tid, now
-                    elif kind == "TEST_RESULT":
-                        took = now - began.get(tid, now)
-                        observed[tid] = round(took, 1)
-                        pictures.finished(tid)
-                        mark = "PASS" if r.get("passed") is True else "FAIL"
-                        cfg.say("[%s] %s %s (%.1fs)%s" % (slug, mark, tid, took, "" if mark == "PASS"
-                                                          else " - %s" % r.get("detail", "")))
-                        current = None
-                    elif kind == "SUITE_COMPLETE":
-                        finished_at = now
-                    elif kind == "FATAL":
-                        cfg.say("[%s] FATAL %s" % (slug, r.get("detail", "")))
-                if now > hard_deadline:
-                    timeout = "target timeout after %ds" % cfg.target_timeout
-                elif finished_at and now - finished_at > EXIT_GRACE:
-                    timeout = "client did not exit within %ds of SUITE_COMPLETE" % EXIT_GRACE
-                elif rec["startup_s"] is None and now - started > STARTUP_TIMEOUT:
-                    timeout = "no results within %ds of launch (startup hung?)" % STARTUP_TIMEOUT
-                elif rec["startup_s"] is not None and not finished_at \
-                        and now - last_progress > cfg.test_timeout:
-                    timeout = "test timeout: %s made no progress for %ds" % (
-                        current or "next test", cfg.test_timeout)
-                if timeout:
-                    break
-        finally:
-            if proc.poll() is None:
-                cfg.say("[%s] stopping client (%s)" % (slug, timeout or "teardown"))
-            code = procs.stop(proc, grace=STOP_GRACE)
+        return watch_process(proc, slug, "client", tail, token, cfg, rec, observed, pictures, started)
+
+
+def watch_process(proc, label, kind_name, tail, token, cfg, rec, observed, pictures, started):
+    """Watch a running client or server process until exit, timeout, or stop_event."""
+    last_progress, current, finished_at, timeout = started, None, None, None
+    began = {}
+    hard_deadline = started + cfg.target_timeout
+    try:
+        while proc.poll() is None:
+            if cfg.stop_event.wait(0.5):
+                timeout = "interrupted by user"
+                break
+            now = time.monotonic()
+            for r in tail.poll():
+                if r.get("run_token") != token:
+                    continue
+                last_progress = now
+                if rec["startup_s"] is None:
+                    rec["startup_s"] = round(now - started, 1)
+                kind, tid = r.get("type"), r.get("id")
+                if kind in ("TEST_START", "TEST_RESULT") and not isinstance(tid, str):
+                    continue  # The final validation reports invalid IDs with line numbers.
+                if kind == "TEST_START":
+                    current, began[tid] = tid, now
+                elif kind == "TEST_RESULT":
+                    took = now - began.get(tid, now)
+                    observed[tid] = round(took, 1)
+                    pictures.finished(tid)
+                    mark = "PASS" if r.get("passed") is True else "FAIL"
+                    cfg.say("[%s] %s %s (%.1fs)%s" % (label, mark, tid, took, "" if mark == "PASS"
+                                                      else " - %s" % r.get("detail", "")))
+                    current = None
+                elif kind == "SUITE_COMPLETE":
+                    finished_at = now
+                elif kind == "FATAL":
+                    cfg.say("[%s] FATAL %s" % (label, r.get("detail", "")))
+            if now > hard_deadline:
+                timeout = "target timeout after %ds" % cfg.target_timeout
+            elif finished_at and now - finished_at > EXIT_GRACE:
+                timeout = "%s did not exit within %ds of SUITE_COMPLETE" % (kind_name, EXIT_GRACE)
+            elif rec["startup_s"] is None and now - started > STARTUP_TIMEOUT:
+                timeout = "no results within %ds of launch (startup hung?)" % STARTUP_TIMEOUT
+            elif rec["startup_s"] is not None and not finished_at \
+                    and now - last_progress > cfg.test_timeout:
+                timeout = "test timeout: %s made no progress for %ds" % (
+                    current or "next test", cfg.test_timeout)
+            if timeout:
+                break
+    finally:
+        if proc.poll() is None:
+            cfg.say("[%s] stopping %s (%s)" % (label, kind_name, timeout or "teardown"))
+        code = procs.stop(proc, grace=STOP_GRACE)
     return code, timeout
 
 
-def _crash_files(game):
+def crash_files(game, run_dir):
     found = []
     crash = game / "crash-reports"
     if crash.is_dir():
-        found += ["crash report: %s" % p.relative_to(game.parent.parent)
+        found += ["crash report: %s" % p.relative_to(run_dir)
                   for p in sorted(crash.iterdir())]
-    found += ["JVM crash log: %s" % p.relative_to(game.parent.parent)
+    found += ["JVM crash log: %s" % p.relative_to(run_dir)
               for p in sorted(game.glob("hs_err_pid*.log"))]
     return found
 
 
-def _finish(rec, tests, out, status, observed, pictures):
-    shots_dir = out / "screenshots"
+def finish_record(rec, tests, shots_dir, game_dir, status, observed, pictures, *,
+                  known_shots=None, disposable=DISPOSABLE):
     expected_shots = set()
     for t in tests:
         st = status[t["id"]]
@@ -296,13 +326,14 @@ def _finish(rec, tests, out, status, observed, pictures):
                 entry["detail"] += "; screenshot %s: %s" % (name, shot["problem"])
             entry["screenshots"].append(shot)
         rec["tests"].append(entry)
-    extra = sorted(p.name for p in shots_dir.glob("*") if p.name not in expected_shots)
+    allowed = expected_shots if known_shots is None else set(known_shots)
+    extra = sorted(p.name for p in shots_dir.glob("*") if p.name not in allowed)
     if extra:
         rec["notes"] = ["unexpected screenshot(s): %s" % ", ".join(extra)]
     rec["passed"] = not rec["issues"] and all(t["passed"] for t in rec["tests"])
     if rec["passed"]:
         rec["status"] = "passed"
-        rec["freed_bytes"] = _remove_disposable(out / "game")
+        rec["freed_bytes"] = remove_disposable(game_dir, disposable)
     elif any(i == "interrupted by user" for i in rec["issues"]):
         rec["status"] = "interrupted"
     else:
@@ -311,11 +342,15 @@ def _finish(rec, tests, out, status, observed, pictures):
 
 
 def _remove_disposable(game):
+    return remove_disposable(game, DISPOSABLE)
+
+
+def remove_disposable(game, names=DISPOSABLE):
     """Delete bulky per-run data (world, remap caches) from a passing target's own game dir."""
     if game.is_symlink() or game.parent.is_symlink():
         return 0
     freed = 0
-    for name in DISPOSABLE:
+    for name in names:
         path = game / name
         if path.is_symlink() or not path.is_dir():
             continue

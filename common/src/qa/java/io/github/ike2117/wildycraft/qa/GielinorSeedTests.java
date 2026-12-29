@@ -70,6 +70,7 @@ final class GielinorSeedTests {
     private static final long[] ONCE_STEPPED = {102, 161, 172, 86};
 
     private static final int SEEDS = 48;
+    private static final int QUICK_SEEDS = 8;
     /** All those that can border on Misthalin. */
     private static final List<GielinorBiome> GROUPS = List.of(TROLL_COUNTRY, FREMENNIK_ICELANDS, WILDERNESS, MORYTANIA_SWAMP,
             KANDARIN_WOODLANDS, TIRANNWN_FOREST, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH);
@@ -147,12 +148,12 @@ final class GielinorSeedTests {
     private GielinorSeedTests() {
     }
 
-    static RandomState state(QaContext q, long seed) {
+    static RandomState state(QaServerContext q, long seed) {
         return worlds(q).apply(seed);
     }
 
     /** Makes the noise of Gielinor in a world with any seed, on any thread. */
-    static LongFunction<RandomState> worlds(QaContext q) {
+    static LongFunction<RandomState> worlds(QaServerContext q) {
         return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             NoiseGeneratorSettings settings =
@@ -180,16 +181,17 @@ final class GielinorSeedTests {
      * them on several sides. Any land may be one of them but Karamja and Fossil Island,
      * and in some worlds the sea is.
      */
-    static void anySeed(QaContext q) {
-        FINGERPRINTS.forEach((seed, print) -> QaContext.equal(GielinorChart.of(state(q, seed).sampler()).seed(), print,
+    static void anySeed(QaServerContext q) {
+        FINGERPRINTS.forEach((seed, print) -> QaServerContext.equal(GielinorChart.of(state(q, seed).sampler()).seed(), print,
                 "what the map of seed " + seed + " follows from"));
         Set<Set<GielinorBiome>> sets = new HashSet<>();
         Map<GielinorBiome, Integer> counts = new EnumMap<>(GielinorBiome.class);
         Map<GielinorBiome, Set<Integer>> quadrants = new EnumMap<>(GielinorBiome.class);
         int[] numbers = new int[MOST_NEIGHBOURS + 1];
         int[] coasts = new int[1];
+        int seeds = q.spec.exhaustive() ? SEEDS : QUICK_SEEDS;
         LongFunction<RandomState> worlds = worlds(q);
-        QaWork.inOrder(q, list(LongStream.range(0, SEEDS)), seed -> {
+        QaWork.inOrder(q, list(LongStream.range(0, seeds)), seed -> {
             RandomState state = worlds.apply(seed);
             return new World(seed, state, GielinorMainland.of(state.sampler()));
         }, world -> {
@@ -197,9 +199,9 @@ final class GielinorSeedTests {
             GielinorMainland mainland = world.mainland();
             origin(q, world.state(), seed);
             Map<GielinorBiome, Double> angles = mainland.neighbours();
-            QaContext.check(angles.size() >= FEWEST_NEIGHBOURS && angles.size() <= MOST_NEIGHBOURS,
+            QaServerContext.check(angles.size() >= FEWEST_NEIGHBOURS && angles.size() <= MOST_NEIGHBOURS,
                     angles.keySet() + " border on Misthalin with seed " + seed);
-            QaContext.check(mainland.openSides() >= OPEN_SIDES,
+            QaServerContext.check(mainland.openSides() >= OPEN_SIDES,
                     "the mainland goes on on only " + mainland.openSides() + " of eight sides with seed " + seed);
             if (seed == KNOWN_SEED) {
                 known(angles);
@@ -212,50 +214,53 @@ final class GielinorSeedTests {
                 quadrants.computeIfAbsent(biome, any -> new HashSet<>()).add((int) (angle / (Math.PI / 2)));
             });
         });
-        q.note(sets.size() + " sets of neighbours in " + SEEDS + " worlds. How often each land is one: " + counts);
+        q.note(sets.size() + " sets of neighbours in " + seeds + " worlds. How often each land is one: " + counts);
         q.note("worlds by the number of neighbours, from 0: " + Arrays.toString(numbers) + "; Misthalin has a coast in " + coasts[0]);
-        QaContext.check(sets.size() >= 30, "only " + sets.size() + " sets of neighbours");
-        for (int number = FEWEST_NEIGHBOURS; number <= MOST_NEIGHBOURS; number++) {
-            QaContext.check(numbers[number] > 0, "no world with " + number + " neighbours of Misthalin");
+        if (!q.spec.exhaustive()) {
+            return;
         }
-        QaContext.check(coasts[0] >= SEEDS / 5 && coasts[0] <= SEEDS - SEEDS / 5, "Misthalin has a coast in " + coasts[0] + " worlds");
+        QaServerContext.check(sets.size() >= 30, "only " + sets.size() + " sets of neighbours");
+        for (int number = FEWEST_NEIGHBOURS; number <= MOST_NEIGHBOURS; number++) {
+            QaServerContext.check(numbers[number] > 0, "no world with " + number + " neighbours of Misthalin");
+        }
+        QaServerContext.check(coasts[0] >= SEEDS / 5 && coasts[0] <= SEEDS - SEEDS / 5, "Misthalin has a coast in " + coasts[0] + " worlds");
         for (GielinorBiome biome : GROUPS) {
             int count = counts.getOrDefault(biome, 0);
-            QaContext.check(count >= SEEDS / 8 && count <= SEEDS - SEEDS / 5, biome.path() + " borders on Misthalin in " + count);
-            QaContext.check(quadrants.get(biome).size() >= 3, biome.path() + " is only ever in " + quadrants.get(biome));
+            QaServerContext.check(count >= SEEDS / 8 && count <= SEEDS - SEEDS / 5, biome.path() + " borders on Misthalin in " + count);
+            QaServerContext.check(quadrants.get(biome).size() >= 3, biome.path() + " is only ever in " + quadrants.get(biome));
         }
     }
 
     /** The borders of Misthalin from up close: how many there are, and the rivers, mountains and islands that go with them. */
-    static void borders(QaContext q) {
+    static void borders(QaServerContext q) {
         LongFunction<RandomState> worlds = worlds(q);
         List<Long> seeds = list(LongStream.concat(LongStream.of(BORDERS), LongStream.range(0, MORE_BORDERS)));
         QaWork.inOrder(q, seeds, seed -> Map.entry(seed, GielinorBorders.flaws(worlds.apply(seed).sampler())),
-                world -> QaContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
+                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
     }
 
     private static void known(Map<GielinorBiome, Double> angles) {
         List<GielinorBiome> order = new ArrayList<>(angles.keySet());
         order.sort(Comparator.comparingDouble(angles::get));
-        QaContext.equal(order, KNOWN_ORDER, "the lands around Misthalin with seed " + KNOWN_SEED);
-        QaContext.near(Math.toDegrees(angles.get(order.get(0))), KNOWN_ANGLE, 6, "where the first is with seed " + KNOWN_SEED);
+        QaServerContext.equal(order, KNOWN_ORDER, "the lands around Misthalin with seed " + KNOWN_SEED);
+        QaServerContext.near(Math.toDegrees(angles.get(order.get(0))), KNOWN_ANGLE, 6, "where the first is with seed " + KNOWN_SEED);
     }
 
-    private static void origin(QaContext q, RandomState state, long seed) {
+    private static void origin(QaServerContext q, RandomState state, long seed) {
         GielinorBiome biome = GielinorMap.biome(0, 0, state.sampler());
-        QaContext.check(biome == MISTHALIN_PLAINS || biome == MISTHALIN_WOODS,
+        QaServerContext.check(biome == MISTHALIN_PLAINS || biome == MISTHALIN_WOODS,
                 "the origin is in " + biome.path() + " with seed " + seed);
         int height = q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             return level.getChunkSource().getGenerator().getBaseHeight(0, 0, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
         });
-        QaContext.check(height >= 63, "the ground at the origin is at " + height + " with seed " + seed);
+        QaServerContext.check(height >= 63, "the ground at the origin is at " + height + " with seed " + seed);
     }
 
     // ---- Six worlds near the origin ----
 
     /** Every world has all biomes near the origin, no cold land beside a hot one, and islands with sea all around. */
-    static void near(QaContext q) throws Exception {
+    static void near(QaServerContext q) throws Exception {
         BufferedImage sheet = sheet();
         LongFunction<RandomState> worlds = worlds(q);
         int[] panels = new int[1];
@@ -276,7 +281,7 @@ final class GielinorSeedTests {
         GielinorMap map = GielinorMap.sample(sampler, NEAR_STEP);
         Map<GielinorBiome, double[]> centres = map.centres(GielinorMap.NEAR);
         for (GielinorBiome biome : GielinorBiome.values()) {
-            QaContext.check(centres.containsKey(biome), "no " + biome.path() + " with seed " + seed);
+            QaServerContext.check(centres.containsKey(biome), "no " + biome.path() + " with seed " + seed);
         }
         neighbours(map, sampler, seed);
         islands(sampler, seed);
@@ -292,11 +297,11 @@ final class GielinorSeedTests {
             for (int z = -STEPS; z <= STEPS; z += STEPS_GRID) {
                 double moved = chart.terrace(x, z, STEPPED);
                 stepped += moved == 0 ? 0 : 1;
-                QaContext.check(moved == 0 || region(x, z, sampler) == TROLL_COUNTRY, "a step of Troll Country moves "
+                QaServerContext.check(moved == 0 || region(x, z, sampler) == TROLL_COUNTRY, "a step of Troll Country moves "
                         + region(x, z, sampler).path() + " by " + moved + " blocks at " + x + ", " + z + " with seed " + seed);
             }
         }
-        QaContext.check(stepped > 100, "only " + stepped + " places in Troll Country have steps with seed " + seed);
+        QaServerContext.check(stepped > 100, "only " + stepped + " places in Troll Country have steps with seed " + seed);
     }
 
     /** Refines every suspicious pair of samples, as there may be other land between the two. */
@@ -321,7 +326,7 @@ final class GielinorSeedTests {
             int x = Math.min(toX, fromX + i * QUART);
             int z = Math.min(toZ, fromZ + i * QUART);
             GielinorBiome next = GielinorMap.biome(x, z, sampler);
-            QaContext.check(!clash(last, next), last.path() + " beside " + next.path() + " at " + x + ", " + z + " with seed " + seed);
+            QaServerContext.check(!clash(last, next), last.path() + " beside " + next.path() + " at " + x + ", " + z + " with seed " + seed);
             last = next;
         }
     }
@@ -346,13 +351,13 @@ final class GielinorSeedTests {
             for (int z = -ISLANDS; z <= ISLANDS; z += NEAR_STEP) {
                 int island = chart.island(x, z);
                 if (island >= 0 && isDry(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler) && found.add(island)) {
-                    QaContext.check(isIsland(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler),
+                    QaServerContext.check(isIsland(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler),
                             region(x, z, sampler).path() + " at " + x + ", " + z + " is no island with seed " + seed);
                 }
             }
         }
-        QaContext.check(chart.islands() > 0, "no islands with seed " + seed);
-        QaContext.equal(found.size(), chart.islands(), "islands above the sea with seed " + seed);
+        QaServerContext.check(chart.islands() > 0, "no islands with seed " + seed);
+        QaServerContext.equal(found.size(), chart.islands(), "islands above the sea with seed " + seed);
     }
 
     /** Whether all land that hangs together with a place ends in the sea, looking at every quart. */
@@ -391,10 +396,10 @@ final class GielinorSeedTests {
     // ---- Craters ----
 
     /** Every crater is in the biome that fills it with lava, and deep enough for that, whatever region it is in. */
-    static void craters(QaContext q) {
+    static void craters(QaServerContext q) {
         LongFunction<RandomState> worlds = worlds(q);
         QaWork.inOrder(q, list(LongStream.of(ONCE_WITHOUT_LAVA)), seed -> Map.entry(seed, craters(worlds.apply(seed).sampler(), seed)),
-                world -> QaContext.check(world.getValue() >= CRATERS, "only " + world.getValue() + " craters with seed " + world.getKey()));
+                world -> QaServerContext.check(world.getValue() >= CRATERS, "only " + world.getValue() + " craters with seed " + world.getKey()));
     }
 
     private static int craters(Climate.Sampler sampler, long seed) {
@@ -418,7 +423,7 @@ final class GielinorSeedTests {
     private static void crater(int quartX, int quartZ, GielinorChart chart, Climate.Sampler sampler, long seed, Set<Long> seen) {
         GielinorBiome biome = GielinorBiomeSource.classify(quartX, quartZ, sampler);
         String where = "the crater at " + quartX * QUART + ", " + quartZ * QUART + " with seed " + seed;
-        QaContext.check(biome == WILDERNESS_VOLCANIC || biome == KARAMJA_VOLCANO, where + " is in " + biome.path());
+        QaServerContext.check(biome == WILDERNESS_VOLCANIC || biome == KARAMJA_VOLCANO, where + " is in " + biome.path());
         int lava = chart.craterLava(quartX * QUART, quartZ * QUART).orElseThrow();
         int columns = 0;
         int deep = 0;
@@ -433,11 +438,11 @@ final class GielinorSeedTests {
                 for (int side = 0; side < 9; side++) {
                     GielinorBiome near = GielinorBiomeSource.classify(x + (side % 3 - 1) * CRATER_MARGIN,
                             z + (side / 3 - 1) * CRATER_MARGIN, sampler);
-                    QaContext.equal(near, biome, "the biome in or beside " + where);
+                    QaServerContext.equal(near, biome, "the biome in or beside " + where);
                 }
             }
         }
-        QaContext.check(deep * DEEP_SHARE >= columns, where + " has deep lava in only " + deep + " of " + columns + " columns");
+        QaServerContext.check(deep * DEEP_SHARE >= columns, where + " has deep lava in only " + deep + " of " + columns + " columns");
     }
 
     private static long quart(int quartX, int quartZ) {
@@ -454,7 +459,7 @@ final class GielinorSeedTests {
     }
 
     /** Beyond the map, lands are large, and all climates have their share. */
-    static void far(QaContext q) throws Exception {
+    static void far(QaServerContext q) throws Exception {
         BufferedImage sheet = sheet();
         List<Integer> regions = new ArrayList<>();
         List<Integer> dry = new ArrayList<>();
@@ -481,7 +486,7 @@ final class GielinorSeedTests {
         q.note(String.format(Locale.ROOT, "beyond the map, regions are %.0f blocks wide on average and %d in the middle; "
                 + "%.0f and %d without crossing water", mean, median(regions),
                 dry.stream().mapToInt(run -> run).average().orElse(0), median(dry)));
-        QaContext.check(mean >= 900 && median(regions) >= 600, "regions are only " + mean + " and " + median(regions) + " blocks wide");
+        QaServerContext.check(mean >= 900 && median(regions) >= 600, "regions are only " + mean + " and " + median(regions) + " blocks wide");
     }
 
     private static int median(List<Integer> values) {
@@ -548,7 +553,7 @@ final class GielinorSeedTests {
         for (int column = 0; column < GielinorMap.SIZE; column++) {
             for (int row = 0; row < GielinorMap.SIZE; row++) {
                 GielinorMap.Spot spot = new GielinorMap.Spot(map.block(column), map.block(row));
-                QaContext.check(spot.distance() < BEYOND || !OVERSEAS.contains(owners[column][row]),
+                QaServerContext.check(spot.distance() < BEYOND || !OVERSEAS.contains(owners[column][row]),
                         owners[column][row].path() + " beyond the map at " + spot);
                 if (isFar(map, column, row) && map.at(column, row) != GIELINOR_OCEAN) {
                     land.merge(owners[column][row], 1, Integer::sum);
@@ -557,7 +562,7 @@ final class GielinorSeedTests {
         }
     }
 
-    private static void climates(QaContext q, Map<GielinorBiome, Integer> land) {
+    private static void climates(QaServerContext q, Map<GielinorBiome, Integer> land) {
         double all = 0;
         double cold = 0;
         double hot = 0;
@@ -569,11 +574,11 @@ final class GielinorSeedTests {
         String shares = String.format(Locale.ROOT, "%.0f%% cold, %.0f%% hot and %.0f%% temperate",
                 100 * cold / all, 100 * hot / all, 100 * (all - cold - hot) / all);
         q.note("land beyond the map: " + shares);
-        QaContext.check(cold > 0.08 * all && hot > 0.15 * all && all - cold - hot > 0.25 * all, "one-sided climate: " + shares);
+        QaServerContext.check(cold > 0.08 * all && hot > 0.15 * all && all - cold - hot > 0.25 * all, "one-sided climate: " + shares);
         // All but those that are part of another one's land, or islands of the map.
         for (GielinorBiome biome : GielinorBiome.values()) {
             boolean own = !WET.contains(biome) && biome != MISTHALIN_WOODS && biome != KHARIDIAN_OASIS && !OVERSEAS.contains(biome);
-            QaContext.check(!own || land.containsKey(biome), "no " + biome.path() + " beyond the map");
+            QaServerContext.check(!own || land.containsKey(biome), "no " + biome.path() + " beyond the map");
         }
     }
 
@@ -583,14 +588,14 @@ final class GielinorSeedTests {
      * What chunks are made of agrees with what the rest of the game asks the generator, and looking at another world in
      * between changes nothing.
      */
-    static void sameMap(QaContext q) {
+    static void sameMap(QaServerContext q) {
         RandomState one = state(q, 7);
         RandomState other = state(q, 8);
         GielinorMap first = GielinorMap.sample(q, one.sampler(), FAR_STEP);
         GielinorMap between = GielinorMap.sample(q, other.sampler(), FAR_STEP);
         same(first, GielinorMap.sample(q, one.sampler(), FAR_STEP), "after a look at another world");
         same(first, GielinorMap.sample(q, state(q, 7).sampler(), FAR_STEP), "in another world with the same seed");
-        QaContext.check(differences(first, between) > GielinorMap.SIZE, "two seeds have the same map");
+        QaServerContext.check(differences(first, between) > GielinorMap.SIZE, "two seeds have the same map");
 
         GielinorMap map = GielinorMap.sample(q);
         int compared = 0;
@@ -602,29 +607,29 @@ final class GielinorSeedTests {
     }
 
     /** Mods that compile or wrap the terrain's functions leave none that Gielinor's biomes know. They still have to find their map. */
-    static void replacedTerrain(QaContext q) {
+    static void replacedTerrain(QaServerContext q) {
         Climate.Sampler sampler = state(q, 7).sampler();
         Climate.Sampler replaced = ReplacedTerrain.all(sampler);
-        QaContext.equal(GielinorChart.of(replaced).seed(), GielinorChart.of(sampler).seed(), "the map behind replaced functions");
+        QaServerContext.equal(GielinorChart.of(replaced).seed(), GielinorChart.of(sampler).seed(), "the map behind replaced functions");
         same(GielinorMap.sample(q, sampler, FAR_STEP), GielinorMap.sample(q, replaced, FAR_STEP), "with replaced functions");
         // A thread that asks about two worlds in turns gets each one's own.
         Climate.Sampler other = ReplacedTerrain.all(state(q, 8).sampler());
         for (int i = 0; i < 4; i++) {
-            QaContext.equal(GielinorChart.of(i % 2 == 0 ? replaced : other).seed(),
+            QaServerContext.equal(GielinorChart.of(i % 2 == 0 ? replaced : other).seed(),
                     GielinorChart.of(i % 2 == 0 ? sampler : state(q, 8).sampler()).seed(), "the map in turn " + i);
         }
         Climate.Sampler foreign = ReplacedTerrain.only(sampler.temperature(), sampler);
         try {
             GielinorChart.of(foreign);
         } catch (IllegalStateException e) {
-            QaContext.check(e.getMessage().contains(ReplacedTerrain.class.getName()), "the error does not name what is in the way: " + e);
+            QaServerContext.check(e.getMessage().contains(ReplacedTerrain.class.getName()), "the error does not name what is in the way: " + e);
             q.note(e.getMessage());
             return;
         }
         throw new AssertionError("found a map behind terrain that has none");
     }
 
-    private static int chunk(QaContext q, GielinorMap.Spot spot) {
+    private static int chunk(QaServerContext q, GielinorMap.Spot spot) {
         return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
@@ -633,7 +638,7 @@ final class GielinorSeedTests {
                 int quartX = ((spot.x() >> 4) << 2) + (i & 3);
                 int quartZ = ((spot.z() >> 4) << 2) + (i >> 2);
                 GielinorBiome expected = GielinorBiomeSource.classify(quartX, quartZ, sampler);
-                QaContext.check(chunk.getNoiseBiome(quartX, 16, quartZ).is(expected.key()),
+                QaServerContext.check(chunk.getNoiseBiome(quartX, 16, quartZ).is(expected.key()),
                         "the chunk at " + spot + " is not " + expected.path());
             }
             return 16;
@@ -641,7 +646,7 @@ final class GielinorSeedTests {
     }
 
     static void same(GielinorMap one, GielinorMap other, String when) {
-        QaContext.equal(differences(one, other), 0, "places with another biome " + when);
+        QaServerContext.equal(differences(one, other), 0, "places with another biome " + when);
     }
 
     private static int differences(GielinorMap one, GielinorMap other) {

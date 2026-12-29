@@ -47,17 +47,17 @@ final class GielinorOasisTests {
     }
 
     /** Where a second oasis begins to shape the ground, there is no step in it, although the first one does so there as well. */
-    static void meet(QaContext q) {
+    static void meet(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         int[] places = new int[1];
         QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> steps(worlds.apply(seed).sampler()), steps -> {
             places[0] += steps.length;
             for (double step : steps) {
-                QaContext.check(step < STEEPEST, "a step of " + step + " blocks between two oases");
+                QaServerContext.check(step < STEEPEST, "a step of " + step + " blocks between two oases");
             }
         });
         q.note(places[0] + " places are where one oasis ends within another");
-        QaContext.check(places[0] > 0, "no two oases of these worlds meet");
+        QaServerContext.check(places[0] > 0, "no two oases of these worlds meet");
     }
 
     /** By how much the ground differs over a hair's breadth at places on the edge of all that an oasis shapes, within another one. */
@@ -97,10 +97,10 @@ final class GielinorOasisTests {
         return new double[] {(double) QaReflect.get(oasis, "x"), (double) QaReflect.get(oasis, "z"), SHAPED * (double) QaReflect.get(oasis, "radius")};
     }
 
-    static void oases(QaContext q) {
+    static void oases(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> Map.entry(seed, flaws(worlds.apply(seed).sampler())),
-                world -> QaContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": "
+                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": "
                         + world.getValue().stream().limit(5).toList()));
         int[] counts = new int[ENOUGH.length];
         List<String> leaks = new ArrayList<>();
@@ -111,9 +111,9 @@ final class GielinorOasisTests {
         }
         q.note("an oasis has " + counts[0] + " blocks of open water, " + counts[1] + " of grass and " + counts[2] + " of palm logs");
         for (int i = 0; i < counts.length; i++) {
-            QaContext.check(counts[i] >= ENOUGH[i], "too little water, grass or palms in an oasis: " + List.of(counts[0], counts[1], counts[2]));
+            QaServerContext.check(counts[i] >= ENOUGH[i], "too little water, grass or palms in an oasis: " + List.of(counts[0], counts[1], counts[2]));
         }
-        QaContext.check(leaks.isEmpty(), "water of an oasis has no bank at " + leaks.stream().limit(5).toList());
+        QaServerContext.check(leaks.isEmpty(), "water of an oasis has no bank at " + leaks.stream().limit(5).toList());
     }
 
     /** Everything about the oases of one world that is not as it should be. */

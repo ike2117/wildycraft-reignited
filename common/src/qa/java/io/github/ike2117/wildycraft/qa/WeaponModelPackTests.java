@@ -111,7 +111,7 @@ final class WeaponModelPackTests {
     }
 
     static void weapons(QaContext q) {
-        boolean all = q.spec.pictures();
+        boolean all = q.pictures();
         Difficulty original = q.server(() -> q.level().getDifficulty());
         EquipmentTests.difficulty(q, Difficulty.NORMAL);
         try {
@@ -184,7 +184,7 @@ final class WeaponModelPackTests {
     /** The Torva armor in one of its two looks. */
     private static void armor(QaContext q, String style) {
         torva(q, style);
-        if (q.spec.pictures()) {
+        if (q.pictures()) {
             enchanted(q, style);
             small(q, style, TORVA);
         }
@@ -197,7 +197,7 @@ final class WeaponModelPackTests {
         q.cmd("item replace entity @s weapon.offhand with wildycraft:" + weapon);
         q.ticks(15);
         q.screenshot(weapon + "-first.png");
-        if (!q.spec.pictures()) {
+        if (!q.pictures()) {
             return;
         }
         ProgressionArmorTests.portrait(q, weapon + "-third.png");
@@ -210,7 +210,7 @@ final class WeaponModelPackTests {
         q.view(CameraType.THIRD_PERSON_FRONT, true);
         q.input.hold("wildycraft:" + weapon);
         q.client(() -> q.mc.player.setYRot(-65));
-        if (q.spec.pictures()) {
+        if (q.pictures()) {
             lash(q, weapon, "third");
         }
         q.resetView();

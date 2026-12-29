@@ -22,7 +22,7 @@ import net.minecraft.world.level.biome.Climate;
  * before every frame and after every tick of the integrated server. Tests run on their own thread and hand each game action to the client thread (at the end of a tick) or
  * the integrated server thread, so test code reads top to bottom while all game state is touched on its owner thread.
  */
-public final class QaClientRuntime {
+public final class QaClientRuntime implements QaServerHost {
     /** So many quarters of a second a task of the server may take to begin. */
     private static final int STUCK_POLLS = 4;
     private static QaClientRuntime instance;
@@ -45,6 +45,8 @@ public final class QaClientRuntime {
     private long wantedTick = Long.MAX_VALUE;
     /** Nano time after which waits of the running test fail; Long.MAX_VALUE outside tests. */
     volatile long deadline = Long.MAX_VALUE;
+    /** Currently executing test id, for per-test picture checks. */
+    volatile String activeTestId;
 
     private QaClientRuntime(Minecraft mc, QaSpec spec, QaReporter reporter) {
         this.mc = mc;
@@ -170,8 +172,50 @@ public final class QaClientRuntime {
         System.exit(code);
     }
 
-    long ticks() {
+    @Override
+    public MinecraftServer server() {
+        return mc.getSingleplayerServer();
+    }
+
+    @Override
+    public QaSpec spec() {
+        return spec;
+    }
+
+    @Override
+    public Map<Climate.Sampler, GielinorMap> maps() {
+        return maps;
+    }
+
+    @Override
+    public long ticks() {
         return ticks;
+    }
+
+    @Override
+    public void unseen(Runnable steps) {
+        clock.unseen(true);
+        try {
+            steps.run();
+        } finally {
+            clock.unseen(false);
+        }
+    }
+
+    @Override
+    public void unseen(boolean unseen) {
+        clock.unseen(unseen);
+    }
+
+    @Override
+    public void rare(boolean rare) {
+        clock.rare(rare);
+    }
+
+    @Override
+    public boolean pictures() {
+        String id = activeTestId;
+        return id != null ? spec.picturesFor(id) : spec.pictures();
     }
 
     /** Runs {@code action} on the client thread at the end of the next client tick and returns its result. */
@@ -188,12 +232,14 @@ public final class QaClientRuntime {
         return await(task, "frame task");
     }
 
-    <T> T await(Future<T> future, String what) {
+    @Override
+    public <T> T await(Future<T> future, String what) {
         return await(future, what, () -> true);
     }
 
     /** Waits for a task of the server. Should the server not even begin it for a second, game time moves on. */
-    <T> T awaitServer(Future<T> future, BooleanSupplier begun) {
+    @Override
+    public <T> T awaitServer(Future<T> future, BooleanSupplier begun) {
         try {
             return await(future, "server task", begun);
         } finally {
@@ -230,7 +276,8 @@ public final class QaClientRuntime {
     }
 
     /** Blocks the test thread until {@code count} more client ticks have passed. */
-    void waitTicks(int count) {
+    @Override
+    public void waitTicks(int count) {
         if (count <= 0) {
             return;
         }
@@ -260,9 +307,10 @@ public final class QaClientRuntime {
         }
     }
 
-    void checkDeadline(String what) {
+    @Override
+    public void checkDeadline(String what) {
         if (System.nanoTime() > deadline) {
-            throw new QaContext.QaFailure("Test time limit reached while waiting for " + what);
+            throw new QaServerContext.QaFailure("Test time limit reached while waiting for " + what);
         }
     }
 

@@ -105,7 +105,7 @@ final class GielinorGroveTests {
     private GielinorGroveTests() {
     }
 
-    static void sameInAnyOrder(QaContext q) {
+    static void sameInAnyOrder(QaServerContext q) {
         crowded(q);
         for (Field field : FIELDS) {
             // The clock goes on without a test that works for ten seconds and lets no tick pass.
@@ -127,13 +127,13 @@ final class GielinorGroveTests {
      * A jungle of nothing but palms, bushes and bamboo, as close as they can be. Everywhere in it a bush takes out bamboo that
      * a vine of a palm runs into, which is rare elsewhere.
      */
-    private static void crowded(QaContext q) {
+    private static void crowded(QaServerContext q) {
         Field field = Field.of(JUNGLE, Blocks.GRASS_BLOCK).at(40, 20);
         try {
             Map<BlockPos, BlockState> found = inAnyOrder(q, field, q.server(() ->
                     List.of(crowd(q.level(), "karamja_undergrowth", "jungle_bush"), crowd(q.level(), JUNGLE, "jungle_palm"))));
             for (Block part : List.of(Blocks.BAMBOO, Blocks.VINE, Blocks.JUNGLE_LEAVES)) {
-                QaContext.check(found.values().stream().filter(state -> state.is(part)).count() > 100, "too little of " + part + " in a crowded jungle");
+                QaServerContext.check(found.values().stream().filter(state -> state.is(part)).count() > 100, "too little of " + part + " in a crowded jungle");
             }
         } finally {
             q.server(() -> lay(q.level(), field, Blocks.AIR));
@@ -165,7 +165,7 @@ final class GielinorGroveTests {
         return parse(level, json);
     }
 
-    private static void compare(QaContext q, Field field) {
+    private static void compare(QaServerContext q, Field field) {
         Map<BlockPos, BlockState> first = inAnyOrder(q, field, q.server(() -> together(q.level(), field.grove())));
         q.server(() -> sound(q.level(), field.grove(), first));
         if (field.grove().equals(JUNGLE)) {
@@ -180,7 +180,7 @@ final class GielinorGroveTests {
     }
 
     /** Lets groves grow in chunks that are finished in several orders, and returns what is there each time. */
-    private static Map<BlockPos, BlockState> inAnyOrder(QaContext q, Field field, List<ConfiguredFeature<?, ?>> grove) {
+    private static Map<BlockPos, BlockState> inAnyOrder(QaServerContext q, Field field, List<ConfiguredFeature<?, ?>> grove) {
         Map<BlockPos, BlockState> first = q.server(() -> grown(q.level(), field, grove, 0, 1));
         // Backwards, and in leaps from somewhere in the middle.
         for (int[] order : new int[][] {{inner() - 1, -1}, {5, 7}}) {
@@ -189,7 +189,7 @@ final class GielinorGroveTests {
             differ.addAll(other.keySet());
             differ.removeIf(pos -> first.getOrDefault(pos, Blocks.AIR.defaultBlockState())
                     .equals(other.getOrDefault(pos, Blocks.AIR.defaultBlockState())));
-            QaContext.check(differ.isEmpty(), differ.size() + " of " + first.size() + " blocks of " + field
+            QaServerContext.check(differ.isEmpty(), differ.size() + " of " + first.size() + " blocks of " + field
                     + " depend on the order of the chunks: " + differ.stream().limit(5)
                     .map(pos -> pos.toShortString() + " " + first.get(pos) + " or " + other.get(pos)).toList());
         }
@@ -214,7 +214,7 @@ final class GielinorGroveTests {
 
     private static ConfiguredFeature<?, ?> feature(ServerLevel level, String namespace, String name) {
         return level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE)
-                .getOrThrow(QaCompat.key(Registries.CONFIGURED_FEATURE, namespace, name)).value();
+                .getOrThrow(QaServerCompat.key(Registries.CONFIGURED_FEATURE, namespace, name)).value();
     }
 
     /** All groves of a region, in the order in which each of its chunks gets them. */
@@ -295,29 +295,29 @@ final class GielinorGroveTests {
     private static void sound(ServerLevel level, String name, Map<BlockPos, BlockState> grove) {
         long parts = grove.values().stream().filter(state -> state.is(BlockTags.LOGS) || state.is(Blocks.CACTUS)).count();
         // Next to nothing grows on the volcano and the bare mountains.
-        QaContext.check(parts > (List.of("karamja_volcano", "troll_country").contains(name) ? 5 : 20), "only " + parts + " logs and cacti of " + grove.size() + " blocks grow in " + name);
+        QaServerContext.check(parts > (List.of("karamja_volcano", "troll_country").contains(name) ? 5 : 20), "only " + parts + " logs and cacti of " + grove.size() + " blocks grow in " + name);
         Map<BlockPos, BlockState> leaves = new HashMap<>();
         Map<BlockPos, Integer> alive = new HashMap<>();
         Map<String, Integer> woods = new HashMap<>();
         grove.forEach((pos, state) -> {
-            QaContext.equal(state.getLightEmission(), 0, "light from " + state + " in " + name);
-            QaContext.check(state.canSurvive(level, pos), state + " of " + name + " cannot stay at " + pos.toShortString());
+            QaServerContext.equal(state.getLightEmission(), 0, "light from " + state + " in " + name);
+            QaServerContext.check(state.canSurvive(level, pos), state + " of " + name + " cannot stay at " + pos.toShortString());
             if (state.is(BlockTags.LEAVES)) {
-                QaContext.check(!state.getValue(LeavesBlock.PERSISTENT), "leaves of " + name + " never fall");
+                QaServerContext.check(!state.getValue(LeavesBlock.PERSISTENT), "leaves of " + name + " never fall");
                 leaves.put(pos, state);
             } else if (state.is(BlockTags.LOGS)) {
                 alive.put(pos, 0);
-                woods.merge(QaContext.id(state).replace("_wood", "_log"), 1, Integer::sum);
+                woods.merge(QaServerContext.id(state).replace("_wood", "_log"), 1, Integer::sum);
             }
         });
         GielinorTreeTests.spread(alive, leaves, LIVING);
         List<BlockPos> dying = new ArrayList<>(leaves.keySet());
         dying.removeAll(alive.keySet());
-        QaContext.check(dying.isEmpty(), dying.size() + " leaves of " + name + " are too far from wood: " + dying.stream().limit(5).toList());
+        QaServerContext.check(dying.isEmpty(), dying.size() + " leaves of " + name + " are too far from wood: " + dying.stream().limit(5).toList());
         int all = woods.values().stream().mapToInt(Integer::intValue).sum();
         for (Share share : SHARES) {
             int part = share.grove().equals(name) ? 100 * woods.getOrDefault(share.wood(), 0) / Math.max(1, all) : share.least();
-            QaContext.check(part >= share.least() && part <= share.most(), part + "% of the wood in " + share.grove() + " is "
+            QaServerContext.check(part >= share.least() && part <= share.most(), part + "% of the wood in " + share.grove() + " is "
                     + share.wood() + ": " + woods);
         }
     }
@@ -327,9 +327,9 @@ final class GielinorGroveTests {
         Map<Block, Integer> plants = new HashMap<>();
         grove.values().forEach(state -> plants.merge(state.getBlock(), 1, Integer::sum));
         for (Block plant : List.of(Blocks.BAMBOO, Blocks.VINE, Blocks.FERN, Blocks.LARGE_FERN, Blocks.BIG_DRIPLEAF)) {
-            QaContext.check(plants.getOrDefault(plant, 0) >= 20, "only " + plants.get(plant) + " of " + plant + " in " + field);
+            QaServerContext.check(plants.getOrDefault(plant, 0) >= 20, "only " + plants.get(plant) + " of " + plant + " in " + field);
         }
-        QaContext.check(plants.get(Blocks.BAMBOO) < 4 * plants.get(Blocks.VINE) + 2000, "more bamboo than jungle: " + plants);
+        QaServerContext.check(plants.get(Blocks.BAMBOO) < 4 * plants.get(Blocks.VINE) + 2000, "more bamboo than jungle: " + plants);
         walk(level, field);
     }
 
@@ -344,7 +344,7 @@ final class GielinorGroveTests {
             }
         }
         int columns = WALK * WALK;
-        QaContext.check(feet.size() * 100 > columns * 60, "one can stand on only " + feet.size() + " of " + columns + " columns of " + field);
+        QaServerContext.check(feet.size() * 100 > columns * 60, "one can stand on only " + feet.size() + " of " + columns + " columns of " + field);
         cross(level, field, feet, Direction.SOUTH);
         if (!field.wet()) {
             // Otherwise the stream is in the way.
@@ -381,8 +381,8 @@ final class GielinorGroveTests {
                 }
             }
         }
-        QaContext.check(reached.stream().anyMatch(pos -> pos.get(towards.getAxis()) == far), "no way " + towards + " through " + field);
-        QaContext.check(reached.size() * 100 > feet.size() * 95, "only " + reached.size() + " of " + feet.size() + " places in " + field
+        QaServerContext.check(reached.stream().anyMatch(pos -> pos.get(towards.getAxis()) == far), "no way " + towards + " through " + field);
+        QaServerContext.check(reached.size() * 100 > feet.size() * 95, "only " + reached.size() + " of " + feet.size() + " places in " + field
                 + " can be reached on foot on the way " + towards);
     }
 
@@ -397,20 +397,20 @@ final class GielinorGroveTests {
         List<BlockPos> thick = grove.keySet().stream().filter(corner -> corner.getY() > FLOOR + 6
                 && BlockPos.betweenClosedStream(corner, corner.offset(1, 2, 1))
                 .allMatch(pos -> grove.containsKey(pos) && grove.get(pos).is(BlockTags.LOGS))).toList();
-        QaContext.check(thick.isEmpty(), "pillars of dead wood at " + thick);
+        QaServerContext.check(thick.isEmpty(), "pillars of dead wood at " + thick);
     }
 
     /** Two magic trees whose cells put them five blocks apart: only one of them grows. */
-    static void lonelyTrees(QaContext q) {
+    static void lonelyTrees(QaServerContext q) {
         Field field = Field.of("tirannwn", Blocks.GRASS_BLOCK).at(148, -38);
         try {
             q.server(() -> {
                 Map<BlockPos, BlockState> grove = grown(q.level(), field, together(q.level(), field.grove()), 0, 1);
                 List<BlockPos> magic = grove.keySet().stream()
-                        .filter(pos -> QaContext.id(grove.get(pos)).equals("wildycraft:magic_log")).toList();
-                QaContext.check(!magic.isEmpty(), "no magic tree grows where there should be one");
+                        .filter(pos -> QaServerContext.id(grove.get(pos)).equals("wildycraft:magic_log")).toList();
+                QaServerContext.check(!magic.isEmpty(), "no magic tree grows where there should be one");
                 for (BlockPos pos : magic) {
-                    QaContext.check(Math.abs(pos.getX() - magic.get(0).getX()) < 9 && Math.abs(pos.getZ() - magic.get(0).getZ()) < 9,
+                    QaServerContext.check(Math.abs(pos.getX() - magic.get(0).getX()) < 9 && Math.abs(pos.getZ() - magic.get(0).getZ()) < 9,
                             "two magic trees grow together at " + pos.toShortString() + " and " + magic.get(0).toShortString());
                 }
             });
@@ -420,7 +420,7 @@ final class GielinorGroveTests {
     }
 
     /** A data file cannot ask for more kinds of tree or rocks than a grove can go through quickly. */
-    static void boundedLists(QaContext q) {
+    static void boundedLists(QaServerContext q) {
         q.server(() -> {
             RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, q.level().registryAccess());
             JsonObject json = ConfiguredFeature.DIRECT_CODEC.encodeStart(ops, anywhere(q.level(), "kandarin")).result().orElseThrow()
@@ -431,13 +431,13 @@ final class GielinorGroveTests {
                 for (int i = 0; i < 40; i++) {
                     entries.add(entries.get(0));
                 }
-                QaContext.check(ConfiguredFeature.DIRECT_CODEC.parse(ops, longer).result().isEmpty(), "a grove takes 40 " + list);
+                QaServerContext.check(ConfiguredFeature.DIRECT_CODEC.parse(ops, longer).result().isEmpty(), "a grove takes 40 " + list);
             }
         });
     }
 
     /** Sunflowers stand whole: each half has the other one above or below. */
-    static void sunflowers(QaContext q) {
+    static void sunflowers(QaServerContext q) {
         Field field = Field.of("varlamore", Blocks.GRASS_BLOCK);
         try {
             q.server(() -> {
@@ -455,11 +455,11 @@ final class GielinorGroveTests {
                         halves++;
                         DoubleBlockHalf half = state.getValue(DoublePlantBlock.HALF);
                         BlockState other = level.getBlockState(half == DoubleBlockHalf.LOWER ? pos.above() : pos.below());
-                        QaContext.check(other.is(Blocks.SUNFLOWER) && other.getValue(DoublePlantBlock.HALF) != half
+                        QaServerContext.check(other.is(Blocks.SUNFLOWER) && other.getValue(DoublePlantBlock.HALF) != half
                                 && state.canSurvive(level, pos), "half a sunflower at " + pos.toShortString());
                     }
                 }
-                QaContext.check(halves > 10, halves + " halves of sunflowers");
+                QaServerContext.check(halves > 10, halves + " halves of sunflowers");
             });
         } finally {
             q.server(() -> lay(q.level(), field, Blocks.AIR));

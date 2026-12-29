@@ -333,7 +333,7 @@ final class ChaosTempleTests {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             shot(q, visit, temple, "chaos_temple-exterior.png", new Vec3(19, 10, 25), new Vec3(0.5, 6, -1));
-            if (q.spec.pictures()) {
+            if (q.pictures()) {
                 shot(q, visit, temple, "chaos_temple-behind.png", new Vec3(17, 9, -27), new Vec3(0.5, 6.5, -3));
                 shot(q, visit, temple, "chaos_temple-doorway.png", new Vec3(0.5, 3.12, 10.4), new Vec3(0.5, 4, -8));
                 shot(q, visit, temple, "chaos_temple-nave.png", new Vec3(0.5, 3.62, 3.3), new Vec3(0.5, 3.4, -8));

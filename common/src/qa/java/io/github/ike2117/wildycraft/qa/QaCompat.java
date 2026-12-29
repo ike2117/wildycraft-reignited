@@ -4,7 +4,6 @@ import dev.architectury.platform.Platform;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
@@ -28,7 +27,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -43,7 +41,6 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 //? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.inventory.ContainerInput;
@@ -52,8 +49,6 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import org.lwjgl.glfw.GLFW;
 //?} else {
 /*import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.GameRules;
 *///?}
@@ -68,19 +63,6 @@ import net.minecraft.world.level.GameRules;
 
 /** The few client APIs the harness needs that differ between the supported Minecraft versions. */
 final class QaCompat {
-    /** Game rules renamed to snake_case ids in 26.1. */
-    private static final Map<String, String> GAME_RULES = Map.of(
-            "doDaylightCycle", "advance_time",
-            "doWeatherCycle", "advance_weather",
-            "doMobSpawning", "spawn_mobs",
-            "randomTickSpeed", "random_tick_speed",
-            "naturalRegeneration", "natural_health_regeneration",
-            "doTileDrops", "block_drops",
-            "doPatrolSpawning", "spawn_patrols",
-            "doTraderSpawning", "spawn_wandering_traders",
-            "doInsomnia", "spawn_phantoms",
-            "showDeathMessages", "show_death_messages");
-
     /** The agent's switch, in the bootstrap class loader, which this code is not compiled against. */
     private static final Field SKIP_FRAME = skipFrameField();
 
@@ -265,21 +247,12 @@ final class QaCompat {
 
     /** The kinds of mob that a biome lists. */
     static List<EntityType<?>> spawns(Biome biome, MobCategory category) {
-        //? if >=26.1 {
-        return biome.getMobSettings().getMobs(category).unwrap().stream()
-                .<EntityType<?>>map(entry -> entry.value().type()).toList();
-        //?} else {
-        /*return biome.getMobSettings().getMobs(category).unwrap().stream().<EntityType<?>>map(entry -> entry.type).toList();
-        *///?}
+        return QaServerCompat.spawns(biome, category);
     }
 
     /** Whether a mob's own rules let it appear at a place in a new or an existing chunk. */
     static boolean maySpawn(EntityType<?> type, ServerLevel level, BlockPos place, RandomSource random) {
-        //? if >=26.1 {
-        return SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, place, random);
-        //?} else {
-        /*return SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, place, random);
-        *///?}
+        return QaServerCompat.maySpawn(type, level, place, random);
     }
 
     static void clearToasts(Minecraft mc) {
@@ -331,13 +304,7 @@ final class QaCompat {
 
     /** The key of something in a registry. */
     static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, String namespace, String name) {
-        //? if >=26.1 {
-        return ResourceKey.create(registry, Identifier.fromNamespaceAndPath(namespace, name));
-        //?} elif >=1.21 {
-        /*return ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(namespace, name));
-        *///?} else {
-        /*return ResourceKey.create(registry, new ResourceLocation(namespace, name));
-        *///?}
+        return QaServerCompat.key(registry, namespace, name);
     }
 
     /** The name of a tag. */
@@ -347,11 +314,7 @@ final class QaCompat {
 
     /** A key's name without its namespace. */
     static String path(ResourceKey<?> key) {
-        //? if >=26.1 {
-        return key.identifier().getPath();
-        //?} else {
-        /*return key.location().getPath();
-        *///?}
+        return QaServerCompat.path(key);
     }
 
     /** What is on a banner from its base up, each as "pattern/color". */
@@ -380,16 +343,7 @@ final class QaCompat {
 
     /** The /gamerule name of a rule known by its pre-26.1 name. */
     static String gameRule(String name) {
-        //? if >=26.1 {
-        if (name.equals("keepInventory")) return "keep_inventory";
-        String renamed = GAME_RULES.get(name);
-        if (renamed == null) {
-            throw new IllegalArgumentException("No 26.1 name for game rule " + name);
-        }
-        return renamed;
-        //?} else {
-        /*return name;
-        *///?}
+        return QaServerCompat.gameRule(name);
     }
 
     /** The /attribute id of a vanilla attribute; 1.21.2 dropped the generic. prefix. */

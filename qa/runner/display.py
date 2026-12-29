@@ -99,7 +99,7 @@ class Xvfb:
         return False
 
 
-def client_env(base: dict, display) -> dict:
+def client_env(base: dict, display, *, lp_threads=None) -> dict:
     """Host environment for a client on `display` (None = leave the host display alone)."""
     env = dict(base)
     if display is not None:
@@ -108,5 +108,7 @@ def client_env(base: dict, display) -> dict:
         env.pop("XAUTHORITY", None)
         # GLFW must use the private X display, never the host's Wayland session.
         env.pop("WAYLAND_DISPLAY", None)
+        if lp_threads is not None and lp_threads >= 1:
+            env.setdefault("LP_NUM_THREADS", str(lp_threads))
     env.setdefault("ALSOFT_DRIVERS", "null")
     return env
