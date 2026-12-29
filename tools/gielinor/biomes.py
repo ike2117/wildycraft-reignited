@@ -65,7 +65,7 @@ BIOMES = {
              ("enderman", 25, 1, 4), ("wither_skeleton", 15, 1, 3)),
         WILD_METALS, particle=("ash", 0.025), second=("smoke", 0.006), mood="ambient.nether_wastes.mood",
         loop="ambient.nether_wastes.loop", additions=("ambient.nether_wastes.additions", 0.008),
-        clouds="#aa2b2321", daylight=("#ead6c9", 0.85), mist=(22, 102, 102), cloud_end=140, lakes=("lake_lava", "lake_lava_high")),
+        clouds="#aa2b2321", daylight=("#ead6c9", 0.85), mist=(24, 110, 110), cloud_end=140, lakes=("lake_lava", "lake_lava_high")),
     "wilderness_volcanic": land(
         (2.0, 0.0, False), ("#362924", "#2b201c", "#7a1d14", "#260705", "#472219", "#160c0b"),
         ("crater_lava", "lake_lava_volcanic", "basalt_columns", "lava_river", "lava_crack", "war_craters", "warzone",
@@ -73,7 +73,7 @@ BIOMES = {
         (), (("skeleton", 80, 4, 4), ("wither_skeleton", 35, 1, 4), ("enderman", 20, 1, 4), ("magma_cube", 10, 1, 3)),
         WILD_METALS, particle=("white_ash", 0.055), second=("small_flame", 0.003), mood="ambient.basalt_deltas.mood",
         loop="ambient.basalt_deltas.loop", additions=("ambient.basalt_deltas.additions", 0.011),
-        clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(15, 79, 79), cloud_end=112,
+        clouds="#cc2a1410", daylight=("#ecc3b0", 0.78), mist=(17, 87, 87), cloud_end=112,
         lakes=("lake_lava", "lake_lava_high")),
     "morytania_swamp": land(
         (0.7, 0.9, True), ("#385343", "#334530", "#2b453e", "#091411", "#24312b", "#161e1b"),
@@ -85,7 +85,7 @@ BIOMES = {
          ("witch", 25, 1, 1), ("cave_spider", 20, 1, 3)),
         particle=("ash", 0.035), mood="ambient.crimson_forest.mood", mood_delay=3600,
         loop="ambient.crimson_forest.loop", additions=("ambient.crimson_forest.additions", 0.008), clouds="#771c2622",
-        mist=(6, 56, 56), murk=10, daylight=("#8ea89c", 0.62)),
+        mist=(8, 64, 64), murk=10, daylight=("#8ea89c", 0.62)),
     "morytania_forest": land(
         (0.5, 0.85, True), ("#566142", "#3d4a31", "#31473d", "#0d1712", "#2b342d", "#1b221e"),
         ("grove_morytania_forest", "minecraft:patch_grass_normal", "minecraft:patch_dead_bush",
@@ -95,7 +95,7 @@ BIOMES = {
          ("enderman", 15, 1, 4)),
         particle=("ash", 0.032), mood="ambient.soul_sand_valley.mood", mood_delay=3600,
         loop="ambient.soul_sand_valley.loop", additions=("ambient.soul_sand_valley.additions", 0.011), clouds="#66222924",
-        mist=(10, 74, 74), murk=14, daylight=("#9aa38e", 0.68)),
+        mist=(12, 82, 82), murk=14, daylight=("#9aa38e", 0.68)),
     "kharidian_desert": land(
         (2.0, 0.0, False), ("#c4b452", "#8f9c3a", "#4a9bb8", "#123947", "#eddab2", "#94c4f0"),
         ("grove_kharidian_desert", "minecraft:patch_dead_bush_2", "minecraft:patch_sugar_cane_desert",
@@ -128,7 +128,7 @@ BIOMES = {
         (("wolf", 8, 4, 4), ("fox", 6, 2, 4), ("rabbit", 6, 2, 3), ("goat", 5, 1, 3), ("polar_bear", 4, 1, 2)),
         (("stray", 80, 4, 4), ("zombie", 80, 4, 4), ("spider", 80, 4, 4), ("creeper", 60, 4, 4),
          ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)), particle=("wildycraft:arctic_wind", 0.012), clouds="#b05e6c78",
-        daylight=("#c8d6e4", 0.92), mist=(8, 112, 96), **ARCTIC),
+        daylight=("#c8d6e4", 0.92), mist=(10, 120, 104), **ARCTIC),
     # Their mountains.
     "fremennik_peaks": land(
         (-0.7, 0.9, True), ("#475952", "#374c45", "#233c52", "#060e18", "#788c9e", "#43515e"),
@@ -137,7 +137,7 @@ BIOMES = {
         (("stray", 110, 4, 4), ("zombie", 60, 4, 4), ("spider", 60, 4, 4), ("creeper", 60, 4, 4),
          ("skeleton", 40, 4, 4), ("enderman", 10, 1, 4)),
         ("ore_mithril_rich", "ore_adamantite", "ore_runite"), particle=("wildycraft:arctic_wind", 0.028), clouds="#c44f5c69",
-        daylight=("#bccbdb", 0.86), mist=(0, 84, 72), **ARCTIC),
+        daylight=("#bccbdb", 0.86), mist=(0, 92, 80), **ARCTIC),
     "troll_country": land(
         (0.18, 0.9, True), ("#7a7f5c", "#66704e", "#466c9e", "#0e1e38", "#c9d3de", "#8aa8cc"),
         ("troll_rock", "grove_troll_country", "snow_drift", "ore_coal_rich", "ore_iron_rich"),
@@ -155,7 +155,7 @@ BIOMES = {
          ("witch", 15, 1, 1)),
         particle=("spore_blossom_air", 0.008), mood="ambient.warped_forest.mood", grass=MYSTIC, clouds="#669ab5ae",
         # Before 26.1 no biome has these: see the Java class GielinorFog, which has the same numbers for all lands.
-        mist=(18, 88, 128)),
+        mist=(20, 96, 136)),
     "varlamore_savannah": land(
         (1.2, 0.15, False), ("#c9ae45", "#7f9031", "#4c94b8", "#10394d", "#efd9aa", "#8bb7e4"),
         ("grove_varlamore", "flowers_varlamore", "sunflowers", "minecraft:patch_tall_grass",

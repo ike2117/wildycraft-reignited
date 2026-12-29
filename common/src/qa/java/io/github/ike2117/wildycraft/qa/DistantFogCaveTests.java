@@ -206,6 +206,11 @@ final class DistantFogCaveTests {
      */
     private static BufferedImage[] takeBoth(QaContext q, String name, Callable<Object> first) throws IOException, ReflectiveOperationException {
         QaContext.check(q.client(DistantFog.INSTANCE::isDrawn), "no fog is drawn for " + name);
+        return withAndWithout(q, name, first);
+    }
+
+    /** One moment as it is, and without the fog that shows from afar. */
+    static BufferedImage[] withAndWithout(QaContext q, String name, Callable<Object> first) throws IOException, ReflectiveOperationException {
         QaClock clock = q.runtime.clock;
         clock.hold();
         try {

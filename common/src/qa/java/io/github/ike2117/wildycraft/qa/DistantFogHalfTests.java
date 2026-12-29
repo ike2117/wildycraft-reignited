@@ -4,7 +4,6 @@ import io.github.ike2117.wildycraft.client.world.DistantFog;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.lang.invoke.MethodHandles;
 import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
@@ -57,8 +56,6 @@ final class DistantFogHalfTests {
     static void looksLikeAllOfIt(QaContext q) throws IOException, ReflectiveOperationException {
         DistantFogTests.View view = q.server(() -> DistantFogTests.find(GielinorMap.level(q).getChunkSource().randomState().sampler()));
         GielinorMap.Spot at = view.spot();
-        Object packs = QaReflect.get(DistantFog.INSTANCE, "packs");
-        Object asked = QaReflect.get(packs, "inUse");
         ParticleStatus particles = q.client(() -> q.mc.options.particles().get());
         int width = q.client(() -> q.mc.getWindow().getScreenWidth());
         int height = q.client(() -> q.mc.getWindow().getScreenHeight());
@@ -82,17 +79,14 @@ final class DistantFogHalfTests {
             /*DistantFogShaderTests.otherPacks(q);*/
             visit.settle();
             compare(q, "distant_fog_half_reloaded");
-            q.client(() -> QaReflect.set(packs, "inUse", MethodHandles.constant(boolean.class, true)));
-            q.ticks(2);
-            QaContext.check(q.client(() -> half() == null), "the half picture stays while there is no fog to draw");
             q.cmd(webs + " minecraft:air replace minecraft:cobweb");
         } finally {
-            q.client(() -> {
-                QaReflect.set(packs, "inUse", asked);
-                q.mc.options.particles().set(particles);
-            });
+            q.client(() -> q.mc.options.particles().set(particles));
             resize(q, width, height);
         }
+        // The visit is over, so the camera has left Gielinor.
+        q.ticks(2);
+        QaContext.check(q.client(() -> half() == null), "the half picture stays while there is no fog to draw");
     }
 
     /** The start of a command for the blocks around a place. */

@@ -4,9 +4,11 @@ import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
@@ -26,8 +28,6 @@ import net.minecraft.world.attribute.SpatialAttributeInterpolator;
 //?} else {
 /*import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.effect.MobEffects;
 *///?}
 
 /**
@@ -37,8 +37,9 @@ import net.minecraft.world.effect.MobEffects;
  * it does from inside, and where the camera has a land's own fog already, nothing is added to it. A frame in which it could not add
  * anything goes without all of this.
  *
- * <p>Shader packs have fog and light of their own, so there is none of this while one is in use. Only for the render thread. A frame
- * allocates nothing but the game's own small objects for a render pass.
+ * <p>Most shader packs leave out the game's fog. While one is in use, the camera's air counts as clear, so that this is also the fog
+ * of the land that the camera is in; blindness and darkness still end it. Only for the render thread. A frame allocates nothing but the
+ * game's own small objects for a render pass.
  */
 public final class DistantFog {
     static final int LANDS = FogMap.LANDS.size();
@@ -62,6 +63,8 @@ public final class DistantFog {
     private static final int DEEP = 2 * FogMap.FARTHEST;
     /** Fog that ends so much closer than the camera's own changes no pixel by a half of what a screen can show. */
     private static final float SAME = 1.0002F;
+    /** Where the fog of clear air ends, as that of a biome without a fog of its own does from 26.1 on. */
+    private static final float CLEAR = 1024;
     /** After the constants, which it needs. */
     public static final DistantFog INSTANCE = new DistantFog();
 
@@ -86,6 +89,8 @@ public final class DistantFog {
     private ClientLevel level;
     private int range;
     private boolean drawn;
+    /** Whether a shader pack draws the world and the camera sees as far as usual, so none of the game's fog is to be counted on. */
+    private boolean unfogged;
 
     private DistantFog() {
     }
@@ -103,7 +108,7 @@ public final class DistantFog {
     /** Called once for every tick of the client. */
     public void clientTick(Minecraft mc) {
         ClientLevel now = mc.level;
-        if (now == null || now.dimension() != GielinorWorld.GIELINOR || packs.areInUse()) {
+        if (now == null || now.dimension() != GielinorWorld.GIELINOR) {
             level = null;
             pass.release();
             return;
@@ -118,11 +123,17 @@ public final class DistantFog {
         //?} else {
         /*Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         *///?}
+        LocalPlayer player = mc.player;
+        unfogged = packs.areInUse() && !packs.isUnknown() && player != null && !isBlinded(player);
         range = Math.min(FogMap.FARTHEST, mc.options.getEffectiveRenderDistance() * 16);
         map.tick(now, eye.x, eye.z, range);
         if (map.isFoggy()) {
             colour(now, eye);
         }
+    }
+
+    private static boolean isBlinded(LocalPlayer player) {
+        return player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS);
     }
 
     /** The air of each land by itself, from the biomes' own files. */
@@ -170,12 +181,13 @@ public final class DistantFog {
         drawn = false;
         boolean open = camera.fogType == FogType.NONE || camera.fogType == FogType.ATMOSPHERIC;
         FogData fog = camera.fogData;
-        if (level == null || !open || !isThicker(fog.environmentalEnd)
+        float end = unfogged ? CLEAR : fog.environmentalEnd;
+        if (level == null || !open || !isThicker(end)
                 || !look(projection, camera.viewRotationMatrix, camera.pos, RenderSystem.getDevice().isZZeroToOne())) {
             return;
         }
-        put(5, fog.color.x, fog.color.y, fog.color.z, fog.environmentalEnd);
-        fill(level, camera.pos, fog.environmentalStart);
+        put(5, fog.color.x, fog.color.y, fog.color.z, end);
+        fill(level, camera.pos, unfogged ? 0 : fog.environmentalStart, fog.environmentalEnd);
         drawn = pass.draw(map, numbers, screen);
     }
     //?} else {
@@ -220,16 +232,17 @@ public final class DistantFog {
         GielinorHaze haze = GielinorHaze.INSTANCE;
         haze.fog(level, camera.getPosition());
         // As from 26.1 on, where a biome without a fog of its own has one that ends here.
-        float end = haze.distances().end(1024, false);
-        if (player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
-            end = Math.min(end, RenderSystem.getShaderFogEnd());
+        float own = haze.distances().end(CLEAR, false);
+        if (isBlinded(player)) {
+            own = Math.min(own, RenderSystem.getShaderFogEnd());
         }
+        float end = unfogged ? CLEAR : own;
         if (!isThicker(end) || !look(projection, viewRotation, camera.getPosition(), false)) {
             return;
         }
         float[] colour = RenderSystem.getShaderFogColor();
         put(5, colour[0], colour[1], colour[2], end);
-        fill(level, camera.getPosition(), haze.distances().ownStart());
+        fill(level, camera.getPosition(), unfogged ? 0 : haze.distances().ownStart(), own);
         drawn = pass.draw(map, numbers, mc.getMainRenderTarget());
     }
     *///?}
@@ -266,8 +279,11 @@ public final class DistantFog {
         return true;
     }
 
-    /** The other numbers in the order of the shader, except for those of the camera's own fog. */
-    private void fill(ClientLevel now, Vec3 eye, float cameraStart) {
+    /**
+     * The other numbers in the order of the shader, except for those of the camera's own fog. The end of the fog of the camera's place
+     * says how far into a land it is, also where a shader pack leaves that fog out.
+     */
+    private void fill(ClientLevel now, Vec3 eye, float cameraStart, float placeEnd) {
         int around = MAPS * FogMap.SIDE * FogMap.CELL;
         put(4, (float) Mth.positiveModulo(eye.x, around), (float) eye.y, (float) Mth.positiveModulo(eye.z, around), range);
         put(6, FULL, TOP, map.highest(), cameraStart);
@@ -283,6 +299,7 @@ public final class DistantFog {
         // Two of the places that are left.
         numbers[4 * (8 + LANDS) + 3] = underground.at(now, map, eye);
         numbers[4 * (9 + LANDS) + 3] = map.lowest();
+        numbers[4 * (10 + LANDS) + 3] = placeEnd;
     }
 
     private void put(int row, float x, float y, float z, float w) {

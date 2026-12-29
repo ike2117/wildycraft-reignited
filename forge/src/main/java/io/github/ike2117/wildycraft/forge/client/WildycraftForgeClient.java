@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.forge.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.client.WildycraftClient;
@@ -146,10 +145,14 @@ public final class WildycraftForgeClient {
         }
     }
 
-    /** At this stage the event has no matrix for the way the camera looks, but the game still has the inverse of its rotation. */
+    /**
+     * At the last stage the event has no matrix for the way the camera looks, so this keeps that of the sky. It has all that a shader pack
+     * of Oculus moves from the projection into it: the bobbing of the view, the tilt from a hit and nausea.
+     */
     private static void onRenderedLevel(RenderLevelStageEvent event, Matrix4f viewRotation) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            viewRotation.set(RenderSystem.getInverseViewRotationMatrix()).transpose();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            viewRotation.set(event.getPoseStack().last().pose());
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             DistantFog.INSTANCE.render(Minecraft.getInstance(), event.getProjectionMatrix(), viewRotation);
         }
     }

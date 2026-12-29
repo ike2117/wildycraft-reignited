@@ -19,13 +19,13 @@ public final class GielinorFog {
     /** It fades in over this many quarts to each side of a land's border, about as its colour does. */
     private static final int AROUND = 4;
     static final List<Mist> LANDS = List.of(
-            new Mist(GielinorBiome.TIRANNWN_FOREST, 18, 88, 128, ANY),
-            new Mist(GielinorBiome.MORYTANIA_SWAMP, 6, 56, 56, 10),
-            new Mist(GielinorBiome.MORYTANIA_FOREST, 10, 74, 74, 14),
-            new Mist(GielinorBiome.WILDERNESS, 22, 102, 102, ANY),
-            new Mist(GielinorBiome.WILDERNESS_VOLCANIC, 15, 79, 79, ANY),
-            new Mist(GielinorBiome.FREMENNIK_ICELANDS, 8, 112, 96, ANY),
-            new Mist(GielinorBiome.FREMENNIK_PEAKS, 0, 84, 72, ANY));
+            new Mist(GielinorBiome.TIRANNWN_FOREST, 20, 96, 136, ANY),
+            new Mist(GielinorBiome.MORYTANIA_SWAMP, 8, 64, 64, 10),
+            new Mist(GielinorBiome.MORYTANIA_FOREST, 12, 82, 82, 14),
+            new Mist(GielinorBiome.WILDERNESS, 24, 110, 110, ANY),
+            new Mist(GielinorBiome.WILDERNESS_VOLCANIC, 17, 87, 87, ANY),
+            new Mist(GielinorBiome.FREMENNIK_ICELANDS, 10, 120, 104, ANY),
+            new Mist(GielinorBiome.FREMENNIK_PEAKS, 0, 92, 80, ANY));
 
     /** Where a land's fog begins and ends, where it ends in the sky, and how far one sees in water. */
     record Mist(GielinorBiome land, float start, float end, float skyEnd, float waterEnd) {

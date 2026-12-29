@@ -40,7 +40,7 @@ final class GielinorAirTests {
     /** A sound that has ended is started again within so many ticks. */
     private static final int RESTARTED = 40;
     /** The lands whose rivers are visited, and where their fog ends. As in biomes.py. */
-    private static final Map<GielinorBiome, Integer> FOGS = Map.of(GielinorBiome.FREMENNIK_ICELANDS, 112, GielinorBiome.WILDERNESS, 102);
+    private static final Map<GielinorBiome, Integer> FOGS = Map.of(GielinorBiome.FREMENNIK_ICELANDS, 120, GielinorBiome.WILDERNESS, 110);
 
     private GielinorAirTests() {
     }

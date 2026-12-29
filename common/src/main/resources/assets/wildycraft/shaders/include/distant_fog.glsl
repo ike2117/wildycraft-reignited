@@ -7,6 +7,8 @@ const float THICKEST = 4.5;
 const float AROUND = 1024.0;
 const float CELL = 8.0;
 const float HIGHEST = 255.0 * 1.5;
+// Nothing of the world is closer to the camera than this.
+const float HAND = 0.25;
 // Turns the drifts away from the axes of the world. Along those, a line of sight would stay in one plane of the noise and show it as a streak.
 const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758, -0.2424, 0.7809);
 
@@ -27,6 +29,8 @@ const mat3 TILT = mat3(0.7660, 0.4924, -0.4132, -0.2868, 0.8359, 0.4680, 0.5758,
 // How far the camera is underground, from 0 to 1, and the lowest ground on the map.
 #define BURIED number(15).w
 #define LOWEST number(16).w
+// Where the fog of the camera's place ends, also while a shader pack leaves the air clear.
+#define PLACE_END number(17).w
 // West, north, east and south of the box around all fog, as seen from the camera.
 #define Box number(22)
 
@@ -83,6 +87,10 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
     vec4 point = TO_WORLD * vec4(screen, depth, 1.0);
     vec3 seen = point.xyz / point.w;
     float dist = length(seen);
+    // Iris and Oculus draw the hand before this, at depths that would put it right at the camera.
+    if (!sky && dist < HAND) {
+        return vec4(0.0);
+    }
     vec3 way = seen / dist;
     float flat_ = max(length(way.xz), 0.001);
 
@@ -182,9 +190,11 @@ vec4 fogAt(vec2 screen, float depth, float grain) {
 
     // 1 outside of the land, 0 where the camera's own fog is already that of the land.
     float outside = clamp(log2(max(CameraColorEnd.w, 1.0) / colorEnd.w) / 2.5, 0.0, 1.0);
-    // From outside it closes in more gently than the game's fog, which would show as an edge against the sky.
+    // From outside it closes in more gently than the game's fog, which would show as an edge against the sky. Inside a land it is as
+    // thick as that, whether the game draws it or not.
+    float away = clamp(log2(max(PLACE_END, 1.0) / colorEnd.w) / 2.5, 0.0, 1.0);
     float through = max(thick - clear / all, 0.0);
-    float fog = mix(min(through, 1.0), 1.0 - exp(-1.6 * through), outside);
+    float fog = mix(min(through, 1.0), 1.0 - exp(-1.6 * through), away);
     if (sky) {
         fog *= outside;
     } else {
