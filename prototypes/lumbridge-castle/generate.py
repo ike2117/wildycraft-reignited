@@ -1499,35 +1499,33 @@ def d_ceiling(b):
         b.set(x, 15, z, "lantern")  # Light for the star and the boards.
 
 
-# Whole blocks (#), slabs in the lower half (_), and stairs that lack one corner: the lower left (\\), lower right (/) or upper
-# outer one (J on the left, L on the right).
-STAR = ("   _   ",
-        "   #   ",
-        "___#___",
-        " \\###/ ",
-        "  ###  ",
-        " J/ \\L ")
+# Whole blocks (#), and slabs in the lower (_) or upper half (-). The mark on the altar's cloth: four rays from a wider middle. It ends
+# half a block above the band, and low enough that blue shows over its top point from the floor, below the beam.
+STAR = ("       ",
+        "   _   ",
+        "  _#_  ",
+        " ##### ",
+        "  -#-  ",
+        "   -   ")
+STAR_OF = "bamboo"  # Gold itself has no slabs.
 
 
 def d_star(b, trim):
-    """A white star before blue cloth, over the window. The cloth lies in the inner layer of the wall, unseen from the river."""
+    """A golden star before blue cloth, over the window. The cloth lies in the inner layer of the wall, unseen from the river."""
     b.fill(17, 10, (-3, 3), trim)
     for row, line in enumerate(STAR):
         for z, kind in enumerate(line, -3):
             y = 16 - row
             b.set(17, y, z, "blue_wool")
             if kind != " ":
-                b.set(16, y, z, {"#": "smooth_quartz", "_": slab("smooth_quartz"),
-                                 "J": stairs("smooth_quartz", "south"), "L": stairs("smooth_quartz", "north"),
-                                 "\\": stairs("smooth_quartz", "south", "top"),
-                                 "/": stairs("smooth_quartz", "north", "top")}[kind])
+                b.set(16, y, z, {"#": STAR_OF + "_planks", "_": slab(STAR_OF), "-": slab(STAR_OF, "top")}[kind])
     for z in (-4, 4):
         b.fill(16, (10, 14), z, "stone_bricks")
         b.set(16, 9, z, stairs("stone_brick", "east", "top"))
 
 
 def d_sanctuary(b, trim):
-    """The altar on two steps before A's middle window to the river, and over it a white star on blue."""
+    """The altar on two steps before A's middle window to the river, and over it a golden star on blue."""
     b.fill(13, 3, (-4, 4), stairs("polished_diorite", "east"))
     b.fill((14, 16), 3, (-4, 4), trim)
     b.fill(14, 4, (-2, 2), stairs("polished_diorite", "east"))

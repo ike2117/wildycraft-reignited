@@ -22,8 +22,9 @@ river window. The chapel is built last, so that the random choice of stones outs
 - The chapel takes the whole keep, x 6 to 16 and z -7 to 7, and goes up through the empty floor above A's hall: 14 blocks high.
 - It has a nave of nine blocks between two arcades, which stand in line with the buttresses outside, and an aisle on each side.
 - All of it is of A's materials: grey stone, white bands, spruce, dark oak, and blue and white cloth with gold borders.
-- Its sign is a white star on blue over the altar, and there are no crosses. `STAR` has its shape. The gold mark on the cloth of the Oak
-  Prayer Altar is part of the mod's texture.
+- Its sign is a golden star with four points on blue over the altar, after the mark on the cloth of the Oak Prayer Altar, and
+  there are no crosses. `STAR` has its shape. It is of bamboo planks, as gold has no slabs. The mark on the cloth is part of the
+  mod's texture.
 - The second chest is at the end of the north aisle, and the first is still in the smithy.
 
 Gate to quay (x) 48 blocks, -22 to 25. Side to side (z) 39, -19 to 19. The highest lightning rod is 29 above the ground block and the posts
