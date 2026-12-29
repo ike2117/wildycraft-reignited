@@ -88,7 +88,8 @@ from closer up.
 
 The Wilderness, Morytania, Tirannwn and the Fremennik lands have fog of their own. You can see it from outside too: it lies over
 the land up to some 40 blocks above the ground, thickens toward the inside, and drifts slowly. Most shader packs leave out the fog of the game, so while
-one of Iris or Oculus is on, this fog is also the one around you above ground. It is drawn after the pack is done, so its colours may not quite match
+one of Iris or Oculus is on, this fog is also the one around you above ground. It stays close to the ground, just as it
+does when seen from outside, so from high up on a mountain you can often see farther than without a pack. It is drawn after the pack is done, so its colours may not quite match
 the pack's sky, and a pack that keeps the game's fog shows both. Sodium, or Iris without a pack, changes nothing.
 
 Oaks here have shapes of their own, but are made of Minecraft's oak. All leaves can be composted.
