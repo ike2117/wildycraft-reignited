@@ -139,14 +139,16 @@ public final class PrayerProgression {
 
     /** The XP multiplier of an altar: its tier's, plus {@link #CANDLE_BONUS} per adjacent lit candle on a Gilded altar. */
     public static double altarMultiplier(Level level, PrayerAltarBlock.Tier tier, BlockPos altar) {
-        if (!tier.candleBonus()) {
-            return tier.multiplier();
-        }
-        return tier.multiplier() + CANDLE_BONUS * litCandles(level, altar);
+        return altarMultiplier(tier, tier.candleBonus() ? litCandles(level, altar) : 0);
+    }
+
+    /** The same for candles that are already counted; other altars than the Gilded one ignore them. */
+    public static double altarMultiplier(PrayerAltarBlock.Tier tier, int litCandles) {
+        return tier.candleBonus() ? tier.multiplier() + CANDLE_BONUS * litCandles : tier.multiplier();
     }
 
     /** Counts lit candle blocks in the 8 horizontal and diagonal neighbors, stopping at {@link #MAX_CANDLES}. */
-    private static int litCandles(Level level, BlockPos altar) {
+    public static int litCandles(Level level, BlockPos altar) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         int lit = 0;
         for (int dx = -1; dx <= 1 && lit < MAX_CANDLES; dx++) {
@@ -265,7 +267,8 @@ public final class PrayerProgression {
         PrayerNetwork.sync(player);
     }
 
-    private static String formatXp(double xp) {
+    /** Formats Prayer XP or a multiplier cleanly: whole numbers without decimals, otherwise one decimal place. */
+    public static String formatXp(double xp) {
         return xp == Math.rint(xp) ? Long.toString((long) xp) : String.format(Locale.ROOT, "%.1f", xp);
     }
 }

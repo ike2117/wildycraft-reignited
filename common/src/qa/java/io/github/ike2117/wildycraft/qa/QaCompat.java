@@ -255,6 +255,20 @@ final class QaCompat {
         return QaServerCompat.maySpawn(type, level, place, random);
     }
 
+    /** Whether the message of WildyCraft's settings is among the toasts on the screen or waiting to be. */
+    static boolean hasSettingsToast(Minecraft mc) {
+        //? if >=26.1 {
+        return mc.getToastManager().getToast(net.minecraft.client.gui.components.toasts.SystemToast.class,
+                net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION) != null;
+        //?} elif >=1.21 {
+        /*return mc.getToasts().getToast(net.minecraft.client.gui.components.toasts.SystemToast.class,
+                net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION) != null;
+        *///?} else {
+        /*return mc.getToasts().getToast(net.minecraft.client.gui.components.toasts.SystemToast.class,
+                net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION) != null;
+        *///?}
+    }
+
     static void clearToasts(Minecraft mc) {
         //? if >=26.1 {
         mc.getToastManager().clear();

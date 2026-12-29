@@ -51,6 +51,10 @@ dependencies {
     // Optional: only the classes in the compat package use it, which it loads itself. Its jars have Mojang's names already.
     compileOnly("maven.modrinth:every-compat:${project.everycompat_version}")
     compileOnly("maven.modrinth:moonlight:${project.moonlight_version}")
+    compileOnly("maven.modrinth:yacl:${project.yacl_version}")
+    compileOnly("maven.modrinth:cloth-config:${project.cloth_config_version}")
+    compileOnly("maven.modrinth:jei:${project.jei_version}")
+    compileOnly("maven.modrinth:jade:${project.jade_version}")
     // For the annotations in their classes.
     compileOnly("net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}") { transitive = false }
 

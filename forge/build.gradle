@@ -60,6 +60,10 @@ dependencies {
     // Optional: only its own classes in the compat package use it, which are only loaded when it is there.
     add(project.modCompileOnly, "maven.modrinth:every-compat:${project.everycompat_version}")
     add(project.modCompileOnly, "maven.modrinth:moonlight:${project.moonlight_version}")
+    add(project.modCompileOnly, "maven.modrinth:yacl:${project.yacl_version}")
+    add(project.modCompileOnly, "maven.modrinth:cloth-config:${project.cloth_config_version}")
+    add(project.modCompileOnly, "maven.modrinth:jei:${project.jei_version}")
+    add(project.modCompileOnly, "maven.modrinth:jade:${project.jade_version}")
     // For the annotations in their classes.
     compileOnly("net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}") { transitive = false }
 

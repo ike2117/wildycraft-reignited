@@ -9,6 +9,7 @@ import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
+import io.github.ike2117.wildycraft.neoforge.client.compat.ConfigScreenCompat;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 //? if <26.1 {
@@ -54,14 +55,16 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only entry point; NeoForge constructs it on the physical client only. */
 @Mod(value = WildycraftMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildycraftNeoForgeClient {
-    public WildycraftNeoForgeClient(IEventBus modEventBus) {
+    public WildycraftNeoForgeClient(IEventBus modEventBus, ModContainer container) {
         WildycraftClient.init();
+        ConfigScreenCompat.register(container);
         modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
                 () -> GielinorWood.ALL.forEach(wood -> Sheets.addWoodType(wood.type()))));
         //? if <26.1

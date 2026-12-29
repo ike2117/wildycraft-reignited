@@ -8,6 +8,7 @@ import io.github.ike2117.wildycraft.equipment.ScytheTargetRules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
@@ -301,6 +302,8 @@ final class ScytheSizeTests {
         QaContext.check(Files.readString(file).contains("absentmod:hydra"), "saving should keep the ids of absent mods");
         QaContext.equal(settings.rules().listed(), Map.of("absentmod:hydra", ScytheSize.LARGE), "overrides after clear");
 
+        settingsScreen(file);
+
         String broken = "{\"overrides\": ";
         Files.writeString(file, broken);
         fails(q, COMMAND + "reload");
@@ -309,5 +312,32 @@ final class ScytheSizeTests {
         hits(golem, 3, "an Iron Golem while the file is broken");
         golem.discard();
         q.note("settings file: absent mods kept, bad values skipped, broken file left alone");
+    }
+
+    /** What the config screens save: everything but the overrides, and nothing over a file with errors in it. */
+    private static void settingsScreen(Path file) throws IOException {
+        List<String> problems = new ArrayList<>();
+        ScytheTargetRules.Thresholds updated = new ScytheTargetRules.Thresholds(2.0F, 0.9F, 7.0F, 1.4F);
+        Files.writeString(file, "{\"includeConventionBosses\": false, \"overrides\": {\"absentmod:hydra\": \"large\"}}");
+        QaContext.check(ScytheTargetOverrides.saveRules(file, true, updated, problems::add), "saveRules should save valid thresholds");
+        ScytheTargetRules reloaded = ScytheTargetOverrides.readFromDisk(file, problems::add);
+        QaContext.equal(problems, List.of(), "problems with a good file");
+        QaContext.check(reloaded.bossesLarge(), "saveRules should update bossesLarge");
+        QaContext.equal(reloaded.thresholds(), updated, "saveRules should update thresholds");
+        QaContext.equal(reloaded.listed(), Map.of("absentmod:hydra", ScytheSize.LARGE), "saveRules should keep overrides");
+
+        // Readable, but with a setting that saving would wipe out.
+        String wrong = "{\"thresholds\": {\"mediumVolume\": \"2\"}}";
+        Files.writeString(file, wrong);
+        ScytheTargetOverrides.readFromDisk(file, problems::add);
+        QaContext.equal(problems.size(), 1, "problems with a limit that is no number: " + problems);
+        QaContext.check(!ScytheTargetOverrides.saveRules(file, false, updated, problems::add),
+                "saveRules must refuse files with bad settings");
+        QaContext.equal(Files.readString(file), wrong, "the file with a bad limit");
+
+        String broken = "{\"overrides\": ";
+        Files.writeString(file, broken);
+        QaContext.check(!ScytheTargetOverrides.saveRules(file, false, updated, problems::add), "saveRules must refuse corrupt files");
+        QaContext.equal(Files.readString(file), broken, "the broken file after saveRules");
     }
 }

@@ -66,7 +66,7 @@ final class ProgressionArmorTests {
                 armor, toughness, 0.0, damage, crit, 0, tier);
     }
 
-    static void armorAndCrit(QaContext q) throws IOException {
+    static void armorAndCrit(QaContext q) throws Exception {
         PrayerTests.setup(q, 99, 99);
         Difficulty original = q.server(() -> q.level().getDifficulty());
         EquipmentTests.difficulty(q, Difficulty.NORMAL);
@@ -307,7 +307,7 @@ final class ProgressionArmorTests {
         QaContext.check(lines.stream().noneMatch(line -> line.endsWith("% Crit Chance")), "crit chance should be melee only, got " + lines);
     }
 
-    private static void settings() throws IOException {
+    private static void settings() throws Exception {
         Path file = Files.createTempFile("wildycraft-equipment", ".json");
         try {
             Files.delete(file);
@@ -323,6 +323,20 @@ final class ProgressionArmorTests {
                 scale(file, 1.0, true);
                 QaContext.equal(Files.readString(file), content, "an invalid file after reading it");
             }
+            List<String> saveProblems = new ArrayList<>();
+            Files.deleteIfExists(file);
+            QaContext.check(EquipmentSettings.save(file, 2.5, saveProblems::add), "saving a valid armorDamageScale should succeed");
+            QaContext.equal(saveProblems.size(), 0, "no save problems expected: " + saveProblems);
+            scale(file, 2.5, false);
+            QaContext.check(!EquipmentSettings.save(file, -0.5, saveProblems::add), "saving negative armorDamageScale should fail");
+            QaContext.check(!EquipmentSettings.save(file, 11.0, saveProblems::add), "saving oversized armorDamageScale should fail");
+            QaContext.equal(saveProblems.size(), 2, "rejected save problems: " + saveProblems);
+            scale(file, 2.5, false);
+            Files.writeString(file, "{broken");
+            saveProblems.clear();
+            QaContext.check(!EquipmentSettings.save(file, 1.5, saveProblems::add), "saving over a corrupt file should fail");
+            QaContext.equal(saveProblems.size(), 1, "corrupt file save problems: " + saveProblems);
+            QaContext.equal(Files.readString(file), "{broken", "corrupt equipment file must not be overwritten");
         } finally {
             Files.deleteIfExists(file);
         }

@@ -169,6 +169,15 @@
       "screenshots": []
     },
     {
+      "id": "equipment.config_session",
+      "tags": [
+        "scythe",
+        "armor",
+        "teleport"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "equipment.scythe_impact",
       "tags": [
         "scythe"
