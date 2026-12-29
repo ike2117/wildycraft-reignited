@@ -141,7 +141,7 @@ map it again.
 
 ### Headless server track
 
-The 57 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+The 58 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
 shores, trees, groves, lava, and tours when pictures are off) run automatically
 on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
 at 2.5 GiB of RAM each) unless `--client-only` is passed.
@@ -282,7 +282,15 @@ hold their water, grass and palms.
 river at its side, no other land close by and no wall around it. `gielinor.lumbridge_ground` lets the terrain and the caves of several worlds generate there:
 no hole in it or just beside it, and no rock above it. `gielinor.lumbridge_finished` looks at finished chunks: no tree, hole or water on it. It also
 checks that other dimensions have no such place. In the pictures `look-lumbridge_….png` it should
-look like a meadow by the river and not like a square plate.
+look like a meadow by the river around the castle and not like a square plate.
+`gielinor.lumbridge_places` checks that a world has one place for the castle, that `/locate` finds it, and for many worlds how the castle would stand there:
+turned to the river, with water below its landing and before its quay. It notes a seed for each of the four ways that it can be turned.
+`gielinor.lumbridge_castle` compares the castle of the test world with its template, block by block, and checks its foundations, details and
+chests, that one can walk from the gate to the altar, the smithy and the landing, and that no monsters appear in it by night. In the pictures
+`lumbridge_castle-….png` nothing should float, the quay and the posts of the landing should stand in the water, and the top point of the star should be clear of
+the beam. `teleport.lumbridge_arrival` lets the Chronicle arrive in its court, also after that was dug up, flooded with lava, filled or closed off by a world border.
+After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.
+The headless servers have structures as well, but none in their Overworld.
 
 `gielinor.screen` checks that evergreens close off the border of Tirannwn at eye level, and that there is room to walk below a
 roof of leaves inside.

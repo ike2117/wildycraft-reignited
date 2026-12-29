@@ -33,6 +33,9 @@
       "heightmap": "OCEAN_FLOOR"
     },
     {
+      "type": "wildycraft:away_from_structures"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

@@ -75,6 +75,7 @@ final class QaTests {
         tests.put("gielinor.lumbridge_everywhere", server.get("gielinor.lumbridge_everywhere")::run);
         tests.put("gielinor.lumbridge_ground", server.get("gielinor.lumbridge_ground")::run);
         tests.put("gielinor.lumbridge_finished", server.get("gielinor.lumbridge_finished")::run);
+        tests.put("gielinor.lumbridge_places", server.get("gielinor.lumbridge_places")::run);
         tests.put("gielinor.seeds_near", server.get("gielinor.seeds_near")::run);
         tests.put("gielinor.craters", server.get("gielinor.craters")::run);
         tests.put("gielinor.seeds_far", server.get("gielinor.seeds_far")::run);
@@ -140,6 +141,7 @@ final class QaTests {
         tests.put("gielinor.wilderness_lava", server.get("gielinor.wilderness_lava")::run);
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
         tests.put("gielinor.look_lumbridge", LumbridgeLookTests::look);
+        tests.put("gielinor.lumbridge_castle", LumbridgeCastleTests::generates);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);
@@ -161,6 +163,7 @@ final class QaTests {
         tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
         tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
         tests.put("teleport.return_rules", HomeTeleportTests::returnRules);
+        tests.put("teleport.lumbridge_arrival", HomeTeleportTests::lumbridgeArrival);
         tests.put("teleport.client_rules", HomeTeleportTests::clientRules);
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);

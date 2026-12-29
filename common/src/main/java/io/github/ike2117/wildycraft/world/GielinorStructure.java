@@ -45,13 +45,13 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * comes to lie in the middle of the place.
  */
 public final class GielinorStructure extends Structure {
-    private static final String ANCHOR = "anchor";
+    static final String ANCHOR = "anchor";
     private static final int MOST_PIECES_DEEP = 7;
     private static final int WIDEST = 16;
     /** How far pieces may be from the first, in blocks. */
     private static final int REACH = 80;
     /** How deep a hole below a structure is filled up. */
-    private static final int FOUNDATION = 24;
+    static final int FOUNDATION = 24;
     static final MapCodec<GielinorStructure> CODEC = RecordCodecBuilder.<GielinorStructure>mapCodec(instance -> instance.group(
             settingsCodec(instance),
             StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(structure -> structure.startPool),
@@ -172,7 +172,7 @@ public final class GielinorStructure extends Structure {
      * Lets the game join walls, bars, fences and stairs of a column to what is beside them once the chunks around are there. Templates
      * do not know which way they are joined, as the blocks of a structure do not look at each other when they are placed.
      */
-    private static void join(ChunkAccess chunk, BlockPos.MutableBlockPos pos, int top) {
+    static void join(ChunkAccess chunk, BlockPos.MutableBlockPos pos, int top) {
         for (int y = pos.getY(); y <= top; y++) {
             BlockState state = chunk.getBlockState(pos.setY(y));
             Block block = state.getBlock();

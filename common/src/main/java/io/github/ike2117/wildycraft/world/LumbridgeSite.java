@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The level ground on a bank of the Lum that every world keeps free for Lumbridge Castle. {@link LumbridgeSites} finds the place.
  * The terrain is flat all over the square, dry and without caves, lakes and trees. Around it the ground goes over into the land
- * as that would be anyway. Nothing is built here: whatever stands on it asks {@link #find} where that is.
+ * as that would be anyway. {@link LumbridgeCastleStructure} builds there.
  *
  * @param x the middle of the square, which is the lowest corner of the block there: it reaches from {@code x - HALF} to
  *        {@code x + HALF - 1}
@@ -27,6 +27,8 @@ public record LumbridgeSite(int x, int z, Direction river) {
     private static final int BOTTOM = 40;
     /** They also leave alone this many blocks beside the square, or a ravine would run along its walls. */
     private static final int CAVE_MARGIN = 6;
+    /** Towards the river the castle stands on more than the square, up to the posts of its landing. */
+    private static final int RIVER_CAVE_MARGIN = LumbridgeCastleStructure.FARTHEST - HALF + CAVE_MARGIN;
 
     /** The planned height of the ground: halfway up the highest block, where rounding does not matter. */
     private static final double HEIGHT = SURFACE + 0.5;
@@ -84,12 +86,23 @@ public record LumbridgeSite(int x, int z, Direction river) {
 
     /** Whether caves have to leave a block alone. */
     public boolean supports(int blockX, int blockY, int blockZ) {
-        return blockY >= BOTTOM && covers(blockX, blockZ, CAVE_MARGIN);
+        return blockY >= BOTTOM && carries(blockX, blockZ, 0);
+    }
+
+    /** Whether a column is below the castle or so close to that that no cave may be there, or no more than {@code more} blocks beside such a one. */
+    private boolean carries(int blockX, int blockZ, int more) {
+        int beyond = RIVER_CAVE_MARGIN - CAVE_MARGIN;
+        int west = river == Direction.WEST ? beyond : 0;
+        int east = river == Direction.EAST ? beyond : 0;
+        int north = river == Direction.NORTH ? beyond : 0;
+        int south = river == Direction.SOUTH ? beyond : 0;
+        int margin = HALF + CAVE_MARGIN + more;
+        return blockX >= x - margin - west && blockX < x + margin + east && blockZ >= z - margin - north && blockZ < z + margin + south;
     }
 
     /** Whether any of a chunk's blocks may be ones that caves have to leave alone. */
     public boolean supportsChunk(int minBlockX, int minBlockZ) {
-        return covers(minBlockX, minBlockZ, CAVE_MARGIN + 15) && covers(minBlockX + 15, minBlockZ + 15, CAVE_MARGIN + 15);
+        return carries(minBlockX, minBlockZ, 15) && carries(minBlockX + 15, minBlockZ + 15, 15);
     }
 
     /** Whether this shapes the ground at a position at all. */

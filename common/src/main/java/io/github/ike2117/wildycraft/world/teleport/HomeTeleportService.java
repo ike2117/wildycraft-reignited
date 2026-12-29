@@ -13,6 +13,7 @@ import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Destination
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
 import io.github.ike2117.wildycraft.world.teleport.platform.HomeTeleportPlatform;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -265,8 +266,9 @@ public final class HomeTeleportService {
     /** Has the other end ready by the time they get there, without holding up the server. */
     private static void preload(ServerPlayer player, HomeTeleportData data) {
         ServerLevel level = gielinor(player);
-        int chunkX = 0;
-        int chunkZ = 0;
+        BlockPos arrival = level == null ? BlockPos.ZERO : HomeTeleportSpots.aroundArrival(level);
+        int chunkX = arrival.getX() >> 4;
+        int chunkZ = arrival.getZ() >> 4;
         HomeTeleportData.SavedReturn saved = data.returnPoint();
         if (!isOutbound(player) && saved != null) {
             level = HomeTeleportSpots.savedLevel(ServerCompat.level(player).getServer(), saved, BARRED);

@@ -7,9 +7,9 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
-/** Keeps lakes and trees off structures, whose floors they would dig up or grow on. */
+/** Keeps lakes, trees and the veins near the surface off structures, whose floors they would dig up or grow on and whose stone they would replace. */
 final class AwayFromStructuresFilter extends PlacementFilter {
-    /** With the 12 blocks that belong to a structure, more than a lake or a tree reaches from its position. */
+    /** With the 12 blocks that belong to a structure, more than a lake, a tree or a vein reaches from its position. */
     private static final int MARGIN = 4;
     private static final AwayFromStructuresFilter INSTANCE = new AwayFromStructuresFilter();
     //? if >=1.21 {

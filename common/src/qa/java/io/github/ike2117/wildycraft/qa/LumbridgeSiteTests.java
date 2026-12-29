@@ -4,6 +4,7 @@ import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorChart;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import io.github.ike2117.wildycraft.world.LumbridgeSite;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -21,6 +22,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.biome.Climate;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 //? if >=26.1 {
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 //?}
@@ -68,6 +71,8 @@ final class LumbridgeSiteTests {
     /** On the map, the Lum is water up to so many blocks from its middle. This much of that is before the shore, and outside of the square. */
     private static final double LUM = 33;
     private static final int LUM_LEFT = 24;
+    /** The river may have been so far into the square, before its ground filled that up. */
+    private static final int BANK_INSIDE = 20;
     /** The terrain is asked for at one column in so many. */
     private static final int STEP = 4;
     /** Between two columns so far apart, the ground around the square rises no more than this. */
@@ -75,8 +80,9 @@ final class LumbridgeSiteTests {
     private static final int AROUND = 24;
     /** How many chunks away a cave may begin. */
     private static final int CAVES = 8;
-    /** Caves leave so many blocks beside the square alone, too. */
+    /** Caves leave so many blocks beside the square alone, too, and more towards the river, where the castle's quay and landing are. */
     private static final int CAVE_MARGIN = 6;
+    private static final int RIVER_CAVE_MARGIN = 25;
     /** So high above the ground, columns are looked at after the caves, and for rock that hangs over the square. */
     private static final int CARVED = 8;
     private static final int OVERHANG = 120;
@@ -111,6 +117,12 @@ final class LumbridgeSiteTests {
             banks.add(place.bank());
             slopes.add(place.steepest());
             rivers.add(place.site().river());
+        });
+        q.server(() -> {
+            for (long seed : ONCE_WRONG) {
+                Climate.Sampler sampler = worlds.apply(seed).sampler();
+                fallback(GielinorChart.of(sampler), sampler, seed);
+            }
         });
         q.note("the middle of the ground is " + spread(distances) + " blocks from the origin in " + seeds.size() + " worlds, and the water "
                 + spread(banks) + " from its side; the land around rises by " + spread(slopes) + " in " + STEP + " (least, median, 9 of 10, most)");
@@ -158,7 +170,7 @@ final class LumbridgeSiteTests {
             while (across <= LUM_LEFT && isLum(site, along, shore + across, chart)) {
                 across++;
             }
-            if (across <= LUM_LEFT) {
+            if (shore > LONGEST_BANK || across <= LUM_LEFT) {
                 flaws.add("the Lum is " + across + " blocks wide, " + shore + " blocks before the side and " + along + " from its middle");
             }
         }
@@ -243,6 +255,26 @@ final class LumbridgeSiteTests {
                 site.z() + river.getStepZ() * out + (river.getStepZ() == 0 ? along : 0));
     }
 
+    /** What a map without a good bank would get, on maps that have one: still dry land of Misthalin's, close by. */
+    private static void fallback(GielinorChart chart, Climate.Sampler sampler, long seed) throws ReflectiveOperationException {
+        Object atlas = QaReflect.get(chart, "atlas");
+        Constructor<?> sites = Class.forName(LumbridgeSite.class.getName() + "s").getDeclaredConstructor(atlas.getClass());
+        sites.setAccessible(true);
+        LumbridgeSite site = (LumbridgeSite) QaReflect.call(sites.newInstance(atlas), "fallback");
+        List<String> flaws = new ArrayList<>();
+        ownLand(site, sampler, flaws);
+        for (int i = 0; i < 4 * HALF * HALF / (STEP * STEP); i++) {
+            int x = site.x() - HALF + i * STEP % (2 * HALF);
+            int z = site.z() - HALF + i * STEP / (2 * HALF) * STEP;
+            int inside = HALF - (x - site.x()) * site.river().getStepX() - (z - site.z()) * site.river().getStepZ();
+            if (inside > BANK_INSIDE && chart.lum(x, z) < LUM) {
+                flaws.add("water at " + x + ", " + z);
+            }
+        }
+        QaServerContext.check(flaws.isEmpty() && Math.hypot(site.x(), site.z()) <= FARTHEST && !site.covers(0, 0, ARRIVAL),
+                "with seed " + seed + ", the least bad place is " + site + ": " + flaws.stream().limit(5).toList());
+    }
+
     // ---- Real ground, with the 3D noise and all caves ----
 
     /** In several worlds: the terrain as it generates is flat in every column, and no cave or ravine opens it. */
@@ -281,8 +313,8 @@ final class LumbridgeSiteTests {
         }
 
         Found look() {
-            for (int chunkX = site.x() - HALF - CAVE_MARGIN >> 4; chunkX <= site.x() + HALF + CAVE_MARGIN - 1 >> 4; chunkX++) {
-                for (int chunkZ = site.z() - HALF - CAVE_MARGIN >> 4; chunkZ <= site.z() + HALF + CAVE_MARGIN - 1 >> 4; chunkZ++) {
+            for (int chunkX = site.x() - HALF - RIVER_CAVE_MARGIN >> 4; chunkX <= site.x() + HALF + RIVER_CAVE_MARGIN - 1 >> 4; chunkX++) {
+                for (int chunkZ = site.z() - HALF - RIVER_CAVE_MARGIN >> 4; chunkZ <= site.z() + HALF + RIVER_CAVE_MARGIN - 1 >> 4; chunkZ++) {
                     look(new ChunkPos(chunkX, chunkZ));
                 }
             }
@@ -297,7 +329,7 @@ final class LumbridgeSiteTests {
                 int x = at.getMinBlockX() + i % 16;
                 int z = at.getMinBlockZ() + i / 16;
                 boolean inside = site.covers(x, z, 0);
-                boolean beside = site.covers(x, z, CAVE_MARGIN);
+                boolean beside = site.covers(x, z, CAVE_MARGIN) || isBeforeRiver(x, z);
                 for (int y = 1; y <= GROUND + CARVED; y++) {
                     BlockState block = chunk.getBlockState(pos.set(x, y, z));
                     boolean hole = block.is(Blocks.CAVE_AIR) || block.is(Blocks.LAVA);
@@ -308,6 +340,12 @@ final class LumbridgeSiteTests {
                     }
                 }
             }
+        }
+
+        /** Whether a column is below what stands between the square and the river. */
+        private boolean isBeforeRiver(int x, int z) {
+            int back = CAVE_MARGIN - RIVER_CAVE_MARGIN;
+            return site.covers(x + back * site.river().getStepX(), z + back * site.river().getStepZ(), CAVE_MARGIN);
         }
 
         /** The generator's own columns, which have the 3D noise in them. What hangs over the square is wrong, and caves need no more than the rest. */
@@ -375,7 +413,7 @@ final class LumbridgeSiteTests {
 
     // ---- Finished chunks of the open world ----
 
-    /** With surface, lakes, ores and plants: grass or flowers on level soil, no tree, no water and no hole, and the river beside it. */
+    /** With surface, lakes, ores and plants, all around the castle: grass or flowers on level soil, no tree, no water and no hole, and the river beside it. */
     static void finished(QaServerContext q) {
         q.server(() -> {
             onlyInGielinor(q.minecraftServer().getAllLevels());
@@ -383,12 +421,13 @@ final class LumbridgeSiteTests {
         });
         LumbridgeSite site = q.server(() -> Objects.requireNonNull(LumbridgeSite.find(GielinorMap.level(q))));
         try (GielinorChunks ignored = GielinorChunks.finished(q, new GielinorMap.Spot(site.x(), site.z()), HALF + LONGEST_BANK)) {
-            List<String> flaws = q.server(() -> flaws(GielinorMap.level(q), site));
+            BoundingBox castle = q.server(() -> LumbridgeCastle.find(GielinorMap.level(q)).box());
+            List<String> flaws = q.server(() -> flaws(GielinorMap.level(q), site, castle));
             QaServerContext.check(flaws.isEmpty(), flaws.size() + " flaws at " + site + ": " + flaws.stream().limit(5).toList());
-            int[] shore = q.server(() -> shore(GielinorMap.level(q), site));
-            q.note("the ground is at " + site + ", and " + shore[0] + " of " + 2 * HALF + " columns along it have water within " + LONGEST_BANK
+            int[] shore = q.server(() -> shore(GielinorMap.level(q), site, castle));
+            q.note("the ground is at " + site + ", and " + shore[0] + " of " + shore[2] + " columns along it, beside the castle, have water within " + LONGEST_BANK
                     + " blocks, " + shore[1] + " on average");
-            QaServerContext.check(shore[0] == 2 * HALF && shore[1] <= BANK, "the water is too far from the side");
+            QaServerContext.check(shore[2] >= HALF / 2 && shore[0] == shore[2] && shore[1] <= BANK, "the water is too far from the side");
         }
     }
 
@@ -406,12 +445,15 @@ final class LumbridgeSiteTests {
         QaServerContext.check(others >= 1, "no dimension besides Gielinor");
     }
 
-    private static List<String> flaws(ServerLevel level, LumbridgeSite site) {
+    private static List<String> flaws(ServerLevel level, LumbridgeSite site, BoundingBox castle) {
         List<String> flaws = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 4 * HALF * HALF; i++) {
             int x = site.x() - HALF + i % (2 * HALF);
             int z = site.z() - HALF + i / (2 * HALF);
+            if (castle.intersects(x, z, x, z)) {
+                continue;
+            }
             for (int y = CELLAR; y <= GROUND; y++) {
                 BlockState block = level.getBlockState(pos.set(x, y, z));
                 if (!block.isCollisionShapeFullBlock(level, pos) || block.is(BlockTags.LOGS)) {
@@ -426,19 +468,25 @@ final class LumbridgeSiteTests {
         return flaws;
     }
 
-    /** How many columns along the side have the river before them, and how far it is on average. */
-    private static int[] shore(ServerLevel level, LumbridgeSite site) {
+    /** How many columns along the side have the river before them, how far it is on average, and how many there are without those at the castle. */
+    private static int[] shore(ServerLevel level, LumbridgeSite site, BoundingBox castle) {
+        int columns = 0;
         int reached = 0;
         int sum = 0;
         for (int along = -HALF; along < HALF; along++) {
+            BlockPos side = before(site, along, 0);
+            if (castle.intersects(side.getX(), side.getZ(), side.getX(), side.getZ())) {
+                continue;
+            }
+            columns++;
             for (int bank = 0; bank < LONGEST_BANK; bank++) {
-                if (level.getBlockState(before(site, along, bank).atY(WATER)).is(Blocks.WATER)) {
+                if (level.getBlockState(before(site, along, bank).atY(WATER)).getFluidState().is(FluidTags.WATER)) {
                     reached++;
                     sum += bank;
                     break;
                 }
             }
         }
-        return new int[] {reached, reached == 0 ? 0 : Math.round((float) sum / reached)};
+        return new int[] {reached, reached == 0 ? 0 : Math.round((float) sum / reached), columns};
     }
 }

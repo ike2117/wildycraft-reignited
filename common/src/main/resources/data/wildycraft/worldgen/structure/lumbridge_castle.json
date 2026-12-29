@@ -1,0 +1,13 @@
+{
+  "type": "wildycraft:lumbridge_castle",
+  "biomes": "#wildycraft:has_structure/lumbridge_castle",
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "start_pool": "wildycraft:lumbridge_castle/start"
+}

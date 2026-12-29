@@ -35,6 +35,7 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
  * Gielinor, a dimension with its own terrain, biomes and 1.6.4 caves. Data files describe all of it; this registers the
@@ -62,6 +63,8 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
     private static final DeferredRegister<StructureType<?>> STRUCTURES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_TYPE);
+    private static final DeferredRegister<StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_PLACEMENT);
     private static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PARTICLE_TYPE);
     private static final List<String> ARCTIC_SOUNDS = List.of("ambient.arctic.loop", "ambient.arctic.additions");
@@ -105,12 +108,15 @@ public final class GielinorWorld {
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);
         STRUCTURES.register("gielinor", () -> GielinorStructure.TYPE);
+        STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
+        STRUCTURE_PLACEMENTS.register("lumbridge", () -> LumbridgePlacement.TYPE);
         BIOME_SOURCES.register();
         DENSITY_FUNCTIONS.register();
         CARVERS.register();
         FEATURES.register();
         PLACEMENTS.register();
         STRUCTURES.register();
+        STRUCTURE_PLACEMENTS.register();
         PARTICLES.register();
         // The biomes' files name them.
         for (String sound : ARCTIC_SOUNDS) {

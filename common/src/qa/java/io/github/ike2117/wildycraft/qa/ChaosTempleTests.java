@@ -306,21 +306,27 @@ final class ChaosTempleTests {
 
     /** From the path outside one gets to the altar and to the chest. */
     private static void canBeWalked(ServerLevel level, ChaosTemple temple) {
+        Set<BlockPos> seen = reached(level, temple.box(), temple.at(0, 1, 13));
+        QaContext.check(seen.contains(temple.at(0, 3, -4)) || seen.contains(temple.at(0, 4, -5)), "no way to the altar of " + temple.spot());
+        QaContext.check(seen.contains(temple.at(5, 2, -6)), "no way to the chest of " + temple.spot());
+    }
+
+    /** Where one gets to in a structure from a place in it, by walking and jumping. */
+    static Set<BlockPos> reached(ServerLevel level, BoundingBox box, BlockPos start) {
         Set<BlockPos> seen = new HashSet<>();
-        Queue<BlockPos> next = new ArrayDeque<>(List.of(temple.at(0, 1, 13)));
+        Queue<BlockPos> next = new ArrayDeque<>(List.of(start));
         for (int i = 0; i < 4000 && !next.isEmpty(); i++) {
             BlockPos from = next.remove();
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 for (int up = 1; up >= -2; up--) {
                     BlockPos to = from.relative(side).above(up);
-                    if (temple.box().isInside(to) && canStand(level, to) && seen.add(to)) {
+                    if (box.isInside(to) && canStand(level, to) && seen.add(to)) {
                         next.add(to);
                     }
                 }
             }
         }
-        QaContext.check(seen.contains(temple.at(0, 3, -4)) || seen.contains(temple.at(0, 4, -5)), "no way to the altar of " + temple.spot());
-        QaContext.check(seen.contains(temple.at(5, 2, -6)), "no way to the chest of " + temple.spot());
+        return seen;
     }
 
     private static boolean canStand(ServerLevel level, BlockPos pos) {

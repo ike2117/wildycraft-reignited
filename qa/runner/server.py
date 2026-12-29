@@ -15,13 +15,14 @@ DISPOSABLE = ("world", ".architectury-transformer")
 SERVER_PROPERTIES = {
     "level-seed": "42",
     "level-type": r"minecraft\:flat",
-    "generator-settings": '{"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},'
+    # The flat overworld gets no structures; Gielinor has its own.
+    "generator-settings": '{"biome":"minecraft:plains","structure_overrides":[],"layers":[{"block":"minecraft:bedrock","height":1},'
                           '{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}]}',
     "server-ip": "127.0.0.1",
     "server-port": "0",
     "online-mode": "false",
     "enable-status": "false",
-    "generate-structures": "false",
+    "generate-structures": "true",
     "view-distance": "4",
     "simulation-distance": "4",
     "spawn-monsters": "false",

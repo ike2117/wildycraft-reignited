@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins exist, and the ground for Lumbridge Castle. All else is still to come.
+A plan. The chaos temple ruins and Lumbridge Castle exist. All else is still to come.
 
 ## Approach
 
@@ -30,7 +30,7 @@ jigsaw pool:
 - Holes below it are filled with blackstone, up to 24 blocks deep. Walls, bars, fences and stairs are joined to what is
   beside them once the chunks around are there.
 - Craters, trenches, chasms and skeletons of the Wilderness ask `NearbyStructures` and stay 12 blocks away. Lakes and
-  trees have the placement `wildycraft:away_from_structures`. A new feature that digs or builds needs one of the two.
+  trees have the placement `wildycraft:away_from_structures`, and so have the veins of dirt, gravel, coal, iron and copper. A new feature that digs or builds needs one of the two.
 - `guards` names a mob and the part of the template where it appears: from its lowest corner to its highest, with no
   number above 63 and at most 16 layers. `StructureGuards` keeps 12 alive while a player is within 40 blocks. It counts
   only once all chunks up to 24 blocks around are loaded with their entities, and never loads any itself. They are wither skeletons for now, until there are mobs of our own.
@@ -44,7 +44,7 @@ appearing in it, and the guards come from `StructureGuards`.
 ## The ground for Lumbridge Castle
 
 Natural banks are too uneven for it, and in some worlds there is none in the plains. So every world has one square of level ground by the
-Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. Nothing stands on it yet.
+Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. The castle stands on it: see below.
 
 - `LumbridgeSite.find(level)`, or `LumbridgeSite.of(sampler)` before there is any chunk, gives its middle (`x`, `z`), `SURFACE`, the Y of the
   ground's highest block, and `river`, the side with the water. It is null in other dimensions. `middle()` is the first free block in the middle, and
@@ -53,13 +53,32 @@ Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. Noth
   `SURFACE` is 68, as in the prototypes, and the river's highest block 62.
 - The place depends on the seed alone. It is the one closest to the origin whose side follows the bank, where a shore one block closer to the side is worth
   some blocks of distance. In 200 worlds its middle was 180 to 630 blocks from the origin, half of them within 270, and the water 7 to 12
-  blocks from its side on average. A quay has to bridge those.
+  blocks from its side on average. The castle moves towards the river by those.
 - The channel `lumbridge` of `wildycraft:landform` levels the planned height and `leeway` keeps the 3D noise from moving it. The ground goes over
   into the land within some 30 to 55 blocks, and within 14 to 18 towards the water. At least 24 blocks
   of the Lum on the map are always outside of the square, so that this leaves a river.
-- If no bank will do, the ground is at the one that comes closest, and the log has an error. None of 20,000 worlds needed that.
+- If no bank will do, the ground is at the one that comes closest, near the origin, dry and in Misthalin if there is any, and the log has an error.
+  None of 20,000 worlds needed that.
 - Caves and ravines leave it alone from Y 40 up, lakes and trees stay off, and its biome is `misthalin_plains`. Grass and flowers grow on it.
 - `./qa/run --quick --tag lumbridge` checks all of that and takes its pictures.
+
+## Lumbridge Castle
+
+Its blocks come from `tools/gielinor/lumbridge_castle.py`: one template of 48 x 39 x 39, with the gate towards the land and a quay with a
+landing in the river. In the template the river is in the east, and `LumbridgeCastleStructure` turns it to where the river is.
+
+- **Place.** There is one in every world. The structure set has the placement `wildycraft:lumbridge` (`LumbridgePlacement`), which allows only the chunk in
+  the middle of the ground, so there is no spacing or salt. `/locate` knows nothing of such a placement, and `ChunkGeneratorMixin` answers for it.
+- **Towards the river.** The castle moves from the middle of its ground until the quay stands in the water: by 12 to 22 blocks, from the shore on the map
+  along the quay and the landing. A bank wider than that would leave the quay partly on land.
+- **Foundations.** They are in the template, down to 3 blocks below the river's surface, as the game cannot tell a bank from a wall that should go on.
+  `afterPlace` extends the lowest layer down to the riverbed, up to 24 blocks. The terrain is not shaped for it, which would fill the river.
+- **What keeps off.** Its box counts as 12 blocks wider than it is, so that trees, bushes, lakes and the veins near the surface have
+  `wildycraft:away_from_structures` for it too. It belongs to the decoration step `vegetal_decoration`, after the ores, springs and disks of its own chunks.
+- **Arrival.** The Chronicle arrives in the middle of its court, facing the keep. If that spot was built over, `HomeTeleportSpots` looks for the closest one on the
+  same floor, then nearby, then on the surface, and only then near the origin.
+- **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
+- **Its loot** is for the first day: `chests/lumbridge_castle_smithy` and `chests/lumbridge_castle_chapel`.
 
 ## Quick follow-up: monster rooms
 
@@ -72,7 +91,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 
 | Priority | Biomes | Structure | Size | What it is for |
 | --- | --- | --- | --- | --- |
-| P0, ground done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle could arrive. Oak Prayer Altar, furnace, anvil, starter chests |
+| Done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle arrives. Oak Prayer Altar, furnaces, anvil, starter chests |
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | P0 | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by. Bone and potion loot, and later fast travel |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |

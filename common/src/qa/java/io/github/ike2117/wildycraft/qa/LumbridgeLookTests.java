@@ -6,7 +6,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.GameType;
 
-/** What the ground for Lumbridge Castle looks like: from above, from across the river, along the bank and from the land. */
+/** What Lumbridge Castle and its ground look like in their land: from above, from across the river, along the bank and from the land. */
 final class LumbridgeLookTests {
     private static final int VIEW = 10;
 

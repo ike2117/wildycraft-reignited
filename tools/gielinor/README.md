@@ -19,6 +19,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |
 | `chaos_temple.py` | The blocks of the Wilderness's chaos temple |
+| `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it |
 | `nbt.py` | A small writer for the binary format of templates |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |

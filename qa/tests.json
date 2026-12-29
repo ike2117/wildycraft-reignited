@@ -755,6 +755,15 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.lumbridge_places",
+      "tags": [
+        "worldgen-map",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.seeds_near",
       "tags": [
         "worldgen-map"
@@ -1359,6 +1368,29 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.lumbridge_castle",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "lumbridge_castle-river.png",
+        "lumbridge_castle-altar.png"
+      ],
+      "pictures": [
+        "lumbridge_castle-chapel.png",
+        "lumbridge_castle-gate.png",
+        "lumbridge_castle-arrival.png",
+        "lumbridge_castle-court.png",
+        "lumbridge_castle-smithy.png",
+        "lumbridge_castle-quay.png",
+        "lumbridge_castle-waterline.png",
+        "lumbridge_castle-landing.png",
+        "lumbridge_castle-above.png"
+      ]
+    },
+    {
       "id": "gielinor.look_wilderness",
       "tags": [
         "look",
@@ -1605,6 +1637,14 @@
       "id": "teleport.return_rules",
       "tags": [
         "teleport"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "teleport.lumbridge_arrival",
+      "tags": [
+        "teleport",
+        "lumbridge"
       ],
       "screenshots": []
     },

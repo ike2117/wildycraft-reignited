@@ -40,6 +40,10 @@ final class LumbridgeSites {
     /** A place may be so many blocks farther away for a shore that is one block closer to the side: on average, and where it is the farthest. */
     private static final double MEAN_WEIGHT = 10;
     private static final double WORST_WEIGHT = 4;
+    /** If no place is good, water in the square counts for more than all else, and other land for more than the way to the river. */
+    private static final double FARTHEST_OFF = 1000;
+    private static final double FOREIGN = MEAN_WEIGHT * FARTHEST_OFF + 2 * REACH * STEP;
+    private static final double FLOODED = 2 * FOREIGN;
     /** Between the middle and the origin, so that the square's surroundings end before those of the place where people arrive. */
     private static final int ARRIVAL = (LumbridgeSite.HALF + 2 * LumbridgeSite.APRON + 16) / STEP;
 
@@ -66,42 +70,61 @@ final class LumbridgeSites {
             // First on good land only, then on any.
             sites.search(FITS[i % FITS.length], i < FITS.length);
         }
-        return sites.best == null ? sites.fallback() : sites.best;
-    }
-
-    /**
-     * Where the side is closest to the shore and looks at the river, whatever else is wrong there, or just next to where people arrive if
-     * there is no Lum at all. No known map needs this. But nobody can play in a world whose terrain fails.
-     */
-    private LumbridgeSite fallback() {
-        LumbridgeSite site = new LumbridgeSite(ARRIVAL * STEP, 0, Direction.NORTH);
-        double closest = Double.MAX_VALUE;
-        for (int i = 0; i < 4 * (2 * REACH + 1) * (2 * REACH + 1); i++) {
-            int x = i / 4 % (2 * REACH + 1) - REACH;
-            int z = i / 4 / (2 * REACH + 1) - REACH;
-            Direction river = Direction.from2DDataValue(i % 4);
-            int far = HALF + WATER;
-            double off = Math.abs(lum(x + HALF * river.getStepX(), z + HALF * river.getStepZ()) - SHORE)
-                    + Math.max(0, lum(x + far * river.getStepX(), z + far * river.getStepZ()) - SHORE);
-            if (off < closest && Math.max(Math.abs(x), Math.abs(z)) >= ARRIVAL) {
-                closest = off;
-                site = new LumbridgeSite(x * STEP, z * STEP, river);
-            }
+        if (sites.best != null) {
+            return sites.best;
         }
+        LumbridgeSite site = sites.fallback();
         WildycraftMod.LOGGER.error("The Lum has no good bank for Lumbridge Castle on the map {}, so its ground is at {}", atlas.seed(), site);
         return site;
     }
 
-    /** Goes outwards from the origin, ring by ring, until no place farther out can be better. */
-    private void search(int fit, boolean ownLand) {
-        for (int ring = ARRIVAL; ring <= REACH && ring * STEP < least; ring++) {
-            for (int i = -ring; i < ring; i++) {
-                place(i, -ring, fit, ownLand);
-                place(ring, i, fit, ownLand);
-                place(-i, ring, fit, ownLand);
-                place(-ring, -i, fit, ownLand);
+    /**
+     * The least bad place, if none is good: dry land before any other, then Misthalin's, then where a side is close to the shore and looks at the
+     * river, and then the closest to the origin. Just next to where people arrive if there is no Lum at all. No known map needs this. But nobody
+     * can play in a world whose terrain fails.
+     */
+    private LumbridgeSite fallback() {
+        outwards(this::placeAnyhow);
+        return best == null ? new LumbridgeSite(ARRIVAL * STEP, 0, Direction.NORTH) : best;
+    }
+
+    private void placeAnyhow(int x, int z) {
+        double away = STEP * Math.sqrt((double) x * x + (double) z * z);
+        int far = HALF + WATER;
+        for (int side = 0; side < 4 && away < least; side++) {
+            Direction river = Direction.from2DDataValue(side);
+            double off = Math.abs(lum(x + HALF * river.getStepX(), z + HALF * river.getStepZ()) - SHORE)
+                    + Math.max(0, lum(x + far * river.getStepX(), z + far * river.getStepZ()) - SHORE);
+            double cost = away + MEAN_WEIGHT * Math.min(off, FARTHEST_OFF);
+            // The map is only asked about land that may still win.
+            cost += cost >= least || isDry(x, z, river) ? 0 : FLOODED;
+            cost += cost >= least || isMisthalin(x, z) ? 0 : FOREIGN;
+            if (cost < least && off < Double.POSITIVE_INFINITY) {
+                least = cost;
+                best = new LumbridgeSite(x * STEP, z * STEP, river);
             }
         }
+    }
+
+    private void search(int fit, boolean ownLand) {
+        outwards((x, z) -> place(x, z, fit, ownLand));
+    }
+
+    /** Goes outwards from the origin, ring by ring, until no place farther out can be better. */
+    private void outwards(Look look) {
+        for (int ring = ARRIVAL; ring <= REACH && ring * STEP < least; ring++) {
+            for (int i = -ring; i < ring; i++) {
+                look.at(i, -ring);
+                look.at(ring, i);
+                look.at(-i, ring);
+                look.at(-ring, -i);
+            }
+        }
+    }
+
+    /** What to do at a place, given in steps. */
+    private interface Look {
+        void at(int x, int z);
     }
 
     private void place(int x, int z, int fit, boolean ownLand) {

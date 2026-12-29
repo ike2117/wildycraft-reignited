@@ -9,7 +9,8 @@ RuneScape and with the caves of Minecraft 1.6.4.
 
 Hold **The Chronicle**, a blue spellbook, and use it. Your character draws a
 circle with chalk, sits down in it and reads, and after about 13 seconds the
-light of the book takes you to Misthalin. Use it again in Gielinor to go back to
+light of the book takes you to the court of [Lumbridge
+Castle](#lumbridge-castle) in Misthalin. Use it again in Gielinor to go back to
 the exact spot you left, in whatever dimension that was.
 
 - The book is in the creative tabs. It cannot be crafted yet.
@@ -72,7 +73,7 @@ from closer up.
 
 | On the maps | Region | What to expect |
 | --- | --- | --- |
-| Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The arrival point is always dry land here, and no cave or lake opens within 8 blocks of it. |
+| Light and dark green, around the red cross | **Misthalin** | Plains and light woods along the River Lum. The middle of the map is always dry land here, and no cave or lake opens within 8 blocks of it. [Lumbridge Castle](#lumbridge-castle), where the Chronicle arrives, is in this land. |
 | Grey | **Wilderness** | A dark warzone of Forinthry Cinder, a burnt ground that a pickaxe digs, in broad areas of cinder and dark rock, with charred dead trees that still smoulder in places, some bleached ones, clustered craters, trenches, dry chasms and, rarely, a whole skeleton. Smoke hangs in the air, and cracks in the ground glow with lava. There is a way out of every hole. No animals, and the richest Mithril, Adamantite and Runite. |
 | Dark red, on the side of the Wilderness away from the snow | **Volcanic Wilderness** | Basalt and blackstone with leaning spires, embers in the air, craters full of lava, and rivers of it that run down from the volcanoes into the Wilderness. The same rich ores. |
 | White | **Troll Country** | The highest land of all: bare mountains with peaks up to about Y 300, that rise in steps like Trollheim: walls with level bands of olive, grey, dark and brown rock, ledges with snow on them from about Y 100 up, jagged crags, boulders and a few pines. Extra coal, iron and Mithril. Where they border on Misthalin, White Wolf Mountain stands on that border and reaches into it. |
@@ -202,6 +203,21 @@ lapis lazuli and diamond, and five newer ones:
 | Runite | 2 to 18 | More in the Wilderness |
 
 Lakes of water and, less often, lava lie on the ground and in caves.
+
+## Lumbridge Castle
+
+One castle stands in every world, on the bank of the river Lum in Misthalin and
+within some 650 blocks of the middle of the map. The Chronicle takes you to its
+court. `/locate structure wildycraft:lumbridge_castle` points to it.
+
+- **The chapel.** It is on the ground floor of the keep, across the court from the gate.
+  Below the golden star stands an [Oak Prayer Altar](Prayer.md#prayer-altars).
+- **The smithy.** In the court, with two furnaces, an anvil and a crafting table.
+- **The chests.** The one in the smithy holds coal, iron, torches, food and worn
+  tools. The one in the chapel holds bones, candles, books, food and now and
+  then a prayer potion.
+- **The landing.** Stairs lead from the quay down to a small landing on the river.
+- No monsters appear inside. There are no beds.
 
 ## Chaos temples
 

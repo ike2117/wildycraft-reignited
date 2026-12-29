@@ -239,6 +239,14 @@ def _rules() -> tuple[_Rule, ...]:
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
         ),
         _Rule(
+            name="lumbridge castle",
+            match=lambda p: "/world/LumbridgeCastle" in f"/{p}" or "/world/LumbridgePlacement" in f"/{p}"
+            or p.endswith("/ChunkGeneratorMixin.java") or ("lumbridge_castle" in p.lower() and _is_asset_or_data(p.lower())),
+            suites=("teleport",),
+            tags=("lumbridge",),
+            pictures_for=lambda _p: ("lumbridge",),
+        ),
+        _Rule(
             name="gielinor carvers",
             match=lambda p: "/world/carver/" in f"/{p}",
             tags=("worldgen-chunks",),
