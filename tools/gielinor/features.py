@@ -14,6 +14,8 @@ BIOME = modifier("biome")
 OFF_RIVERS = {"type": "wildycraft:away_from_lava_rivers"}
 # Draws no random number, so it moves nothing.
 OFF_STRUCTURES = {"type": "wildycraft:away_from_structures"}
+# Only from 16 blocks below the structure to 16 above it.
+BESIDE_STRUCTURES = {**OFF_STRUCTURES, "any_height": False}
 
 
 def count(number):
@@ -307,16 +309,17 @@ def placed():
         # 1.6.4's veins: tries per chunk and heights. Gold, diamonds and lapis lazuli have a fifth more tries than there.
         # The veins that reach up to the surface keep off structures, as they would be in the stone and andesite of walls: those of the
         # chunks beside a structure's come after it, whatever its step is.
-        "ore_dirt": vein("ore_dirt", 20, heights("uniform", 0, HILLTOP), OFF_STRUCTURES),
-        "ore_gravel": vein("ore_gravel", 10, heights("uniform", 0, HILLTOP), OFF_STRUCTURES),
-        "ore_coal": vein("ore_coal", 20, heights("uniform", 0, HILLTOP), OFF_STRUCTURES),
-        "ore_iron": vein("ore_iron", 20, heights("uniform", 0, 63), OFF_STRUCTURES),
+        # Deeper down there are as many as anywhere.
+        "ore_dirt": vein("ore_dirt", 20, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_gravel": vein("ore_gravel", 10, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_coal": vein("ore_coal", 20, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_iron": vein("ore_iron", 20, heights("uniform", 0, 63), BESIDE_STRUCTURES),
         "ore_gold": vein("ore_gold", varying((2, 3), (3, 2)), heights("uniform", 0, 31)),
         "ore_redstone": vein("ore_redstone", 8, heights("uniform", 0, 15)),
         "ore_diamond": vein("ore_diamond", varying((1, 4), (2, 1)), heights("uniform", 0, 15)),
         "ore_lapis": vein("ore_lapis", varying((1, 4), (2, 1)), heights("trapezoid", 0, 30)),
         # Newer metals, and what each region is known for.
-        "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96), OFF_STRUCTURES),
+        "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96), BESIDE_STRUCTURES),
         # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla tries
         # 100 times, from -16 to 480 with the most at 232, and some 14 of those are in the ground of its mountains. These heights
         # have the most at 200, and put about as many into Troll Country.

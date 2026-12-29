@@ -30,7 +30,9 @@ jigsaw pool:
 - Holes below it are filled with blackstone, up to 24 blocks deep. Walls, bars, fences and stairs are joined to what is
   beside them once the chunks around are there.
 - Craters, trenches, chasms and skeletons of the Wilderness ask `NearbyStructures` and stay 12 blocks away. Lakes and
-  trees have the placement `wildycraft:away_from_structures`, and so have the veins of dirt, gravel, coal, iron and copper. A new feature that digs or builds needs one of the two.
+  trees have the placement `wildycraft:away_from_structures`, and so have the veins of dirt, gravel, coal, iron and copper. These have it with
+  `any_height` false, so they only keep off from 16 blocks below a structure up to 16 above it, and one can mine further down. A new feature that digs
+  or builds needs one of the two.
 - `guards` names a mob and the part of the template where it appears: from its lowest corner to its highest, with no
   number above 63 and at most 16 layers. `StructureGuards` keeps 12 alive while a player is within 40 blocks. It counts
   only once all chunks up to 24 blocks around are loaded with their entities, and never loads any itself. They are wither skeletons for now, until there are mobs of our own.
@@ -76,7 +78,8 @@ landing in the river. In the template the river is in the east, and `LumbridgeCa
 - **What keeps off.** Its box counts as 12 blocks wider than it is, so that trees, bushes, lakes and the veins near the surface have
   `wildycraft:away_from_structures` for it too. It belongs to the decoration step `vegetal_decoration`, after the ores, springs and disks of its own chunks.
 - **Arrival.** The Chronicle arrives in the middle of its court, facing the keep. If that spot was built over, `HomeTeleportSpots` looks for the closest one on the
-  same floor, then nearby, then on the surface, and only then near the origin.
+  same floor, then nearby, then on the surface, and only then near the origin. In a world whose land there is older than the castle, it arrives on the
+  surface of that land.
 - **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
 - **Its loot** is for the first day: `chests/lumbridge_castle_smithy` and `chests/lumbridge_castle_chapel`.
 

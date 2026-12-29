@@ -58,8 +58,12 @@ public final class NearbyStructures {
         return new NearbyStructures(region, chunkX, chunkZ, reaching(region, chunkX - BESIDE, chunkZ - BESIDE, chunkX + BESIDE, chunkZ + BESIDE));
     }
 
-    /** Whether a single place is no more than so many blocks from a structure, without looking at more chunks than that takes. */
-    static boolean isAnyNear(WorldGenLevel level, BlockPos pos, int distance) {
+    /**
+     * Whether a single place is no more than so many blocks from a structure, without looking at more chunks than that takes.
+     *
+     * @param anyHeight whether places above and below count too, however far. Otherwise the distance is for them as well.
+     */
+    static boolean isAnyNear(WorldGenLevel level, BlockPos pos, int distance, boolean anyHeight) {
         if (!(level instanceof WorldGenRegion region)) {
             return false;
         }
@@ -71,7 +75,13 @@ public final class NearbyStructures {
         int south = SectionPos.blockToSectionCoord(pos.getZ() + distance);
         boolean isClose = west >= chunkX - BESIDE && north >= chunkZ - BESIDE && east <= chunkX + BESIDE && south <= chunkZ + BESIDE;
         List<BoundingBox> found = isClose ? reaching(region, west, north, east, south) : starting(region, chunkX, chunkZ);
-        return touches(found, pos.getX(), pos.getZ(), distance);
+        for (int i = 0; i < found.size(); i++) {
+            BoundingBox box = found.get(i);
+            if ((anyHeight || pos.getY() >= box.minY() - distance && pos.getY() <= box.maxY() + distance) && isBeside(box, pos.getX(), pos.getZ(), distance)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The structures that reach into any of a few chunks, which have to be the one whose features are being placed or beside it. */
@@ -141,10 +151,14 @@ public final class NearbyStructures {
     private static boolean touches(List<BoundingBox> boxes, int x, int z, int distance) {
         // By index, as every column of the Wilderness asks this several times.
         for (int i = 0; i < boxes.size(); i++) {
-            if (boxes.get(i).intersects(x - distance, z - distance, x + distance, z + distance)) {
+            if (isBeside(boxes.get(i), x, z, distance)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean isBeside(BoundingBox box, int x, int z, int distance) {
+        return box.intersects(x - distance, z - distance, x + distance, z + distance);
     }
 }

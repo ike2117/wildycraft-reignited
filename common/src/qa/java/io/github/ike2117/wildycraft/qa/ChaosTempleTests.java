@@ -114,6 +114,7 @@ final class ChaosTempleTests {
                     isWhole(q, GielinorMap.level(q), temple);
                     hasDetails(GielinorMap.level(q), temple);
                     standsOnGround(q, GielinorMap.level(q), temple);
+                    LumbridgeCastleTests.hasOresBelow(q, GielinorMap.level(q), temple.box());
                     hasAltar(GielinorMap.level(q), temple);
                     holdsLoot(q, GielinorMap.level(q), temple);
                     canBeWalked(GielinorMap.level(q), temple);

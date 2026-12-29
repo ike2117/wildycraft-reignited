@@ -14,16 +14,23 @@ import java.util.function.LongFunction;
 import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+//? if >=1.21 {
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 
 /** Where Lumbridge Castle stands: once in every world, with its gate on level ground and its quay in the river. */
@@ -35,6 +42,10 @@ final class LumbridgePlaceTests {
     /** Chunks from the origin in which there may only be one castle. Its ground is no more than 900 blocks away. */
     private static final int CHUNKS = 120;
     private static final int FAR = 6000;
+    /** So many squares of their grid are searched for temples, from so many places on the way to one, and from this height. */
+    private static final int TEMPLES = 10;
+    private static final int STEPS = 24;
+    private static final int HIGH = 1000;
     /** The boards of the landing, before the quay. */
     private static final int DECK_FROM = 23;
     private static final int DECK_TO = 25;
@@ -57,7 +68,12 @@ final class LumbridgePlaceTests {
         q.server(() -> {
             isOnlyOne(GielinorMap.level(q));
             isLocated(GielinorMap.level(q));
-            QaServerContext.check(q.level().getChunkSource().getGeneratorState().getPlacementsForStructure(LumbridgeCastle.holder(q.level())).isEmpty(),
+            isClosest(q, GielinorMap.level(q));
+            isMapped(GielinorMap.level(q));
+            Holder<Structure> castle = LumbridgeCastle.holder(q.level());
+            QaServerContext.check(q.level().getChunkSource().getGenerator().findNearestMapStructure(q.level(), HolderSet.direct(castle), BlockPos.ZERO, 1, false)
+                    == null, "the castle is found in the Overworld");
+            QaServerContext.check(q.level().getChunkSource().getGeneratorState().getPlacementsForStructure(castle).isEmpty(),
                     "the Overworld has a place for the castle");
         });
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
@@ -114,6 +130,46 @@ final class LumbridgePlaceTests {
         var both = HolderSet.direct(LumbridgeCastle.holder(level), LumbridgeCastle.structure(level, "chaos_temple"));
         var closest = generator.findNearestMapStructure(level, both, castle.at(0, 0, 0), 2, false);
         QaServerContext.check(closest != null && closest.getSecond().equals(LumbridgeCastle.holder(level)), "in its court, the closest structure is " + closest);
+    }
+
+    /**
+     * On the way from the castle to a temple, whichever is closer is found when looking for both. That is so from any height, although the game
+     * gives no height for the places it finds.
+     */
+    private static void isClosest(QaServerContext q, ServerLevel level) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var temples = HolderSet.direct(LumbridgeCastle.structure(level, "chaos_temple"));
+        var both = HolderSet.direct(LumbridgeCastle.holder(level), LumbridgeCastle.structure(level, "chaos_temple"));
+        BlockPos castle = Objects.requireNonNull(LumbridgeSite.find(level)).middle().atY(0);
+        var first = Objects.requireNonNull(generator.findNearestMapStructure(level, temples, castle, TEMPLES, false), "no temple around the castle");
+        int castles = 0;
+        for (int i = 0; i <= STEPS; i++) {
+            BlockPos from = castle.offset((first.getFirst().getX() - castle.getX()) * i / STEPS, 0, (first.getFirst().getZ() - castle.getZ()) * i / STEPS);
+            BlockPos temple = Objects.requireNonNull(generator.findNearestMapStructure(level, temples, from, TEMPLES, false), "no temple").getFirst();
+            boolean isTemple = temple.atY(0).distSqr(from) <= castle.distSqr(from);
+            castles += isTemple ? 0 : 1;
+            for (int y : new int[] {0, LumbridgeSite.SURFACE, HIGH}) {
+                var found = Objects.requireNonNull(generator.findNearestMapStructure(level, both, from.atY(y), TEMPLES, false), "nothing found");
+                QaServerContext.equal(found.getFirst().atY(0), isTemple ? temple.atY(0) : castle, "the closest structure to " + from.atY(y).toShortString());
+            }
+        }
+        q.note("on the way to the temple at " + first.getFirst().toShortString() + " the castle is closer in " + castles + " of " + (STEPS + 1) + " places");
+        QaServerContext.check(castles > 0 && castles <= STEPS, "only one of the two is ever the closest");
+    }
+
+    /** Like other structures, it goes on one explorer's map only. */
+    private static void isMapped(ServerLevel level) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var castle = HolderSet.direct(LumbridgeCastle.holder(level));
+        ChunkPos at = LumbridgePlacement.chunk(Objects.requireNonNull(LumbridgeSite.find(level)));
+        StructureStart start = level.getChunk(at.getMinBlockX() >> 4, at.getMinBlockZ() >> 4, ChunkStatus.STRUCTURE_STARTS)
+                .getStartForStructure(LumbridgeCastle.holder(level).value());
+        // Not so if this has been tested in the same world before.
+        boolean isNew = Objects.requireNonNull(start, "no castle").canBeReferenced();
+        var found = generator.findNearestMapStructure(level, castle, BlockPos.ZERO, 1, true);
+        QaServerContext.equal(found != null, isNew, "whether the first map leads to the castle");
+        QaServerContext.check(generator.findNearestMapStructure(level, castle, BlockPos.ZERO, 1, true) == null, "a second map leads to the castle");
+        QaServerContext.check(generator.findNearestMapStructure(level, castle, BlockPos.ZERO, 1, false) != null, "the castle on a map is not found any more");
     }
 
     /** What the game would build in a world that is not open. */

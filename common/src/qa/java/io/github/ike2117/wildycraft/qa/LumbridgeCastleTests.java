@@ -45,6 +45,8 @@ final class LumbridgeCastleTests {
     private static final int WATER = -6;
     private static final int DECK = WATER + 1;
     private static final int BLOCKS = 25_000;
+    /** Veins start this far below a structure. */
+    private static final int ORES_BELOW = 16;
     private static final int CHAINS = 26;
     //? if >=26.1 {
     private static final Block CHAIN = Blocks.IRON_CHAIN;
@@ -72,6 +74,7 @@ final class LumbridgeCastleTests {
                 ServerLevel level = GielinorMap.level(q);
                 isWhole(q, level, castle);
                 standsOnGround(level, castle);
+                hasOresBelow(q, level, castle.box());
                 overlooksTheRiver(q, level, castle);
                 hasDetails(level, castle);
                 holdsLoot(q, level, castle, SMITHY_CHEST, "smithy");
@@ -99,7 +102,8 @@ final class LumbridgeCastleTests {
             elsewhere.setBlock(copied, Blocks.AIR.defaultBlockState(), QUIET);
             BlockState found = level.getBlockState(pos);
             count += wanted.isAir() ? 0 : 1;
-            boolean isRight = wanted.isAir() || wanted.is(Blocks.JIGSAW) || found.is(wanted.getBlock());
+            // Its own tree is in the template, so any other log is of one that has grown there.
+            boolean isRight = wanted.isAir() ? !found.is(BlockTags.LOGS) : wanted.is(Blocks.JIGSAW) || found.is(wanted.getBlock());
             if (!isRight && !(pos.getY() < LumbridgeSite.SURFACE && isBedOfRiver(wanted, found))) {
                 wrong.merge(QaContext.id(wanted) + " is " + QaContext.id(found), 1, Integer::sum);
             }
@@ -107,9 +111,7 @@ final class LumbridgeCastleTests {
         for (BlockPos pos : BlockPos.betweenClosed(-16, 1, -13, 21, 7, 13)) {
             BlockPos here = castle.at(pos);
             BlockState found = level.getBlockState(here);
-            boolean natural = found.is(BlockTags.LOGS) && !found.is(Blocks.OAK_LOG) && !found.is(Blocks.STRIPPED_SPRUCE_LOG)
-                    && !found.is(Blocks.STRIPPED_DARK_OAK_LOG) || !found.getFluidState().isEmpty();
-            QaContext.check(!natural, QaContext.id(found) + " in the castle at " + pos.toShortString());
+            QaContext.check(found.getFluidState().isEmpty(), QaContext.id(found) + " in the castle at " + pos.toShortString());
         }
         QaContext.check(count > BLOCKS, "the template has only " + count + " blocks");
         QaContext.check(wrong.isEmpty(), "the castle is not whole: " + wrong);
@@ -137,6 +139,19 @@ final class LumbridgeCastleTests {
                 depth++;
             }
         }
+    }
+
+    /** Veins keep off a structure, but not all the way down. */
+    static void hasOresBelow(QaContext q, ServerLevel level, BoundingBox box) {
+        Map<String, Integer> ores = new TreeMap<>();
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), level.dimensionType().minY(), box.minZ(), box.maxX(), box.minY() - ORES_BELOW, box.maxZ())) {
+            BlockState state = level.getBlockState(pos);
+            if (state.is(Blocks.COAL_ORE) || state.is(Blocks.IRON_ORE) || state.is(Blocks.COPPER_ORE)) {
+                ores.merge(QaContext.id(state), 1, Integer::sum);
+            }
+        }
+        q.note("below it: " + ores);
+        QaContext.equal(ores.size(), 3, "kinds of coal, iron and copper ore below the structure, " + ores);
     }
 
     private static boolean isBed(BlockState state) {
@@ -248,8 +263,10 @@ final class LumbridgeCastleTests {
     private static void staysSafe(QaContext q, LumbridgeCastle castle) {
         Difficulty original = q.server(() -> q.level().getDifficulty());
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
-            q.gameMode(GameType.CREATIVE);
+            // Flies there, and still does in creative mode, which monsters need. Whoever falls while the land loads never gets to that place.
+            q.gameMode(GameType.SPECTATOR);
             look(visit, castle, new Vec3(66, 40, 0), new Vec3(0, 5, 0));
+            q.gameMode(GameType.CREATIVE);
             q.cmd("time set 18000");
             q.gameRule("doMobSpawning", true);
             EquipmentTests.difficulty(q, Difficulty.NORMAL);

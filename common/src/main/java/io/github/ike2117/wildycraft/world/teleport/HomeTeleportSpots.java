@@ -84,23 +84,33 @@ final class HomeTeleportSpots {
      */
     @Nullable
     static Destination arrival(ServerLevel gielinor, Body body, float yaw, float pitch) {
-        LumbridgeSite site = LumbridgeSite.find(gielinor);
-        Destination court = site == null || !isBlockInBounds(gielinor, site.middle()) ? null : castleArrival(gielinor, site, body, yaw, pitch);
-        return court != null ? court : originArrival(gielinor, body, yaw, pitch);
+        LumbridgeSite site = siteInBounds(gielinor);
+        Destination court = site == null ? null : castleArrival(gielinor, site, body, yaw, pitch);
+        return court != null ? court : openGround(gielinor, BlockPos.ZERO, body, yaw, pitch);
     }
 
-    /** Around the middle of the court, or of the ground for the castle in a world without one. Those who land on that very floor look at the keep. */
+    /** The ground for the castle; null if there is none or the world's border leaves it out. */
+    @Nullable
+    private static LumbridgeSite siteInBounds(ServerLevel gielinor) {
+        LumbridgeSite site = LumbridgeSite.find(gielinor);
+        return site == null || !isBlockInBounds(gielinor, site.middle()) ? null : site;
+    }
+
+    /** Around the middle of the court. Those who land on that very floor look at the keep. In a world without the castle, on the ground for it. */
     @Nullable
     private static Destination castleArrival(ServerLevel gielinor, LumbridgeSite site, Body body, float yaw, float pitch) {
         BlockPos court = LumbridgeCastleStructure.arrival(gielinor, site);
-        BlockPos middle = court == null ? site.middle() : court;
-        // On this floor first, or whoever built a roof over it would arrive on top of that.
-        BlockPos feet = onFloor(gielinor, middle, body);
-        if (feet != null) {
-            return at(gielinor, feet, court == null ? yaw : site.river().toYRot(), pitch);
+        if (court == null) {
+            // That may be a hill with caves, if it is older than the level ground.
+            return openGround(gielinor, site.middle(), body, yaw, pitch);
         }
-        feet = nearby(gielinor, middle, body);
-        feet = feet != null ? feet : onSurface(gielinor, middle, body);
+        // On this floor first, or whoever built a roof over it would arrive on top of that.
+        BlockPos feet = onFloor(gielinor, court, body);
+        if (feet != null) {
+            return at(gielinor, feet, site.river().toYRot(), pitch);
+        }
+        feet = nearby(gielinor, court, body);
+        feet = feet != null ? feet : onSurface(gielinor, court, body);
         return feet == null ? null : at(gielinor, feet, yaw, pitch);
     }
 
@@ -137,16 +147,17 @@ final class HomeTeleportSpots {
 
     /** What to load for an arrival in Gielinor: a place close to where that will be. */
     static BlockPos aroundArrival(ServerLevel gielinor) {
-        LumbridgeSite site = LumbridgeSite.find(gielinor);
+        LumbridgeSite site = siteInBounds(gielinor);
         return site == null ? BlockPos.ZERO : LumbridgeCastleStructure.aroundArrival(site);
     }
 
+    /** The best place under the open sky, no more than {@link ArrivalArea#RADIUS} blocks from a column; null if none is safe. */
     @Nullable
-    private static Destination originArrival(ServerLevel gielinor, Body body, float yaw, float pitch) {
+    private static Destination openGround(ServerLevel gielinor, BlockPos middle, Body body, float yaw, float pitch) {
         for (Pick pick : Pick.values()) {
             for (int i = 0; i < columns(ArrivalArea.RADIUS); i++) {
-                int x = column(i, false);
-                int z = column(i, true);
+                int x = middle.getX() + column(i, false);
+                int z = middle.getZ() + column(i, true);
                 if (!isWithin(gielinor.getWorldBorder(), standing(x, 0, z, body))) {
                     continue;
                 }

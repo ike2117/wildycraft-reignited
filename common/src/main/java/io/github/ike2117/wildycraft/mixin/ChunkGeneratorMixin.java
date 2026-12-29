@@ -15,8 +15,10 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -36,20 +38,34 @@ abstract class ChunkGeneratorMixin {
     @Inject(method = "findNearestMapStructure", at = @At("RETURN"), cancellable = true)
     private void wildycraft$findLumbridgeCastle(ServerLevel level, HolderSet<Structure> structures, BlockPos origin, int radius, boolean skipKnown,
             CallbackInfoReturnable<Pair<BlockPos, Holder<Structure>>> cir) {
-        LumbridgeSite site = LumbridgeSite.find(level);
-        Pair<BlockPos, Holder<Structure>> other = cir.getReturnValue();
-        if (site == null || other != null && other.getFirst().distSqr(origin) <= site.middle().distSqr(origin)) {
-            return;
-        }
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         for (Holder<Structure> structure : structures) {
             for (StructurePlacement placement : state.getPlacementsForStructure(structure)) {
-                if (placement instanceof LumbridgePlacement && getStructureGeneratingAt(Set.of(structure), level, level.structureManager(), skipKnown,
-                        placement, LumbridgePlacement.chunk(site)) != null) {
-                    cir.setReturnValue(Pair.of(site.middle(), structure));
+                // Before anything else, as nearly every search is for other structures.
+                BlockPos found = placement instanceof LumbridgePlacement
+                        ? wildycraft$closerCastle(level, state, structure, placement, origin, skipKnown, cir.getReturnValue()) : null;
+                if (found != null) {
+                    cir.setReturnValue(Pair.of(found, structure));
                     return;
                 }
             }
         }
+    }
+
+    /** Where the castle is, or null if there is none to be found or the other structure is as close. Heights do not count: the game gives 0 for all. */
+    @Unique
+    private static @Nullable BlockPos wildycraft$closerCastle(ServerLevel level, ChunkGeneratorStructureState state, Holder<Structure> structure,
+            StructurePlacement placement, BlockPos origin, boolean skipKnown, @Nullable Pair<BlockPos, Holder<Structure>> other) {
+        LumbridgeSite site = LumbridgeSite.of(state.randomState().sampler());
+        if (site == null) {
+            return null;
+        }
+        BlockPos middle = site.middle();
+        BlockPos flat = origin.atY(0);
+        if (other != null && other.getFirst().atY(0).distSqr(flat) <= middle.atY(0).distSqr(flat)) {
+            return null;
+        }
+        return getStructureGeneratingAt(Set.of(structure), level, level.structureManager(), skipKnown, placement, LumbridgePlacement.chunk(site)) == null
+                ? null : middle;
     }
 }
