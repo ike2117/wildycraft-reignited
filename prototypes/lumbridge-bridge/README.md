@@ -17,9 +17,22 @@ lamps leads there from the gate. They use the castle's stone, white bands and la
 | dock | A short pier of the same kind, 28 blocks out: steps, a shed, a fish stall, a crane over a goods boat, a jetty, and a mast with lanterns and a ferry bell at the end | `dock` in `living.py` |
 
 D leaves out what has no room: below 28 blocks the steps and boats, and with only one pier the fishing place and the goods.
-The small rowing boats, rods, lines and fish are entities, not blocks. A rod is made of thin `block_display` pieces, as no block is thin and slanting:
-`Living.rod` plants it in a flower pot, leans it on the post of the rail before that, and hangs its line down to a float on the river. A fish lies flat on
-a closed barrel (`Living.fish`). Boats have other ids in 1.20.1 and 1.21.1 (`minecraft:boat` with a `Type`) than in 26.1.2.
+## Fishing gear
+
+There are no display entities. All is made of ordinary blocks, boats, item frames or armor stands, which a player can break and take. D and the dock
+have the rack (`GEAR` in `living.py`), and `rack`, `pole` and `angler` build D with each kind, for the pictures.
+
+| | What it is | What breaking it gives |
+| --- | --- | --- |
+| `rack` (recommended) | Boards on the rail under a narrow roof, with real fishing rods in item frames: three on D, two on the dock | First hit the rod, second hit the frame. The boards, posts, fences and slabs give themselves |
+| `pole` | A pole of spruce fences, fixed to a post in the rail, with a chain as the line and a lightning rod in the water as a copper float | Fences and post by hand. The chain needs a pickaxe and the lightning rod one of stone or better |
+| `angler` | An armor stand in a leather cap and tunic that holds a fishing rod | Two quick hits: the stand, the rod, the cap and the tunic |
+
+The fish lie in item frames on top of the barrels: first hit the fish, second hit the frame. `LumbridgeBridgePreview.breakAll` hits every entity as a
+player in survival after the pictures, and notes what drops. The blocks were looked up in the loot tables of the three versions, not broken in a game.
+
+For worldgen: boats have other ids in 1.20.1 and 1.21.1 (`minecraft:boat` with a `Type`) than in 26.1.2, chains are `minecraft:chain` there, and armor
+stands keep what they hold and wear in `HandItems` and `ArmorItems`. In 26.1.2 a lightning rod turns green with time.
 
 ## How they stretch
 
@@ -57,6 +70,7 @@ From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa
 ```sh
 python3 prototypes/lumbridge-bridge/shoot.py scout --seed 2       # measures a world first, once for each seed
 python3 prototypes/lumbridge-bridge/shoot.py d@2,1,4 dock@42,3    # all pictures of the second round, in the worlds after each @
+python3 prototypes/lumbridge-bridge/shoot.py rack pole angler     # the kinds of fishing gear
 python3 prototypes/lumbridge-bridge/shoot.py a b c                # those of the first round, in seed 2
 python3 prototypes/lumbridge-bridge/shoot.py b --only 3,4         # only some of one design
 python3 prototypes/lumbridge-bridge/shoot.py a b c --long --seed 42  # the long views in another world

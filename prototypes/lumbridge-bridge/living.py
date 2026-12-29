@@ -14,9 +14,12 @@ FREE = -5.12  # Where a boat floats.
 POST, BEAM, PILE = "stripped_dark_oak", "stripped_spruce", "spruce"
 PASS = re.compile("lantern|banner|air$|grass|cornflower|daisy|dandelion|tulip|bluet|carpet|vine|cane|fern|allium|poppy")
 FLOWERS = ("cornflower", "oxeye_daisy", "dandelion", "cornflower", "white_tulip")
-TURNED = "transformation:{translation:[%.4ff,%.4ff,%.4ff],left_rotation:[%.4ff,0f,0f,%.4ff],right_rotation:[0f,0f,0f,1f],scale:[%.3ff,%.3ff,%.3ff]}"
-STICK = ',block_state:{Name:"minecraft:%s"},' + TURNED
-FLAT = ',item:{id:"minecraft:%s",count:1},' + TURNED
+FACING = {(1, 0): "east", (-1, 0): "west", (0, 1): "south", (0, -1): "north"}
+YAW = {(0, 1): 0, (-1, 0): 90, (0, -1): 180, (1, 0): -90}
+STAND = (',ShowArms:1b,equipment:{mainhand:{id:"minecraft:fishing_rod",count:1},head:{id:"minecraft:leather_helmet",count:1},'
+         'chest:{id:"minecraft:leather_chestplate",count:1}},Pose:{RightArm:[-50f,0f,0f],LeftArm:[-35f,0f,0f]}')  # As 26.1.2 writes it.
+GEARS = ("rack", "pole", "angler")  # The ways to show that people fish here.
+GEAR = "rack"  # The one that D and the dock have.
 
 
 class Living(Bridge):
@@ -80,43 +83,37 @@ class Living(Bridge):
     def prop(self, x, y, z, yaw, kind, data=""):
         self.props.append("prop %.3f %.3f %.3f %.1f minecraft:%s %s" % (x, y, z, yaw, kind, data or ",Silent:1b"))
 
-    def fish(self, x, y, z, yaw, kind, size=0.7):
-        """A fish that lies flat on what has its top at y."""
-        half = math.radians(-90) / 2
-        self.prop(x, y + size / 32 + 0.002, z, yaw, "item_display", FLAT % (kind, 0, 0, 0, math.sin(half), math.cos(half), size, size, size))
+    def frame(self, x, y, z, facing, item, turn=0):
+        """An item frame in the cell (x, y, z) that looks to `facing`, with an item turned by so many eighths."""
+        self.props.append("frame %d %d %d %s %d minecraft:%s" % (x, y, z, facing, turn, item))
 
-    def stick(self, at, yaw, base, lean, long, thick, block):
-        """A thin piece of wood or string from `base` (forward, up) of the point `at`, `lean` degrees from upright. Returns its other end."""
-        a = math.radians(lean)
-        forward, up = base
-        # The game turns a block around its corner, and this puts the middle of its foot at the base.
-        start = (-thick / 2, up + thick / 2 * math.sin(a), forward - thick / 2 * math.cos(a))
-        self.prop(*at, yaw, "block_display", STICK % (block, *start, math.sin(a / 2), math.cos(a / 2), thick, long, thick))
-        return forward + long * math.sin(a), up + long * math.cos(a)
+    def fish(self, x, y, z, kind, turn=0):
+        """A fish on a tray: a frame that lies on the block below."""
+        self.frame(x, y, z, "up", kind, turn)
 
-    def rod(self, x, y, z, way, aside):
-        """A fishing rod: its handle stands in a pot on the boards, it leans on the post of the rail before that, and its line hangs down to a float.
+    def rack(self, cells, y, facing):
+        """Boards on the rail, under a narrow roof, with real rods in frames. `cells` are those of the boards, from one post to the other."""
+        dx, dz = next(d for d, name in FACING.items() if name == facing)
+        for i, (x, z) in enumerate(cells):
+            end = i in (0, len(cells) - 1)
+            self.set(x, y, z, log(POST) if end else "spruce_fence")
+            self.set(x, y + 1, z, log(POST) if end else "spruce_planks")
+            self.set(x, y + 2, z, slab("dark_oak"))
+            if not end:
+                self.frame(x + dx, y + 1, z + dz, facing, "fishing_rod", 7)
 
-        (x, y, z) is the cell of the pot, `way` the yaw to the water, and `aside` so many degrees more, at most 6 or it would miss the post.
-        """
-        self.set(x, y, z, "flower_pot")
-        at, yaw, thick, earth = (x + 0.5, y, z + 0.5), way + aside, 0.07, 0.25
-        # From the earth in the pot over the near edge of the post, which is as high as its block. The wood lies on it.
-        edge = 0.875 / math.cos(math.radians(aside))
-        lean = 45.0
-        for _ in range(8):
-            lean = math.degrees(math.atan2(edge, 1 + thick / 2 / math.sin(math.radians(lean)) - earth))
-        a = math.radians(lean)
-        grip = self.stick(at, yaw, (-0.08 * math.sin(a), earth - 0.08 * math.cos(a)), lean, 0.62, 0.1, "stripped_dark_oak_log")
-        end = self.stick(at, yaw, (0, earth), lean, 1.95, thick, "stripped_spruce_log")
-        end = self.stick(at, yaw, end, lean + 8, 0.55, 0.05, "stripped_spruce_log")
-        end = self.stick(at, yaw, end, lean + 19, 0.45, 0.035, "stripped_spruce_log")
-        assert grip[0] < edge
-        river = WATER + 0.89 - y
-        tip = (end[0] - 0.02, end[1])
-        self.stick(at, yaw, (tip[0], river), 0, tip[1] - river, 0.02, "white_wool")
-        self.stick(at, yaw, (tip[0], river - 0.07), 0, 0.12, 0.12, "white_wool")
-        self.stick(at, yaw, (tip[0], river + 0.05), 0, 0.08, 0.12, "red_wool")
+    def pole(self, x, y, z, way):
+        """A pole of timber that is fixed to the rail and climbs out over the river, with a line down to a copper float."""
+        dx, dz = way
+        self.set(x + dx, y, z + dz, log(POST))
+        for out, up in ((1, 1), (2, 1), (2, 2), (3, 2)):
+            self.set(x + out * dx, y + up, z + out * dz, "spruce_fence")
+        self.fill(x + 3 * dx, (WATER + 1, y + 1), z + 3 * dz, "chain[axis=y]")
+        self.set(x + 3 * dx, WATER, z + 3 * dz, "lightning_rod[facing=up]")
+
+    def angler(self, x, y, z, way):
+        """A straw man with a rod, who looks over the river."""
+        self.prop(x + 0.5, y, z + 0.5, YAW[way], "armor_stand", STAND)
 
     def drum(self, x, y, z, axis="x"):
         """A drum of rope."""
@@ -251,8 +248,8 @@ class Living(Bridge):
 
 # ---- D: the timber bridge ----
 
-def living(land):
-    b = Living("d", land, (8, 11, 13), 3, 3, even=True, rise=2.0)
+def living(land, name="d", gear=GEAR):
+    b = Living(name, land, (8, 11, 13), 3, 3, even=True, rise=2.0)
     b.abutments(3, 7)
     deck(b)
     piers = b.piers()
@@ -267,7 +264,7 @@ def living(land):
     house(b, house_at)
     small = len(piers) < 3
     if not small:
-        nook(b, piers[0] + 1)
+        nook(b, piers[0] + 1, gear)
         porter(b, piers[-1])
         for p in piers[1:-1]:
             if p != house_at:
@@ -302,7 +299,7 @@ def living(land):
         b.goals.append(("the fishing place", piers[0] + 1, MID + 5))
     if extra:
         b.goals.append(("the landing", b.near + 1, MID + 11))
-    pictures(b, c, piers)
+    pictures(b, c, piers, gear)
     return b
 
 
@@ -447,7 +444,7 @@ def roof(b, c, y):
     b.lantern(c, y + 3, MID, 1)
 
 
-def nook(b, c):
+def nook(b, c, gear):
     """A place to fish from, on piles of its own beside a pier, away from the castle. The rail is open there."""
     y = math.ceil(b.level(c))
     for dx in range(-2, 3):
@@ -467,16 +464,20 @@ def nook(b, c):
         b.set(c + dx, math.floor(b.level(c + dx)), MID + 3, b.boards)
         if b.level(c + dx) % 1:
             b.set(c + dx, math.ceil(b.level(c + dx)), MID + 3, slab("spruce"))
-    # A seat, the catch, a bucket, and rods that lean on the rail. One post has the light for the evening.
+    # A seat, the catch, a bucket, and the gear. One post has the light for the evening.
     b.set(c - 1, y + 1, MID + 5, stairs("spruce", "north"))
     b.set(c + 1, y + 1, MID + 6, "barrel[facing=up]")
-    b.fish(c + 1.45, y + 2, MID + 6.5, 20, "cod")
+    b.fish(c + 1, y + 2, MID + 6, "cod", 7)
     b.set(c + 1, y + 1, MID + 5, "water_cauldron[level=3]")
     b.set(c + 2, y + 1, MID + 7, log(POST))
     b.fill(c + 2, (y + 2, y + 3), MID + 7, "spruce_fence")
     b.arm(c + 2, MID + 7, y + 3, -1, 0)
-    b.rod(c - 1, y + 1, MID + 6, 0, 5)
-    b.rod(c, y + 1, MID + 6, 0, -3)
+    if gear == "rack":
+        b.rack([(c - 2, MID + o) for o in (3, 4, 5, 6, 7)], y + 1, "east")
+    elif gear == "pole":
+        b.pole(c - 1, y + 1, MID + 6, (0, 1))
+    else:
+        b.angler(c, y + 1, MID + 6, (0, 1))
     # The other side of the road has the flag.
     post(b, c, -1, "flag")
 
@@ -573,7 +574,7 @@ def seat(b, x, z, y):
     b.set(x + 2, y + 1, z, "potted_dandelion")
 
 
-def pictures(b, c, piers):
+def pictures(b, c, piers, gear):
     near, far, top = b.near, b.far, b.level(c)
     b.shot(1, "from_the_river", (near + 0.62 * b.length, 8.5, MID + 34), (near + 0.36 * b.length, 1.5, 18), 72, 7)
     b.shot(2, "approach", (near - 17, 3.4, MID + 3.4), (near + 12, 1.9, MID - 0.6), 70, 4)
@@ -584,11 +585,15 @@ def pictures(b, c, piers):
     b.shot(6, "looking_back", (far + 15, 6.8, MID + 10), (near + 12, 3.5, 15), 68, 6)
     if len(piers) > 2:
         p = piers[0] + 1
-        b.shot(7, "fishing_place", (p + 5.4, b.level(p) + 5.2, MID + 1.2), (p - 0.6, b.level(p) + 1.0, MID + 7.2), 72)
         y = math.ceil(b.level(p)) + 1
-        b.shot("7b", "rods_from_the_side", (p - 3.3, y + 1.75, MID + 8.1), (p + 0.2, y + 0.8, MID + 7.6), 70)
+        if gear == "pole":
+            b.shot(7, "fishing_place", (p - 3.4, y + 2.4, MID + 1.6), (p + 0.2, y + 0.9, MID + 7.6), 74)
+            b.shot("7b", "rods_from_the_side", (p + 8, y + 0.8, MID + 13.5), (p - 0.4, y - 1.6, MID + 8), 70)
+        else:
+            b.shot(7, "fishing_place", (p + 1.9, y + 2.2, MID + 0.9), (p - 0.7, y + 0.9, MID + 6.6), 74)
+            b.shot("7b", "rods_from_the_side", (p + 5.6, y + 2.3, MID + 5.2), (p - 1.4, y + 0.7, MID + 5.9), 62)
         b.shot("7c", "rods_from_the_water", (p - 7.6, y - 0.6, MID + 12.2), (p + 0.4, y - 1.7, MID + 8), 66)
-        b.shot("7d", "rods_and_catch", (p + 0.9, y + 2.1, MID + 3.7), (p + 0.7, y + 0.5, MID + 7), 74)
+        b.shot("7d", "rods_and_catch", (p + 0.4, y + 2.1, MID + 4.6), (p + 1.5, y + 1.0, MID + 6.5), 60)
     b.shot(8, "landing", (near + 11, 0.5, MID + 22), (near - 1, -3.4, MID + 7), 70, 4)
     b.shot(9, "by_boat", (c + 17, WATER + 3.2, MID + 17), (c - 4, 1.2, MID), 74)
 
@@ -625,7 +630,7 @@ class Dock(Living):
                 self.set(x, BOARDS, z, log(POST, "z" if out[0][0] else "x"))
 
 
-def dock(land):
+def dock(land, gear=GEAR):
     b = Dock(land)
     n, e, y = b.near, b.far, BOARDS
     wanted = steps(b)
@@ -647,7 +652,7 @@ def dock(land):
     fish_stall(b, n + 2)
     hoist(b, n + 8)
     pier_life(b)
-    pier_end(b)
+    pier_end(b, gear)
     b.near_way()
     b.level_ground({c: h for c, h in wanted.items() if c in land}, 5)
     for (x, z), h in wanted.items():
@@ -659,9 +664,9 @@ def dock(land):
     b.shot(1, "from_the_river", (n + 38, 5.5, MID + 27), (n + 9, 0.5, MID - 5), 70, 0)
     b.shot(2, "walking_onto_it", (n - 6.2, 2.62, MID + 0.9), (n + 12, -5.2, MID + 0.7), 80, 4)
     b.shot(3, "the_end", (e - 9.5, y + 2.7, MID + 0.2), (e, y + 1.9, MID + 0.5), 78)
-    b.shot("3b", "rods_from_the_side", (e + 1.3, y + 1.8, MID + 1.6), (e + 0.7, y + 0.5, MID - 3), 70)
-    b.shot("3c", "rods_from_the_water", (e + 5.6, y + 1.0, MID - 6.2), (e + 0.4, y + 0.3, MID - 3), 66)
-    b.shot("3d", "rods_and_catch", (e - 4.6, y + 2.3, MID - 2.2), (e - 0.6, y + 0.4, MID - 3.9), 74)
+    b.shot("3b", "rods_from_the_side", (e + 0.6, y + 2.3, MID + 1.4), (e - 1.7, y + 0.8, MID - 4.6), 72)
+    b.shot("3c", "rods_from_the_water", (e + 6, y + 2.8, MID - 0.8), (e - 1.5, y + 1.6, MID - 4), 60)
+    b.shot("3d", "rods_and_catch", (e - 4.4, y + 3.3, MID - 2.3), (e - 2.9, y + 2.1, MID - 4.8), 66)
     b.shot(4, "quay", (n + 17, 0.8, MID + 14), (n + 2, -3.6, MID - 1), 72)
     b.shot("4b", "fish_stall", (n + 3.7, y + 2.6, MID + 2.4), (n + 3.5, y + 1.6, MID + 5.5), 70)
     b.shot(5, "looking_back", (e + 5, 0.4, MID - 9), (n - 4, 2.5, MID - 3), 74)
@@ -746,8 +751,8 @@ def fish_stall(b, x0):
     b.set(x0, y, z0, "barrel[facing=up]")
     b.set(x0 + 1, y, z0, slab("spruce", "top"))
     b.set(x0 + 2, y, z0, "barrel[facing=up]")
-    b.fish(x0 + 0.5, y + 1, z0 + 0.5, 15, "cod")
-    b.fish(x0 + 2.5, y + 1, z0 + 0.5, -10, "salmon")
+    b.fish(x0, y + 1, z0, "cod", 7)
+    b.fish(x0 + 2, y + 1, z0, "salmon")
     b.set(x0, y, z1, "water_cauldron[level=3]")
     b.set(x0 + 2, y, z1, "barrel[facing=north]")
 
@@ -785,7 +790,7 @@ def pier_life(b):
     b.set(n + 14, y, MID + 9, "barrel[facing=up]")
 
 
-def pier_end(b):
+def pier_end(b, gear):
     """A wide end: the mast with its lanterns, the bell that calls the ferry, and a place to fish."""
     e, y = b.far, BOARDS + 1
     # The mast stands on stone, as it is the tallest thing here.
@@ -810,12 +815,16 @@ def pier_end(b):
     b.set(e - 2, y, MID - 4, stairs("spruce", "west"))
     b.set(e - 2, y, MID - 3, stairs("spruce", "west"))
     b.set(e - 4, y, MID - 5, "barrel[facing=up]")
-    b.fish(e - 3.5, y + 1, MID - 4.5, 30, "salmon")
+    b.fish(e - 4, y + 1, MID - 5, "salmon", 7)
     b.set(e - 5, y, MID - 5, "water_cauldron[level=2]")
-    # A short rail for the rods to lean on, from the head of the corner pile.
+    # A short rail from the head of the corner pile, and the gear.
     b.fill(e, y, (MID - 4, MID - 2), "spruce_fence")
-    b.rod(e - 1, y, MID - 4, -90, 4)
-    b.rod(e - 1, y, MID - 3, -90, -4)
+    if gear == "rack":
+        b.rack([(e - i, MID - 5) for i in (3, 2, 1, 0)], y, "south")
+    elif gear == "pole":
+        b.pole(e - 1, y, MID - 3, (1, 0))
+    else:
+        b.angler(e - 1, y, MID - 3, (1, 0))
     # Goods for the other bank.
     b.set(e - 5, y, MID + 5, "barrel[facing=up]")
     b.set(e - 5, y, MID + 6, "barrel[facing=west]")
@@ -825,4 +834,13 @@ def pier_end(b):
     b.prop(e - 2.0, FREE, MID + 8.2, 96, "spruce_boat")
 
 
-DESIGNS = {"d": living, "dock": dock}
+def option(gear):
+    """D with one kind of fishing gear, and only the pictures of that."""
+    def build(land):
+        b = living(land, gear, gear)
+        b.shots = [shot for shot in b.shots if "_7" in shot[0]]
+        return b
+    return build
+
+
+DESIGNS = {"d": living, "dock": dock, **{gear: option(gear) for gear in GEARS}}

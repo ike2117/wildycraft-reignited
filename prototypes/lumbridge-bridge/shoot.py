@@ -105,7 +105,7 @@ def play(tests):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("designs", nargs="*", default=["d"], help="a, b, c, d, dock, scout (the land of a world) or widths (the river of 400 worlds), each with @ and seeds if not --seed")
+    p.add_argument("designs", nargs="*", default=["d"], help="a, b, c, d, dock, rack, pole, angler, scout (the land of a world) or widths (the river of 400 worlds), each with @ and seeds if not --seed")
     p.add_argument("--seed", default="2", help="one or more, with commas")
     p.add_argument("--only", default="", help="only pictures with one of these in their name, with commas")
     p.add_argument("--long", action="store_true", help="only the long view, as for a second world")

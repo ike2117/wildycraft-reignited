@@ -23,12 +23,19 @@ import net.minecraft.client.CameraType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -67,6 +74,10 @@ final class LumbridgeBridgePreview {
     private record Prop(Vec3 at, float yaw, String id, String data) {
     }
 
+    /** An item frame, in the castle's frame. */
+    private record Frame(BlockPos at, Direction facing, int turn, String item) {
+    }
+
     private record Shot(String name, Vec3 eye, Vec3 target, int fov) {
     }
 
@@ -77,6 +88,7 @@ final class LumbridgeBridgePreview {
         final List<int[]> clear = new ArrayList<>();
         final List<Shot> shots = new ArrayList<>();
         final List<Prop> props = new ArrayList<>();
+        final List<Frame> frames = new ArrayList<>();
     }
 
     private LumbridgeBridgePreview() {
@@ -110,6 +122,18 @@ final class LumbridgeBridgePreview {
 
     static void dock(QaContext q) throws IOException {
         shoot(q, "dock");
+    }
+
+    static void rack(QaContext q) throws IOException {
+        shoot(q, "rack");
+    }
+
+    static void pole(QaContext q) throws IOException {
+        shoot(q, "pole");
+    }
+
+    static void angler(QaContext q) throws IOException {
+        shoot(q, "angler");
     }
 
     // ---- The river of many worlds ----
@@ -209,6 +233,8 @@ final class LumbridgeBridgePreview {
                 case "ground" -> plan.ground.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
                 case "clear" -> plan.clear.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
                 case "prop" -> plan.props.add(new Prop(point(part, 1), Float.parseFloat(part[4]), part[5], part[6]));
+                case "frame" -> plan.frames.add(new Frame(new BlockPos(number(part[1]), number(part[2]), number(part[3])),
+                        Objects.requireNonNull(Direction.byName(part[4])), number(part[5]), part[6]));
                 case "shot" -> plan.shots.add(new Shot(part[1], point(part, 2), point(part, 5), number(part[8])));
                 default -> throw new IllegalStateException("what is " + line);
             }
@@ -243,17 +269,18 @@ final class LumbridgeBridgePreview {
                 q.cmd(String.format(Locale.ROOT, "%ssummon %s %.3f %.3f %.3f {Tags:[\"bridge_prop\"],Rotation:[%.1ff,0f]%s}", PROPS, prop.id(), at.x, at.y, at.z,
                         yaw, prop.data()));
             }
+            q.server(() -> hang(q, GielinorMap.level(q), castle, plan.frames));
             for (Shot shot : plan.shots) {
                 q.client(() -> q.mc.options.fov().set(shot.fov()));
                 look(visit, castle, shot.eye(), shot.target());
                 q.ticks(40);
                 q.screenshot(shot.name() + ".png");
             }
-            if (!plan.props.isEmpty()) {
+            if (!plan.props.isEmpty() || !plan.frames.isEmpty()) {
                 // Commands only find what is near someone.
                 look(visit, castle, new Vec3(40, 20, 26), new Vec3(41, 0, 26));
                 q.ticks(20);
-                q.cmd(PROPS + "kill @e[tag=bridge_prop]");
+                q.server(() -> breakAll(q, GielinorMap.level(q)));
             }
         } finally {
             q.client(() -> q.mc.options.fov().set(fov));
@@ -261,6 +288,46 @@ final class LumbridgeBridgePreview {
             resize(q, width, height);
             q.cmd("time set 1000");
         }
+    }
+
+    private static void hang(QaContext q, ServerLevel level, LumbridgeCastle castle, List<Frame> frames) {
+        for (Frame each : frames) {
+            boolean flat = each.facing().getAxis().isVertical();
+            ItemFrame frame = new ItemFrame(level, castle.at(each.at()), castle.rotation().rotate(each.facing()));
+            frame.setItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(each.item()))), false);
+            // What lies flat turns with the castle, an eighth being half of a quarter.
+            frame.setRotation(Math.floorMod(each.turn() + (flat ? 2 * castle.rotation().ordinal() : 0), 8));
+            frame.addTag("bridge_prop");
+            if (!frame.survives()) {
+                q.note("cannot hang: " + each);
+            }
+            level.addFreshEntity(frame);
+        }
+    }
+
+    /** Notes what a player in survival gets from each entity, by hitting it with a bare hand until it is gone. */
+    private static void breakAll(QaContext q, ServerLevel level) {
+        ServerPlayer player = level.players().getFirst();
+        player.setGameMode(GameType.SURVIVAL);
+        List<Entity> all = new ArrayList<>();
+        level.getAllEntities().forEach(e -> {
+            if (e.entityTags().contains("bridge_prop")) {
+                all.add(e);
+            }
+        });
+        for (Entity each : all) {
+            int hits = 0;
+            while (!each.isRemoved() && hits < 60) {
+                each.hurtServer(level, level.damageSources().playerAttack(player), 1);
+                hits++;
+            }
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, each.getBoundingBox().inflate(1.5));
+            q.note("broken: " + each.getType() + (each.isRemoved() ? "" : " STILL THERE") + " after " + hits + " hits gives "
+                    + drops.stream().map(drop -> drop.getItem().toString()).toList());
+            drops.forEach(Entity::discard);
+            each.discard();
+        }
+        player.setGameMode(GameType.SPECTATOR);
     }
 
     private static void look(GielinorVisit visit, LumbridgeCastle castle, Vec3 eye, Vec3 target) {
