@@ -94,6 +94,7 @@ final class DistantFogTests {
         q.note("with a shader pack the fog changes a pixel by " + outside + " from outside and by " + inside + " inside");
         QaContext.check(outside > SEEN, "with a shader pack, the fog only changes a pixel by " + outside + " from outside");
         QaContext.check(inside > SAME, "with a shader pack, the fog only changes a pixel by " + inside + " inside");
+        DistantFogSolidTests.solidAtItsEnd(q, visit, view, INSIDE, INSIDE - BEHIND);
         for (String effect : List.of("blindness", "darkness")) {
             q.cmd("effect give @a minecraft:" + effect + " 30");
             try {

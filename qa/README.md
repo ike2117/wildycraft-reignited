@@ -247,7 +247,8 @@ mist and bubbles.
 `gielinor.river_air` that the camera and the sounds have the air of the land on two real rivers, with a short view. In its pictures
 `look-river_…`, the sky and the fog should be grey and dark brown, with nothing of the blue that the open sea has.
 `gielinor.distant_fog` looks into a dark land from outside and stands in it, each time with and without the fog that shows from afar, and
-then again as with a shader pack, under which that fog is also drawn inside the land (`look-distant_fog_shader….png`). In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
+then again as with a shader pack, under which that fog is also drawn inside the land (`look-distant_fog_shader….png`). It also checks that nothing beyond the end of the land's fog shows through
+it then. In `look-distant_fog.png` the land ahead should lie in its own fog, with a soft top and no hard edges.
 In `look-distant_fog_off.png` it is clear, and the two pictures from inside should look the same. No shader mod is in the tests: after a change to
 `ShaderPacks`, try a real pack with Iris or Oculus.
 `gielinor.distant_fog_caves` digs a tunnel and a ravine below that land and checks that neither has any of its fog, that the fog outside still

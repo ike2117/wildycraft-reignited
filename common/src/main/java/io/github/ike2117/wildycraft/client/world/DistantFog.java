@@ -38,8 +38,8 @@ import net.minecraft.client.Camera;
  * anything goes without all of this.
  *
  * <p>Most shader packs leave out the game's fog. While one is in use, the camera's air counts as clear, so that this is also the fog
- * of the land that the camera is in; blindness and darkness still end it. Only for the render thread. A frame allocates nothing but the
- * game's own small objects for a render pass.
+ * of the land that the camera is in, and as solid at its end as the game's would be; blindness and darkness still end it. Only for the
+ * render thread. A frame allocates nothing but the game's own small objects for a render pass.
  */
 public final class DistantFog {
     static final int LANDS = FogMap.LANDS.size();
@@ -53,7 +53,7 @@ public final class DistantFog {
     private static final float TOP = 42;
     /** How much of the clear air at the start of a land's fog is kept. */
     private static final float START = 0.5F;
-    /** How much of what is behind the fog it can hide, how uneven it is, and how much of the colour of the camera's air it takes on. */
+    /** How much of what is behind the fog it can hide as seen from outside a land, how uneven it is, and how much of the colour of the camera's air it takes on. */
     private static final float MOST = 0.94F;
     private static final float DRIFTS = 0.35F;
     private static final float PALE = 0.34F;
