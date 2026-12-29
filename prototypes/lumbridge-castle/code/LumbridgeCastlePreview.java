@@ -44,6 +44,8 @@ final class LumbridgeCastlePreview {
     /** How steeply the bank beside the quay falls. No slope around the build is steeper. */
     private static final int FALL = 2;
     private static final int SLOPES = 12;
+    /** How far from the build its slopes are softened, at most as far as trees are taken away. */
+    private static final int SOFT = 14;
     private static final int WATER = 62;
     /** How far around the site trees are looked at, and how far from a log its leaves reach. */
     private static final int WOODS = 14;
@@ -83,6 +85,15 @@ final class LumbridgeCastlePreview {
 
     static void c(QaContext q) throws IOException {
         shoot(q, "c");
+    }
+
+    static void d(QaContext q) throws IOException {
+        shoot(q, "d");
+    }
+
+    /** D with a slate roof on its chapel. */
+    static void ds(QaContext q) throws IOException {
+        shoot(q, "ds");
     }
 
     // ---- Looking for a place ----
@@ -185,11 +196,13 @@ final class LumbridgeCastlePreview {
         List<int[]> views = new ArrayList<>();
         BlockPos origin = BlockPos.ZERO;
         int[] shore = {0, 0};
+        boolean gentle = false;
         for (String line : lines) {
             String[] part = line.split(" ");
             switch (part[0]) {
                 case "site" -> origin = new BlockPos(Integer.parseInt(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3]));
                 case "river" -> shore = new int[]{Integer.parseInt(part[2]), Integer.parseInt(part[3])};
+                case "gentle" -> gentle = true;
                 case "b" -> blocks.put(new BlockPos(Integer.parseInt(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3])), part[4]);
                 case "trail" -> trail.put(new BlockPos(Integer.parseInt(part[1]), 0, Integer.parseInt(part[2])), part[3]);
                 case "clear" -> views.add(new int[]{Integer.parseInt(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3])});
@@ -201,6 +214,7 @@ final class LumbridgeCastlePreview {
         BlockPos middle = origin;
         int bank = origin.getZ() - shore[0];
         int flank = shore[1];
+        boolean walkable = gentle;
         int width = q.client(() -> q.mc.getWindow().getScreenWidth());
         int height = q.client(() -> q.mc.getWindow().getScreenHeight());
         Map<BlockPos, BlockState> before = new LinkedHashMap<>();
@@ -210,7 +224,7 @@ final class LumbridgeCastlePreview {
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 4000");
             visit.go(middle.getX() + 0.5, 140, middle.getZ() + 0.5, 180, 30);
-            q.server(() -> build(q, GielinorMap.level(q), middle, bank, flank, blocks, views, before));
+            q.server(() -> build(q, GielinorMap.level(q), middle, bank, flank, walkable, blocks, views, before));
             q.server(() -> pave(GielinorMap.level(q), middle, trail, before));
             int fov = q.client(() -> q.mc.options.fov().get());
             for (Shot shot : shots) {
@@ -236,8 +250,8 @@ final class LumbridgeCastlePreview {
 
     // ---- Building ----
 
-    private static void build(QaContext q, ServerLevel level, BlockPos origin, int bank, int flank, Map<BlockPos, String> blocks, List<int[]> views,
-                              Map<BlockPos, BlockState> before) throws CommandSyntaxException {
+    private static void build(QaContext q, ServerLevel level, BlockPos origin, int bank, int flank, boolean gentle, Map<BlockPos, String> blocks,
+                              List<int[]> views, Map<BlockPos, BlockState> before) throws CommandSyntaxException {
         Site site = site(origin, blocks.keySet());
         List<Integer> heights = new ArrayList<>();
         blocks.keySet().stream().filter(pos -> pos.getY() == 0).forEach(pos -> heights.add(top(level, origin.getX() + pos.getX(), origin.getZ() + pos.getZ())));
@@ -257,6 +271,9 @@ final class LumbridgeCastlePreview {
             }
         }
         ease(level, site, bank, flank, before);
+        if (gentle) {
+            soften(level, site, bank, flank, before);
+        }
         Map<String, BlockStateParser.BlockResult> parsed = new HashMap<>();
         Map<BlockPos, BlockState> wanted = new LinkedHashMap<>();
         Map<BlockPos, CompoundTag> data = new HashMap<>();
@@ -458,6 +475,84 @@ final class LumbridgeCastlePreview {
                     put(level, new BlockPos(x, eased[column][row], z), Blocks.GRASS_BLOCK.defaultBlockState(), before);
                 }
             }
+        }
+    }
+
+    /** Turns the ground beside the build into slopes of one block a step, down to the river, and closes holes in it. */
+    private static void soften(ServerLevel level, Site site, int bank, int flank, Map<BlockPos, BlockState> before) {
+        int reach = site.reach();
+        int size = 2 * reach + 1;
+        int west = site.origin().getX() - reach;
+        int north = site.origin().getZ() - reach;
+        int[][] tops = new int[size][size];
+        int[][] most = new int[size][size];
+        boolean[][] free = new boolean[size][size];
+        for (int column = 0; column < size; column++) {
+            for (int row = 0; row < size; row++) {
+                boolean wet = isWet(level, west + column, north + row);
+                double away = site.away()[column][row];
+                boolean front = north + row < bank && Math.abs(column - reach) < flank;
+                boolean edge = column == 0 || row == 0 || column == size - 1 || row == size - 1;
+                tops[column][row] = wet ? WATER : top(level, west + column, north + row);
+                free[column][row] = !wet && !front && !edge && away > 0 && away < SOFT;
+                // The build itself sets no limit.
+                most[column][row] = free[column][row] || away == 0 && !wet ? 999 : tops[column][row];
+            }
+        }
+        int[][] soft = new int[size][size];
+        for (int i = 0; i < 2 * SOFT; i++) {
+            spread(free, most, null, -1);
+        }
+        for (int column = 0; column < size; column++) {
+            for (int row = 0; row < size; row++) {
+                soft[column][row] = free[column][row] ? Math.min(tops[column][row], most[column][row]) : tops[column][row];
+            }
+        }
+        for (int i = 0; i < 2 * SOFT; i++) {
+            spread(free, soft, most, 1);
+        }
+        for (int column = 0; column < size; column++) {
+            for (int row = 0; row < size; row++) {
+                if (free[column][row]) {
+                    turf(level, west + column, north + row, tops[column][row], soft[column][row], before);
+                }
+            }
+        }
+    }
+
+    /** One pass that raises (1) or lowers (-1) every free column to within one block of those beside it, but not above its limit. */
+    private static void spread(boolean[][] free, int[][] heights, int[][] limit, int sign) {
+        for (int column = 1; column < free.length - 1; column++) {
+            for (int row = 1; row < free.length - 1; row++) {
+                if (!free[column][row]) {
+                    continue;
+                }
+                int height = sign * heights[column][row];
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    height = Math.max(height, sign * heights[column + side.getStepX()][row + side.getStepZ()] - 1);
+                }
+                heights[column][row] = limit == null ? sign * height : Math.min(limit[column][row], sign * height);
+            }
+        }
+    }
+
+    /** Gives a column its new top, with solid ground under it. */
+    private static void turf(ServerLevel level, int x, int z, int top, int target, Map<BlockPos, BlockState> before) {
+        for (int y = target - 1; y > target - DEEP; y--) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (y >= top || !level.getBlockState(pos).isSolidRender()) {
+                put(level, pos, Blocks.DIRT.defaultBlockState(), before);
+            }
+        }
+        if (target == top) {
+            return;
+        }
+        for (int y = Math.max(top, target) + 3; y > target; y--) {
+            put(level, new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), before);
+        }
+        put(level, new BlockPos(x, target, z), Blocks.GRASS_BLOCK.defaultBlockState(), before);
+        if (Math.floorMod(x * 31 + z * 17 + x * z, 7) < 2) {
+            put(level, new BlockPos(x, target + 1, z), Blocks.SHORT_GRASS.defaultBlockState(), before);
         }
     }
 

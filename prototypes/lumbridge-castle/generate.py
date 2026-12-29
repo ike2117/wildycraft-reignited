@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the three candidate looks of Lumbridge Castle as lists of blocks and camera places. See README.md and castle.py.
+"""Writes the candidate looks of Lumbridge Castle as lists of blocks and camera places. See README.md and castle.py.
 
 x is east (the river), y up and z south. y 0 is the ground's top block, so that one stands at y 1. The gate is in the west.
 """
@@ -34,8 +34,10 @@ def table(b, xs, zs, wood="spruce"):
 
 # ---- A: Lumford Gatehouse ----
 
-def gatehouse_keep():
+def gatehouse_keep(roof=None):
+    """A, or with `roof` D: the same castle with B's chapel, roofed in that material, on its south wall."""
     b = Castle(3, (22, 19))
+    b.gentle = bool(roof)
     trim, tile = "polished_diorite", "deepslate_tile"
     blue = (("rhombus", "white"), ("border", "yellow"))
     b.road((-54, -20), 0)
@@ -60,8 +62,18 @@ def gatehouse_keep():
         b.set(19, min(y, 9), 18, "iron_bars")
     a_gate(b, trim, blue)
     a_keep(b, trim, tile, blue)
-    a_bailey(b, trim, tile)
+    if roof:
+        d_chapel(b, trim, roof)
+        d_high_seat(b)
+    a_bailey(b, trim, tile, bool(roof))
     a_river(b, trim)
+    if roof:
+        if roof == TILE:
+            tiles(b)
+            d_shots(b)
+        else:
+            d_slate_shots(b)
+        return b
     b.shot("a_1_from_the_river", (45, 19, 36), (1, 7.5, -1), 54, clear=8)
     b.shot("a_2_gate_approach", (-49, 7, 9), (-4, 10.5, -0.5), 48, clear=6)
     b.shot("a_3_inside_the_gate", (-13.1, 1 + EYE, 0.5), (4, 7.4, 0.5), 80)
@@ -278,7 +290,7 @@ def a_keep(b, trim, tile, blue):
         b.set(x, 3, -5, stairs("spruce", "west" if x < 10 else "east"))
 
 
-def a_bailey(b, trim, tile):
+def a_bailey(b, trim, tile, chapel=False):
     # Paths, the arrival round and lawns.
     for x in range(-12, 2):
         for z in range(-2, 3):
@@ -299,7 +311,7 @@ def a_bailey(b, trim, tile):
         b.set(x, 3, z, "lantern")
 
     arrival(b, -5, 0, trim, "smooth_stone", "chiseled_stone_bricks", lamp)
-    a_smithy(b)
+    a_smithy(b, -2 if chapel else 0)
     # A well with its own roof.
     for dx in range(-1, 2):
         for dz in range(-1, 2):
@@ -346,18 +358,20 @@ def a_bailey(b, trim, tile):
     b.ivy(-19, -10, (4, 6), "east")
     b.ivy(-19, 11, (1, 5), "east")
     for x, low in ((-8, 2), (-7, 1), (-6, 3), (4, 3), (5, 2)):
-        b.ivy(x, 17, (low, 6), "north")
+        if not (chapel and x > -6):
+            b.ivy(x, 17, (low, 6), "north")
         b.ivy(x + 2, -17, (low, 6), "south")
-    for x, z in ((-23, 11), (-22, -11), (-10, 19), (3, 19), (12, 19), (-9, -19), (6, -19)):
+    south = ((-10, 19), (-7, 21), (19, 21)) if chapel else ((-10, 19), (3, 19), (12, 19))
+    for x, z in ((-23, 11), (-22, -11), *south, (-9, -19), (6, -19)):
         b.set(x, 0, z, "grass_block")
         b.bush(x, z, 1.4)
 
 
-def a_smithy(b):
+def a_smithy(b, shift=0):
     """An open shed on the south wall, with the forge, the anvil and the first chest."""
-    x0, x1, z0, z1 = -11, -2, 9, 13
+    x0, x1, z0, z1 = -11 + shift, -2 + shift, 9, 13
     b.fill((x0, x1), 0, (z0, z1), b.paving)
-    for x in (x0, -7, x1):
+    for x in (x0, -7 + shift, x1):
         b.fill(x, (1, 4), z0, log("stripped_spruce"))
         b.set(x, 1, z0, "cobblestone")
     b.fill((x0, x1), 4, z0, log("stripped_spruce", "x"))
@@ -375,26 +389,26 @@ def a_smithy(b):
         b.fill(x, 6, (z0 + 3, z1), "spruce_planks")
         b.fill(x, (1, 4), z1, log("stripped_spruce"))
     # The hearth and its chimney, which leads up past the wall.
-    b.fill((-9, -5), 1, 13, "bricks")
-    for x in (-9, -5):
+    b.fill((-9 + shift, -5 + shift), 1, 13, "bricks")
+    for x in (-9 + shift, -5 + shift):
         b.fill(x, (1, 4), 13, "bricks")
-    b.set(-8, 1, 13, "furnace[facing=north,lit=true]")
-    b.set(-6, 1, 13, "furnace[facing=north,lit=true]")
-    b.set(-7, 1, 13, "campfire[facing=north,lit=true]")
-    b.fill((-8, -6), 3, 13, stairs("brick", "south", "top"))
-    b.fill((-8, -6), 4, 13, "bricks")
-    b.chimney(-7, 13, (4, 11))
+    b.set(-8 + shift, 1, 13, "furnace[facing=north,lit=true]")
+    b.set(-6 + shift, 1, 13, "furnace[facing=north,lit=true]")
+    b.set(-7 + shift, 1, 13, "campfire[facing=north,lit=true]")
+    b.fill((-8 + shift, -6 + shift), 3, 13, stairs("brick", "south", "top"))
+    b.fill((-8 + shift, -6 + shift), 4, 13, "bricks")
+    b.chimney(-7 + shift, 13, (4, 11))
     b.fill((x0, x1), 5, 11, log("stripped_spruce", "x"))
-    b.set(-6, 1, 10, "anvil[facing=east]")
-    b.set(-6, 0, 10, "polished_diorite")
-    b.set(-9, 1, 10, "water_cauldron[level=3]")
-    b.set(-10, 1, 12, "chest[facing=east]")
-    b.set(-10, 1, 13, "barrel[facing=up]")
-    b.set(-3, 1, 13, "crafting_table")
-    b.set(-3, 1, 12, "barrel[facing=up]")
-    b.candles(-3, 2, 12, 2)
-    b.set(-9, 4, 11, "lantern[hanging=true]")
-    b.set(-4, 4, 11, "lantern[hanging=true]")
+    b.set(-6 + shift, 1, 10, "anvil[facing=east]")
+    b.set(-6 + shift, 0, 10, "polished_diorite")
+    b.set(-9 + shift, 1, 10, "water_cauldron[level=3]")
+    b.set(-10 + shift, 1, 12, "chest[facing=east]")
+    b.set(-10 + shift, 1, 13, "barrel[facing=up]")
+    b.set(-3 + shift, 1, 13, "crafting_table")
+    b.set(-3 + shift, 1, 12, "barrel[facing=up]")
+    b.candles(-3 + shift, 2, 12, 2)
+    b.set(-9 + shift, 4, 11, "lantern[hanging=true]")
+    b.set(-4 + shift, 4, 11, "lantern[hanging=true]")
 
 
 def a_river(b, trim):
@@ -765,30 +779,33 @@ def b_chapel(b):
     for x in (-4, 0):
         b.fill(x, (1, 5), z0, "polished_andesite")
     b.fill((-3, -1), 0, z0, "polished_andesite")
-    # Altar, candles, pews, a lectern.
-    b.fill((6, 10), 1, (13, 17), "polished_andesite")
-    b.fill((7, 10), 1, (14, 16), "yew_planks")
-    b.fill(5, 1, (13, 17), stairs("polished_andesite", "east"))
-    for x in range(6, 11):
-        b.set(x, 1, 12, stairs("polished_andesite", "south"))
-        b.set(x, 1, 18, stairs("polished_andesite", "north"))
-    b.set(8, 2, 15, "oak_prayer_altar[facing=west]")
-    for z in (13, 17):
-        b.set(9, 2, z, "chiseled_stone_bricks")
-        b.candles(9, 3, z, 4)
-        b.candles(7, 2, z, 3, "yellow")
-        b.set(10, 2, z, "oak_leaves[persistent=true]")
-    for x in range(-5, 6):
-        for z in (14, 15, 16):
-            if x < 5:
-                b.set(x, 1, z, "green_carpet" if z == 15 else "white_carpet")
-    for x in (-1, 1, 3):
-        b.fill(x, 1, (12, 13), stairs("oak", "west"))
-        b.fill(x, 1, (17, 18), stairs("oak", "west"))
-    for z in (12, 18):
-        b.banner(10, 6, z, "west", "green", ("flower", "yellow"), ("border", "white"))
-    b.fill(-6, (1, 2), (17, 18), "bookshelf")
-    b.set(-6, 3, 18, "potted_oxeye_daisy")
+    chapel_inside(b, x0, x1, 15, (-1, 1, 3))
+
+
+def chapel_inside(b, x0, x1, mid, pews):
+    """Altar, candles, pews and the runner between them. The altar stands in the east, and `mid` is the row through the middle."""
+    b.fill((x1 - 5, x1 - 1), 1, (mid - 2, mid + 2), "polished_andesite")
+    b.fill((x1 - 4, x1 - 1), 1, (mid - 1, mid + 1), "yew_planks")
+    b.fill(x1 - 6, 1, (mid - 2, mid + 2), stairs("polished_andesite", "east"))
+    for x in range(x1 - 5, x1):
+        b.set(x, 1, mid - 3, stairs("polished_andesite", "south"))
+        b.set(x, 1, mid + 3, stairs("polished_andesite", "north"))
+    b.set(x1 - 3, 2, mid, "oak_prayer_altar[facing=west]")
+    for z in (mid - 2, mid + 2):
+        b.set(x1 - 2, 2, z, "chiseled_stone_bricks")
+        b.candles(x1 - 2, 3, z, 4)
+        b.candles(x1 - 4, 2, z, 3, "yellow")
+        b.set(x1 - 1, 2, z, "oak_leaves[persistent=true]")
+    for x in range(x0 + 2, x1 - 6):
+        for z in (mid - 1, mid, mid + 1):
+            b.set(x, 1, z, "green_carpet" if z == mid else "white_carpet")
+    for x in pews:
+        b.fill(x, 1, (mid - 3, mid - 2), stairs("oak", "west"))
+        b.fill(x, 1, (mid + 2, mid + 3), stairs("oak", "west"))
+    for z in (mid - 3, mid + 3):
+        b.banner(x1 - 1, 6, z, "west", "green", ("flower", "yellow"), ("border", "white"))
+    b.fill(x0 + 1, (1, 2), (mid + 2, mid + 3), "bookshelf")
+    b.set(x0 + 1, 3, mid + 3, "potted_oxeye_daisy")
 
 
 def b_bakehouse(b):
@@ -1419,6 +1436,115 @@ def c_river(b, trim, sand):
         b.set(x, DECK + 3, z, "lantern")
 
 
+# ---- D: Lumford Gatehouse with the chapel of Willowbank Manor ----
+
+def d_chapel(b, trim, roof):
+    """B's chapel, two blocks longer, built against the south wall: that wall is its north side, and its roof leans on the parapet."""
+    x0, x1, z0, z1, mid = -4, 16, 16, 24, 20
+    # The wall's foot, piers and brackets make way, and its parapet steps back onto the wall itself.
+    b.carve((x0, x1), (0, 10), 17)
+    b.fill((x0, x1), (1, 7), (15, 16), b.stone)
+    for x in range(x0, x1 + 1):
+        merlon = x % 3 != 1
+        b.set(x, 9, z0, b.stone)
+        b.set(x, 10, z0, b.stone if merlon else slab("stone_brick"))
+        if merlon:
+            b.set(x, 11, z0, slab("stone_brick"))
+    b.carve((x0 + 1, x1 - 1), (1, 9), (z0 + 1, z1 - 1))
+    for x in range(x0, x1 + 1):
+        for z in range(z0 + 1, z1 + 1):
+            if x in (x0, x1) or z == z1:
+                b.fill(x, (-3, 6), z, b.stone)
+                b.set(x, 7, z, trim)
+            else:
+                b.set(x, 0, z, "polished_andesite" if (x + z) % 2 else "stone_bricks")
+        b.fill(x, (-3, 0), z1 + 1, b.stone)
+        if (x - x0) % 4 == 0:
+            b.fill(x, (0, 4), z1 + 1, b.stone)
+            b.set(x, 5, z1 + 1, stairs("stone_brick", "north"))
+        else:
+            b.set(x, 1, z1 + 1, stairs("stone_brick", "north"))
+    before = dict(b.blocks)
+    b.gable((x0, x1), (z0, z1), 8, "x", roof, b.stone, "dark_oak", "dark_oak")
+    # The parapet and the corner tower cut into the roof.
+    for x, y, z in list(b.blocks):
+        old = before.get((x, y, z))
+        if y >= 8 and x0 - 1 <= x <= x1 + 1 and (z <= z0 or old and (x - 19, z - 15) in octo(4)):
+            if old:
+                b.set(x, y, z, old)
+            else:
+                b.drop(x, y, z)
+    for x in range(x0 + 2, x1, 4):
+        b.lancet("south", z1, x, (3, 5), 1, "yellow_stained_glass_pane", deep=1)
+        if x > 4:
+            b.lancet("north", z0 - 1, x, (3, 5), 1, "white_stained_glass_pane")
+        if x == x1 - 2:
+            continue  # A beam here would hide the top of the east window.
+        b.fill(x, 8, (z0 + 1, z1 - 1), log("stripped_dark_oak", "z"))
+        b.fill(x, (9, 11), mid, log("stripped_dark_oak"))
+        for z, way in ((z0 + 1, "north"), (z1 - 1, "south")):
+            b.set(x, 7, z, stairs("dark_oak", way, "top"))
+        b.lantern(x, 8, mid - 2, 1)
+        b.lantern(x, 8, mid + 2, 1)
+    b.lancet("east", x1, mid - 1, (4, 8), 3, "white_stained_glass_pane", deep=1)
+    b.fill(x1, (4, 8), mid, "yellow_stained_glass_pane")
+    b.fill(x1, 7, (mid - 1, mid + 1), "yellow_stained_glass_pane")
+    b.set(x1, 9, mid, "white_stained_glass_pane")
+    b.fill(x0, (5, 7), (mid - 1, mid + 1), "yellow_stained_glass_pane")
+    b.set(x0, 6, mid, "white_stained_glass_pane")
+    chapel_inside(b, x0, x1, mid, (2, 4, 6, 8))
+    b.set(x1 - 5, 2, mid + 2, "lectern[facing=west]")
+    d_porch(b, trim, roof)
+
+
+def d_porch(b, trim, roof):
+    """The way in from the court, through the wall and under a small gable, and the path to it."""
+    b.carve((-1, 1), (1, 4), (15, 16))
+    b.fill((-1, 1), 0, (13, 16), "polished_andesite")
+    for z in (15, 16):
+        for x, way in ((-1, "west"), (1, "east")):
+            b.set(x, 4, z, stairs("polished_diorite", way, "top"))
+    for x in (-2, 2):
+        b.fill(x, (0, 4), 14, trim)
+        b.fill(x, (0, 1), 13, trim)
+        b.fill(x, (2, 4), 13, "stone_brick_wall")
+        b.fill(x, (1, 5), (15, 16), trim)
+    b.fill((-1, 1), 5, 13, log("stripped_dark_oak", "x"))
+    b.gable((-1, 1), (13, 14), 5, "z", roof, "stone_bricks", "dark_oak", "dark_oak", verge=0)
+    b.fill((-1, 1), 5, 13, log("stripped_dark_oak", "x"))
+    b.lantern(0, 5, 13, 0)
+    for z in range(5, 13):
+        for x in range(-3, 2):
+            if x in (-1, 0) or z in (5, 6) and x < 0 or b.r.random() < 0.45:
+                b.put(x, 0, z, b.paving)
+
+
+def d_high_seat(b):
+    """What stands in the hall now that the altar has gone to the chapel."""
+    b.set(15, 4, 0, stairs("dark_oak", "east"))
+    for z in (-1, 1):
+        b.set(15, 4, z, "polished_diorite")
+        b.set(15, 5, z, slab("polished_diorite"))
+
+
+def d_shots(b):
+    b.shot("d_1_from_the_river", (45, 19, 38), (2, 6.5, 3), 56, clear=8)
+    b.shot("d_2_gate_approach", (-49, 7, 9), (-4, 10.5, 1), 50, clear=6)
+    b.shot("d_3_inside_the_gate", (-13.1, 1 + EYE, 0.5), (4, 7.4, 0.5), 80)
+    b.shot("d_4_courtyard", (-4.6, 9.6, -11.4), (-2.6, 2.4, 8), 78)
+    b.shot("d_5_chapel_inside", (0.4, 3.4, 20.9), (12, 4.1, 19.7), 76)
+    b.shot("d_6_chapel_outside", (37, 9, 36), (7, 7, 17), 56, clear=7)
+    b.shot("d_7_quay", (40, 5, -31), (13, 11, -3), 66, clear=5)
+    b.shot("d_8_chapel_door", (-1.6, 1 + EYE, 4.2), (0.5, 4.6, 14), 74)
+    b.shot("d_9_great_hall", (6.5, 5.4, 3.4), (15.5, 5.3, -0.8), 76)
+
+
+def d_slate_shots(b):
+    b.shot("ds_1_slate_from_the_river", (45, 19, 38), (2, 6.5, 3), 56, clear=8)
+    b.shot("ds_2_slate_chapel_outside", (37, 9, 36), (7, 7, 17), 56, clear=7)
+    b.shot("ds_3_slate_courtyard", (-4.6, 9.6, -11.4), (-2.6, 2.4, 8), 78)
+
+
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -1429,7 +1555,8 @@ def main():
         with zipfile.ZipFile(CACHE / version / "minecraft-client.jar") as jar:
             known.append({"minecraft:" + Path(n).stem for n in jar.namelist() if n.startswith("assets/minecraft/blockstates/")}
                          | {"wildycraft:" + n for n in OURS})
-    for name, build in (("a", gatehouse_keep), ("b", manor), ("c", citadel)):
+    for name, build in (("a", gatehouse_keep), ("b", manor), ("c", citadel),
+                        ("d", lambda: gatehouse_keep(TILE)), ("ds", lambda: gatehouse_keep("deepslate_tile"))):
         build().write(out / (name + ".txt"), *known)
 
 

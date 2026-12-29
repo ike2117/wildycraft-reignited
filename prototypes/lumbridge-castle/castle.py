@@ -1,4 +1,4 @@
-"""What the three designs of Lumbridge Castle have in common: materials, walls, towers, roofs, and writing the list of blocks.
+"""What the designs of Lumbridge Castle have in common: materials, walls, towers, roofs, and writing the list of blocks.
 
 All designs are drawn with the gate in the west (-x) and the river in the east (+x). y 0 is the ground's top block. Writing turns them
 towards the real river.
@@ -56,6 +56,8 @@ class Castle:
     def __init__(self, seed, shore):
         # Where the river front ends to the east and to both sides. The ground keeps its shape before it, and falls away beside it.
         self.shore = shore
+        # Whether the ground around it becomes slopes that one can walk up, instead of steps of two.
+        self.gentle = False
         self.blocks, self.trail, self.shots, self.views, self.r, self.seed = {}, {}, [], [], random.Random(seed), seed
 
     # ---- Blocks ----
@@ -429,6 +431,7 @@ class Castle:
         for p in sorted(self.loose()):
             print("%s: drops loose %s at %s" % (path.stem, self.blocks.pop(p), p))
         lines = ["site %d %d %d" % (SITE[0], FLOOR, SITE[1]), "river north %d %d" % self.shore]
+        lines += ["gentle"] if self.gentle else []
         for (x, y, z), block in sorted(self.blocks.items(), key=lambda e: (e[0][1], e[0])):
             bare = name = re.split(r"[\[{]", block)[0]
             name = name if ":" in name else ("wildycraft:" if name in OURS else "minecraft:") + name
