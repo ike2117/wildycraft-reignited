@@ -7,8 +7,31 @@ RuneScape and with the caves of Minecraft 1.6.4.
 
 ## Getting there
 
-There is no portal yet. An operator, or anyone in a world with cheats, can go
-there with a command:
+Hold **The Chronicle**, a blue spellbook, and use it. Your character draws a
+circle with chalk, sits down in it and reads, and after about 13 seconds the
+light of the book takes you to Misthalin. Use it again in Gielinor to go back to
+the exact spot you left, in whatever dimension that was.
+
+- The book is in the creative tabs. It cannot be crafted yet.
+- You need solid, dry ground under you and room to stand.
+- Walking, jumping, attacking, switching to another item or taking damage breaks
+  off the reading. You can start again at once.
+- After a teleport the book cannot be used for five minutes. Leaving the game or
+  dying does not shorten that. In Creative mode there is no wait.
+- Teleporting within Gielinor keeps your way back. Dying, or leaving Gielinor
+  without the book, loses it.
+- Without a way back, or if the spot is no longer safe, the book finds a safe
+  place nearby, your bed or respawn anchor outside Gielinor, or the world's spawn.
+  If none of these is safe, you stay where you are. That costs nothing, and the
+  book remembers your way back.
+
+A server can keep the book from working in some dimensions with
+`barredDimensions` in `config/wildycraft/home_teleport.json`, or with the data
+pack tag `#wildycraft:home_teleport_blocked` for dimension types. The book then
+takes nobody from there or back there. Barring Gielinor only closes the way in:
+whoever is there already can still leave.
+
+An operator, or anyone in a world with cheats, can also go there with a command:
 
 ```
 /execute in wildycraft:gielinor run tp @s 0 100 0

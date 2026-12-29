@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.LeafTint;
@@ -34,6 +35,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 *///?} else {
+import io.github.ike2117.wildycraft.client.teleport.HomeRenderTypes;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -45,7 +47,9 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
@@ -89,19 +93,29 @@ public final class WildycraftNeoForgeClient {
         *///?} else {
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> ScytheSlashRenderer.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
+        NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> HomeTeleportClient.INSTANCE.submit(
+                event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
         modEventBus.addListener((RegisterRenderPipelinesEvent event) -> {
             event.registerPipeline(DistantFogPass.HALF_PIPELINE);
             event.registerPipeline(DistantFogPass.PIPELINE);
+            event.registerPipeline(HomeRenderTypes.OVER);
+            event.registerPipeline(HomeRenderTypes.LIGHT);
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel event) -> DistantFog.INSTANCE.render(
                 event.getLevelRenderState().cameraRenderState, Minecraft.getInstance().getMainRenderTarget()));
         //?}
         NeoForge.EVENT_BUS.addListener(WildycraftNeoForgeClient::onClick);
+        NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent event) -> HomeTeleportClient.INSTANCE.onMovement(event.getInput()));
+        NeoForge.EVENT_BUS.addListener((CalculateDetachedCameraDistanceEvent event) -> {
+            if (HomeTeleportClient.INSTANCE.holdsCamera()) {
+                event.setDistance(HomeTeleportClient.CAMERA_DISTANCE);
+            }
+        });
     }
 
-    /** While a scythe attack is on its way, the attack key does nothing. */
+    /** While a scythe attack is on its way, the attack key does nothing. During a home teleport no click does. */
     private static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (event.isAttack() && ScytheClient.ignoresAttackKey()) {
+        if (HomeTeleportClient.INSTANCE.onClick(event.isAttack()) || event.isAttack() && ScytheClient.ignoresAttackKey()) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }
@@ -170,6 +184,8 @@ public final class WildycraftNeoForgeClient {
         OverheadRenderer.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), partialTick);
         ScytheSlashRenderer.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+                event.getCamera(), partialTick);
+        HomeTeleportClient.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), partialTick);
     }
     *///?}

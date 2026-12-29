@@ -164,6 +164,13 @@ attached to the armor. The glint should be on the helm only in `wings-mixed.png`
 and on both in `wings-enchanted.png`, wings included. The baby and the small
 armor stand should have no raised wings.
 
+For the `teleport` suite, follow `home_teleport-cast-….png` and `home_teleport-arrival-….png` in the order of their numbers, which are ticks. The
+player should turn to the camera, draw a closed circle with the tip of the chalk on its line, sit down and read an open book. Then the star
+and the eight runes light up, a column of light rises, and in Gielinor they close the book, stand up and turn away again. There should never
+be two books. In `home_teleport-torva-….png` and `home_teleport-left-….png`, armor should bend with the elbows and knees without gaps, and a left-handed
+player should do it all the other way round.
+No grass or flower should stand in the circle in Gielinor.
+
 The `gielinor` suite draws some of its pictures itself. `gielinor-atlas.png` shows
 the biomes around the origin and `gielinor-terrain.png` the heights, water and
 borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.png` has the layer at Y 24
@@ -281,7 +288,7 @@ a little from run to run, as they depend on the order in which the chunks were g
 
 ```sh
 python3 -B qa/multiplayer.py --only join,swings,pvp
-python3 -B qa/multiplayer.py --target forge:1.20.1 --only join,prayer
+python3 -B qa/multiplayer.py --target forge:1.20.1 --only join,prayer,home_teleport
 ```
 
 This starts a development dedicated server and two real clients, Alice and
@@ -292,7 +299,9 @@ specs of an earlier run.
 
 The server accepts any player name, so it only listens on 127.0.0.1. Each
 run accepts the Minecraft EULA (`eula=true`) in its own throwaway folder.
-Allow 7 GiB of free RAM.
+Allow 8 GiB of free RAM. The server has 2 GiB of heap and the G1 collector, as a small real server would. With 1 GiB and the
+serial collector it used to stand still for half a second at a time, mostly to collect what the development tools keep in memory.
+The two clients use G1 here for the same reason, unlike those of `./qa/run`.
 
 Results go to `build/qa/multiplayer/<time>/results.json`. Every process
 has a folder there with its `console.log`, its `screenshots` and
@@ -301,6 +310,10 @@ Each time a client gets a new player (joining, respawning, changing
 dimension), it also logs a `newPlayer` event with the Prayer data it shows
 before anything else from the server can arrive, so a gap there is caught
 even if no tick falls into it.
+In `home_teleport`, a cast that somebody watches is compared with the server, which ends it, and an arrival with the arriving
+player's own game: after a lag spike the server's count of an arrival runs ahead of what every player sees, and nothing depends on it.
+The `clock` in every `state` answer says when it was so. Compare two answers by it, so that a slow one does not matter.
+How far a cast or an arrival should be is asked before and after the viewer, as a server that is stuck does not count 20 ticks a second.
 `QaPuppet` in the QA source set answers the runner's requests in each
 process; add new ones there and new parts in `qa/multiplayer.py`.
 

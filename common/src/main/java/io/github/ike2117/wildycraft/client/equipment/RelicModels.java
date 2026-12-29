@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.equipment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.client.teleport.BentPart;
 import io.github.ike2117.wildycraft.equipment.WildyWhipItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -172,9 +173,10 @@ public final class RelicModels {
                 continue;
             }
             stack.pushPose();
-            (s < 0 ? model.rightLeg : model.leftLeg).translateAndRotate(stack);
+            ModelPart leg = s < 0 ? model.rightLeg : model.leftLeg;
+            leg.translateAndRotate(stack);
             if (!legs.isEmpty()) {
-                target.draw(KNEE, stack, legs.hasFoil());
+                target.draw(BentPart.worn(KNEE, leg), stack, legs.hasFoil());
                 stack.pushPose();
                 stack.translate(s * .151F, 0, 0);
                 stack.mulPose(rotation.rotationZ(-s * .21F));
@@ -182,7 +184,7 @@ public final class RelicModels {
                 stack.popPose();
             }
             if (!feet.isEmpty()) {
-                target.draw(TOE, stack, feet.hasFoil());
+                target.draw(BentPart.worn(TOE, leg), stack, feet.hasFoil());
             }
             stack.popPose();
         }

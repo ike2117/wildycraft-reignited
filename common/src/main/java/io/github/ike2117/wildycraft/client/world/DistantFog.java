@@ -66,7 +66,7 @@ public final class DistantFog {
     public static final DistantFog INSTANCE = new DistantFog();
 
     private final FogMap map = new FogMap();
-    private final ShaderPacks packs = new ShaderPacks();
+    private final ShaderPacks packs = ShaderPacks.INSTANCE;
     private final DistantFogPass pass = new DistantFogPass();
     /** Red, green and blue of each land's fog, one after the other. */
     private final float[] colours = new float[3 * LANDS];

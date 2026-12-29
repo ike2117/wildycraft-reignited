@@ -41,5 +41,37 @@
         "stream": true
       }
     ]
+  },
+  "home_teleport.depart": {
+    "subtitle": "subtitles.wildycraft.home_teleport.depart",
+    "sounds": [
+      {
+        "name": "wildycraft:home_teleport/depart"
+      }
+    ]
+  },
+  "home_teleport.depart_own": {
+    "subtitle": "subtitles.wildycraft.home_teleport.depart",
+    "sounds": [
+      {
+        "name": "wildycraft:home_teleport/depart_own"
+      }
+    ]
+  },
+  "home_teleport.arrive": {
+    "subtitle": "subtitles.wildycraft.home_teleport.arrive",
+    "sounds": [
+      {
+        "name": "wildycraft:home_teleport/arrive"
+      }
+    ]
+  },
+  "home_teleport.arrive_own": {
+    "subtitle": "subtitles.wildycraft.home_teleport.arrive",
+    "sounds": [
+      {
+        "name": "wildycraft:home_teleport/arrive_own"
+      }
+    ]
   }
 }

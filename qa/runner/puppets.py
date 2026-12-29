@@ -44,6 +44,9 @@ class Puppet:
         self._socket = self._file = None
         self._events_read, self.events = 0, []
         argv, spec_env = client.load_spec(spec_path, target)
+        # Serial stops a whole client for half a second at a time. If news comes in just then, not even the network thread can tell
+        # when, and what the client shows of it is late for good.
+        argv = ["-XX:+UseG1GC" if arg == "-XX:+UseSerialGC" else arg for arg in argv]
         argv[1:1] = ["-Dwildycraft.qa.spec=multiplayer",
                      "-Dwildycraft.qa.runtime=%s" % ("QaPuppetServer" if server else "QaPuppetClient"),
                      "-Dwildycraft.qa.side=%s" % ("server" if server else "client")]

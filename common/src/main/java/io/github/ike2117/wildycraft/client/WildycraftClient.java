@@ -14,6 +14,7 @@ import io.github.ike2117.wildycraft.client.prayer.InventoryPrayerOrb;
 import io.github.ike2117.wildycraft.client.prayer.PrayerClientNetwork;
 import io.github.ike2117.wildycraft.client.prayer.PrayerHud;
 import io.github.ike2117.wildycraft.client.prayer.PrayerKeybinds;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.client.world.ArcticWindParticle;
 import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.GielinorAmbience;
@@ -59,6 +60,8 @@ public final class WildycraftClient {
         //?} else {
         /*ClientGuiEvent.RENDER_HUD.register(hud::renderHud);
         *///?}
+        // After this mod's HUD, which its veil covers.
+        HomeTeleportClient.init();
         //? if >=1.21 && <26.1 {
         /*ClientGuiEvent.RENDER_POST.register((screen, graphics, mouseX, mouseY, delta) ->
                 orb.afterScreenRender(screen, graphics, mouseX, mouseY, delta.getGameTimeDeltaPartialTick(false)));

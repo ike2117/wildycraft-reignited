@@ -117,9 +117,12 @@ if (otherWoods) {
     }
 }
 
-[exportQaLaunchSpec: ['client', 'runClient', '', '-Xmx1536m'],
- exportQaServerLaunchSpec: ['dedicated server', 'runServer', '-server', '-Xmx1g']].each { taskName, options ->
-def (String side, String runTask, String suffix, String heap) = options
+// Several clients share the machine, and G1's threads and heap regions only pay off on a machine to itself. The server has the
+// collector that Java picks for one, as Serial stops everything for half a second at a time once its heap is full. In development
+// about 350 MiB of that heap is Architectury's and the loader's tools, which no player's server has.
+[exportQaLaunchSpec: ['client', 'runClient', '', ['-Xmx1536m', '-XX:+UseSerialGC']],
+ exportQaServerLaunchSpec: ['dedicated server', 'runServer', '-server', ['-Xmx2g', '-XX:+UseG1GC']]].each { taskName, options ->
+def (String side, String runTask, String suffix, List<String> memory) = options
 tasks.register(taskName) {
     description = "Writes the direct QA ${side} launch spec for this loader and Minecraft version."
     def commonNode = ":common:${stonecutter.current.project}"
@@ -143,8 +146,7 @@ tasks.register(taskName) {
             throw new GradleException("Unresolved Loom environment ${env}")
         }
 
-        // Several clients share the machine, and G1's threads and heap regions only pay off on a machine to itself.
-        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, heap, '-XX:+UseSerialGC']
+        def command = [run.javaLauncher.get().executablePath.asFile.absolutePath, *memory]
         command += run.internalJvmArgs.get()
         command += run.jvmArgs
         command += run.systemProperties.collect { key, value -> "-D${key}=${value}".toString() }

@@ -20,12 +20,15 @@ dependencies {
 // overhead icons come from loader world-render events. The Avatar mixins compile empty there and stay unlisted.
 def clientMixinsFor = { String version ->
     def mixins = ['client.EquipmentLayerMixin', 'client.OptionsMixin', 'client.AbstractContainerScreenAccessor', 'client.HumanoidModelMixin', 'client.PlayerModelMixin', 'client.ItemInHandRendererMixin',
-                  'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor']
+                  'client.PlayerAttackMixin', 'client.MultiPlayerGameModeAccessor', 'client.ModelPartMixin']
+    if (stonecutter.eval(version, '<1.21')) {
+        mixins += ['client.CameraMixin']
+    }
     if (stonecutter.eval(version, '<26.1')) {
         mixins += ['client.ClientLevelMixin', 'client.ItemInHandLayerMixin', 'client.PlayerRendererMixin']
     }
     if (stonecutter.eval(version, '>=26.1')) {
-        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin']
+        mixins += ['client.EnvironmentAttributeProbeMixin', 'client.GameRendererMixin', 'client.AvatarRenderStateMixin', 'client.AvatarRendererMixin', 'client.ClientInputAccessor']
     }
     return mixins.sort()
 }
@@ -54,6 +57,8 @@ processResources {
     def props = [
             // Mixin 0.8 knows Java levels up to 21; newer class files still load at that level.
             java_version : Math.min((project.java_version as String).toInteger(), 21),
+            // Before 1.21 the game's look for a bed is a public method.
+            common_mixins: stonecutter.eval(stonecutter.current.version, '>=1.21') ? '"RespawnPosAngleAccessor", "ServerPlayerInvoker",' : '',
             client_mixins: groovy.json.JsonOutput.toJson(clientMixinsFor(stonecutter.current.version)),
     ]
     inputs.properties props

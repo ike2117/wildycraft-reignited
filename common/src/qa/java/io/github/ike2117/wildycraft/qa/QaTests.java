@@ -148,6 +148,12 @@ final class QaTests {
         tests.put("gielinor.look_magic_leaves", GielinorLookTests::magicLeaves);
         tests.put("gielinor.look_saplings", GielinorSaplingTests::look);
         tests.put("gielinor.reopened_world", GielinorTourTests::reopened);
+        tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
+        tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
+        tests.put("teleport.return_rules", HomeTeleportTests::returnRules);
+        tests.put("teleport.client_rules", HomeTeleportTests::clientRules);
+        tests.put("teleport.visuals", HomeTeleportTests::visuals);
+        tests.put("teleport.gear", HomeTeleportTests::gear);
         return tests;
     }
 }

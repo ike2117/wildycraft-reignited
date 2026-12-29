@@ -8,6 +8,7 @@ import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
 import io.github.ike2117.wildycraft.client.prayer.OverheadRenderer;
+import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.DistantFogPass;
 import io.github.ike2117.wildycraft.client.world.GielinorHaze;
@@ -31,6 +32,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
@@ -69,6 +71,7 @@ public final class WildycraftForgeClient {
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFog);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onFogColour);
         MinecraftForge.EVENT_BUS.addListener(WildycraftForgeClient::onClick);
+        MinecraftForge.EVENT_BUS.addListener((MovementInputUpdateEvent event) -> HomeTeleportClient.INSTANCE.onMovement(event.getInput()));
     }
 
     /** The fog of Gielinor's lands. In lava and powder snow the fog stays as it is. */
@@ -104,9 +107,9 @@ public final class WildycraftForgeClient {
         }
     }
 
-    /** While a scythe attack is on its way, the attack key does nothing. */
+    /** While a scythe attack is on its way, the attack key does nothing. During a home teleport no click does. */
     private static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (event.isAttack() && ScytheClient.ignoresAttackKey()) {
+        if (HomeTeleportClient.INSTANCE.onClick(event.isAttack()) || event.isAttack() && ScytheClient.ignoresAttackKey()) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }
@@ -159,6 +162,8 @@ public final class WildycraftForgeClient {
         OverheadRenderer.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), event.getPartialTick());
         ScytheSlashRenderer.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+                event.getCamera(), event.getPartialTick());
+        HomeTeleportClient.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), event.getPartialTick());
     }
 }

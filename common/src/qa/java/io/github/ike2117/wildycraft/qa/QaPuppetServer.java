@@ -15,6 +15,8 @@ import io.github.ike2117.wildycraft.prayer.PrayerService;
 import io.github.ike2117.wildycraft.prayer.PrayerXp;
 import io.github.ike2117.wildycraft.prayer.net.PrayerNetwork;
 import io.github.ike2117.wildycraft.prayer.platform.PrayerPlatform;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportData;
+import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -85,7 +87,7 @@ public final class QaPuppetServer extends QaPuppet {
             }
             case "prayer" -> prayer(player(request));
             case "setPrayer" -> setPrayer(player(request), request);
-            case "state" -> snapshot();
+            case "state" -> timedSnapshot();
             case "stop" -> {
                 server.halt(false);
                 yield new JsonArray();
@@ -255,6 +257,14 @@ public final class QaPuppetServer extends QaPuppet {
         state.addProperty("elapsed", swing == null ? -1 : elapsed(swing));
         state.addProperty("prayer", describe(PrayerPlatform.getPrayerData(player)));
         state.addProperty("durability", player.getMainHandItem().getDamageValue());
+        HomeTeleportData teleport = HomeTeleportService.data(player);
+        state.addProperty("teleport", teleport.phase().name());
+        state.addProperty("teleportAge", teleport.phaseTicks());
+        state.addProperty("wayBack", String.valueOf(teleport.returnPoint()));
+        state.addProperty("dimension", player.level().dimension().toString());
+        state.addProperty("x", player.getX());
+        state.addProperty("y", player.getY());
+        state.addProperty("z", player.getZ());
         return state;
     }
 

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The copies that one visitor has made of this mod's functions. The game copies the terrain's functions for every chunk, and goes
@@ -16,7 +17,9 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * visitor every function is copied each time, as usual.
  */
 final class TerrainCopies implements DensityFunction.SimpleFunction {
-    private final Map<DensityFunction, DensityFunction> copies = new IdentityHashMap<>();
+    /** Only for the one that the visitor keeps. The others are made just to ask for that one. */
+    @Nullable
+    private Map<DensityFunction, DensityFunction> copies;
 
     private TerrainCopies() {
     }
@@ -26,10 +29,15 @@ final class TerrainCopies implements DensityFunction.SimpleFunction {
         if (!(visitor.apply(new TerrainCopies()) instanceof TerrainCopies known)) {
             return copy.get();
         }
-        DensityFunction first = known.copies.get(original);
+        Map<DensityFunction, DensityFunction> copies = known.copies;
+        if (copies == null) {
+            copies = new IdentityHashMap<>();
+            known.copies = copies;
+        }
+        DensityFunction first = copies.get(original);
         if (first == null) {
             first = copy.get();
-            known.copies.put(original, first);
+            copies.put(original, first);
         }
         return first;
     }

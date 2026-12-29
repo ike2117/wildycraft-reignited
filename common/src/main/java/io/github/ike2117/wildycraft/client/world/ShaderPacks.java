@@ -9,15 +9,20 @@ import java.lang.invoke.MethodType;
  * Whether a shader pack of Iris draws the world, or of Oculus, which has the same API. Neither has to be there, so this looks for
  * the API by its name and asks it through a method handle.
  */
-final class ShaderPacks {
+public final class ShaderPacks {
     private static final String API = "net.irisshaders.iris.api.v0.IrisApi";
     /** The answer where there is no such mod. */
     private static final MethodHandle NEVER = MethodHandles.constant(boolean.class, false);
     /** The answer where there is one that cannot be asked. No fog is better than one on top of a shader pack's own. */
     private static final MethodHandle PERHAPS = MethodHandles.constant(boolean.class, true);
+    /** After the others, which it needs. */
+    public static final ShaderPacks INSTANCE = new ShaderPacks();
 
     /** Takes nothing and returns a boolean. */
     private MethodHandle inUse = find();
+
+    private ShaderPacks() {
+    }
 
     private static MethodHandle find() {
         try {
@@ -34,7 +39,7 @@ final class ShaderPacks {
         }
     }
 
-    boolean areInUse() {
+    public boolean areInUse() {
         try {
             return (boolean) inUse.invokeExact();
         } catch (Throwable broken) { // checkstyle:allow r5broadcatch: as above, and it is not asked again

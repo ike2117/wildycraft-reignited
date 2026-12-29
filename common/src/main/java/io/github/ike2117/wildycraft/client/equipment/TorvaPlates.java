@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.equipment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.client.teleport.BentPart;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -71,7 +72,7 @@ final class TorvaPlates {
     private static void draw(ModelPart plates, ModelPart limb, PoseStack stack, PlateTarget target, boolean foil) {
         stack.pushPose();
         limb.translateAndRotate(stack);
-        target.draw(plates, stack, foil);
+        target.draw(BentPart.worn(plates, limb), stack, foil);
         stack.popPose();
     }
 

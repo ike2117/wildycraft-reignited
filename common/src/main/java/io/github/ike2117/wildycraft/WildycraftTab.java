@@ -93,6 +93,7 @@ public final class WildycraftTab {
         Stream.of(MetalBlock.values()).map(MetalBlock::id).forEach(names::add);
         names.addAll(MATERIALS);
         names.add("prayer_book");
+        names.add("chronicle");
         names.addAll(BONES);
         for (PrayerPotions.Kind kind : PrayerPotions.Kind.values()) {
             for (int doses = PrayerPotions.DOSES; doses >= 1; doses--) {

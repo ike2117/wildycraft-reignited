@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.client.equipment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.client.teleport.BentPart;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -46,7 +47,7 @@ final class ArmorWings {
     private static void drawWing(ModelPart wing, ModelPart limb, PoseStack stack, PlateTarget target, boolean foil) {
         stack.pushPose();
         limb.translateAndRotate(stack);
-        target.draw(wing, stack, foil);
+        target.draw(BentPart.worn(wing, limb), stack, foil);
         stack.popPose();
     }
 
