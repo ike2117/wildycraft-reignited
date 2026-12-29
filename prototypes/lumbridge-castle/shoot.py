@@ -17,11 +17,11 @@ QA = ROOT / "common/src/qa/java/io/github/ike2117/wildycraft/qa"
 WIRED = [QA / "QaTests.java", ROOT / "qa/tests.json", ROOT / "qa/runner/display.py"]
 CODE = QA / "LumbridgeCastlePreview.java"
 OUT = ROOT / "build/look-test/lumbridge-castle"
-CHOICES = ("a", "b", "c", "d", "ds", "scout")
+CHOICES = ("a", "b", "c", "d", "scout")
 
 
 def main():
-    wanted = sys.argv[1:] or ["a", "b", "c", "d", "ds"]
+    wanted = sys.argv[1:] or ["a", "b", "c", "d"]
     # "b4" is only the fourth picture of B.
     only = {}
     for each in wanted:
