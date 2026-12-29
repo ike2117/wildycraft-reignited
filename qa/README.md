@@ -17,6 +17,8 @@ NeoForge 1.21.1 and NeoForge 26.1.2). Each client then creates one fresh
 single-player world and runs every test in it, one after the other. The
 arena and the player are reset before each test.
 Multiplayer and dedicated-server gameplay has [its own runner](#multiplayer).
+The release jars in a real game client have [their own check](packaged/README.md#client-check),
+which `./qa/run` does not include.
 
 Every client and server here loads the mods that Wildycraft requires, among
 them Apothic Attributes and its library Placebo.
