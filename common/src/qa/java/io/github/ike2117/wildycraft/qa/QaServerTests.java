@@ -26,6 +26,9 @@ final class QaServerTests {
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.oases", GielinorOasisTests::oases);
         tests.put("gielinor.oases_meet", GielinorOasisTests::meet);
+        tests.put("gielinor.lumbridge_everywhere", LumbridgeSiteTests::everywhere);
+        tests.put("gielinor.lumbridge_ground", LumbridgeSiteTests::ground);
+        tests.put("gielinor.lumbridge_finished", LumbridgeSiteTests::finished);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);

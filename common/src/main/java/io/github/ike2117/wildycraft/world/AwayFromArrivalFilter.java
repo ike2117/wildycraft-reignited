@@ -8,7 +8,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
-/** Keeps lakes out of the {@link ArrivalArea}. */
+/** Keeps lakes out of the {@link ArrivalArea} and off the {@link LumbridgeSite}. */
 final class AwayFromArrivalFilter extends PlacementFilter {
     /** A lake reaches up to 15 blocks from its position. */
     private static final int LAKE = 16;
@@ -24,7 +24,11 @@ final class AwayFromArrivalFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        return !ArrivalArea.covers(pos.getX(), pos.getZ(), LAKE);
+        if (ArrivalArea.covers(pos.getX(), pos.getZ(), LAKE)) {
+            return false;
+        }
+        LumbridgeSite lumbridge = LumbridgeSite.find(context.getLevel().getLevel());
+        return lumbridge == null || !lumbridge.covers(pos.getX(), pos.getZ(), LAKE);
     }
 
     @Override

@@ -76,6 +76,8 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - The oases are hollows in the desert at places that `GielinorOases` picks for each map. It says where their biome is, and the
   channel `oases` of `landform` lowers the ground, which `offset.json` adds to the density function `land`. What the ground is made of
   follows from its height, in `surface.py`.
+- The level ground for Lumbridge Castle (`LumbridgeSite` in Java) is the channel `lumbridge` of `landform`, which `offset.json` adds last of all, and
+  `leeway`, which limits the 3D noise there in `levelled()` in `terrain.py`. Everywhere else that limit is beyond any density, so it changes nothing.
 - The dimension is 384 blocks high from Y 0 (`MIN_Y` and `HEIGHT` in `terrain.py`), so its caves, ores and lava keep their heights
   from the bottom. Only the mountains use what is above Y 256: Troll Country, the inland fells of the Fremennik and the volcanoes. The
   tests `gielinor.height`, `gielinor.peaks` and `gielinor.summit` check it. `CLOUDS` in `terrain.py` only reaches 26.1 and later. The Java

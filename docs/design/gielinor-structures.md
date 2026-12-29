@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins exist. All others are still to come.
+A plan. The chaos temple ruins exist, and the ground for Lumbridge Castle. All else is still to come.
 
 ## Approach
 
@@ -41,6 +41,24 @@ in four times 1,200 ticks: by day and by night, with a player inside and 46 bloc
 monsters, which is all that the game allows. So its `spawn_overrides` have an empty list, which keeps creepers from
 appearing in it, and the guards come from `StructureGuards`.
 
+## The ground for Lumbridge Castle
+
+Natural banks are too uneven for it, and in some worlds there is none in the plains. So every world has one square of level ground by the
+Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. Nothing stands on it yet.
+
+- `LumbridgeSite.find(level)`, or `LumbridgeSite.of(sampler)` before there is any chunk, gives its middle (`x`, `z`), `SURFACE`, the Y of the
+  ground's highest block, and `river`, the side with the water. It is null in other dimensions. `middle()` is the first free block in the middle, and
+  `covers(x, z, margin)` tells whether a column is in it.
+- It reaches from `x - HALF` to `x + HALF - 1`, and the same along Z: 56 x 56 blocks. **Its size is the one number `HALF`**, a multiple of 4.
+  `SURFACE` is 68, as in the prototypes, and the river's highest block 62.
+- The place depends on the seed alone. It is the one closest to the origin whose side follows the bank, where a shore one block closer to the side is worth
+  some blocks of distance. In 200 worlds its middle was 180 to 630 blocks from the origin, half of them within 270, and the water 6 to 10
+  blocks from its side on average. A quay has to bridge those.
+- The channel `lumbridge` of `wildycraft:landform` levels the planned height and `leeway` keeps the 3D noise from moving it. The ground goes over
+  into the land within some 30 to 55 blocks, and within 14 towards the water, so that the river keeps its width.
+- Caves and ravines leave it alone from Y 40 up, lakes and trees stay off, and its biome is `misthalin_plains`. Grass and flowers grow on it.
+- `./qa/run --quick --tag lumbridge` checks all of that and takes its pictures.
+
 ## Quick follow-up: monster rooms
 
 1.6.4 tried 8 times per chunk between Y 0 and 127 to place a dungeon. Vanilla's `minecraft:monster_room` feature still
@@ -52,7 +70,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 
 | Priority | Biomes | Structure | Size | What it is for |
 | --- | --- | --- | --- | --- |
-| P0 | `misthalin_plains` | River keep and courtyard, in the manner of Lumbridge | Large | A safe landmark near the middle, and where a portal could arrive. Oak Prayer Altar, furnace, anvil, starter chests |
+| P0, ground done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle could arrive. Oak Prayer Altar, furnace, anvil, starter chests |
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | P0 | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by. Bone and potion loot, and later fast travel |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
@@ -70,5 +88,5 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 ## Where to put them
 
 The seed decides where the regions lie (see `GielinorPlanner`), so a landmark that should exist once
-needs a place relative to its region, which `GielinorAtlas` could give, and not fixed coordinates. The keep belongs within a few hundred blocks of the origin, which is always dry
-land in Misthalin. The mapped volcanoes have craters at a known height, with lava up to 14 blocks above their floor.
+needs a place relative to its region, which `GielinorAtlas` could give, and not fixed coordinates. Lumbridge Castle has one:
+see above. The origin itself is always dry land in Misthalin. The mapped volcanoes have craters at a known height, with lava up to 14 blocks above their floor.

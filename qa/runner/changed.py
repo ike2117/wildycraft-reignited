@@ -257,6 +257,7 @@ def _rules() -> tuple[_Rule, ...]:
             name="gielinor worldgen",
             match=lambda p: (
                 "/world/Gielinor" in f"/{p}"
+                or "/world/LumbridgeSite" in f"/{p}"
                 or "/data/wildycraft/worldgen/" in f"/{p}"
                 or "/data/wildycraft/tags/worldgen/" in f"/{p}"
                 or "/data/wildycraft/dimension/" in f"/{p}"

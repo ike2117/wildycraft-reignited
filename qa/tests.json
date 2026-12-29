@@ -728,6 +728,33 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.lumbridge_everywhere",
+      "tags": [
+        "worldgen-map",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_ground",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_finished",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.seeds_near",
       "tags": [
         "worldgen-map"
@@ -1313,6 +1340,21 @@
         "look-misthalin_river_lum.png",
         "look-misthalin_woods.png",
         "look-misthalin_woods_eye.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_lumbridge",
+      "tags": [
+        "look",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "look-lumbridge_above.png",
+        "look-lumbridge_across.png",
+        "look-lumbridge_bank.png",
+        "look-lumbridge_land.png"
       ],
       "only_with_pictures": true
     },

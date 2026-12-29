@@ -1,0 +1,122 @@
+package io.github.ike2117.wildycraft.world;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The level ground on a bank of the Lum that every world keeps free for Lumbridge Castle. {@link LumbridgeSites} finds the place.
+ * The terrain is flat all over the square, dry and without caves, lakes and trees. Around it the ground goes over into the land
+ * as that would be anyway. Nothing is built here: whatever stands on it asks {@link #find} where that is.
+ *
+ * @param x the middle of the square, which is the lowest corner of the block there: it reaches from {@code x - HALF} to
+ *        {@code x + HALF - 1}
+ * @param z the same along Z
+ * @param river which side of the square is at the water
+ */
+public record LumbridgeSite(int x, int z, Direction river) {
+    /** Half the width of the square in blocks, so it is 56 x 56. A multiple of 4, as biomes and terrain are sampled every 4 blocks. */
+    public static final int HALF = 28;
+    /** The Y of the ground's highest block, about as high as the banks are anyway. The river's is 62. */
+    public static final int SURFACE = 68;
+    /** Caves below this Y are far enough down for foundations and cellars. */
+    private static final int BOTTOM = 40;
+    /** They also leave alone this many blocks beside the square, or a ravine would run along its walls. */
+    private static final int CAVE_MARGIN = 6;
+
+    /** The planned height of the ground: halfway up the highest block, where rounding does not matter. */
+    private static final double HEIGHT = SURFACE + 0.5;
+    /** The ground goes over into the land's own within so many blocks of the square, and within fewer where that is under water. */
+    static final int APRON = 28;
+    private static final double SHORE_APRON = 14;
+    /** Heights between which land becomes water in that respect. */
+    private static final double WET = 60;
+    private static final double DRY = 65.5;
+    /**
+     * One would see the square in the steps around it, so on land the level ground goes on for up to so many blocks beyond it, and the apron
+     * is up to this part wider or narrower than usual. Both follow the noise that bends borders, but finer and at another height.
+     */
+    private static final double SPILL = 14;
+    /** It does so on land that is higher than the first of these, and fully from the second. By the water the bank would be too steep. */
+    private static final double SPILL_FROM = 63.5;
+    private static final double SPILL_TO = 67;
+    private static final double RAGGED = 0.5;
+    private static final double RAGGEDNESS = 1.8;
+    private static final double RAGGED_AT = 160_000;
+    private static final double FINER = 14;
+    /** How far the 3D noise may move the ground at the apron's edge, in blocks. There it begins to be free. */
+    private static final double LEEWAY = 12;
+    private static final double BLOCKS_PER_OFFSET = 128;
+    /** So much that the noise is free anywhere, in units of the offset. No more than the terrain's functions may return. */
+    static final double FREE = 4;
+
+    /** The site in a level, or null if that is another dimension. */
+    public static @Nullable LumbridgeSite find(ServerLevel level) {
+        GielinorAtlas atlas = GielinorAtlas.find(level);
+        return atlas == null ? null : atlas.lumbridge();
+    }
+
+    /** The site in the world whose terrain a sampler belongs to, or null if that is not Gielinor's. No chunk has to be there. */
+    public static @Nullable LumbridgeSite of(Climate.Sampler sampler) {
+        GielinorAtlas atlas = GielinorAtlas.ofTerrain(sampler);
+        return atlas == null ? null : atlas.lumbridge();
+    }
+
+    /** The first free block above the middle of the ground. */
+    public BlockPos middle() {
+        return new BlockPos(x, SURFACE + 1, z);
+    }
+
+    /** Whether a column is in the square or no more than {@code margin} blocks beside it. */
+    public boolean covers(int blockX, int blockZ, int margin) {
+        return blockX >= x - HALF - margin && blockX < x + HALF + margin && blockZ >= z - HALF - margin && blockZ < z + HALF + margin;
+    }
+
+    /** Whether caves have to leave a block alone. */
+    public boolean supports(int blockX, int blockY, int blockZ) {
+        return blockY >= BOTTOM && covers(blockX, blockZ, CAVE_MARGIN);
+    }
+
+    /** Whether any of a chunk's blocks may be ones that caves have to leave alone. */
+    public boolean supportsChunk(int minBlockX, int minBlockZ) {
+        return covers(minBlockX, minBlockZ, CAVE_MARGIN + 15) && covers(minBlockX + 15, minBlockZ + 15, CAVE_MARGIN + 15);
+    }
+
+    /** Whether this shapes the ground at a position at all. */
+    boolean reaches(double blockX, double blockZ) {
+        double most = HALF + SPILL + APRON * (1 + RAGGED);
+        return Math.abs(blockX - x) < most && Math.abs(blockZ - z) < most;
+    }
+
+    /** How far out of the square a position is, from 0 to 1 at the end of the apron and beyond. {@code offset} is the land's own. */
+    private double outside(NormalNoise borders, double blockX, double blockZ, double offset) {
+        double dx = Math.max(0, Math.abs(blockX - x) - HALF);
+        double dz = Math.max(0, Math.abs(blockZ - z) - HALF);
+        if (dx == 0 && dz == 0) {
+            return 0;
+        }
+        double ragged = Mth.clamp(RAGGEDNESS * borders.getValue(blockX * FINER, RAGGED_AT, blockZ * FINER), -1, 1);
+        double height = (offset + 1) * BLOCKS_PER_OFFSET;
+        double land = GielinorAtlas.smoothstep(WET, DRY, height);
+        double spill = SPILL * GielinorAtlas.smoothstep(SPILL_FROM, SPILL_TO, height) * (1 + ragged) / 2;
+        // Short on the water's side, so that the river stays as wide as it is.
+        double beyond = Math.sqrt(dx * dx + dz * dz) - spill;
+        return Mth.clamp(beyond / Mth.lerp(land, SHORE_APRON, APRON * (1 + RAGGED * ragged)), 0, 1);
+    }
+
+    /** What makes the ground level: how much it adds to the terrain's height offset. */
+    double level(NormalNoise borders, double blockX, double blockZ, double offset) {
+        double own = 1 - GielinorAtlas.smoothstep(0, 1, outside(borders, blockX, blockZ, offset));
+        return own * (GielinorLayout.offsetOf(HEIGHT) - offset);
+    }
+
+    /** How far the 3D noise may move the ground from its planned height, up or down, in units of the offset. */
+    double leeway(NormalNoise borders, double blockX, double blockZ, double offset) {
+        double outside = outside(borders, blockX, blockZ, offset);
+        return outside >= 1 ? FREE : outside * LEEWAY / BLOCKS_PER_OFFSET;
+    }
+}

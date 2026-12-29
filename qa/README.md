@@ -37,7 +37,7 @@ Add `--packaged` to include the packaged jars of the selected targets, or
 
 - `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
   as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
-  `troll`, `fossil`, `trees`, `saplings`, `tour`, `look`) and `equipment`
+  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `tour`, `look`) and `equipment`
   (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
   `fast`.
 - `--changed [REF]`: inspects git changes (against the merge-base with `main`
@@ -141,7 +141,7 @@ map it again.
 
 ### Headless server track
 
-The 54 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+The 57 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
 shores, trees, groves, lava, and tours when pictures are off) run automatically
 on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
 at 2.5 GiB of RAM each) unless `--client-only` is passed.
@@ -277,6 +277,11 @@ would cut into them otherwise. Some of those walls have to be ones that are only
 `gielinor.troll_bands` goes through all high walls on Troll Country's coasts and inland, and fails if a band of rock stops in the middle of one.
 `gielinor.oases` checks that oases lie in the desert with nothing but desert around them, and that one has ponds that
 hold their water, grass and palms.
+
+`gielinor.lumbridge_everywhere` checks in many worlds that there is level ground for Lumbridge Castle by the Lum, always at the same place, with the
+river at its side and no wall around it. `gielinor.lumbridge_ground` lets the terrain and the caves of several worlds generate there, and
+`gielinor.lumbridge_finished` looks at finished chunks: no tree, hole or water on it. In the pictures `look-lumbridge_….png` it should
+look like a meadow by the river and not like a square plate.
 
 `gielinor.screen` checks that evergreens close off the border of Tirannwn at eye level, and that there is room to walk below a
 roof of leaves inside.

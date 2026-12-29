@@ -72,6 +72,9 @@ final class QaTests {
         tests.put("gielinor.dry_sea", server.get("gielinor.dry_sea")::run);
         tests.put("gielinor.oases", server.get("gielinor.oases")::run);
         tests.put("gielinor.oases_meet", server.get("gielinor.oases_meet")::run);
+        tests.put("gielinor.lumbridge_everywhere", server.get("gielinor.lumbridge_everywhere")::run);
+        tests.put("gielinor.lumbridge_ground", server.get("gielinor.lumbridge_ground")::run);
+        tests.put("gielinor.lumbridge_finished", server.get("gielinor.lumbridge_finished")::run);
         tests.put("gielinor.seeds_near", server.get("gielinor.seeds_near")::run);
         tests.put("gielinor.craters", server.get("gielinor.craters")::run);
         tests.put("gielinor.seeds_far", server.get("gielinor.seeds_far")::run);
@@ -136,6 +139,7 @@ final class QaTests {
         tests.put("gielinor.volcano", GielinorTourTests::volcano);
         tests.put("gielinor.wilderness_lava", server.get("gielinor.wilderness_lava")::run);
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
+        tests.put("gielinor.look_lumbridge", LumbridgeLookTests::look);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);

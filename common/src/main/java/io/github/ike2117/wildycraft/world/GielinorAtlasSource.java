@@ -21,7 +21,7 @@ final class GielinorAtlasSource {
     GielinorAtlas get() {
         GielinorAtlas drawn = atlas;
         if (drawn == null) {
-            drawn = GielinorPlanner.plan(seed, borders).withOases();
+            drawn = GielinorPlanner.plan(seed, borders).withPlaces();
             atlas = drawn;
         }
         return drawn;

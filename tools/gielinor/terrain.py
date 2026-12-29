@@ -82,6 +82,17 @@ def shallows():
     return mul(0.25, add(add(WATERLINE - 0.6, mul(128.0 * 8, over)), gradient(MIN_Y, MIN_Y + HEIGHT, -float(MIN_Y), -float(MIN_Y + HEIGHT))))
 
 
+def levelled(density):
+    """Keeps the 3D noise from moving the ground of Lumbridge Castle from its planned height, and farther out from moving it far. Both
+    limits are beyond any density in the rest of the world, where the leeway is 4."""
+    leeway = wrap("flat_cache", landform("leeway", "wildycraft:gielinor/shores"))
+
+    def limit(sign):
+        return mul(32.0, add("wildycraft:gielinor/depth", leeway if sign > 0 else mul(-1.0, leeway)))
+    return {"type": "minecraft:max", "argument1": {"type": "minecraft:min", "argument1": density, "argument2": limit(1)},
+            "argument2": limit(-1)}
+
+
 def offset_of(y):
     """The offset that puts the ground at a height."""
     return y / 128 - 1
@@ -113,8 +124,10 @@ def density_functions():
                                  landform("mesas", flat_noise("wildycraft:gielinor_mesas"))))),
         "land": cached(add(add("wildycraft:gielinor/ground", mounds()), landform("tar", flat_noise("wildycraft:gielinor_tar")))),
         # Oases lie in hollows of whatever the desert is like there.
-        "offset": cached({"type": "minecraft:min", "argument1": coast(), "argument2":
-                          add("wildycraft:gielinor/land", landform("oases", "wildycraft:gielinor/land"))}),
+        "shores": {"type": "minecraft:min", "argument1": coast(), "argument2":
+                   add("wildycraft:gielinor/land", landform("oases", "wildycraft:gielinor/land"))},
+        # Level ground for Lumbridge Castle, whatever the land is like there.
+        "offset": cached(add("wildycraft:gielinor/shores", landform("lumbridge", "wildycraft:gielinor/shores"))),
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(MIN_Y, MIN_Y + HEIGHT, 1.0 - MIN_Y / 128, 1.0 - (MIN_Y + HEIGHT) / 128), "wildycraft:gielinor/offset"),
@@ -127,7 +140,7 @@ def density_functions():
     slope = wrap("quarter_negative", mul(add("wildycraft:gielinor/depth", jagged), "wildycraft:gielinor/factor"))
     functions["sloped_cheese"] = {
         "type": "minecraft:max",
-        "argument1": {"type": "minecraft:min", "argument1": add(mul(4.0, slope), "minecraft:overworld/base_3d_noise"),
+        "argument1": {"type": "minecraft:min", "argument1": levelled(add(mul(4.0, slope), "minecraft:overworld/base_3d_noise")),
                       "argument2": shallows()},
         "argument2": "wildycraft:gielinor/heartland",
     }

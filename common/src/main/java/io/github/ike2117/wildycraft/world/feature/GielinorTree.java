@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.world.feature;
 
 import com.mojang.serialization.Codec;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.LumbridgeSite;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.carver.ArrivalArea;
 import java.util.Locale;
@@ -77,6 +78,8 @@ enum GielinorTree implements StringRepresentable {
     static final Codec<GielinorTree> CODEC = StringRepresentable.fromEnum(GielinorTree::values);
     /** The arrival area and this many blocks around it have no trees. */
     private static final int GLADE = 5;
+    /** So many around the ground for Lumbridge Castle have none either, which is more than a tree reaches. */
+    private static final int CASTLE_GLADE = 8;
     private static final int[] SHORE = {3, 6, 9};
     /** The farthest below a willow's foot that water may be. */
     private static final int BANK = 3;
@@ -99,7 +102,7 @@ enum GielinorTree implements StringRepresentable {
     /** Lets one grow at the first free block above the ground, or returns false if it cannot be there. */
     boolean grow(WorldGenLevel level, RandomSource random, BlockPos pos) {
         BlockState ground = level.getBlockState(pos.below());
-        if (ArrivalArea.covers(pos.getX(), pos.getZ(), GLADE) || !bears(ground)
+        if (isGlade(level, pos) || !bears(ground)
                 || this == WILLOW && !isByWater(level, pos)) {
             return false;
         }
@@ -108,9 +111,18 @@ enum GielinorTree implements StringRepresentable {
         return plan.build(level, pos, wood.get().defaultBlockState(), crown.get().defaultBlockState());
     }
 
+    /** Whether no tree of the worldgen may stand at a place. */
+    private static boolean isGlade(WorldGenLevel level, BlockPos pos) {
+        if (ArrivalArea.covers(pos.getX(), pos.getZ(), GLADE)) {
+            return true;
+        }
+        LumbridgeSite lumbridge = LumbridgeSite.find(level.getLevel());
+        return lumbridge != null && lumbridge.covers(pos.getX(), pos.getZ(), CASTLE_GLADE);
+    }
+
     /** The same as one of a {@link GroveFeature grove}, where {@link #suits} has been asked before. */
     boolean growInGrove(WorldGenLevel level, RandomSource random, BlockPos pos) {
-        if (ArrivalArea.covers(pos.getX(), pos.getZ(), GLADE)) {
+        if (isGlade(level, pos)) {
             return false;
         }
         TreePlan plan = new TreePlan(random);
