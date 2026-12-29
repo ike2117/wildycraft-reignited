@@ -30,6 +30,7 @@ final class QaServerTests {
         tests.put("gielinor.lumbridge_ground", LumbridgeSiteTests::ground);
         tests.put("gielinor.lumbridge_finished", LumbridgeSiteTests::finished);
         tests.put("gielinor.lumbridge_places", LumbridgePlaceTests::places);
+        tests.put("gielinor.lumbridge_bridge_places", LumbridgeBridgePlaceTests::places);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);

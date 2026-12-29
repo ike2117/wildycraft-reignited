@@ -203,7 +203,23 @@ def castle():
     }
 
 
-STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle}
+def bridge():
+    # Java builds it, as no two rivers are as wide: see LumbridgeBridgeLayout. So there is no template.
+    return {
+        "templates": {},
+        "pools": {},
+        "structure": {
+            "type": "wildycraft:lumbridge_bridge", "biomes": "#wildycraft:has_structure/lumbridge_bridge", "step": "vegetal_decoration",
+            "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "piece", "spawns": []}}},
+        "set": {"structures": [{"structure": "wildycraft:lumbridge_bridge", "weight": 1}], "placement": {"type": "wildycraft:lumbridge_bridge"}},
+        # It is asked about a single place at the river, and the castle has made sure of the land already.
+        "biomes": ["#wildycraft:is_gielinor"],
+        # In the barrel with the catch, wherever people fish.
+        "loot": {"chests/lumbridge_fishing": chest(rolls(3, 3, item("minecraft:fishing_rod", 1)))},
+    }
+
+
+STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge}
 
 
 def files(shared, versioned):

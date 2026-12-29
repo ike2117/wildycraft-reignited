@@ -35,6 +35,7 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 
 /**
@@ -63,6 +64,8 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
     private static final DeferredRegister<StructureType<?>> STRUCTURES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_TYPE);
+    private static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_PIECE);
     private static final DeferredRegister<StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_PLACEMENT);
     private static final DeferredRegister<ParticleType<?>> PARTICLES =
@@ -109,13 +112,17 @@ public final class GielinorWorld {
         PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);
         STRUCTURES.register("gielinor", () -> GielinorStructure.TYPE);
         STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
+        STRUCTURES.register("lumbridge_bridge", () -> LumbridgeBridgeStructure.TYPE);
+        STRUCTURE_PIECES.register("lumbridge_bridge", () -> LumbridgeBridgePiece.TYPE);
         STRUCTURE_PLACEMENTS.register("lumbridge", () -> LumbridgePlacement.TYPE);
+        STRUCTURE_PLACEMENTS.register("lumbridge_bridge", () -> LumbridgeBridgePlacement.TYPE);
         BIOME_SOURCES.register();
         DENSITY_FUNCTIONS.register();
         CARVERS.register();
         FEATURES.register();
         PLACEMENTS.register();
         STRUCTURES.register();
+        STRUCTURE_PIECES.register();
         STRUCTURE_PLACEMENTS.register();
         PARTICLES.register();
         // The biomes' files name them.

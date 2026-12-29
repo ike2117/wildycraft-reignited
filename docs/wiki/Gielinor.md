@@ -217,7 +217,13 @@ court. `/locate structure wildycraft:lumbridge_castle` points to it.
   tools. The one in the chapel holds bones, candles, books, food and now and
   then a prayer potion.
 - **The landing.** Stairs lead from the quay down to a small landing on the river.
-- No monsters appear inside. There are no beds.
+- **The bridge.** A paved path leads from the gate past the castle to a timber
+  bridge over the Lum, with a roofed house in its middle. Boats fit below it.
+  Longer bridges also have a place to fish, and all but the shortest a landing with two boats.
+- **The dock.** Where the river is too wide for a bridge, the path ends at a dock
+  with a shed, a fish stall, a crane and boats.
+- **The fishing rods.** Each place to fish has a barrel with three of them.
+- No monsters appear inside, on the bridge or on the dock. There are no beds.
 
 ## Chaos temples
 

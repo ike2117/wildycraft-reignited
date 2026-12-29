@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.LongFunction;
 import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
@@ -67,6 +68,8 @@ final class LumbridgeSiteTests {
     /** From the side by the river to the water, in blocks: on average and at most. And how much of the river is left, at the least. */
     private static final double BANK = 14;
     private static final int LONGEST_BANK = 24;
+    /** At least so many columns of the side have neither the castle nor the bridge or the dock. */
+    private static final int FREE_SHORE = 8;
     private static final int RIVER = 16;
     /** On the map, the Lum is water up to so many blocks from its middle. This much of that is before the shore, and outside of the square. */
     private static final double LUM = 33;
@@ -413,7 +416,7 @@ final class LumbridgeSiteTests {
 
     // ---- Finished chunks of the open world ----
 
-    /** With surface, lakes, ores and plants, all around the castle: grass or flowers on level soil, no tree, no water and no hole, and the river beside it. */
+    /** With surface, lakes, ores and plants, all around the castle and its path to the river: grass or flowers on level soil, no tree, no water and no hole, and the river beside it. */
     static void finished(QaServerContext q) {
         q.server(() -> {
             onlyInGielinor(q.minecraftServer().getAllLevels());
@@ -422,12 +425,14 @@ final class LumbridgeSiteTests {
         LumbridgeSite site = q.server(() -> Objects.requireNonNull(LumbridgeSite.find(GielinorMap.level(q))));
         try (GielinorChunks ignored = GielinorChunks.finished(q, new GielinorMap.Spot(site.x(), site.z()), HALF + LONGEST_BANK)) {
             BoundingBox castle = q.server(() -> LumbridgeCastle.find(GielinorMap.level(q)).box());
-            List<String> flaws = q.server(() -> flaws(GielinorMap.level(q), site, castle));
+            LumbridgeBridge bridge = q.server(() -> LumbridgeBridge.find(GielinorMap.level(q)));
+            BiPredicate<Integer, Integer> isBuilt = (x, z) -> castle.intersects(x, z, x, z) || bridge.covers(x, z);
+            List<String> flaws = q.server(() -> flaws(GielinorMap.level(q), site, isBuilt));
             QaServerContext.check(flaws.isEmpty(), flaws.size() + " flaws at " + site + ": " + flaws.stream().limit(5).toList());
-            int[] shore = q.server(() -> shore(GielinorMap.level(q), site, castle));
-            q.note("the ground is at " + site + ", and " + shore[0] + " of " + shore[2] + " columns along it, beside the castle, have water within " + LONGEST_BANK
+            int[] shore = q.server(() -> shore(GielinorMap.level(q), site, isBuilt));
+            q.note("the ground is at " + site + ", and " + shore[0] + " of " + shore[2] + " columns along it, beside the castle and the bridge or dock, have water within " + LONGEST_BANK
                     + " blocks, " + shore[1] + " on average");
-            QaServerContext.check(shore[2] >= HALF / 2 && shore[0] == shore[2] && shore[1] <= BANK, "the water is too far from the side");
+            QaServerContext.check(shore[2] >= FREE_SHORE && shore[0] == shore[2] && shore[1] <= BANK, "the water is too far from the side");
         }
     }
 
@@ -445,13 +450,13 @@ final class LumbridgeSiteTests {
         QaServerContext.check(others >= 1, "no dimension besides Gielinor");
     }
 
-    private static List<String> flaws(ServerLevel level, LumbridgeSite site, BoundingBox castle) {
+    private static List<String> flaws(ServerLevel level, LumbridgeSite site, BiPredicate<Integer, Integer> isBuilt) {
         List<String> flaws = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 4 * HALF * HALF; i++) {
             int x = site.x() - HALF + i % (2 * HALF);
             int z = site.z() - HALF + i / (2 * HALF);
-            if (castle.intersects(x, z, x, z)) {
+            if (isBuilt.test(x, z)) {
                 continue;
             }
             for (int y = CELLAR; y <= GROUND; y++) {
@@ -468,14 +473,14 @@ final class LumbridgeSiteTests {
         return flaws;
     }
 
-    /** How many columns along the side have the river before them, how far it is on average, and how many there are without those at the castle. */
-    private static int[] shore(ServerLevel level, LumbridgeSite site, BoundingBox castle) {
+    /** How many columns along the side have the river before them, how far it is on average, and how many there are without those that are built on. */
+    private static int[] shore(ServerLevel level, LumbridgeSite site, BiPredicate<Integer, Integer> isBuilt) {
         int columns = 0;
         int reached = 0;
         int sum = 0;
         for (int along = -HALF; along < HALF; along++) {
             BlockPos side = before(site, along, 0);
-            if (castle.intersects(side.getX(), side.getZ(), side.getX(), side.getZ())) {
+            if (isBuilt.test(side.getX(), side.getZ())) {
                 continue;
             }
             columns++;

@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 
@@ -176,11 +177,7 @@ final class LumbridgePlaceTests {
     private static Place look(ServerLevel level, RandomState state, long seed) {
         LumbridgeSite site = Objects.requireNonNull(LumbridgeSite.of(state.sampler()));
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        Structure structure = LumbridgeCastle.holder(level).value();
-        Optional<Structure.GenerationStub> stub = structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), generator,
-                generator.getBiomeSource(), state, level.getStructureManager(), seed, LumbridgePlacement.chunk(site), level, structure.biomes()::contains));
-        QaServerContext.check(stub.isPresent(), "no castle with seed " + seed + " at " + site);
-        LumbridgeCastle castle = new LumbridgeCastle(site, (PoolElementStructurePiece) stub.get().getPiecesBuilder().build().pieces().get(0));
+        LumbridgeCastle castle = castle(level, state, seed, site);
         List<String> flaws = new ArrayList<>();
         if (castle.rotation().rotate(Direction.EAST) != site.river() || castle.rotation() != LumbridgeCastleStructure.rotation(site.river())) {
             flaws.add("it is turned by " + castle.rotation());
@@ -208,6 +205,20 @@ final class LumbridgePlaceTests {
         }
         BlockPos anchor = castle.at(0, 0, 0);
         return new Place(seed, castle, Math.abs(anchor.getX() - site.x()) + Math.abs(anchor.getZ() - site.z()), wet, quay, river, flaws);
+    }
+
+    /** The castle of a world that is not open. */
+    static LumbridgeCastle castle(ServerLevel level, RandomState state, long seed, LumbridgeSite site) {
+        return new LumbridgeCastle(site, (PoolElementStructurePiece) pieces(level, state, seed, LumbridgeCastle.holder(level), LumbridgePlacement.chunk(site)).get(0));
+    }
+
+    static List<StructurePiece> pieces(ServerLevel level, RandomState state, long seed, Holder<Structure> holder, ChunkPos chunk) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        Structure structure = holder.value();
+        Optional<Structure.GenerationStub> stub = structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), generator,
+                generator.getBiomeSource(), state, level.getStructureManager(), seed, chunk, level, structure.biomes()::contains));
+        QaServerContext.check(stub.isPresent(), "nothing in the chunk " + chunk + " with seed " + seed);
+        return stub.get().getPiecesBuilder().build().pieces();
     }
 
     private static int far(BlockPos pos, LumbridgeSite site) {

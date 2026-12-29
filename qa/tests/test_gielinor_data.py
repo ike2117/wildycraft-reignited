@@ -186,6 +186,19 @@ class GielinorData(unittest.TestCase):
                                   r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted|totem|spawner|_spawn_egg|_bed$")
                 self.assertEqual({name for name in names if best.search(name)}, set())
 
+    def test_lumbridge_bridge(self):
+        """Java builds it, so there is no template. It never shapes the land, and there are three rods wherever people fish."""
+        data = ROOT / "common/src/main/resources/data/wildycraft"
+        structure = json.loads((data / "worldgen/structure/lumbridge_bridge.json").read_text(encoding="utf-8"))
+        self.assertEqual((structure["type"], structure["step"], structure["terrain_adaptation"]),
+                         ("wildycraft:lumbridge_bridge", "vegetal_decoration", "none"))
+        self.assertEqual(structure["spawn_overrides"], {"monster": {"bounding_box": "piece", "spawns": []}})
+        placement = json.loads((data / "worldgen/structure_set/lumbridge_bridge.json").read_text(encoding="utf-8"))["placement"]
+        self.assertEqual(placement, {"type": "wildycraft:lumbridge_bridge"})
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            (pool,) = json.loads((ROOT / path / "chests/lumbridge_fishing.json").read_text(encoding="utf-8"))["pools"]
+            self.assertEqual((pool["rolls"], [entry["name"] for entry in pool["entries"]]), (3, ["minecraft:fishing_rod"]))
+
     def test_blocks_are_complete(self):
         """Every one has its textures and a name, and no texture is there for nothing."""
         sys.path.insert(0, str(ROOT / "tools/gielinor"))

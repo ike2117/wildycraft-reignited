@@ -83,6 +83,29 @@ landing in the river. In the template the river is in the east, and `LumbridgeCa
 - **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
 - **Its loot** is for the first day: `chests/lumbridge_castle_smithy` and `chests/lumbridge_castle_chapel`.
 
+## The bridge and the dock beside it
+
+A path leads from the castle's gate to the river. There a timber bridge with a roofed house in its middle crosses to the other bank. Where the river is
+wider than 80 blocks or has no other bank, a dock stands in its place. In 206 worlds, about one in five had a dock.
+
+- **Built by Java**, not from a template, as no two rivers are as wide and no two banks as high. `LumbridgeBridgeStructure` measures the bed of the river once
+  and keeps what it found as a `LumbridgeBridgePlan` in the structure. `LumbridgeBridgeLayout` makes all blocks from that alone, the same for every chunk:
+  `LumbridgeBridgeDesign` with `LumbridgeBridgeHouse`, or `LumbridgeDockDesign`, and `LumbridgePaths` in both cases. Nothing in them may draw random
+  numbers in order. `LumbridgeStone` gives each place its own instead.
+- **Spans.** 2, 4 or 6 of 8 to 13 blocks, so that the house always stands on a pier. The road rises by steps of half a block, and 3 blocks above the
+  water stay free for boats. The river is never filled.
+- **Down to the ground.** Each piece takes its piers and posts down to what the finished terrain has there, and smooths the bank along the path
+  (`LumbridgeBank`).
+- **Why a structure of its own.** The game lets one reach 8 chunks from where it starts, which is too little for the castle and the longest bridge
+  together. So `LumbridgeBridgePlacement` starts it 80 blocks out in the river. The castle does not know of it, and no box of it is in that of the castle.
+  `/locate` does not know it: look for the castle.
+- **What keeps off.** Trees, bushes and lakes as for the castle, and `ClassicCarver` digs no cave from Y 40 up below it. No monsters appear on it.
+- **Only things of the game** (`LumbridgeFurnishing`): banners, boats, live fish in cauldrons, fish in item frames, and three fishing rods in the barrel
+  at each place to fish (`chests/lumbridge_fishing`). All can be taken or broken. No display entities.
+
+`setRotation` of an item frame asks the level about its neighbours, and stops the game for good if a world that is just being generated does so.
+`LumbridgeFurnishing` therefore loads the frame with its rotation.
+
 ## Quick follow-up: monster rooms
 
 1.6.4 tried 8 times per chunk between Y 0 and 127 to place a dungeon. Vanilla's `minecraft:monster_room` feature still
@@ -94,7 +117,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 
 | Priority | Biomes | Structure | Size | What it is for |
 | --- | --- | --- | --- | --- |
-| Done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle arrives. Oak Prayer Altar, furnaces, anvil, starter chests |
+| Done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle arrives. Oak Prayer Altar, furnaces, anvil, starter chests. A bridge or a dock beside it |
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | P0 | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by. Bone and potion loot, and later fast travel |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |

@@ -179,7 +179,12 @@ class PathSelectionTests(unittest.TestCase):
         """Its place, its blocks and its loot also decide where the Chronicle arrives."""
         for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/LumbridgeCastleStructure.java",
                      "common/src/main/java/io/github/ike2117/wildycraft/world/LumbridgePlacement.java",
+                     "common/src/main/java/io/github/ike2117/wildycraft/world/LumbridgeBridgeLayout.java",
+                     "common/src/main/java/io/github/ike2117/wildycraft/world/LumbridgeDockDesign.java",
+                     "common/src/main/java/io/github/ike2117/wildycraft/world/LumbridgePaths.java",
                      "common/src/main/java/io/github/ike2117/wildycraft/mixin/ChunkGeneratorMixin.java",
+                     "common/src/main/resources/data/wildycraft/worldgen/structure/lumbridge_bridge.json",
+                     "common/src/main/resources/data/wildycraft/loot_table/chests/lumbridge_fishing.json",
                      "common/src/main/resources/data/wildycraft/structure/lumbridge_castle/castle.nbt"):
             sel = self.select([path])
             self.assertIn("lumbridge", sel["tags"], path)

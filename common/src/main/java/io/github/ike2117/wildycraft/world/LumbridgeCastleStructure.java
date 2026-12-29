@@ -135,7 +135,7 @@ public final class LumbridgeCastleStructure extends Structure {
             WildycraftMod.LOGGER.error("Lumbridge Castle is missing, as the first piece of its pool has no jigsaw block {}", WildycraftMod.id(GielinorStructure.ANCHOR));
             return Optional.empty();
         }
-        BlockPos place = new BlockPos(site.x(), LumbridgeSite.SURFACE, site.z()).relative(site.river(), shift(context, site));
+        BlockPos place = anchor(context, site);
         BlockPos corner = place.subtract(inside);
         BoundingBox box = castle.getBoundingBox(templates, corner, rotation);
         //? if >=1.21 {
@@ -145,6 +145,11 @@ public final class LumbridgeCastleStructure extends Structure {
         /*return Optional.of(new GenerationStub(place, builder -> builder.addPiece(new PoolElementStructurePiece(templates, castle, corner,
                 castle.getGroundLevelDelta(), rotation, box))));
         *///?}
+    }
+
+    /** Where the anchor is in the world. The bridge beside the castle counts from it, too. */
+    static BlockPos anchor(GenerationContext context, LumbridgeSite site) {
+        return new BlockPos(site.x(), LumbridgeSite.SURFACE, site.z()).relative(site.river(), shift(context, site));
     }
 
     /** Where the anchor is, from the corner of the turned template. */

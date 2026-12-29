@@ -18,6 +18,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 *///?}
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,8 +108,8 @@ public final class NearbyStructures {
                 int z = ChunkPos.getZ(at);
                 // One that starts 9 chunks away may reach into the chunk beside this one, but the game does not let us ask about it.
                 StructureStart start = region.hasChunk(x, z) ? region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(each.getKey()) : null;
-                if (start != null && start.isValid() && !found.contains(start.getBoundingBox())) {
-                    found.add(start.getBoundingBox());
+                if (start != null && start.isValid()) {
+                    addPieces(start, found);
                 }
             }
         }
@@ -143,7 +144,17 @@ public final class NearbyStructures {
     private static void collect(ChunkAccess chunk, List<BoundingBox> found) {
         for (StructureStart start : chunk.getAllStarts().values()) {
             if (start.isValid()) {
-                found.add(start.getBoundingBox());
+                addPieces(start, found);
+            }
+        }
+    }
+
+    /** Each piece on its own, as one box around all of the bridge beside Lumbridge Castle would keep much land bare that is not at it. */
+    private static void addPieces(StructureStart start, List<BoundingBox> found) {
+        for (StructurePiece piece : start.getPieces()) {
+            BoundingBox box = start.getStructure().adjustBoundingBox(piece.getBoundingBox());
+            if (!found.contains(box)) {
+                found.add(box);
             }
         }
     }

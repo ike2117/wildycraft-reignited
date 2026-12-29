@@ -30,6 +30,8 @@ final class QaSuite {
     /** Tests stay inside this arena around the origin, which is reset before each test. */
     static final int ARENA = 24;
     static final int FLOOR = QaServerContext.FLOOR;
+    /** Ticks that a new world may take. The test's deadline is the real limit. */
+    private static final int LOADING = 6_000;
     private static final long TEST_LIMIT_NANOS = 110_000_000_000L;
     private static final long STARTUP_LIMIT_NANOS = 600_000_000_000L;
 
@@ -51,7 +53,7 @@ final class QaSuite {
         q.waitClient("title screen", Integer.MAX_VALUE,
                 () -> q.mc.getOverlay() == null && (q.mc.screen instanceof TitleScreen || OtherWoodTests.passWarnings(q)));
         q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 42L));
-        joinWorld(q, Integer.MAX_VALUE);
+        joinWorld(q, WORLD, Integer.MAX_VALUE);
         configureWorld(q);
         runtime.deadline = Long.MAX_VALUE;
 
@@ -146,13 +148,45 @@ final class QaSuite {
      * has experimental settings, as it does for all but vanilla's dimensions; returns whether it did.
      */
     static boolean reopenWorld(QaContext q) {
+        String name = q.server(() -> q.minecraftServer().getWorldData().getLevelName());
+        leaveWorld(q);
+        return openWorld(q, name);
+    }
+
+    /**
+     * Does something in a world with another seed, and then goes back to the usual one. The player starts in a flat Overworld there, too. The world is new for
+     * the first test that needs it, and as that one left it for the next.
+     */
+    static void inOtherWorld(QaContext q, long seed, QaServerContext.Action steps) throws Exception {
+        String name = WORLD + "-" + seed;
+        leaveWorld(q);
+        try {
+            if (q.client(() -> q.mc.getLevelSource().levelExists(name))) {
+                openWorld(q, name);
+            } else {
+                q.client(() -> QaCompat.createFlatWorld(q.mc, name, seed));
+                joinWorld(q, name, LOADING);
+                q.runtime.clock.attach();
+            }
+            configureWorld(q);
+            steps.run();
+        } finally {
+            leaveWorld(q);
+            openWorld(q, WORLD);
+        }
+    }
+
+    private static void leaveWorld(QaContext q) {
         // Closing the connection while the last packets are on their way logs an error.
         q.ticks(20);
         q.runtime.clock.detach();
         q.client(() -> QaCompat.leaveWorld(q.mc));
         q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
-        q.client(() -> QaCompat.openWorld(q.mc, WORLD));
+    }
+
+    private static boolean openWorld(QaContext q, String name) {
+        q.client(() -> QaCompat.openWorld(q.mc, name));
         AtomicBoolean warned = new AtomicBoolean();
         q.waitClient("the world or a warning about it", 1200, () -> {
             // Once: the warning stays while the world loads, and a second press would load it a second time.
@@ -161,18 +195,18 @@ final class QaSuite {
             }
             return q.mc.level != null;
         });
-        joinWorld(q, 1200);
+        joinWorld(q, name, 1200);
         q.runtime.clock.attach();
         return warned.get();
     }
 
-    private static void joinWorld(QaContext q, int maxTicks) {
+    private static void joinWorld(QaContext q, String wanted, int maxTicks) {
         q.waitClient("the world to load", maxTicks, () -> q.mc.player != null && q.mc.level != null
                 && q.mc.getSingleplayerServer() != null && q.mc.screen == null && q.mc.getOverlay() == null);
         QaContext.check(q.client(() -> q.mc.isLocalServer() && q.mc.getCurrentServer() == null),
                 "not a local single-player world");
         String name = q.server(() -> q.mc.getSingleplayerServer().getWorldData().getLevelName());
-        QaContext.equal(name, WORLD, "world name");
+        QaContext.equal(name, wanted, "world name");
     }
 
     private static void configureWorld(QaContext q) {

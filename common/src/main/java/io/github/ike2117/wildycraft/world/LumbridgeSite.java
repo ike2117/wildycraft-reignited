@@ -29,6 +29,10 @@ public record LumbridgeSite(int x, int z, Direction river) {
     private static final int CAVE_MARGIN = 6;
     /** Towards the river the castle stands on more than the square, up to the posts of its landing. */
     private static final int RIVER_CAVE_MARGIN = LumbridgeCastleStructure.FARTHEST - HALF + CAVE_MARGIN;
+    /** The same along the river for what stands beside the castle, and for the path that leads there from its gate. */
+    private static final int BRIDGE_FROM = LumbridgeBridgeLayout.MID - 14 - CAVE_MARGIN;
+    private static final int BRIDGE_TO = LumbridgeBridgeLayout.MID + 30 + CAVE_MARGIN;
+    private static final int PATH_FROM = -9 - CAVE_MARGIN;
 
     /** The planned height of the ground: halfway up the highest block, where rounding does not matter. */
     private static final double HEIGHT = SURFACE + 0.5;
@@ -87,6 +91,20 @@ public record LumbridgeSite(int x, int z, Direction river) {
     /** Whether caves have to leave a block alone. */
     public boolean supports(int blockX, int blockY, int blockZ) {
         return blockY >= BOTTOM && carries(blockX, blockZ, 0);
+    }
+
+    /**
+     * Whether caves have to leave a block alone for the sake of the bridge or the dock beside the castle. Only asked in chunks that have a part of that,
+     * as this goes on over the river without an end.
+     */
+    public boolean supportsBridge(int blockX, int blockY, int blockZ) {
+        if (blockY < BOTTOM) {
+            return false;
+        }
+        Direction along = river.getClockWise();
+        int out = (blockX - x) * river.getStepX() + (blockZ - z) * river.getStepZ();
+        int aside = (blockX - x) * along.getStepX() + (blockZ - z) * along.getStepZ();
+        return aside >= BRIDGE_FROM && aside <= BRIDGE_TO || out < 0 && aside >= PATH_FROM && aside <= BRIDGE_TO;
     }
 
     /** Whether a column is below the castle or so close to that that no cave may be there, or no more than {@code more} blocks beside such a one. */

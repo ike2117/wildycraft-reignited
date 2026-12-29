@@ -1,6 +1,9 @@
 package io.github.ike2117.wildycraft.world.carver;
 
+import io.github.ike2117.wildycraft.world.LumbridgeBridgeStructure;
 import io.github.ike2117.wildycraft.world.LumbridgeSite;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -13,6 +16,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,6 +70,8 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
         private final int minZ;
         /** Null in all chunks that it is not in. */
         private final @Nullable LumbridgeSite lumbridge;
+        /** The same for the way over the river beside it. */
+        private final @Nullable LumbridgeSite bridge;
         private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         ChunkArea(ChunkAccess chunk, ClassicCarverConfig config, CarvingMask mask, CarvingContext context) {
@@ -77,6 +83,20 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
             this.minZ = chunk.getPos().getMinBlockZ();
             LumbridgeSite site = LumbridgeSite.of(context.randomState().sampler());
             this.lumbridge = site != null && site.supportsChunk(minX, minZ) ? site : null;
+            this.bridge = site != null && hasBridge(chunk) ? site : null;
+        }
+
+        /** Asks the chunk alone, which knows by now what reaches into it. */
+        private static boolean hasBridge(ChunkAccess chunk) {
+            if (!chunk.hasAnyStructureReferences()) {
+                return false;
+            }
+            for (Map.Entry<Structure, LongSet> each : chunk.getAllReferences().entrySet()) {
+                if (each.getKey() instanceof LumbridgeBridgeStructure && !each.getValue().isEmpty()) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override
@@ -99,7 +119,8 @@ abstract class ClassicCarver extends WorldCarver<ClassicCarverConfig> {
         public boolean carvable(int x, int y, int z, BlockState state) {
             return state.is(config.replaceable) && !mask.get(x, minY + y, z)
                     && !ArrivalArea.supports(minX + x, minY + y, minZ + z)
-                    && (lumbridge == null || !lumbridge.supports(minX + x, minY + y, minZ + z));
+                    && (lumbridge == null || !lumbridge.supports(minX + x, minY + y, minZ + z))
+                    && (bridge == null || !bridge.supportsBridge(minX + x, minY + y, minZ + z));
         }
 
         @Override

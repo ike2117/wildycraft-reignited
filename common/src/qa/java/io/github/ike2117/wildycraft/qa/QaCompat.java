@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -352,6 +353,26 @@ final class QaCompat {
         *///?} else {
         /*Object table = QaReflect.get(chest, "lootTable");
         return table == null ? "" : table.toString();
+        *///?}
+    }
+
+    /** What an ordinary boat is made of, or an empty text for anything else. */
+    static String boatWood(Entity entity) {
+        //? if >=26.1 {
+        return entity instanceof net.minecraft.world.entity.vehicle.boat.Boat boat ? path(BuiltInRegistries.ENTITY_TYPE.getResourceKey(boat.getType())
+                .orElseThrow()).replace("_boat", "") : "";
+        //?} else {
+        /*return entity.getClass() == net.minecraft.world.entity.vehicle.Boat.class
+                ? ((net.minecraft.world.entity.vehicle.Boat) entity).getVariant().getSerializedName() : "";
+        *///?}
+    }
+
+    /** A chunk as one number, as the game's own lists of chunks have it. */
+    static long chunk(int x, int z) {
+        //? if >=26.1 {
+        return net.minecraft.world.level.ChunkPos.pack(x, z);
+        //?} else {
+        /*return net.minecraft.world.level.ChunkPos.asLong(x, z);
         *///?}
     }
 

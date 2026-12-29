@@ -76,6 +76,7 @@ final class QaTests {
         tests.put("gielinor.lumbridge_ground", server.get("gielinor.lumbridge_ground")::run);
         tests.put("gielinor.lumbridge_finished", server.get("gielinor.lumbridge_finished")::run);
         tests.put("gielinor.lumbridge_places", server.get("gielinor.lumbridge_places")::run);
+        tests.put("gielinor.lumbridge_bridge_places", server.get("gielinor.lumbridge_bridge_places")::run);
         tests.put("gielinor.seeds_near", server.get("gielinor.seeds_near")::run);
         tests.put("gielinor.craters", server.get("gielinor.craters")::run);
         tests.put("gielinor.seeds_far", server.get("gielinor.seeds_far")::run);
@@ -142,6 +143,13 @@ final class QaTests {
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
         tests.put("gielinor.look_lumbridge", LumbridgeLookTests::look);
         tests.put("gielinor.lumbridge_castle", LumbridgeCastleTests::generates);
+        tests.put("gielinor.lumbridge_dock", LumbridgeBridgeTests::dock);
+        tests.put("gielinor.lumbridge_bridge", LumbridgeBridgeTests::bridge);
+        tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
+        tests.put("gielinor.look_lumbridge_bridge", LumbridgeBridgeTests::lookAtBridge);
+        tests.put("gielinor.lumbridge_short_bridge", LumbridgeBridgeTests::shortBridge);
+        tests.put("gielinor.lumbridge_bridge_east", LumbridgeBridgeTests::eastBridge);
+        tests.put("gielinor.look_lumbridge_dock", LumbridgeBridgeTests::otherDock);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);

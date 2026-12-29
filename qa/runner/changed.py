@@ -240,8 +240,9 @@ def _rules() -> tuple[_Rule, ...]:
         ),
         _Rule(
             name="lumbridge castle",
-            match=lambda p: "/world/LumbridgeCastle" in f"/{p}" or "/world/LumbridgePlacement" in f"/{p}"
-            or p.endswith("/ChunkGeneratorMixin.java") or ("lumbridge_castle" in p.lower() and _is_asset_or_data(p.lower())),
+            # With its bridge or dock. The ground, LumbridgeSite, is a matter of the map: see below.
+            match=lambda p: ("/world/Lumbridge" in f"/{p}" and "/world/LumbridgeSite" not in f"/{p}")
+            or p.endswith("/ChunkGeneratorMixin.java") or ("lumbridge_" in p.lower() and _is_asset_or_data(p.lower())),
             suites=("teleport",),
             tags=("lumbridge",),
             pictures_for=lambda _p: ("lumbridge",),
