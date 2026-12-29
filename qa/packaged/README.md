@@ -81,3 +81,30 @@ When a mixin becomes empty on some version, name it in
 [MixinChecks](probe/common/wildycraft/qa/MixinChecks.java). When the mod
 requires another mod, add it to `requiredMods` and `requiredIds` in
 [probe.gradle](probe.gradle).
+
+## Client check
+
+```sh
+python3 -B qa/packaged/client.py [--target forge:1.20.1]
+```
+
+The check above never draws anything, and the development clients never load
+a release jar. This one does both. It runs the server check, starts each
+production server again without the probe, and has a production client join
+it from a virtual display. Console commands then put the mod's blocks, armor
+and items in front of the player. No test code is loaded on either side. All
+three targets take about 3 minutes on 12 CPUs without a GPU, one after the
+other. `./qa/run` does not include it.
+
+A target fails if the client does not join or does not stay, a command does
+nothing, or the client logs a missing texture or model or an error about
+WildyCraft. It does not judge the picture: look at
+`build/qa/client/<run>/<target>/scene.png`, next to `client.log` and
+`server.log`. Only what `scene()` shows is drawn, so add new things there.
+`--server-results` reuses the `server-check` folder of an earlier run.
+
+[portablemc](https://github.com/theorzr/portablemc) installs and starts the
+client, without a Minecraft account. The script downloads one pinned release
+for x86_64 Linux and checks its SHA-256. The first run also downloads the
+three clients (1.7 GB) to `caches/wildycraft-qa/client` in the Gradle user
+home. The loaders' installers that portablemc downloads are not pinned by us.
