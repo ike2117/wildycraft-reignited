@@ -37,9 +37,9 @@ def prepare(seed, designs, only, long):
     """Writes the lists of one world and says what tests there are: (id, method, seed, folder, screenshots)."""
     folder = OUT / "builds" / str(seed)
     folder.mkdir(parents=True, exist_ok=True)
-    if designs == ["scout"]:
-        return [("bridge.scout%d" % seed, "scout", seed, folder, [])]
-    subprocess.run([sys.executable, "-B", str(HERE / "generate.py"), str(folder), str(seed)] + (["long"] if long else []), check=True)
+    if designs[0] in ("scout", "widths"):
+        return [("bridge.%s%d" % (designs[0], seed), designs[0], seed, folder, [])]
+    subprocess.run([sys.executable, "-B", str(HERE / "generate.py"), str(folder), str(seed)] + (["long"] if long else []) + designs, check=True)
     tests = []
     for name in designs:
         path = folder / (name + ".txt")
@@ -105,7 +105,7 @@ def play(tests):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("designs", nargs="*", default=["a", "b", "c"], help="a, b, c or scout")
+    p.add_argument("designs", nargs="*", default=["d"], help="a, b, c, d, dock, scout (the land of a world) or widths (the river of 400 worlds), each with @ and seeds if not --seed")
     p.add_argument("--seed", default="2", help="one or more, with commas")
     p.add_argument("--only", default="", help="only pictures with one of these in their name, with commas")
     p.add_argument("--long", action="store_true", help="only the long view, as for a second world")
@@ -114,7 +114,12 @@ def main():
                            capture_output=True, text=True, check=True).stdout
     if dirty:
         sys.exit("commit or undo these first:\n" + dirty)
-    tests = [t for seed in args.seed.split(",") for t in prepare(int(seed), args.designs, args.only, args.long)]
+    worlds = {}
+    for design in args.designs:
+        name, _, seeds = design.partition("@")
+        for seed in (seeds or args.seed).split(","):
+            worlds.setdefault(int(seed), []).append(name)
+    tests = [t for seed, names in worlds.items() for t in prepare(seed, names, args.only, args.long)]
     kept = {f: f.read_text() for f in WIRED}
     try:
         shutil.copy(HERE / "code" / CODE.name, CODE)

@@ -1,10 +1,11 @@
 # Bridges beside Lumbridge Castle: prototypes
 
-Three candidate bridges over the Lum, for the owner to choose from. Nothing here is compiled, tested or shipped: it lies outside every Gradle
+Candidate bridges over the Lum, for the owner to choose from. A to C are the first round. The owner picked the timber of A but found it far too
+plain, and wants docks at very wide rivers, so D and the dock are the second round. Nothing here is compiled, tested or shipped: it lies outside every Gradle
 source set, and there is no worldgen or loot. Pictures are from Minecraft 26.1.2 (NeoForge), with blocks that 1.20.1 and 1.21.1 have as well.
 The designs are our own, with nothing copied from RuneScape.
 
-All three start on the lawn beside the castle, on the side away from its landing, 26 blocks from the castle's middle line. A paved path with
+All of them start on the lawn beside the castle, on the side away from its landing, 26 blocks from the castle's middle line. A paved path with
 lamps leads there from the gate. They use the castle's stone, white bands and lamps.
 
 | | Design | Method in `generate.py` |
@@ -12,11 +13,17 @@ lamps leads there from the gate. They use the castle's stone, white bands and la
 | A | Timber deck on stone piers, 5 blocks wide (3 to walk on), flat | `timber` |
 | B | Round stone arches with a low parapet, 7 wide (5 to walk on), rises 1.5 blocks | `arches` |
 | C | Pointed arches with battlements, two turrets on the middle pier and a gatehouse on the far bank, 7 wide, rises 2.5 blocks | `gated` |
+| D | Timber on stone feet, 7 wide (5 to walk on), rises up to 2 blocks: a slate-roofed house over the middle pier, a fishing place, goods, flags and flowers, and steps down to rowing boats | `living` in `living.py` |
+| dock | A short pier of the same kind, 28 blocks out: steps, a shed, a fish stall, a crane over a goods boat, a jetty, and a mast with lanterns and a ferry bell at the end | `dock` in `living.py` |
+
+D leaves out what has no room: below 28 blocks the steps and boats, and with only one pier the fishing place and the goods.
+The small rowing boats, rods and fish are entities, not blocks. Boats have other ids in 1.20.1 and 1.21.1 (`minecraft:boat` with a `Type`) than in 26.1.2.
 
 ## How they stretch
 
 `Bridge.__init__` measures the river and picks how many spans there are and how wide each is, so that whole spans fit. Piers are always 3
-wide. A span is 7 to 10 blocks in A, 9 to 13 in B and 10 to 16 in C, where the number of spans is even so that a pier stands in the middle.
+wide. A span is 7 to 10 blocks in A, 9 to 13 in B, 10 to 16 in C and 8 to 13 in D. C and D have an even number of spans, so that a pier stands in
+the middle.
 What is left over (up to a few blocks) goes into the ends. Piers follow the riverbed down.
 
 `Bridge.check` makes sure that one can walk from the gate to the end of the far path without a jump and that boats fit below every span.
@@ -30,15 +37,29 @@ What is left over (up to a few blocks) goes into the ends. Piers follow the rive
 | 42 (third long view) | north | 111 | 9 / 8 / 6 |
 | 3 | west | more than 130, no far bank in the survey | none |
 
+## How wide the river is
+
+`shoot.py widths` asks the terrain of 400 random worlds, without generating chunks, for the water in the bridge's rows. It gives the same first and last
+column as the generated worlds of the table above (for seed 3, the first one: its far bank lies beyond that survey, and the river is 234 wide). Half of the rivers are up to 45 blocks wide.
+
+| Wider than | 48 | 64 | 80 | 96 | 130 | no far bank within 400 blocks |
+| --- | --- | --- | --- | --- | --- | --- |
+| Share of worlds | 43.8 % | 26.8 % | 19.5 % | 13.8 % | 8.2 % | none |
+
+Proposal: a bridge up to 80 blocks, and the dock beyond that.
+
 ## Taking the pictures again
 
 From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa/README.md) for the rest):
 
 ```sh
 python3 prototypes/lumbridge-bridge/shoot.py scout --seed 2       # measures a world first, once for each seed
-python3 prototypes/lumbridge-bridge/shoot.py                      # all pictures of seed 2, about 95 seconds
+python3 prototypes/lumbridge-bridge/shoot.py d@2,1,4 dock@42,3    # all pictures of the second round, in the worlds after each @
+python3 prototypes/lumbridge-bridge/shoot.py a b c                # those of the first round, in seed 2
 python3 prototypes/lumbridge-bridge/shoot.py b --only 3,4         # only some of one design
-python3 prototypes/lumbridge-bridge/shoot.py --long --seed 42     # the long views in another world
+python3 prototypes/lumbridge-bridge/shoot.py a b c --long --seed 42  # the long views in another world
+python3 prototypes/lumbridge-bridge/shoot.py widths --seed 42     # the river of 400 worlds, about a minute
+python3 prototypes/lumbridge-bridge/widths.py build/look-test/lumbridge-bridge/builds/42/widths.txt
 python3 prototypes/lumbridge-bridge/widths.py build/look-test/lumbridge-bridge/builds/*/land.txt
 ```
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes three bridges beside Lumbridge Castle as lists of blocks and camera places. See README.md.
+"""Writes the bridges and the dock beside Lumbridge Castle as lists of blocks and camera places. See README.md.
 
-    generate.py <folder with land.txt from the scout> <seed> [long]
+    generate.py <folder with land.txt from the scout> <seed> [long] [design]...
 
 The frame is that of the castle: x goes over the river, z along it, and y 0 is the top block of the castle's ground. Every bridge runs along x
 in the row MID. It is measured to the river of the world: whole spans of a width that fits, never a cut-off one.
@@ -600,9 +600,11 @@ def main():
     for version in VERSIONS:
         with zipfile.ZipFile(CACHE / version / "minecraft-client.jar") as jar:
             known[version] = {Path(n).stem for n in jar.namelist() if n.startswith("assets/minecraft/blockstates/")}
-    for design in (timber, arches, gated):
-        b = design(land)
-        if sys.argv[3:] == ["long"]:
+    from living import DESIGNS
+    designs = {"a": timber, "b": arches, "c": gated, **DESIGNS}
+    for name in [n for n in sys.argv[3:] if n != "long"] or designs:
+        b = designs[name](land)
+        if "long" in sys.argv[3:]:
             b.long_view(seed)
         b.write(out / (b.name + ".txt"), known)
 

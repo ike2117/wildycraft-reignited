@@ -7,19 +7,27 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
+import java.util.function.LongFunction;
+import java.util.stream.LongStream;
 import net.minecraft.client.CameraType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +37,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +56,17 @@ final class LumbridgeBridgePreview {
     private static final int MOST = 80_000;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
+    /** For the widths of the river. */
+    private static final long RANDOM = 20_261_229L;
+    private static final int WORLDS = 400;
+    private static final int ROW = 26;
+    private static final int FAR = 400;
+    private static final String PROPS = "execute in wildycraft:gielinor run ";
+
+    /** Something that is no block: a boat, or what lies about. The id and data are as in the summon command. */
+    private record Prop(Vec3 at, float yaw, String id, String data) {
+    }
+
     private record Shot(String name, Vec3 eye, Vec3 target, int fov) {
     }
 
@@ -56,6 +76,7 @@ final class LumbridgeBridgePreview {
         final List<int[]> ground = new ArrayList<>();
         final List<int[]> clear = new ArrayList<>();
         final List<Shot> shots = new ArrayList<>();
+        final List<Prop> props = new ArrayList<>();
     }
 
     private LumbridgeBridgePreview() {
@@ -82,6 +103,71 @@ final class LumbridgeBridgePreview {
     static void c(QaContext q) throws IOException {
         shoot(q, "c");
     }
+
+    static void d(QaContext q) throws IOException {
+        shoot(q, "d");
+    }
+
+    static void dock(QaContext q) throws IOException {
+        shoot(q, "dock");
+    }
+
+    // ---- The river of many worlds ----
+
+    /**
+     * How wide the Lum is where a bridge would stand, in many worlds, without any chunks. One line for each: seed, the first and the last x of the
+     * water in the bridge's rows, and the last is "none" if there is no bank up to FAR. It asks the terrain itself, as the castle's placement does.
+     */
+    static void widths(QaContext q) throws IOException {
+        List<Long> seeds = LongStream.concat(LongStream.of(1, 2, 3, 4, 5, 42), new Random(RANDOM).longs(WORLDS)).boxed().toList();
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        ServerLevel level = q.server(() -> GielinorMap.level(q));
+        List<String> lines = new ArrayList<>();
+        QaWork.inOrder(q, seeds, seed -> seed + " " + width(level, worlds.apply(seed)), lines::add);
+        Files.write(Path.of(System.getenv("LUMBRIDGE_BRIDGE_DIR"), "widths.txt"), lines);
+    }
+
+    private static String width(ServerLevel level, RandomState state) {
+        LumbridgeSite site = Objects.requireNonNull(LumbridgeSite.of(state.sampler()), "no ground for the castle");
+        // As in LumbridgeCastleStructure.shift: how much closer to the river the castle is than the middle of its ground.
+        int shift = Mth.clamp(Math.max(shore(level, state, site, -15, 15), shore(level, state, site, -15, -9)) + 1 - 22, 12, 22);
+        int first = Integer.MAX_VALUE;
+        int last = 0;
+        for (int row = ROW - 3; row <= ROW + 3; row++) {
+            int x = 16;
+            while (x < FAR && !isWet(level, state, site, x + shift, row)) {
+                x++;
+            }
+            first = Math.min(first, x);
+            while (x < FAR && isWet(level, state, site, x + shift, row)) {
+                x++;
+            }
+            last = Math.max(last, x - 1);
+        }
+        return first + " " + (last >= FAR - 1 ? "none" : last);
+    }
+
+    private static int shore(ServerLevel level, RandomState state, LumbridgeSite site, int from, int to) {
+        int[] shores = new int[(to - from) / 3 + 1];
+        for (int i = 0; i < shores.length; i++) {
+            int out = LumbridgeSite.HALF;
+            while (out < LumbridgeSite.HALF + 24 && !isWet(level, state, site, out, from + i * 3)) {
+                out++;
+            }
+            shores[i] = out;
+        }
+        Arrays.sort(shores);
+        return shores[shores.length / 2];
+    }
+
+    private static boolean isWet(ServerLevel level, RandomState state, LumbridgeSite site, int out, int aside) {
+        Direction river = site.river();
+        Direction along = river.getClockWise();
+        return level.getChunkSource().getGenerator().getFirstOccupiedHeight(site.x() + river.getStepX() * out + along.getStepX() * aside,
+                site.z() + river.getStepZ() * out + along.getStepZ() * aside, Heightmap.Types.OCEAN_FLOOR_WG, level, state) < 62;
+    }
+
+    // ---- The land of one world ----
 
     private static LumbridgeCastle arrive(QaContext q, GielinorVisit visit) {
         LumbridgeCastle castle = q.server(() -> LumbridgeCastle.find(GielinorMap.level(q)));
@@ -122,6 +208,7 @@ final class LumbridgeBridgePreview {
                 case "b" -> plan.blocks.put(new BlockPos(number(part[1]), number(part[2]), number(part[3])), part[4]);
                 case "ground" -> plan.ground.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
                 case "clear" -> plan.clear.add(new int[]{number(part[1]), number(part[2]), number(part[3])});
+                case "prop" -> plan.props.add(new Prop(point(part, 1), Float.parseFloat(part[4]), part[5], part[6]));
                 case "shot" -> plan.shots.add(new Shot(part[1], point(part, 2), point(part, 5), number(part[8])));
                 default -> throw new IllegalStateException("what is " + line);
             }
@@ -150,11 +237,23 @@ final class LumbridgeBridgePreview {
             q.cmd("time set 4000");
             LumbridgeCastle castle = arrive(q, visit);
             q.server(() -> build(q, GielinorMap.level(q), castle, plan, before));
+            for (Prop prop : plan.props) {
+                Vec3 at = castle.point(prop.at());
+                float yaw = prop.yaw() + 90 * castle.rotation().ordinal();
+                q.cmd(String.format(Locale.ROOT, "%ssummon %s %.3f %.3f %.3f {Tags:[\"bridge_prop\"],Rotation:[%.1ff,0f]%s}", PROPS, prop.id(), at.x, at.y, at.z,
+                        yaw, prop.data()));
+            }
             for (Shot shot : plan.shots) {
                 q.client(() -> q.mc.options.fov().set(shot.fov()));
                 look(visit, castle, shot.eye(), shot.target());
                 q.ticks(40);
                 q.screenshot(shot.name() + ".png");
+            }
+            if (!plan.props.isEmpty()) {
+                // Commands only find what is near someone.
+                look(visit, castle, new Vec3(40, 20, 26), new Vec3(41, 0, 26));
+                q.ticks(20);
+                q.cmd(PROPS + "kill @e[tag=bridge_prop]");
             }
         } finally {
             q.client(() -> q.mc.options.fov().set(fov));
@@ -307,7 +406,7 @@ final class LumbridgeBridgePreview {
             return Blocks.WATER.defaultBlockState();
         }
         int earth = 0;
-        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
             earth += GroundBlocks.isEarth(level.getBlockState(pos.relative(side))) ? 1 : 0;
         }
         return earth > 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
