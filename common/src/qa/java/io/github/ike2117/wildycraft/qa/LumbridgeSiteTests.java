@@ -1,15 +1,19 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorChart;
+import io.github.ike2117.wildycraft.world.GielinorWorld;
 import io.github.ike2117.wildycraft.world.LumbridgeSite;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.LongFunction;
+import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -41,6 +45,12 @@ final class LumbridgeSiteTests {
     private static final long RANDOM = 20_261_229L;
     private static final int SEEDS = 200;
     private static final int QUICK_SEEDS = 40;
+    /**
+     * Always looked at, however few others are. In the first two, a part of the side once had no river before it. In the next two, the square
+     * and its bank left 21 and 23 blocks of the Lum. In the others, other land than Misthalin's was close to its eastern or southern side.
+     */
+    private static final long[] ONCE_WRONG = {601, 3641, -5_874_772_101_183_848_768L, -5_036_389_368_011_763_003L, -2_747_361_365_214_012_170L,
+            277_960_303_251_809_086L, -6_941_021_792_180_987_276L, 8_115_737_090_555_329_815L};
     /** The worlds whose ground is dug by caves, besides that of the tests. Two of them were short of a natural bank. */
     private static final long[] DUG = {42, 1337, -7_006_652, 182_239_418_459_273_484L, 1_809_694_769_780_183_567L, 4_624_243_555_992_789_568L};
     private static final int HALF = LumbridgeSite.HALF;
@@ -55,6 +65,9 @@ final class LumbridgeSiteTests {
     private static final double BANK = 14;
     private static final int LONGEST_BANK = 24;
     private static final int RIVER = 16;
+    /** On the map, the Lum is water up to so many blocks from its middle. This much of that is before the shore, and outside of the square. */
+    private static final double LUM = 33;
+    private static final int LUM_LEFT = 24;
     /** The terrain is asked for at one column in so many. */
     private static final int STEP = 4;
     /** Between two columns so far apart, the ground around the square rises no more than this. */
@@ -62,6 +75,15 @@ final class LumbridgeSiteTests {
     private static final int AROUND = 24;
     /** How many chunks away a cave may begin. */
     private static final int CAVES = 8;
+    /** Caves leave so many blocks beside the square alone, too. */
+    private static final int CAVE_MARGIN = 6;
+    /** So high above the ground, columns are looked at after the caves, and for rock that hangs over the square. */
+    private static final int CARVED = 8;
+    private static final int OVERHANG = 120;
+    /** So far from the square, the land is still Misthalin's. */
+    private static final int OWN_LAND = 40;
+    private static final Set<GielinorBiome> OWN = EnumSet.of(GielinorBiome.MISTHALIN_PLAINS, GielinorBiome.MISTHALIN_WOODS,
+            GielinorBiome.GIELINOR_RIVER, GielinorBiome.GIELINOR_BEACH);
     private static final int LEAST_DUG = 500;
 
     /** One world's place, with what is wrong about it. */
@@ -75,13 +97,14 @@ final class LumbridgeSiteTests {
 
     /** Every world has the place, always the same one, close to the origin, level, in Misthalin's plains and with the river at its side. */
     static void everywhere(QaServerContext q) {
-        int seeds = q.spec.exhaustive() ? SEEDS : QUICK_SEEDS;
+        List<Long> seeds = LongStream.concat(LongStream.of(ONCE_WRONG), new Random(RANDOM).longs(q.spec.exhaustive() ? SEEDS : QUICK_SEEDS))
+                .boxed().toList();
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         List<Double> distances = new ArrayList<>();
         List<Double> banks = new ArrayList<>();
         List<Double> slopes = new ArrayList<>();
         Set<Direction> rivers = new HashSet<>();
-        QaWork.inOrder(q, new Random(RANDOM).longs(seeds).boxed().toList(), seed -> survey(seed, worlds), place -> {
+        QaWork.inOrder(q, seeds, seed -> survey(seed, worlds), place -> {
             QaServerContext.check(place.flaws().isEmpty(), "with seed " + place.seed() + " at " + place.site() + ": "
                     + place.flaws().stream().limit(5).toList());
             distances.add(Math.hypot(place.site().x(), place.site().z()));
@@ -89,7 +112,7 @@ final class LumbridgeSiteTests {
             slopes.add(place.steepest());
             rivers.add(place.site().river());
         });
-        q.note("the middle of the ground is " + spread(distances) + " blocks from the origin in " + seeds + " worlds, and the water "
+        q.note("the middle of the ground is " + spread(distances) + " blocks from the origin in " + seeds.size() + " worlds, and the water "
                 + spread(banks) + " from its side; the land around rises by " + spread(slopes) + " in " + STEP + " (least, median, 9 of 10, most)");
         QaServerContext.equal(rivers.size(), 4, "sides that the river is on in some world");
     }
@@ -118,8 +141,47 @@ final class LumbridgeSiteTests {
                 flaws.add(GielinorMap.biome(x, z, sampler).path() + " at height " + height + " at " + x + ", " + z);
             }
         }
+        river(site, GielinorChart.of(sampler), flaws);
+        ownLand(site, sampler, flaws);
         double steepest = steep(site, sampler, flaws);
         return new Place(seed, site, bank(site, sampler, flaws), steepest, flaws);
+    }
+
+    /** On the map, whatever the terrain makes of it: the Lum comes close to every place on the side, and enough of it is outside the square. */
+    private static void river(LumbridgeSite site, GielinorChart chart, List<String> flaws) {
+        for (int along = -HALF; along <= HALF; along += STEP) {
+            int shore = 0;
+            while (shore <= LONGEST_BANK && !isLum(site, along, shore, chart)) {
+                shore++;
+            }
+            int across = 0;
+            while (across <= LUM_LEFT && isLum(site, along, shore + across, chart)) {
+                across++;
+            }
+            if (across <= LUM_LEFT) {
+                flaws.add("the Lum is " + across + " blocks wide, " + shore + " blocks before the side and " + along + " from its middle");
+            }
+        }
+    }
+
+    private static boolean isLum(LumbridgeSite site, int along, int before, GielinorChart chart) {
+        Direction river = site.river();
+        int out = HALF + before;
+        return chart.lum(site.x() + river.getStepX() * out + (river.getStepX() == 0 ? along : 0),
+                site.z() + river.getStepZ() * out + (river.getStepZ() == 0 ? along : 0)) < LUM;
+    }
+
+    /** No other land comes close, on any side. */
+    private static void ownLand(LumbridgeSite site, Climate.Sampler sampler, List<String> flaws) {
+        int most = HALF + OWN_LAND;
+        for (int dx = -most; dx <= most; dx += most / 4) {
+            for (int dz = -most; dz <= most; dz += most / 4) {
+                GielinorBiome biome = GielinorMap.biome(site.x() + dx, site.z() + dz, sampler);
+                if (!OWN.contains(biome)) {
+                    flaws.add(biome.path() + " is " + dx + ", " + dz + " from the middle");
+                }
+            }
+        }
     }
 
     /** No wall stands around the ground. */
@@ -219,8 +281,8 @@ final class LumbridgeSiteTests {
         }
 
         Found look() {
-            for (int chunkX = site.x() - HALF - 1 >> 4; chunkX <= site.x() + HALF >> 4; chunkX++) {
-                for (int chunkZ = site.z() - HALF - 1 >> 4; chunkZ <= site.z() + HALF >> 4; chunkZ++) {
+            for (int chunkX = site.x() - HALF - CAVE_MARGIN >> 4; chunkX <= site.x() + HALF + CAVE_MARGIN - 1 >> 4; chunkX++) {
+                for (int chunkZ = site.z() - HALF - CAVE_MARGIN >> 4; chunkZ <= site.z() + HALF + CAVE_MARGIN - 1 >> 4; chunkZ++) {
                     look(new ChunkPos(chunkX, chunkZ));
                 }
             }
@@ -235,17 +297,20 @@ final class LumbridgeSiteTests {
                 int x = at.getMinBlockX() + i % 16;
                 int z = at.getMinBlockZ() + i / 16;
                 boolean inside = site.covers(x, z, 0);
-                for (int y = 1; y <= GROUND + 1; y++) {
+                boolean beside = site.covers(x, z, CAVE_MARGIN);
+                for (int y = 1; y <= GROUND + CARVED; y++) {
                     BlockState block = chunk.getBlockState(pos.set(x, y, z));
-                    dug += block.is(Blocks.CAVE_AIR) || block.is(Blocks.LAVA) ? 1 : 0;
-                    if (inside && y >= CELLAR && block.is(Blocks.STONE) != y <= GROUND) {
+                    boolean hole = block.is(Blocks.CAVE_AIR) || block.is(Blocks.LAVA);
+                    dug += hole ? 1 : 0;
+                    boolean wrong = inside ? block.is(Blocks.STONE) != y <= GROUND : beside && hole;
+                    if (wrong && y >= CELLAR) {
                         flaws.add(QaServerContext.id(block) + " at " + x + ", " + y + ", " + z);
                     }
                 }
             }
         }
 
-        /** The generator's own columns, which have the 3D noise in them. Only stone and air up to a little above the ground are needed. */
+        /** The generator's own columns, which have the 3D noise in them. What hangs over the square is wrong, and caves need no more than the rest. */
         private ProtoChunk fill(ChunkPos at) {
             RegistryAccess registries = level.registryAccess();
             //? if >=26.1 {
@@ -258,8 +323,13 @@ final class LumbridgeSiteTests {
                 int x = at.getMinBlockX() + i % 16;
                 int z = at.getMinBlockZ() + i / 16;
                 NoiseColumn column = generator.getBaseColumn(x, z, level, state);
-                for (int y = 0; y <= GROUND + 2; y++) {
+                for (int y = 0; y <= GROUND + CARVED; y++) {
                     set(chunk, pos.set(x, y, z), column.getBlock(y));
+                }
+                for (int y = GROUND + CARVED + 1; y <= GROUND + OVERHANG && site.covers(x, z, 0); y++) {
+                    if (!column.getBlock(y).isAir()) {
+                        flaws.add(QaServerContext.id(column.getBlock(y)) + " above the ground at " + x + ", " + y + ", " + z);
+                    }
                 }
             }
             return chunk;
@@ -307,6 +377,10 @@ final class LumbridgeSiteTests {
 
     /** With surface, lakes, ores and plants: grass or flowers on level soil, no tree, no water and no hole, and the river beside it. */
     static void finished(QaServerContext q) {
+        q.server(() -> {
+            onlyInGielinor(q.minecraftServer().getAllLevels());
+            return true;
+        });
         LumbridgeSite site = q.server(() -> Objects.requireNonNull(LumbridgeSite.find(GielinorMap.level(q))));
         try (GielinorChunks ignored = GielinorChunks.finished(q, new GielinorMap.Spot(site.x(), site.z()), HALF + LONGEST_BANK)) {
             List<String> flaws = q.server(() -> flaws(GielinorMap.level(q), site));
@@ -316,6 +390,20 @@ final class LumbridgeSiteTests {
                     + " blocks, " + shore[1] + " on average");
             QaServerContext.check(shore[0] == 2 * HALF && shore[1] <= BANK, "the water is too far from the side");
         }
+    }
+
+    /** Every other dimension has no such place, and says so without failing. */
+    private static void onlyInGielinor(Iterable<ServerLevel> levels) {
+        int others = 0;
+        for (ServerLevel level : levels) {
+            if (level.dimension() != GielinorWorld.GIELINOR) {
+                Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
+                QaServerContext.check(LumbridgeSite.find(level) == null && LumbridgeSite.of(sampler) == null,
+                        "ground for the castle in " + level.dimension());
+                others++;
+            }
+        }
+        QaServerContext.check(others >= 1, "no dimension besides Gielinor");
     }
 
     private static List<String> flaws(ServerLevel level, LumbridgeSite site) {

@@ -279,8 +279,9 @@ would cut into them otherwise. Some of those walls have to be ones that are only
 hold their water, grass and palms.
 
 `gielinor.lumbridge_everywhere` checks in many worlds that there is level ground for Lumbridge Castle by the Lum, always at the same place, with the
-river at its side and no wall around it. `gielinor.lumbridge_ground` lets the terrain and the caves of several worlds generate there, and
-`gielinor.lumbridge_finished` looks at finished chunks: no tree, hole or water on it. In the pictures `look-lumbridge_….png` it should
+river at its side, no other land close by and no wall around it. `gielinor.lumbridge_ground` lets the terrain and the caves of several worlds generate there:
+no hole in it or just beside it, and no rock above it. `gielinor.lumbridge_finished` looks at finished chunks: no tree, hole or water on it. It also
+checks that other dimensions have no such place. In the pictures `look-lumbridge_….png` it should
 look like a meadow by the river and not like a square plate.
 
 `gielinor.screen` checks that evergreens close off the border of Tirannwn at eye level, and that there is room to walk below a

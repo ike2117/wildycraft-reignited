@@ -41,13 +41,19 @@ public record LumbridgeSite(int x, int z, Direction river) {
      * is up to this part wider or narrower than usual. Both follow the noise that bends borders, but finer and at another height.
      */
     private static final double SPILL = 14;
-    /** It does so on land that is higher than the first of these, and fully from the second. By the water the bank would be too steep. */
+    /** By the water it is no more than this, or the bank would be too steep and the river too narrow. */
+    private static final double SHORE_SPILL = 4;
+    /** That is so on land that is lower than the first of these. From the second, the level ground goes on as far as it may. */
     private static final double SPILL_FROM = 63.5;
     private static final double SPILL_TO = 67;
     private static final double RAGGED = 0.5;
     private static final double RAGGEDNESS = 1.8;
     private static final double RAGGED_AT = 160_000;
     private static final double FINER = 14;
+    /** The same noise once more, for bends some 10 to 25 blocks long. The first has too few of them for a side of the square. */
+    private static final double BENDS = 1.2;
+    private static final double BENDS_AT = 170_000;
+    private static final double FINEST = 34;
     /** How far the 3D noise may move the ground at the apron's edge, in blocks. There it begins to be free. */
     private static final double LEEWAY = 12;
     private static final double BLOCKS_PER_OFFSET = 128;
@@ -99,13 +105,20 @@ public record LumbridgeSite(int x, int z, Direction river) {
         if (dx == 0 && dz == 0) {
             return 0;
         }
-        double ragged = Mth.clamp(RAGGEDNESS * borders.getValue(blockX * FINER, RAGGED_AT, blockZ * FINER), -1, 1);
+        double ragged = folded(RAGGEDNESS * borders.getValue(blockX * FINER, RAGGED_AT, blockZ * FINER)
+                + BENDS * borders.getValue(blockX * FINEST, BENDS_AT, blockZ * FINEST));
         double height = (offset + 1) * BLOCKS_PER_OFFSET;
         double land = GielinorAtlas.smoothstep(WET, DRY, height);
-        double spill = SPILL * GielinorAtlas.smoothstep(SPILL_FROM, SPILL_TO, height) * (1 + ragged) / 2;
+        double spill = Mth.lerp(GielinorAtlas.smoothstep(SPILL_FROM, SPILL_TO, height), SHORE_SPILL, SPILL) * (1 + ragged) / 2;
         // Short on the water's side, so that the river stays as wide as it is.
         double beyond = Math.sqrt(dx * dx + dz * dz) - spill;
         return Mth.clamp(beyond / Mth.lerp(land, SHORE_APRON, APRON * (1 + RAGGED * ragged)), 0, 1);
+    }
+
+    /** Turns back at -1 and 1. Cut off there instead, noise would stay the same for long stretches and leave straight steps along the square. */
+    private static double folded(double noise) {
+        double within = Mth.clamp(noise, -3, 3);
+        return Math.abs(within) <= 1 ? within : Math.copySign(2, within) - within;
     }
 
     /** What makes the ground level: how much it adds to the terrain's height offset. */

@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import java.util.Arrays;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
@@ -16,9 +17,6 @@ final class LumbridgeSites {
     private static final int EDGE = 2 * HALF + 1;
     /** How far from the origin the middle may be. Every map's Lum passes closer than that. */
     private static final int REACH = 1200 / STEP;
-    /** What is looked at beyond that: the square, the land around it and the river before it. */
-    private static final int MARGIN = 80 / STEP;
-    private static final int SIZE = 2 * (REACH + MARGIN) + 1;
     /** Closer to the middle of the Lum than so many blocks, the ground on the map is under water. The shore is some 2 blocks farther out. */
     private static final double SHORE = 33;
     /** The middle of the side is this close to that, or nobody looks any closer. */
@@ -26,12 +24,19 @@ final class LumbridgeSites {
     /** The shore is looked for from so many steps behind the side to so many before it. */
     private static final int BEHIND = 4;
     private static final int BEFORE = 6;
-    /** With this many steps of water before the shore there is a river left. */
+    /** With this many steps of water before the shore, all of them outside of the square, there is a river left. */
     private static final int WATER = 6;
+    /** What {@link #gap} says where there is no such river. It is more than any place may have. */
+    private static final int NO_RIVER = BEFORE + 1;
+    /** What is looked at beyond the farthest middle: half the square and the river before it. */
+    private static final int MARGIN = HALF + BEFORE + WATER;
+    private static final int SIZE = 2 * (REACH + MARGIN) + 1;
     /** The square and the land for so many steps around it are Misthalin's own. */
     private static final int AROUND = 10;
+    /** That is looked at in so many places from the middle to each side. */
+    private static final int LOOKS = 3;
     /** How far the shore may be from any place on the side, in steps. If no place will do, less good ones may. */
-    private static final int[] FITS = {2, 3, 4, BEFORE + 1};
+    private static final int[] FITS = {2, 3, 4, BEFORE};
     /** A place may be so many blocks farther away for a shore that is one block closer to the side: on average, and where it is the farthest. */
     private static final double MEAN_WEIGHT = 10;
     private static final double WORST_WEIGHT = 4;
@@ -44,6 +49,12 @@ final class LumbridgeSites {
     private @Nullable LumbridgeSite best;
     private double least = Double.MAX_VALUE;
 
+    static {
+        if (LumbridgeSite.HALF % STEP != 0) {
+            throw new IllegalStateException("half the square's width has to be a multiple of " + STEP + ": " + LumbridgeSite.HALF);
+        }
+    }
+
     private LumbridgeSites(GielinorAtlas atlas) {
         this.atlas = atlas;
         Arrays.fill(lum, Float.NaN);
@@ -55,10 +66,30 @@ final class LumbridgeSites {
             // First on good land only, then on any.
             sites.search(FITS[i % FITS.length], i < FITS.length);
         }
-        if (sites.best == null) {
-            throw new IllegalStateException("the Lum has no bank for Lumbridge Castle on the map " + atlas.seed());
+        return sites.best == null ? sites.fallback() : sites.best;
+    }
+
+    /**
+     * Where the side is closest to the shore and looks at the river, whatever else is wrong there, or just next to where people arrive if
+     * there is no Lum at all. No known map needs this. But nobody can play in a world whose terrain fails.
+     */
+    private LumbridgeSite fallback() {
+        LumbridgeSite site = new LumbridgeSite(ARRIVAL * STEP, 0, Direction.NORTH);
+        double closest = Double.MAX_VALUE;
+        for (int i = 0; i < 4 * (2 * REACH + 1) * (2 * REACH + 1); i++) {
+            int x = i / 4 % (2 * REACH + 1) - REACH;
+            int z = i / 4 / (2 * REACH + 1) - REACH;
+            Direction river = Direction.from2DDataValue(i % 4);
+            int far = HALF + WATER;
+            double off = Math.abs(lum(x + HALF * river.getStepX(), z + HALF * river.getStepZ()) - SHORE)
+                    + Math.max(0, lum(x + far * river.getStepX(), z + far * river.getStepZ()) - SHORE);
+            if (off < closest && Math.max(Math.abs(x), Math.abs(z)) >= ARRIVAL) {
+                closest = off;
+                site = new LumbridgeSite(x * STEP, z * STEP, river);
+            }
         }
-        return sites.best;
+        WildycraftMod.LOGGER.error("The Lum has no good bank for Lumbridge Castle on the map {}, so its ground is at {}", atlas.seed(), site);
+        return site;
     }
 
     /** Goes outwards from the origin, ring by ring, until no place farther out can be better. */
@@ -109,15 +140,25 @@ final class LumbridgeSites {
         return STEP * (MEAN_WEIGHT * sum / EDGE + WORST_WEIGHT * worst);
     }
 
-    /** How many steps before a place on the side the water begins, or behind it if negative. More than {@link #BEFORE} without a river. */
+    /** How many steps before a place on the side the water begins, or behind it if negative. {@link #NO_RIVER} without a river. */
     private int gap(int x, int z, Direction river) {
         for (int step = -BEHIND; step <= BEFORE; step++) {
             if (lum(x + step * river.getStepX(), z + step * river.getStepZ()) < SHORE) {
-                int far = step + WATER;
-                return lum(x + far * river.getStepX(), z + far * river.getStepZ()) < SHORE ? step : BEFORE + 1;
+                // Water in the square does not count, as the ground there and the apron before it fill it up.
+                return isRiver(x, z, river, Math.max(step, 0)) ? step : NO_RIVER;
             }
         }
-        return BEFORE + 1;
+        return NO_RIVER;
+    }
+
+    /** Whether there is water all the way from so many steps before a place to {@link #WATER} steps farther. */
+    private boolean isRiver(int x, int z, Direction river, int from) {
+        for (int step = from; step <= from + WATER; step++) {
+            if (lum(x + step * river.getStepX(), z + step * river.getStepZ()) >= SHORE) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether there is no water in the square but along its side at the river. */
@@ -134,10 +175,10 @@ final class LumbridgeSites {
     }
 
     private boolean isMisthalin(int x, int z) {
-        int most = HALF + AROUND;
-        for (int dx = -most; dx <= most; dx += most / 3) {
-            for (int dz = -most; dz <= most; dz += most / 3) {
-                if (!atlas.isMisthalin((x + dx) * STEP, (z + dz) * STEP)) {
+        int most = (HALF + AROUND) * STEP;
+        for (int i = -LOOKS; i <= LOOKS; i++) {
+            for (int j = -LOOKS; j <= LOOKS; j++) {
+                if (!atlas.isMisthalin(x * STEP + i * most / LOOKS, z * STEP + j * most / LOOKS)) {
                     return false;
                 }
             }

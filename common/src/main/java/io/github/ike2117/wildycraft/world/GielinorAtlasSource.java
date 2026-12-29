@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 final class GielinorAtlasSource {
     private final long seed;
     private final NormalNoise borders;
-    /** Should two threads be the first at once, both draw the same map. */
+    /** Volatile, so that a thread that sees the map sees all of it. Once it is drawn, nobody waits for a lock. */
     private volatile @Nullable GielinorAtlas atlas;
 
     GielinorAtlasSource(long seed, NormalNoise borders) {
@@ -19,6 +19,12 @@ final class GielinorAtlasSource {
     }
 
     GielinorAtlas get() {
+        GielinorAtlas drawn = atlas;
+        return drawn == null ? draw() : drawn;
+    }
+
+    /** The game's threads all ask at once for a new world. One of them draws, and the others wait for that instead of doing the same. */
+    private synchronized GielinorAtlas draw() {
         GielinorAtlas drawn = atlas;
         if (drawn == null) {
             drawn = GielinorPlanner.plan(seed, borders).withPlaces();

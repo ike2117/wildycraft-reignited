@@ -52,10 +52,12 @@ Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. Noth
 - It reaches from `x - HALF` to `x + HALF - 1`, and the same along Z: 56 x 56 blocks. **Its size is the one number `HALF`**, a multiple of 4.
   `SURFACE` is 68, as in the prototypes, and the river's highest block 62.
 - The place depends on the seed alone. It is the one closest to the origin whose side follows the bank, where a shore one block closer to the side is worth
-  some blocks of distance. In 200 worlds its middle was 180 to 630 blocks from the origin, half of them within 270, and the water 6 to 10
+  some blocks of distance. In 200 worlds its middle was 180 to 630 blocks from the origin, half of them within 270, and the water 7 to 12
   blocks from its side on average. A quay has to bridge those.
 - The channel `lumbridge` of `wildycraft:landform` levels the planned height and `leeway` keeps the 3D noise from moving it. The ground goes over
-  into the land within some 30 to 55 blocks, and within 14 towards the water, so that the river keeps its width.
+  into the land within some 30 to 55 blocks, and within 14 to 18 towards the water. At least 24 blocks
+  of the Lum on the map are always outside of the square, so that this leaves a river.
+- If no bank will do, the ground is at the one that comes closest, and the log has an error. None of 20,000 worlds needed that.
 - Caves and ravines leave it alone from Y 40 up, lakes and trees stay off, and its biome is `misthalin_plains`. Grass and flowers grow on it.
 - `./qa/run --quick --tag lumbridge` checks all of that and takes its pictures.
 
