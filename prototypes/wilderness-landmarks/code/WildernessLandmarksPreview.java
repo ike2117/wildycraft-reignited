@@ -41,6 +41,7 @@ final class WildernessLandmarksPreview {
     /** Half the width of the lane without trees before a camera. */
     private static final int SIGHT = 5;
     private static final double EYE = 1.62;
+    private static final int CLIP_TIME = 5000;
     private static final int DEEP = 12;
     private static final int MOST = 20_000;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -49,6 +50,10 @@ final class WildernessLandmarksPreview {
     }
 
     private record Shot(String name, Vec3 eye, Vec3 target, int fov, int time) {
+    }
+
+    /** Pictures of something that moves, two frames of game time apart, which is 15 for each second. */
+    private record Clip(Shot shot, int frames) {
     }
 
     private WildernessLandmarksPreview() {
@@ -127,18 +132,22 @@ final class WildernessLandmarksPreview {
         return sum;
     }
 
-    private static void shoot(QaContext q, String design) throws IOException {
+    /** Any other design, by its name. */
+    static void shoot(QaContext q, String design) throws IOException {
         List<String> lines = Files.readAllLines(Path.of(System.getenv("WILDERNESS_LANDMARKS_DIR"), design + ".txt"));
         int[] site = lines.stream().filter(line -> line.startsWith("site ")).map(line -> line.split(" "))
                 .map(part -> new int[]{Integer.parseInt(part[1]), Integer.parseInt(part[2])}).findFirst().orElseThrow();
         Map<BlockPos, String> blocks = new LinkedHashMap<>();
         List<Shot> shots = new ArrayList<>();
+        List<Clip> clips = new ArrayList<>();
         for (String line : lines) {
             String[] part = line.split(" ");
             if (part[0].equals("b")) {
                 blocks.put(new BlockPos(Integer.parseInt(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3])), part[4]);
             } else if (part[0].equals("shot")) {
                 shots.add(new Shot(part[1], point(part, 2), point(part, 5), Integer.parseInt(part[8]), Integer.parseInt(part[9])));
+            } else if (part[0].equals("clip")) {
+                clips.add(new Clip(new Shot(part[1], point(part, 2), point(part, 5), Integer.parseInt(part[8]), CLIP_TIME), Integer.parseInt(part[9])));
             }
         }
         int width = q.client(() -> q.mc.getWindow().getScreenWidth());
@@ -152,15 +161,14 @@ final class WildernessLandmarksPreview {
             int floor = q.server(() -> build(q, GielinorMap.level(q), site, blocks, shots, before));
             int fov = q.client(() -> q.mc.options.fov().get());
             for (Shot shot : shots) {
-                q.client(() -> q.mc.options.fov().set(shot.fov()));
-                q.cmd("time set " + shot.time());
-                Vec3 eye = eye(q, site, floor, shot);
-                Vec3 look = new Vec3(site[0], floor, site[1]).add(shot.target()).subtract(eye);
-                float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
-                float pitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z)));
-                visit.go(eye.x, eye.y - EYE, eye.z, yaw, pitch);
-                q.ticks(40);
+                aim(q, visit, site, floor, shot);
                 q.screenshot(shot.name() + ".png");
+            }
+            for (Clip clip : clips) {
+                aim(q, visit, site, floor, clip.shot());
+                for (int i = 0; i < clip.frames(); i++) {
+                    q.captureFrame(String.format("%s_%03d.png", clip.shot().name(), i), 2);
+                }
             }
             q.client(() -> q.mc.options.fov().set(fov));
         } finally {
@@ -168,6 +176,17 @@ final class WildernessLandmarksPreview {
             resize(q, width, height);
             q.cmd("time set 1000");
         }
+    }
+
+    private static void aim(QaContext q, GielinorVisit visit, int[] site, int floor, Shot shot) {
+        q.client(() -> q.mc.options.fov().set(shot.fov()));
+        q.cmd("time set " + shot.time());
+        Vec3 eye = eye(q, site, floor, shot);
+        Vec3 look = new Vec3(site[0], floor, site[1]).add(shot.target()).subtract(eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        visit.go(eye.x, eye.y - EYE, eye.z, yaw, pitch);
+        q.ticks(40);
     }
 
     private static Vec3 point(String[] part, int first) {

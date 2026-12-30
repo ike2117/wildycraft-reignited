@@ -1,6 +1,6 @@
 # Wilderness landmark prototypes
 
-Candidate looks for the Wilderness's obelisk and ruined watchtower, three of each. Nothing here is compiled, tested or shipped: it lies outside
+Candidate looks for the Wilderness's obelisk and ruined watchtower, in two rounds. Nothing here is compiled, tested or shipped: it lies outside
 every Gradle source set. There is no worldgen, loot, spawning or teleporting. Minecraft 26.1.2 (NeoForge) only.
 
 | | Design | Function |
@@ -13,16 +13,26 @@ every Gradle source set. There is no worldgen, loot, spawning or teleporting. Mi
 | `wc` | Scorched Watch-house: a stone foot that carries a wider half-timbered house with a steep, burnt red roof | `towers.house` |
 | `v` | `oc` and `wb` again, on the ground of `wilderness_volcanic` (`v1` and `v2`) | `volcanic` in both |
 
-Every obelisk has a level place of 3x3 for a later teleport: before `oa` and `oc`, and below the vault of `ob`.
+The second round came after the owner chose `oa` and `wa`, but found `oa` too much like something built in survival:
+
+| | Design | Function |
+| --- | --- | --- |
+| `oa1` | Hanging Waystone: the split stone hangs over its dais, in six slices that float apart, with the crystal between them | `waystones.hanging` |
+| `oa2` | Orrery Waystone: two curved blades of one split stone. The crystal turns between them, and pieces of stone circle it | `waystones.orrery` |
+| `oa3` | Rift Waystone: a leaning stone torn open. Another sky shows through the tear, and one side comes apart into it in cubes | `waystones.rift` |
+| `wa2` | Cinder Keep, refined: pale corners, red roof, signal fire, war cloths, and splinters of a waystone in the torn corner | `cinder.refined` |
+
+Every obelisk has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
 
 ## Taking the pictures again
 
 From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa/README.md) for the rest):
 
 ```sh
-python3 prototypes/wilderness-landmarks/shoot.py           # all of them, some three minutes
+python3 prototypes/wilderness-landmarks/shoot.py           # all of them, some six minutes
 python3 prototypes/wilderness-landmarks/shoot.py oa wb     # only these
 python3 prototypes/wilderness-landmarks/shoot.py oa4 wa2   # single pictures
+python3 prototypes/wilderness-landmarks/shoot.py oa1:4 --still  # a single picture of the second round; --still leaves out the clips
 python3 prototypes/wilderness-landmarks/shoot.py scout     # lists calm places in the volcanic Wilderness, for VOLCANIC_SITE in generate.py
 ```
 
@@ -34,9 +44,15 @@ The pictures go to `build/look-test/wilderness-landmarks/`, and the lists of blo
   blocks only roughly, and takes most of them for larger than they are.
 - `code/WildernessLandmarksPreview.java` puts a list on the real ground of the QA world, takes the pictures and puts the land back. It levels
   the ground around the build a little, as `beard_thin` would, and takes away trees and skeletons of the terrain in the site and before the cameras.
+- `sculpt.py` turns shapes made of pixels into block models and textures, one model for each block of a sculpture. `waystones.py` has the shapes
+  of the second round's obelisks, and `cinder.py` the changes and models of `wa2`. All models keep to the limits of 1.20.1: angles of 22.5 and
+  45 degrees around one axis, and nothing beyond a block's neighbours.
+- `code/LandmarkBlocks.java` registers those blocks for the run, and `code/LandmarkHeartRenderer.java` moves the crystal and the pieces of
+  `oa2`. It is an ordinary block entity renderer. `code/MakeGif.java` makes the clips.
 - `shoot.py` wires that class into the QA harness for one run and takes it out again. It changes `QaTests.java`, `qa/tests.json` and
-  `qa/runner/display.py` for that time, and does not start if one of them has changes. If it is killed, restore those three with
-  `git checkout` and delete `WildernessLandmarksPreview.java` from the QA source set.
+  `qa/runner/display.py` for that time, and for the second round also `WildycraftNeoForge.java` and `WildycraftNeoForgeClient.java`. It does
+  not start if one of them has changes. If it is killed, restore those five with `git checkout` and delete what `git status` shows as new
+  outside of this folder: `WildernessLandmarksPreview.java`, the package `neoforge/prototype`, and everything named `landmark` in the assets.
 
 ## When one of them becomes real
 

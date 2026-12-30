@@ -4,10 +4,13 @@
 x is east, y up and z south. y 0 is the ground's top block, so one stands at y 1. South is the front.
 """
 import math
+import os
 import random
 import re
+import shutil
 import sys
 import zipfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from walk import check_climb
@@ -46,7 +49,7 @@ def towards(dx, dz):
 class Build:
     def __init__(self, name, seed, site=SITE):
         self.name, self.site = name, site
-        self.blocks, self.shots, self.r = {}, [], random.Random(seed)
+        self.blocks, self.shots, self.clips, self.r = {}, [], [], random.Random(seed)
         self.seed = seed
 
     def set(self, x, y, z, block):
@@ -137,11 +140,16 @@ class Build:
     def shot(self, name, eye, target, fov=70, time=DAY):
         self.shots.append((name,) + tuple(eye) + tuple(target) + (fov, time))
 
+    def clip(self, name, eye, target, fov, frames):
+        """Pictures of what moves, 15 for each second."""
+        self.clips.append((name,) + tuple(eye) + tuple(target) + (fov, frames))
+
     # ---- Output ----
 
     def loose(self):
         """Blocks that hang on nothing: those with no way through touching blocks to the ground. Stairs may meet at their edges."""
-        solid = {p for p, b in self.blocks.items() if b != AIR}
+        # The second round's own stones float, and are meant to.
+        solid = {p for p, b in self.blocks.items() if b != AIR and not b.startswith("landmark_")}
         todo = [p for p in solid if p[1] <= 0]
         seen = set(todo)
         faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
@@ -176,12 +184,15 @@ class Build:
         for (x, y, z), block in sorted(self.blocks.items(), key=lambda e: (e[0][1], e[0])):
             bare = name = re.split(r"[\[{]", block)[0]
             name = name if ":" in name else ("wildycraft:" if "wildycraft:" + name in new else "minecraft:") + name
-            if name not in new:
+            if bare.startswith("landmark_"):
+                name = "wildycraft:" + bare
+            elif name not in new:
                 found.append("26.1.2 has no block " + name)
-            if name.replace("iron_chain", "chain") not in old:
+            if not bare.startswith("landmark_") and name.replace("iron_chain", "chain") not in old:
                 found.append("1.20.1 has no block " + name)
             lines.append("b %d %d %d %s%s" % (x, y, z, name, block[len(bare):]))
         lines += ["shot %s %.2f %.2f %.2f %.2f %.2f %.2f %d %d" % s for s in self.shots]
+        lines += ["clip %s %.2f %.2f %.2f %.2f %.2f %.2f %d %d" % c for c in self.clips]
         path.write_text("\n".join(lines) + "\n")
         real = [p for p, b in self.blocks.items() if b != AIR and p[1] > 0]
         print("%s: %d blocks, x %d..%d, z %d..%d, top %d" % (
@@ -190,22 +201,40 @@ class Build:
         return ["%s: %s" % (path.stem, f) for f in sorted(set(found))]
 
 
-def main():
+def make(name, out, known):
+    """Writes one design and returns what is wrong with it."""
+    from cinder import REFINED
     from obelisks import OBELISKS
     from towers import TOWERS
+    from waystones import WAYSTONES
+    second = {**WAYSTONES, **REFINED}
+    b = second[name](name, out / "assets") if name in second else {**OBELISKS, **TOWERS}[name](name)
+    wrong = b.write(out / (name + ".txt"), known["26.1.2"], known["1.20.1"])
+    return wrong + (["%s: %s" % (name, w) for w in check_climb(b.blocks)] if name in TOWERS or name in REFINED else [])
+
+
+def main():
+    import sculpt
+    from cinder import REFINED
+    from obelisks import OBELISKS
+    from towers import TOWERS
+    from waystones import WAYSTONES
     out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
+    designs = {**OBELISKS, **TOWERS, **WAYSTONES, **REFINED}
+    wanted = sys.argv[2:] or list(designs)
+    # The models and textures of the second round's blocks. shoot.py lends them to the mod for one run.
+    assets = out / "assets"
+    shutil.rmtree(assets, ignore_errors=True)
+    assets.mkdir(parents=True)
+    if set(wanted) & (set(WAYSTONES) | set(REFINED)):
+        sculpt.shared(assets)
     ours = {"wildycraft:" + p.stem for p in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
     known = {}
     for version in ("26.1.2", "1.20.1"):
         with zipfile.ZipFile(JARS / version / "minecraft-client.jar") as jar:
             known[version] = ours | {"minecraft:" + Path(n).stem for n in jar.namelist() if n.startswith("assets/minecraft/blockstates/")}
-    wrong = []
-    for name, design in {**OBELISKS, **TOWERS}.items():
-        b = design(name)
-        wrong += b.write(out / (name + ".txt"), known["26.1.2"], known["1.20.1"])
-        if name in TOWERS:
-            wrong += ["%s: %s" % (name, w) for w in check_climb(b.blocks)]
+    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+        wrong = [w for found in pool.map(make, wanted, [out] * len(wanted), [known] * len(wanted)) for w in found]
     if wrong:
         sys.exit("\n".join(wrong))
 
