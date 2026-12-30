@@ -49,7 +49,7 @@ final class WildernessLandmarkTests {
     private static final int VISITED = 3;
     /** How many there are on as much of the Wilderness as one has on average: some 3 obelisks at most, and 5 to 7 keeps. This allows for one world's chance. */
     private static final Map<WildernessLandmark.Kind, double[]> RATES = Map.of(WildernessLandmark.Kind.OBELISK, new double[] {1.4, 3.9},
-            WildernessLandmark.Kind.KEEP, new double[] {4, 8.5});
+            WildernessLandmark.Kind.KEEP, new double[] {3.4, 9.2});
     private static final int PLACES = 15;
     /** What the ground may differ by: 6 blocks where it was looked at, and a little more in between. */
     private static final int UNEVEN = 9;

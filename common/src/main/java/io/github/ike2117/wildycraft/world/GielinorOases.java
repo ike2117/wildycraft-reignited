@@ -25,10 +25,10 @@ final class GielinorOases {
     private static final double LARGEST = 100;
     /** How far the desert has to go on around one, in its radii. Where a desert has no room for that, smaller ones are tried. */
     private static final double ROOM = 1.4;
-    private static final double[] SIZES = {1, 1, 1, 0.8, 0.8, 0.8, 0.65, 0.65, 0.5, 0.5};
+    private static final double[] SIZES = {1, 1, 1, 1, 1, 1, 0.8, 0.8, 0.8, 0.8, 0.8, 0.65, 0.65, 0.65, 0.65, 0.65, 0.5, 0.5, 0.5, 0.5};
     /** Blocks of desert that there have to be beyond the ragged edge. */
-    private static final double MARGIN = 30;
-    private static final int DIRECTIONS = 12;
+    private static final double MARGIN = 26;
+    private static final int DIRECTIONS = 24;
     private static final double TURN = 2 * Math.PI;
 
     /** In the border noise: the height at which it shapes oases, how much finer it is there, and how much it does. */

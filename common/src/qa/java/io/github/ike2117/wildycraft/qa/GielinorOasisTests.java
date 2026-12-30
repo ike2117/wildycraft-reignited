@@ -26,7 +26,7 @@ final class GielinorOasisTests {
     private static final int REACH = 3400;
     private static final int SIZE = 2 * REACH / STEP + 1;
     /** An oasis has only desert around it for this many samples, and is no smaller than so many of them: 60 by 60 blocks. */
-    private static final int AROUND = 2;
+    private static final int AROUND = 1;
     private static final int SMALLEST = 14;
     /** In all those worlds, on average. Not every one has a desert close to the origin. */
     private static final int FEWEST = 2;

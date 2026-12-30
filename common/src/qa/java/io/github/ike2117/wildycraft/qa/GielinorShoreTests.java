@@ -47,6 +47,8 @@ final class GielinorShoreTests {
     /** A wall is higher than this. A boulder may lie on top of it, but is not. */
     private static final int BOULDER = 6;
     private static final int ENOUGH_WALLS = 300;
+    /** Where less of the ground's shape than this is Troll Country's, the walls are those of the land beside it. */
+    private static final double TROLL_GROUND = 0.1;
     /** One block in this many may be of something else, as where a boulder has rolled against a wall. */
     private static final int STRAY = 200;
     /** What the ground is made of without the bands. Ore, water and what grew there may be in a wall. */
@@ -146,7 +148,7 @@ final class GielinorShoreTests {
 
     /**
      * No band of Troll Country's rock stops in the middle of a wall. That was so wherever a part of a mountain's face was in the
-     * biome of the sea, and in walls that stand in water. So this looks at every wall, whatever its biome and however high.
+     * biome of the sea, and in walls that stand in water. So this looks at every wall of that land, whatever its biome and however high.
      */
     static void trollBands(QaServerContext q) {
         Map<String, Integer> broken = new TreeMap<>();
@@ -182,7 +184,7 @@ final class GielinorShoreTests {
             int z = (chunkZ << 4) + (column >> 4);
             int top = ground(level, x, z);
             int foot = foot(level, x, z, top);
-            if (top - foot <= BOULDER + 1) {
+            if (top - foot <= BOULDER + 1 || GielinorBiomeSource.trollGround(level, x, z) < TROLL_GROUND) {
                 continue;
             }
             counts[1]++;

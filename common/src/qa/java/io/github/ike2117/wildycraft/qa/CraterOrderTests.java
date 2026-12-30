@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 final class CraterOrderTests {
     /** A square of chunks in the Wilderness, all of which are asked for their craters, and a wide one of which only some are. */
     private static final int CHUNKS = 160;
-    private static final int WIDE = 96;
+    private static final int WIDE = 160;
     private static final int APART = 4;
     /** Shell holes have 100 and never glow. */
     private static final int GLOWING = 30;

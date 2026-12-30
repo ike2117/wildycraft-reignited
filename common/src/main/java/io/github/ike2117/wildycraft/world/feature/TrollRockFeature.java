@@ -39,6 +39,8 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     /** Rock goes this far down at least, and no farther than the last. */
     private static final int THIN = 2;
     private static final int THICK = 240;
+    /** Where less of the ground is Troll Country's than this, it has no more cliffs of that land. */
+    private static final double FADED = 0.05;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     public TrollRockFeature() {
@@ -73,9 +75,9 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
         return placed;
     }
 
-    /** Whether the ground is Troll Country's, and only its biome another's: a patch of the land beside it, a river or the sea. Its cliffs go on there. */
+    /** Whether a cliff is there because of Troll Country, and only its biome another's: a patch of the land beside it, a river or the sea. */
     private static boolean isTrollLand(WorldGenLevel level, int x, int z) {
-        return GielinorBiomeSource.regionAt(level.getLevel(), x, z) == GielinorBiome.TROLL_COUNTRY;
+        return GielinorBiomeSource.trollGround(level.getLevel(), x, z) > FADED;
     }
 
     /** Whether a chunk that is finished has been close enough to a column to do it. */

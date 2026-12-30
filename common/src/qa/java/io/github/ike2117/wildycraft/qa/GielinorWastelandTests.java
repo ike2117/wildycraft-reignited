@@ -40,7 +40,7 @@ final class GielinorWastelandTests {
     /** Craters with a molten core to visit, which are all there are at this grid of places, so many blocks apart. */
     private static final int CORES = 16;
     private static final int APART = 48;
-    private static final int SEARCHED = 120;
+    private static final int SEARCHED = 200;
     /** In every Wilderness, a number below this is a molten core: see WarCratersFeature. */
     private static final int GLOWING = 30;
     /** How many chunks away a structure may start that keeps a crater off it, as in NearbyStructures. */

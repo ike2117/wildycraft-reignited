@@ -65,8 +65,8 @@ final class GielinorLands {
     /** How far from the shore lava may run, and how far from rivers of water, in weirdness. */
     private static final double LAVA_FROM_SEA = 110;
     private static final double LAVA_FROM_RIVER = 0.16;
-    private static final double OASIS_FROM_SEA = 90;
-    private static final double OASIS_FROM_RIVER = 0.13;
+    private static final double OASIS_FROM_SEA = 50;
+    private static final double OASIS_FROM_RIVER = 0.08;
     /** Where the slopes of Karamja's volcanoes are too high for the jungle, in blocks above their foot. */
     private static final double BARE_SLOPES = 54.6;
     /** The same for the Wilderness's, low enough that the biome reaches more than a chunk past the crater on all sides, as it is the one that fills

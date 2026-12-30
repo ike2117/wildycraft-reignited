@@ -121,10 +121,10 @@ public final class GielinorBiomeSource extends BiomeSource {
         return lands.land(lands.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)), false);
     }
 
-    /** The same for a column of a level, or null if that is not Gielinor. */
-    public static @Nullable GielinorBiome regionAt(ServerLevel level, int x, int z) {
+    /** How much of the ground's shape in a column of a level is Troll Country's, from 0 to 1, whatever the biome there. */
+    public static double trollGround(ServerLevel level, int x, int z) {
         GielinorLands lands = GielinorLands.find(level);
-        return lands == null ? null : lands.land(lands.at(x, z), false);
+        return lands == null ? 0 : lands.at(x, z).share(GielinorRegion.TROLL_COUNTRY);
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {
