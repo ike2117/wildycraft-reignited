@@ -1,8 +1,9 @@
 """Gielinor's own woods, saplings, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
-What the woods are made into, such as planks, is in woods.py, and what cinder is made into in stones.py.
+What the woods are made into, such as planks, is in woods.py, and what cinder is made into in stones.py. The obelisk's blocks are in obelisk_blocks.py.
 """
+import obelisk_blocks
 import stones
 import woods
 
@@ -323,6 +324,7 @@ def files(shared, versioned):
         result[maps + "block/strippables.json"] = {"values": woods.strippables()}
     result.update(woods.files(shared, versioned))
     result.update(stones.files(shared, versioned, glowing))
+    result.update(obelisk_blocks.files(shared, versioned, UNLIT))
     # Bark all around, which looks different from block to block for some woods.
     for wood in woods.WOODS:
         result[shared + "/assets/wildycraft/blockstates/%s_wood.json" % wood] = {"variants": {

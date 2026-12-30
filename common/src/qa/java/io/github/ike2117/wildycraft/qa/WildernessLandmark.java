@@ -1,0 +1,188 @@
+package io.github.ike2117.wildycraft.qa;
+
+import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+//? if >=1.21 {
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * An obelisk or a Cinder Keep of the test world, which share one grid. Positions in it are those of its module in tools/gielinor: x is east, y up from
+ * the ground's highest block and z south, with its middle at 0, 0. They are turned the way it is.
+ *
+ * @param origin the chunk that chance picked for it, which is where the game says that it starts
+ */
+record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos origin) {
+    /** Its template, and where its middle is in that: the corner is the northwest one. */
+    enum Kind {
+        OBELISK("wilderness_obelisk", "wilderness_obelisk/obelisk", 9, 10), KEEP("cinder_keep", "cinder_keep/keep", 8, 6);
+
+        final String id;
+        final String template;
+        private final int west;
+        private final int north;
+
+        Kind(String id, String template, int west, int north) {
+            this.id = id;
+            this.template = template;
+            this.west = west;
+            this.north = north;
+        }
+
+        Holder<Structure> holder(ServerLevel level) {
+            ResourceKey<Structure> key = ResourceKey.create(Registries.STRUCTURE, WildycraftMod.id(id));
+            //? if >=26.1 {
+            return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(key);
+            //?} else {
+            /*return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key);
+            *///?}
+        }
+    }
+
+    /** The game puts one at most in each square of a grid. So many squares are searched in each direction from the origin. */
+    private static final int SQUARES = 13;
+    /** As in StructureSites: so far from the middle of the chunk it looks for a place, and so far apart these are. */
+    static final int SEARCHED = 36;
+    private static final int APART = 12;
+
+    /** Those of both kinds within some 2,900 blocks of the origin, the closest first. Call on the server. */
+    static List<WildernessLandmark> all(ServerLevel level) {
+        List<WildernessLandmark> found = new ArrayList<>();
+        for (ChunkPos chunk : chosen(level)) {
+            // Before asking for the chunk, which takes time and memory.
+            if (!mayHaveOne(level, chunk)) {
+                continue;
+            }
+            for (Kind kind : Kind.values()) {
+                StructureStart start = level.getChunk(chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4, ChunkStatus.STRUCTURE_STARTS)
+                        .getStartForStructure(kind.holder(level).value());
+                if (start != null && start.isValid()) {
+                    found.add(new WildernessLandmark(kind, (PoolElementStructurePiece) start.getPieces().get(0), start.getChunkPos()));
+                }
+            }
+        }
+        found.sort(Comparator.comparingDouble(each -> each.at(0, 0, 0).distSqr(BlockPos.ZERO)));
+        return found;
+    }
+
+    /** The chunks that chance picks for one away from the places for temples, whatever land is there. */
+    static List<ChunkPos> chosen(ServerLevel level) {
+        ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("wilderness_landmarks"));
+        //? if >=26.1 {
+        StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(key);
+        //?} else {
+        /*StructureSet set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(key);
+        *///?}
+        RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) set.placement();
+        ServerChunkCache source = level.getChunkSource();
+        List<ChunkPos> chosen = new ArrayList<>();
+        for (int x = -SQUARES; x < SQUARES; x++) {
+            for (int z = -SQUARES; z < SQUARES; z++) {
+                ChunkPos chunk = placement.getPotentialStructureChunk(level.getSeed(), x * placement.spacing(), z * placement.spacing());
+                if (placement.isStructureChunk(source.getGeneratorState(), chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4)) {
+                    chosen.add(chunk);
+                }
+            }
+        }
+        return chosen;
+    }
+
+    /** Whether the middle of any of the places that StructureSites tries around a chunk is in the Wilderness. */
+    private static boolean mayHaveOne(ServerLevel level, ChunkPos chunk) {
+        for (int x = -SEARCHED; x <= SEARCHED; x += APART) {
+            for (int z = -SEARCHED; z <= SEARCHED; z += APART) {
+                if (isWilderness(level, chunk.getMiddleBlockX() + x, chunk.getMiddleBlockZ() + z)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Either part of it. By the map, so without any chunk. */
+    static boolean isWilderness(ServerLevel level, int x, int z) {
+        return ChaosTemple.isWilderness(level, x, z) || isVolcanic(level, x, z);
+    }
+
+    static boolean isVolcanic(ServerLevel level, int x, int z) {
+        ServerChunkCache source = level.getChunkSource();
+        Holder<Biome> biome = source.getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), 16, QuartPos.fromBlock(z), source.randomState().sampler());
+        return biome.is(GielinorBiome.WILDERNESS_VOLCANIC.key());
+    }
+
+    BoundingBox box() {
+        return piece.getBoundingBox();
+    }
+
+    Rotation rotation() {
+        return piece.getRotation();
+    }
+
+    BlockPos at(int x, int y, int z) {
+        return turned(x, y, z).offset(piece.getPosition());
+    }
+
+    /** From the corner of the template, once that is turned. */
+    BlockPos turned(int x, int y, int z) {
+        return StructureTemplate.transform(new BlockPos(x + kind.west, y, z + kind.north), Mirror.NONE, rotation(), BlockPos.ZERO);
+    }
+
+    /** The other way round. */
+    BlockPos local(BlockPos pos) {
+        Rotation back = switch (rotation()) {
+            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+            default -> rotation();
+        };
+        return StructureTemplate.transform(pos.subtract(piece.getPosition()), Mirror.NONE, back, BlockPos.ZERO).offset(-kind.west, 0, -kind.north);
+    }
+
+    /** The same for a point, where whole numbers are the edges between blocks. */
+    Vec3 point(double x, double y, double z) {
+        Vec3 turned = StructureTemplate.transform(new Vec3(x + kind.west, y, z + kind.north), Mirror.NONE, rotation(), BlockPos.ZERO);
+        return turned.add(piece.getPosition().getX(), piece.getPosition().getY(), piece.getPosition().getZ());
+    }
+
+    GielinorMap.Spot spot() {
+        BlockPos middle = at(0, 0, 0);
+        return new GielinorMap.Spot(middle.getX(), middle.getZ());
+    }
+
+    /** Looks from the eyes of someone at one point to another. */
+    void look(GielinorVisit visit, Vec3 eye, Vec3 target) {
+        Vec3 from = point(eye.x, eye.y, eye.z);
+        Vec3 way = point(target.x, target.y, target.z).subtract(from);
+        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
+        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
+        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
+    }
+
+    @Override
+    public String toString() {
+        return kind.id + " at " + spot() + " " + rotation();
+    }
+}

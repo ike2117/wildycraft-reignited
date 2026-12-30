@@ -249,4 +249,16 @@ blocks of one, though not always of the closest.
   behind the steps. It holds bones, prayer potions, Mithril and Adamant, with
   a small chance of a Rune Bar or Dragon Bones.
 
+## Obelisks and Cinder Keeps
+
+Two smaller landmarks stand in the Wilderness and the Volcanic Wilderness, on level ground away from lava. They never stand beside each other or
+beside a temple. `/locate structure wildycraft:wilderness_obelisk` and `/locate structure wildycraft:cinder_keep` point to a place within some 40
+blocks of one.
+
+- **The obelisk.** Four posts with violet lanterns around a square of glowing tiles. It does nothing yet. Its Eye Runestones, Trident Runestones, Inlay
+  Tiles, Violet Lanterns and Obelisk Capstones drop nothing when they are broken, not even with Silk Touch, and cannot be crafted. They are in the
+  creative inventory.
+- **The Cinder Keep.** A ruined watchtower. Go in through the gate in front and take the stairs: first to the watch room, with a brewing stand,
+  and from there to the top. The chest there holds bones, prayer potions, super restores and brewing supplies. Nobody guards it.
+
 There are no monster rooms, villages or other structures yet.

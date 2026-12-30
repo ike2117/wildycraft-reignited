@@ -55,6 +55,8 @@ public final class WildycraftTab {
             "forinthry_stone_wall", "forinthry_bricks", "cracked_forinthry_bricks", "smouldering_forinthry_bricks",
             "forinthry_brick_stairs", "forinthry_brick_slab", "forinthry_brick_wall", "forinthry_pillar", "chiseled_forinthry_stone",
             "smouldering_chiseled_forinthry_stone");
+    private static final List<String> OBELISK = List.of("obelisk_eye_runestone", "obelisk_trident_runestone", "obelisk_inlay_tile",
+            "obelisk_lantern", "obelisk_capstone");
 
     private WildycraftTab() {
     }
@@ -110,6 +112,7 @@ public final class WildycraftTab {
         }
         names.addAll(NATURE);
         names.addAll(STONE);
+        names.addAll(OBELISK);
         return names;
     }
 

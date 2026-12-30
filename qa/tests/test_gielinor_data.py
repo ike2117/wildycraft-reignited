@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import unittest
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -140,6 +141,115 @@ class GielinorData(unittest.TestCase):
             best = re.compile(r"rune_|raw_runite|runite_|dragon_|torva_|bandos_|abyssal_|primordial_|avernic_|scythe_|neitiznot|fighter_torso|superior_bones|"
                               r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted_golden_apple|totem_of_undying|spawner|_spawn_egg")
             self.assertEqual({name for name in chance if name and best.search(name)}, {"wildycraft:rune_bar", "wildycraft:dragon_bones"})
+
+    def templates(self, name):
+        """The blocks of a template as (state, data, position), once for each of its two copies."""
+        for path in ("common/src/main/resources/data/wildycraft/structure", "common/versions/1.20.1/resources/data/wildycraft/structures"):
+            template = read_nbt(gzip.decompress((ROOT / path / (name + ".nbt")).read_bytes()))
+            self.assertEqual((template["DataVersion"], template["entities"]), (3465, []))
+            yield template["size"], [(template["palette"][each["state"]], each.get("nbt"), each["pos"]) for each in template["blocks"]]
+
+    def test_wilderness_obelisk_has_its_details(self):
+        """Four posts on a deck, and nothing to open or to fight."""
+        for size, blocks in self.templates("wilderness_obelisk/obelisk"):
+            self.assertEqual(size, [20, 8, 20])
+            names = [state["Name"] for state, _, _ in blocks]
+            for name, count in {"eye_runestone": 5, "trident_runestone": 4, "inlay_tile": 16, "lantern": 4, "capstone": 4}.items():
+                self.assertEqual(names.count("wildycraft:obelisk_" + name), count, name)
+            self.assertEqual([pos for state, nbt, pos in blocks if nbt], [[9, 0, 10]], "only the anchor has data")
+            self.assertFalse([name for name in names if "spawner" in name or "chest" in name])
+
+    def test_cinder_keep_has_its_details(self):
+        """In the way of 1.20.1, as for the chaos temple."""
+        for size, blocks in self.templates("cinder_keep/keep"):
+            self.assertEqual(size, [19, 24, 23])
+            names = [state["Name"] for state, _, _ in blocks]
+            self.assertEqual([state["Properties"] for state, _, _ in blocks if state["Name"] == "minecraft:chain"], [{"axis": "y"}] * 2)
+            for name, count in {"iron_chain": 0, "jigsaw": 1, "brewing_stand": 1, "campfire": 2, "barrel": 5, "skeleton_skull": 3, "wither_skeleton_skull": 2,
+                                "chest": 1, "spawner": 0, "stripped_charred_log": 0}.items():
+                self.assertEqual(names.count("minecraft:" + name), count, name)
+            self.assertEqual(names.count("wildycraft:stripped_charred_log"), 3)
+            self.assertEqual({state["Properties"]["lit"] for state, _, _ in blocks if state["Name"] == "minecraft:campfire"}, {"true"})
+            banners = [(state["Name"], state["Properties"]["facing"], nbt) for state, nbt, _ in blocks if state["Name"].endswith("banner")]
+            cloth = {"id": "minecraft:banner", "Patterns": [{"Pattern": name, "Color": 15} for name in ("gru", "sku", "bts")]}
+            self.assertCountEqual(banners, [("minecraft:red_wall_banner", side, cloth) for side in ("south", "west")])
+            self.assertEqual([(nbt, pos) for state, nbt, pos in blocks if state["Name"] == "minecraft:chest"],
+                             [({"id": "minecraft:chest", "LootTable": "wildycraft:chests/cinder_keep"}, [10, 15, 2])])
+
+    def test_wilderness_landmarks_keep_apart(self):
+        """The two share a grid, and both keep off the places for temples."""
+        sets = json.loads((ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure_set/wilderness_landmarks.json").read_text(encoding="utf-8"))
+        self.assertEqual([each["structure"] for each in sets["structures"]], ["wildycraft:wilderness_obelisk", "wildycraft:cinder_keep"])
+        placement = sets["placement"]
+        # StructureSites looks up to 36 blocks away, and a keep's path reaches 17 blocks from its middle.
+        self.assertGreater(16 * placement["separation"], 2 * (36 + 17))
+        self.assertEqual(placement["exclusion_zone"]["other_set"], "wildycraft:chaos_temple")
+        self.assertGreaterEqual(16 * placement["exclusion_zone"]["chunk_count"], 2 * 36 + 17 + 17)
+
+    def test_cinder_keep_loot(self):
+        """Bones and potions. Whoever wants metal or gear has to face the temple's guards."""
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            pools = json.loads((ROOT / path / "chests/cinder_keep.json").read_text(encoding="utf-8"))["pools"]
+            names = {entry["name"] for pool in pools for entry in pool["entries"] if "name" in entry}
+            self.assertLessEqual({"minecraft:bone"} | {"wildycraft:" + name for name in (
+                "big_bones", "charred_bones", "prayer_potion_1", "prayer_potion_4", "super_restore_1", "prayer_regeneration_potion_2")}, names)
+            best = re.compile(r"mithril|adamant|rune_|runite|dragon|torva_|bandos_|abyssal_|primordial_|avernic_|scythe|neitiznot|fighter_torso|superior|"
+                              r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted|totem|spawner|_spawn_egg|_bar$|ingot|_sword|_helm|obelisk")
+            self.assertEqual({name for name in names if best.search(name)}, set())
+
+    def test_obelisk_blocks_are_complete(self):
+        """Each has its looks in every version, its name and its place among what pickaxes dig. None drops anything or has a recipe."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import generate
+        import obelisk_blocks
+        assets = ROOT / "common/src/main/resources/assets/wildycraft"
+
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        names = load(assets / "lang/en_us.json")
+        old = ROOT / "common/versions/1.20.1/resources/data"
+        new = ROOT / "common/src/main/resources/data"
+        dug = [load(path)["values"] for path in (new / "minecraft/tags/block/mineable/pickaxe.json", old / "minecraft/tags/blocks/mineable/pickaxe.json")]
+        used = set()
+        for name in obelisk_blocks.BLOCKS:
+            self.assertIn("block.wildycraft." + name, names)
+            for tag in dug:
+                self.assertIn("wildycraft:" + name, tag)
+            for path in (new / "wildycraft/loot_table/blocks", old / "wildycraft/loot_tables/blocks"):
+                self.assertEqual(load(path / (name + ".json")), {"type": "minecraft:block", "random_sequence": "wildycraft:blocks/" + name})
+            self.assertEqual(load(assets / ("models/item/%s.json" % name)), {"parent": "wildycraft:block/" + name})
+            self.assertEqual(load(assets / ("items/%s.json" % name))["model"]["model"], "wildycraft:block/" + name)
+            for version, word in {"1.20.1": "forge_data", "1.21.1": "neoforge_data", "26.1.2": "light_emission"}.items():
+                own = ROOT / ("common/versions/%s/resources/assets/wildycraft" % version) if name in obelisk_blocks.LIT else assets
+                model = load(own / ("models/block/%s.json" % name))
+                self.assertEqual(sum(word in element for element in model["elements"]), int(name in obelisk_blocks.LIT), (name, version))
+                used |= {texture.split("/")[1] for texture in model["textures"].values()}
+        pictures = {path.stem for path in (assets / "textures/block").glob("obelisk_*.png")}
+        self.assertEqual(used - {"forinthry_stone"}, pictures)
+        for picture in pictures:
+            path = assets / ("textures/block/%s.png" % picture)
+            moves = path.with_name(path.name + ".mcmeta").is_file()
+            self.assertEqual(moves, picture.endswith(("_glow", "_core")), picture)
+            self.assertEqual(struct.unpack(">II", path.read_bytes()[16:24]), (16, 64 if moves else 16), picture)
+        for folder in (new, *(ROOT / ("common/versions/%s/resources/data" % version) for version in generate.VERSIONS)):
+            for path in (each for kind in ("recipe", "recipes") for each in folder.glob("*/%s/**/*.json" % kind)):
+                self.assertNotIn("wildycraft:obelisk_", path.read_text(encoding="utf-8"), path)
+
+    def test_obelisk_textures_are_painted(self):
+        """The pictures are the ones that the script paints. Only the pixels count, as not every Python compresses alike."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import obelisk_textures
+
+        def pixels(data):
+            at = data.index(b"IDAT")
+            return zlib.decompress(data[at + 4:at + 4 + struct.unpack(">I", data[at - 4:at])[0]])
+
+        for name, (painter, frames) in obelisk_textures.pictures().items():
+            path = obelisk_textures.FOLDER / ("obelisk_%s.png" % name)
+            self.assertEqual(pixels(path.read_bytes()), pixels(obelisk_textures.png(painter, frames)), name)
 
     def test_lumbridge_castle_has_its_details(self):
         """As above, and what the owner chose: the star over the altar, and no bed."""

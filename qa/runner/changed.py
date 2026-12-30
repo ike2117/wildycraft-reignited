@@ -51,6 +51,8 @@ _WOOD_RE = re.compile(
     r")(?:[_./]|$)"
 )
 _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
+# The Wilderness's obelisks with their blocks, and the Cinder Keeps.
+_LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_landmarks|/obelisk_|/world/block/obeliskblocks?\.java$")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")
@@ -261,6 +263,13 @@ def _rules() -> tuple[_Rule, ...]:
             name="gielinor features",
             match=lambda p: "/world/feature/" in f"/{p}",
             tags=("trees", "worldgen-chunks"),
+        ),
+        _Rule(
+            name="wilderness landmarks",
+            # Before the rules for worldgen and for stone, which would take "cinder" for its own.
+            match=lambda p: bool(_LANDMARK_RE.search(f"/{p.lower()}")),
+            tags=("wilderness", "worldgen-chunks"),
+            pictures_for=lambda p: ("wilderness",) if _is_under_assets(p.lower()) or p.lower().endswith(".nbt") else (),
         ),
         _Rule(
             name="gielinor worldgen",

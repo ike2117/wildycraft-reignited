@@ -16,9 +16,13 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `blocks.py` | The logs, leaves, saplings, mushrooms and cinder: block states, models, loot and tags. `GielinorBlocks` in Java registers them |
 | `woods.py` | What each wood is made into, from planks to boats, and the prayer altars of all woods. `GielinorWood`, `GielinorBoats` and `WoodenAltars` in Java register them |
 | `stones.py` | What Forinthry Cinder is smelted into, and the stairs, walls and so on of that. `ForinthryStone` in Java registers them |
+| `obelisk_blocks.py` | The five blocks of the Wilderness's obelisk, which drop nothing and have no recipes. `ObeliskBlocks` in Java registers them |
+| `obelisk_textures.py` | A script of its own that paints their textures. Run it after changing it: `generate.py` does not |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |
 | `chaos_temple.py` | The blocks of the Wilderness's chaos temple |
+| `wilderness_obelisk.py` | The blocks of the Wilderness's obelisk |
+| `cinder_keep.py` | The blocks of the Cinder Keep, the Wilderness's watchtower |
 | `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
 | `nbt.py` | A small writer for the binary format of templates |
 | `surface.py` | Surface rules: what the ground is made of |
@@ -94,7 +98,9 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - `woods.py` can write vanilla's own files, with `minecraft` as the namespace. Compare them with those in Minecraft's jar after a change.
 - The blocks of `stones.py` are for builders and structures. They are not in `BLOCKS` in `blocks.py`, whose `ground` grows plants. A recipe is named after
   what it makes, and those for a stonecutter after what they take as well, so that none overwrites another.
-- The chaos temple draws random numbers for its wear. One draw more or less changes every stone after it.
+- The chaos temple, the obelisk and the Cinder Keep draw random numbers for their wear. One draw more or less changes every stone after it.
+- The obelisk and the Cinder Keep share the structure set `wilderness_landmarks`, so that they never meet, and it has an `exclusion_zone` around the
+  places for chaos temples. A set can have only one of those, so a new landmark of the Wilderness should go into the same set.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
 - A new wood of vanilla's needs an altar in `woods.py` and `WoodenAltars`. Until then its planks make the oak one.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for

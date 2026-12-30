@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins and Lumbridge Castle exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, and the Wilderness's obelisks and Cinder Keeps exist. All else is still to come.
 
 ## Approach
 
@@ -42,6 +42,18 @@ player. In the test world, with wither skeletons as the temple's only monster in
 in four times 1,200 ticks: by day and by night, with a player inside and 46 blocks away. Around it were 70 other
 monsters, which is all that the game allows. So its `spawn_overrides` have an empty list, which keeps creepers from
 appearing in it, and the guards come from `StructureGuards`.
+
+## The Wilderness's landmarks
+
+Two structures of the type `wildycraft:gielinor` stand in both parts of the Wilderness. Their looks come from `prototypes/wilderness-landmarks`.
+
+- **The obelisk** (`wilderness_obelisk`, prototype `od7`): four lantern posts on a deck of 11x11 blocks, with a level place of 5x5 in the middle for a
+  later teleport. It has no chest. Its five blocks (`ObeliskBlocks` in Java) are each complete alone, have no recipes and drop nothing, however
+  they are broken.
+- **The Cinder Keep** (`cinder_keep`, prototype `wa3`): a square watchtower with a torn corner. Stairs lead to a watch room and to a chest on top with
+  bones and potions. Nobody guards it, so its loot stays below the temple's.
+- **Where they stand.** They share the structure set `wilderness_landmarks`, so one square of 14 chunks has one of them at most and two never meet.
+  Its `exclusion_zone` keeps both off the places for temples. `/locate` finds each kind on its own.
 
 ## The ground for Lumbridge Castle
 
@@ -125,7 +137,7 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 | --- | --- | --- | --- | --- |
 | Done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle arrives. Oak Prayer Altar, furnaces, anvil, starter chests. A bridge or a dock beside it |
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
-| P0 | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by. Bone and potion loot, and later fast travel |
+| Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |

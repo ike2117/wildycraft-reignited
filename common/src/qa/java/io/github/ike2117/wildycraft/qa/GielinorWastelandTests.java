@@ -15,7 +15,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+//? if >=1.21 {
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /** The ground of the Wilderness: broad and calm to look at, and hard but never impossible to cross. The places fit the test world's seed. */
 final class GielinorWastelandTests {
@@ -29,12 +36,14 @@ final class GielinorWastelandTests {
     /** In thousandths: steps higher than one block between two columns, without which there would be no obstacles. */
     private static final int WALLS = 15;
     private static final int CRATERS = 160;
-    /** Craters with a molten core to visit, and where to look for them: at a grid of places so many blocks apart. */
-    private static final int CORES = 12;
+    /** Craters with a molten core to visit, which are all there are at this grid of places, so many blocks apart. */
+    private static final int CORES = 16;
     private static final int APART = 48;
     private static final int SEARCHED = 120;
     /** In every Wilderness, a number below this is a molten core: see WarCratersFeature. */
     private static final int GLOWING = 30;
+    /** How many chunks away a structure may start that keeps a crater off it, as in NearbyStructures. */
+    private static final int STARTS = 8;
     private static final int UNEVEN = 2;
     private static final int SIDES = 32;
     /** Cinder with fronts and badlands, a volcano's foot, and the dark rock of the volcanic land. */
@@ -83,14 +92,18 @@ final class GielinorWastelandTests {
         battlefield.setAccessible(true);
         List<BlockPos> middles = q.server(() -> {
             Set<BlockPos> found = new LinkedHashSet<>();
+            Set<BlockPos> displaced = new LinkedHashSet<>();
             for (int i = 0; i < SEARCHED * SEARCHED && found.size() < CORES; i++) {
                 BlockPos chunk = new BlockPos((i % SEARCHED - SEARCHED / 2) * APART, 0, (i / SEARCHED - SEARCHED / 2) * APART);
                 for (Object crater : (List<?>) craters.invoke(null, battlefield.newInstance(GielinorMap.level(q), chunk))) {
                     if ((int) QaReflect.get(crater, "glow") < GLOWING) {
-                        found.add(new BlockPos((int) QaReflect.get(crater, "x"), 0, (int) QaReflect.get(crater, "z")));
+                        BlockPos middle = new BlockPos((int) QaReflect.get(crater, "x"), 0, (int) QaReflect.get(crater, "z"));
+                        int reach = CraterShape.reach((int) QaReflect.get(crater, "radius"));
+                        (isByStructure(GielinorMap.level(q), middle, reach) ? displaced : found).add(middle);
                     }
                 }
             }
+            q.note("no craters beside structures at " + displaced);
             return List.copyOf(found);
         });
         int cores = 0;
@@ -99,6 +112,22 @@ final class GielinorWastelandTests {
         }
         q.note(cores + " of " + middles.size() + " craters have lava in the middle, and each of them a level core");
         QaServerContext.check(cores * 4 >= CORES, "only " + cores + " of " + middles.size() + " craters have lava in the middle");
+    }
+
+    /** Whether a structure keeps a crater from being dug. The feature only knows about those while it makes a chunk, so its list here has such craters too. */
+    private static boolean isByStructure(ServerLevel level, BlockPos middle, int reach) {
+        int side = 2 * STARTS + 1;
+        for (int i = 0; i < side * side; i++) {
+            int x = (middle.getX() >> 4) + i % side - STARTS;
+            int z = (middle.getZ() >> 4) + i / side - STARTS;
+            for (StructureStart start : level.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values()) {
+                BoundingBox box = start.getBoundingBox();
+                if (start.isValid() && box.intersects(middle.getX() - reach, middle.getZ() - reach, middle.getX() + reach, middle.getZ() + reach)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Whether there is lava in a crater's middle, and not only magma, as where the ground was uneven. If there is, all that surely belongs to its core has to be about as high. */

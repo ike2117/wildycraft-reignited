@@ -170,6 +170,9 @@ final class QaTests {
         tests.put("gielinor.chaos_temple", ChaosTempleTests::generates);
         tests.put("gielinor.chaos_temple_guards", ChaosTempleTests::guards);
         tests.put("gielinor.chaos_temple_guards_return", ChaosTempleTests::guardsReturn);
+        tests.put("gielinor.obelisk_blocks", WildernessLandmarkTests::obeliskBlocks);
+        tests.put("gielinor.wilderness_obelisk", WildernessLandmarkTests::obelisk);
+        tests.put("gielinor.cinder_keep", WildernessLandmarkTests::cinderKeep);
         tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
         tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
         tests.put("teleport.return_rules", HomeTeleportTests::returnRules);

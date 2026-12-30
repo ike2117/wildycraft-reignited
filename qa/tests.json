@@ -1752,6 +1752,58 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.obelisk_blocks",
+      "tags": [
+        "wilderness",
+        "visuals"
+      ],
+      "screenshots": [],
+      "pictures": [
+        "obelisk_blocks-showcase.png",
+        "obelisk_blocks-items.png"
+      ]
+    },
+    {
+      "id": "gielinor.wilderness_obelisk",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "wilderness_obelisk-front.png"
+      ],
+      "pictures": [
+        "wilderness_obelisk-pad.png",
+        "wilderness_obelisk-distance.png",
+        "wilderness_obelisk-back.png",
+        "wilderness_obelisk-side.png",
+        "wilderness_obelisk-second.png",
+        "wilderness_obelisk-third.png"
+      ]
+    },
+    {
+      "id": "gielinor.cinder_keep",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "cinder_keep-exterior.png"
+      ],
+      "pictures": [
+        "cinder_keep-interior.png",
+        "cinder_keep-summit.png",
+        "cinder_keep-back.png",
+        "cinder_keep-distance.png",
+        "cinder_keep-west.png",
+        "cinder_keep-watch_room.png",
+        "cinder_keep-second.png",
+        "cinder_keep-third.png"
+      ]
+    },
+    {
       "id": "teleport.round_trip",
       "tags": [
         "teleport",
