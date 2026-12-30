@@ -136,7 +136,7 @@ public final class GielinorWorld {
 
     /** Says at the start what every chunk would fail with later. */
     private static void check(ServerLevel level) {
-        String problem = GielinorAtlas.problem(level);
+        String problem = GielinorLands.problem(level);
         if (problem != null) {
             WildycraftMod.LOGGER.error("{}: {}", level.dimension(), problem);
         }

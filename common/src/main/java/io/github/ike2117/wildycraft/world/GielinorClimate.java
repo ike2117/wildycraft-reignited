@@ -2,9 +2,18 @@ package io.github.ike2117.wildycraft.world;
 
 import net.minecraft.util.Mth;
 
-/** Decides a column's biome from its climate and the height of its ground. Pure functions, called from many threads. */
+/**
+ * Decides whose land a column is from its climate, and its biome from that and the height of its ground. Pure functions, called
+ * from many threads.
+ *
+ * <p>Temperature splits the world into cold, cool, warm and hot belts, so that cold and hot lands never meet, and humidity splits a
+ * belt into lands. The numbers here, together with the two noises in {@code tools/gielinor/terrain.py}, make each land about as
+ * wide as it is meant to be. They depend on each other: a land that gets more humidity takes it from its neighbours. The test
+ * {@code gielinor.region_sizes} measures them.
+ */
 final class GielinorClimate {
-    private static final double SEA_LEVEL = 63;
+    static final double SEA_LEVEL = 63;
+    private static final double BLOCKS_PER_OFFSET = 128;
     /** Ground below this is under water, apart from what the 3D noise adds. */
     private static final double WATERLINE = SEA_LEVEL - 1.5;
     private static final double BEACH_TOP = SEA_LEVEL + 3;
@@ -16,19 +25,54 @@ final class GielinorClimate {
     /** Rivers run where weirdness is near zero, unless erosion is so low that the valley is a mountain pass. */
     private static final double RIVER = 0.05;
     private static final double MOUNTAIN = -0.375;
-    /** Temperatures between the cold, cool, warm and hot lands beyond the map. */
-    private static final double COLD = -0.27;
-    private static final double MILD = 0;
-    /** The Fremennik lands beyond the map are mountains where erosion is below this. */
-    private static final double PEAKS = -0.35;
-    private static final double HOT = 0.31;
+
+    /** Temperatures between the cold, cool, warm and hot lands. */
+    static final double COLD = -0.225;
+    static final double MILD = 0.025;
+    static final double HOT = 0.16;
+    /** Humidities between which the cold land is Troll Country. It is the Fremennik's on both sides, or it would be too wide. */
+    private static final double TROLL_FROM = -0.105;
+    private static final double TROLL_TO = 0.225;
+    /** The cool lands: the Wilderness below the first, Morytania from the second. */
+    private static final double WILD = -0.143;
+    private static final double BOGGY = 0.308;
+    /** Where the two would meet if there were no Misthalin between them. */
+    private static final double BETWEEN = 0.08;
+    /** The warm lands: Tirannwn is more humid than this. */
+    private static final double ELVEN = 0.305;
+    /** The hot lands: desert below the first, and jungle from the second. */
+    private static final double ARID = -0.18;
+    private static final double JUNGLE = 0.308;
+    /** Half the width of the climate over which one land's ground goes over into the next one's. */
+    private static final double SOFT = 0.045;
+    /** The Wilderness is volcanic so far inside its own climate. */
+    private static final double VOLCANIC = 0.083;
 
     private GielinorClimate() {
     }
 
+    static double smoothstep(double from, double to, double value) {
+        double t = Mth.clamp((value - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** The depth function has the ground at Y = 128 + 128 * offset. */
+    static double offsetOf(double y) {
+        return y / BLOCKS_PER_OFFSET - 1;
+    }
+
+    static double heightOf(double offset) {
+        return (offset + 1) * BLOCKS_PER_OFFSET;
+    }
+
+    /** So many blocks as a height offset. */
+    static double offsets(double blocks) {
+        return blocks / BLOCKS_PER_OFFSET;
+    }
+
     /** The Y of the ground, before 3D noise, from the terrain's depth function at a given Y. */
     static double surfaceHeight(double depth, int y) {
-        return y + depth * 128;
+        return y + depth * BLOCKS_PER_OFFSET;
     }
 
     /** Whether a column is in the sea, whatever land it would be otherwise. */
@@ -80,72 +124,84 @@ final class GielinorClimate {
         };
     }
 
-    /** The temperature at which {@link #land} chooses a biome, or its like for the islands, which have no part in that. */
-    static double warmth(GielinorBiome biome) {
-        return switch (biome) {
-            case FREMENNIK_ICELANDS, FREMENNIK_PEAKS, TROLL_COUNTRY -> -0.6;
-            case WILDERNESS, WILDERNESS_VOLCANIC, MORYTANIA_FOREST, MORYTANIA_SWAMP -> -0.13;
-            case KANDARIN_WOODLANDS, TIRANNWN_FOREST, FOSSIL_MUSHROOM_FOREST -> 0.15;
-            case KHARIDIAN_DESERT, KARAMJA_JUNGLE, VARLAMORE_SAVANNAH -> 0.5;
-            default -> 0;
-        };
-    }
+    // ---- Whose land it is ----
 
-    /** The humidity at which {@link #land} chooses a biome. */
-    static double wetness(GielinorBiome biome) {
-        return switch (biome) {
-            case WILDERNESS_VOLCANIC -> -0.6;
-            case FOSSIL_MUSHROOM_FOREST -> 0.6;
-            case WILDERNESS, TROLL_COUNTRY -> -0.34;
-            case KHARIDIAN_DESERT -> -0.4;
-            case KANDARIN_WOODLANDS -> 0.05;
-            case VARLAMORE_SAVANNAH -> 0.03;
-            case KARAMJA_JUNGLE -> 0.24;
-            case TIRANNWN_FOREST, MORYTANIA_SWAMP -> 0.4;
-            case MORYTANIA_FOREST, FREMENNIK_ICELANDS, FREMENNIK_PEAKS -> 0.35;
-            default -> -0.1;
-        };
+    /**
+     * Whose land it is by the climate alone.
+     *
+     * @param room how much of its climate Misthalin has: 1 nearly everywhere, and less the closer one is to the Misthalin around the
+     *        origin. So no other part of it lies against that one, which would make it larger in some worlds than in others.
+     */
+    static GielinorRegion region(double temperature, double humidity, double room) {
+        if (temperature < COLD) {
+            return humidity >= TROLL_FROM && humidity < TROLL_TO ? GielinorRegion.TROLL_COUNTRY : GielinorRegion.FREMENNIK;
+        }
+        if (temperature < MILD) {
+            if (humidity < wild(room)) {
+                return GielinorRegion.WILDERNESS;
+            }
+            return humidity < boggy(room) ? GielinorRegion.MISTHALIN : GielinorRegion.MORYTANIA;
+        }
+        if (temperature < HOT) {
+            return humidity < ELVEN ? GielinorRegion.KANDARIN : GielinorRegion.TIRANNWN;
+        }
+        if (humidity < ARID) {
+            return GielinorRegion.DESERT;
+        }
+        return humidity < JUNGLE ? GielinorRegion.VARLAMORE : GielinorRegion.KARAMJA;
     }
 
     /**
-     * Whose land it is beyond the map. Temperature changes over several thousand blocks and splits the world into wide
-     * belts, so that cold and hot lands never meet, and humidity splits a belt into lands. Erosion, which changes much
-     * faster, only tells apart biomes that belong together. Karamja and Fossil Island are islands on the map and nowhere else.
+     * How much of a position is each region's, which goes from 1 to 0 around its borders. All of them together are 1. More than half
+     * is only ever the share of the {@link #region} itself.
      */
-    static GielinorBiome land(double temperature, double humidity, double erosion) {
-        if (temperature < COLD) {
-            boolean high = humidity - 0.2 * Mth.clamp(-erosion - 0.25, 0, 0.5) < 0.02;
-            if (high) {
-                return GielinorBiome.TROLL_COUNTRY;
-            }
-            return erosion < PEAKS ? GielinorBiome.FREMENNIK_PEAKS : GielinorBiome.FREMENNIK_ICELANDS;
-        }
-        if (temperature < MILD) {
-            return coolLand(temperature, humidity, erosion);
-        }
-        if (temperature <= HOT) {
-            return warmLand(humidity);
-        }
-        return humidity < -0.12 ? GielinorBiome.KHARIDIAN_DESERT : GielinorBiome.VARLAMORE_SAVANNAH;
+    static void shares(double temperature, double humidity, double room, double[] shares) {
+        double notCold = above(temperature, COLD);
+        double notCool = above(temperature, MILD);
+        double hot = above(temperature, HOT);
+        double cold = 1 - notCold;
+        double cool = notCold - notCool;
+        double warm = notCool - hot;
+        double troll = above(humidity, TROLL_FROM) - above(humidity, TROLL_TO);
+        shares[GielinorRegion.TROLL_COUNTRY.ordinal()] = cold * troll;
+        shares[GielinorRegion.FREMENNIK.ordinal()] = cold * (1 - troll);
+        double notWild = above(humidity, wild(room));
+        double boggy = above(humidity, boggy(room));
+        shares[GielinorRegion.WILDERNESS.ordinal()] = cool * (1 - notWild);
+        shares[GielinorRegion.MISTHALIN.ordinal()] = cool * (notWild - boggy);
+        shares[GielinorRegion.MORYTANIA.ordinal()] = cool * boggy;
+        double elven = above(humidity, ELVEN);
+        shares[GielinorRegion.KANDARIN.ordinal()] = warm * (1 - elven);
+        shares[GielinorRegion.TIRANNWN.ordinal()] = warm * elven;
+        double notArid = above(humidity, ARID);
+        double jungle = above(humidity, JUNGLE);
+        shares[GielinorRegion.DESERT.ordinal()] = hot * (1 - notArid);
+        shares[GielinorRegion.VARLAMORE.ordinal()] = hot * (notArid - jungle);
+        shares[GielinorRegion.KARAMJA.ordinal()] = hot * jungle;
+        shares[GielinorRegion.FOSSIL_ISLAND.ordinal()] = 0;
     }
 
-    private static GielinorBiome coolLand(double temperature, double humidity, double erosion) {
-        if (humidity < -0.15) {
-            // Well inside the Wilderness, away from the snow and from the warm lands.
-            boolean volcanic = humidity < -0.42 && temperature >= -0.2 && temperature < -0.04;
-            return volcanic ? GielinorBiome.WILDERNESS_VOLCANIC : GielinorBiome.WILDERNESS;
-        }
-        if (humidity < 0.12) {
-            return GielinorBiome.MISTHALIN_PLAINS;
-        }
-        boolean swamp = erosion > 0.05 && (humidity >= 0.3 || humidity >= 0.18 && erosion > 0.35);
-        return swamp ? GielinorBiome.MORYTANIA_SWAMP : GielinorBiome.MORYTANIA_FOREST;
+    private static double above(double value, double border) {
+        return smoothstep(border - SOFT, border + SOFT, value);
     }
 
-    private static GielinorBiome warmLand(double humidity) {
-        if (humidity < -0.1) {
-            return GielinorBiome.MISTHALIN_PLAINS;
-        }
-        return humidity < 0.2 ? GielinorBiome.KANDARIN_WOODLANDS : GielinorBiome.TIRANNWN_FOREST;
+    private static double wild(double room) {
+        return Mth.lerp(room, BETWEEN, WILD);
+    }
+
+    private static double boggy(double room) {
+        return Mth.lerp(room, BETWEEN, BOGGY);
+    }
+
+    /** How far inside the volcanic part of the Wilderness a climate is; negative outside. That is the middle of a Wilderness, away from other lands. */
+    static double volcanic(double temperature, double humidity) {
+        return Math.min(WILD - humidity, Math.min(temperature - COLD, MILD - temperature)) - VOLCANIC;
+    }
+
+    /** Whether a volcano may be about: only in and beside the Wilderness and Karamja. */
+    static boolean mayHaveVolcano(double temperature, double humidity) {
+        double beside = 4 * SOFT;
+        return temperature > COLD - beside && temperature < MILD + beside && humidity < BETWEEN + beside
+                || temperature > HOT - beside && humidity > JUNGLE - beside;
     }
 }

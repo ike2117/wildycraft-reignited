@@ -115,7 +115,7 @@ final class LumbridgeBank {
             }
         }
         // Less and less with the distance.
-        int moved = (int) Math.round(height + (top - height) * GielinorAtlas.smoothstep(0, 1, least / ground.reach()));
+        int moved = (int) Math.round(height + (top - height) * GielinorClimate.smoothstep(0, 1, least / ground.reach()));
         if (moved <= top) {
             return moved;
         }

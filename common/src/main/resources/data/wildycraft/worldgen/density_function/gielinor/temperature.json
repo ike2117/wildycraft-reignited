@@ -3,10 +3,10 @@
   "argument": {
     "type": "minecraft:shifted_noise",
     "noise": "wildycraft:gielinor_temperature",
-    "shift_x": "minecraft:shift_x",
+    "shift_x": "wildycraft:gielinor/bend_x",
     "shift_y": 0.0,
-    "shift_z": "minecraft:shift_z",
-    "xz_scale": 0.2,
+    "shift_z": "wildycraft:gielinor/bend_z",
+    "xz_scale": 0.4,
     "y_scale": 0.0
   }
 }

@@ -89,7 +89,7 @@ TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
 TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
 # The Wilderness's broad areas. MagmaVents in Java has the lower number, too.
 WASTELAND = "wildycraft:gielinor_wasteland"
-# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorAtlas has the numbers of the water.
+# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorGround has the numbers of the water.
 TAR_RIM, TAR_POOL = 0.105, 0.47
 # Nothing of the sea's or a beach's sand is higher than this.
 SAND_TOP = 66

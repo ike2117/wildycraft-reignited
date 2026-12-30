@@ -2,38 +2,33 @@ package io.github.ike2117.wildycraft.world;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * The oases of a map's Kharidian Desert: hollows in the sand down to the level of the sea, so that there is water in the lowest
- * parts, with desert on all sides. They lie at positions in the world and not at warped ones, or some would be torn. The
- * ground sinks towards them from far outside their biome, and what grows and lies there follows from its height.
+ * The oases of the Kharidian Desert: hollows in the sand down to the level of the sea, so that there is water in the lowest
+ * parts, with desert on all sides. There is room for one in each cell of a grid. The ground sinks towards them from far outside
+ * their biome, and what grows and lies there follows from its height. For one thread.
  */
 final class GielinorOases {
-    static final GielinorOases NONE = new GielinorOases(List.of());
-
-    /** Sets the seed of their places apart from all else that follows from the map's. */
+    /** Sets the seed of their places apart from all else that follows from the world's. */
     private static final long SALT = 0x0A515L;
-    /** Places are tried at one in so many blocks, up to this distance along each axis. */
-    private static final int GRID = 32;
-    private static final int REACH = 3200;
-    private static final int ACROSS = 2 * REACH / GRID;
-    private static final int MOST = 9;
-    /** With fewer than this, smaller ones fill what room is left. */
-    private static final int ENOUGH = 3;
+    private static final int CELL = 420;
+    /** Places are only tried in the middle part of a cell. */
+    private static final double FROM = 0.2;
     /** The distance between the middles of two. */
-    private static final double APART = 350;
+    private static final double APART = 340;
     /** The radii of the biome, before its edge is made ragged. */
     private static final double SMALLEST = 74;
     private static final double LARGEST = 100;
-    /** How far the desert has to go on around one, in its radii. Where a desert has no room for that, less will do, for smaller ones. */
-    private static final double[] ROOMS = {1.7, 1.4, 1.15, 1, 1, 1};
-    private static final double[] SIZES = {1, 0.8, 0.65, 0.5, 0.45, 0.35};
-    /** Blocks of desert that there have to be beyond the ragged edge. Less is for deserts that would have no oasis. */
-    private static final double[] MARGINS = {52, 52, 52, 52, 16, 8};
-    private static final int DIRECTIONS = 24;
+    /** How far the desert has to go on around one, in its radii. Where a desert has no room for that, smaller ones are tried. */
+    private static final double ROOM = 1.4;
+    private static final double[] SIZES = {1, 1, 1, 0.8, 0.8, 0.8, 0.65, 0.65, 0.5, 0.5};
+    /** Blocks of desert that there have to be beyond the ragged edge. */
+    private static final double MARGIN = 30;
+    private static final int DIRECTIONS = 12;
     private static final double TURN = 2 * Math.PI;
 
     /** In the border noise: the height at which it shapes oases, how much finer it is there, and how much it does. */
@@ -59,8 +54,8 @@ final class GielinorOases {
     }
 
     /** An oasis with one larger pond close to its middle and small ones around that. */
-    record Oasis(double x, double z, double radius, List<Pond> ponds) {
-        private static Oasis at(double x, double z, double radius, RandomSource random) {
+    record Oasis(double x, double z, double radius, long rank, List<Pond> ponds) {
+        private static Oasis at(double x, double z, double radius, long rank, Random random) {
             List<Pond> ponds = new ArrayList<>();
             ponds.add(new Pond(x, z, radius * (0.27 + 0.06 * random.nextDouble())));
             double angle = random.nextDouble() * TURN;
@@ -70,7 +65,7 @@ final class GielinorOases {
                         radius * (0.08 + 0.05 * random.nextDouble())));
                 angle += TURN * (0.25 + 0.15 * random.nextDouble());
             }
-            return new Oasis(x, z, radius, List.copyOf(ponds));
+            return new Oasis(x, z, radius, rank, List.copyOf(ponds));
         }
 
         private double distanceTo(double blockX, double blockZ) {
@@ -78,63 +73,55 @@ final class GielinorOases {
         }
     }
 
-    private final List<Oasis> all;
+    private final GielinorLands lands;
+    private final LandCells<Oasis> places = new LandCells<>(this::seek);
+    private final LandCells<Oasis> oases = new LandCells<>(this::settle);
 
-    private GielinorOases(List<Oasis> all) {
-        this.all = List.copyOf(all);
+    GielinorOases(GielinorLands lands) {
+        this.lands = lands;
     }
 
-    List<Oasis> all() {
-        return all;
+    private static int cell(double block) {
+        return Mth.floor(block / CELL);
     }
 
-    /** Finds places in a map's desert. There is one at the least wherever a desert is wider than a small oasis and the margin around it. */
-    static GielinorOases plan(GielinorAtlas atlas) {
-        List<Oasis> found = new ArrayList<>();
-        byte[] desert = new byte[ACROSS * ACROSS];
-        for (int i = 0; i < ROOMS.length && found.size() < (MARGINS[i] == MARGINS[0] ? ENOUGH : 1); i++) {
-            plan(atlas, i, found, desert);
+    /** The oasis of a cell, unless one beside it is too close and chance has that go first. */
+    private @Nullable Oasis settle(int cellX, int cellZ) {
+        Oasis own = places.at(cellX, cellZ);
+        if (own == null) {
+            return null;
         }
-        return new GielinorOases(found);
-    }
-
-    private static void plan(GielinorAtlas atlas, int attempt, List<Oasis> found, byte[] desert) {
-        RandomSource random = RandomSource.create(atlas.seed() ^ SALT);
-        int[] cells = new int[ACROSS * ACROSS];
-        for (int i = 0; i < cells.length; i++) {
-            // In an order drawn by chance, or all would be as far to one side of the desert as they can.
-            int other = random.nextInt(i + 1);
-            cells[i] = cells[other];
-            cells[other] = i;
-        }
-        for (int i = 0; i < cells.length && found.size() < MOST; i++) {
-            int cell = cells[i];
-            double x = cell / ACROSS * GRID - REACH;
-            double z = cell % ACROSS * GRID - REACH;
-            if (!isDesert(atlas, desert, cell, x, z) || found.stream().anyMatch(oasis -> oasis.distanceTo(x, z) < APART)) {
-                continue;
-            }
-            Oasis oasis = Oasis.at(x, z, SIZES[attempt] * Mth.lerp(random.nextDouble(), SMALLEST, LARGEST), random);
-            if (hasRoom(atlas, oasis, ROOMS[attempt], MARGINS[attempt])) {
-                found.add(oasis);
+        for (int i = 0; i < 9; i++) {
+            Oasis other = i == 4 ? null : places.at(cellX + i % 3 - 1, cellZ + i / 3 - 1);
+            if (other != null && other.rank() < own.rank() && other.distanceTo(own.x(), own.z()) < APART) {
+                return null;
             }
         }
+        return own;
     }
 
-    private static boolean isDesert(GielinorAtlas atlas, byte[] cache, int cell, double x, double z) {
-        byte known = cache[cell];
-        if (known == 0) {
-            known = atlas.isDesert(x, z) ? (byte) 2 : (byte) 1;
-            cache[cell] = known;
+    private @Nullable Oasis seek(int cellX, int cellZ) {
+        Random random = new Random(LandCells.hash(lands.seed() ^ SALT, cellX, cellZ));
+        long rank = random.nextLong();
+        for (double size : SIZES) {
+            double x = (cellX + FROM + (1 - 2 * FROM) * random.nextDouble()) * CELL;
+            double z = (cellZ + FROM + (1 - 2 * FROM) * random.nextDouble()) * CELL;
+            double radius = size * Mth.lerp(random.nextDouble(), SMALLEST, LARGEST);
+            if (hasRoom(x, z, radius)) {
+                return Oasis.at(x, z, radius, rank, random);
+            }
         }
-        return known == 2;
+        return null;
     }
 
-    private static boolean hasRoom(GielinorAtlas atlas, Oasis oasis, double room, double margin) {
+    private boolean hasRoom(double x, double z, double radius) {
+        if (!lands.isOpenDesert(lands.probe(x, z))) {
+            return false;
+        }
         for (int i = 0; i < 2 * DIRECTIONS; i++) {
-            double away = Math.max(oasis.radius() * room, oasis.radius() * WIDEST + margin) * (i < DIRECTIONS ? 1 : 0.5);
+            double away = Math.max(radius * ROOM, radius * WIDEST + MARGIN) * (i < DIRECTIONS ? 1 : 0.5);
             double angle = TURN * i / DIRECTIONS;
-            if (!atlas.isDesert(oasis.x() + away * StrictMath.cos(angle), oasis.z() + away * StrictMath.sin(angle))) {
+            if (!lands.isOpenDesert(lands.probe(x + away * StrictMath.cos(angle), z + away * StrictMath.sin(angle)))) {
                 return false;
             }
         }
@@ -143,9 +130,10 @@ final class GielinorOases {
 
     /** Whether a position is in an oasis, by its biome. */
     boolean isIn(NormalNoise borders, double x, double z) {
-        for (Oasis oasis : all) {
-            double distance = oasis.distanceTo(x, z);
-            if (distance < oasis.radius() * (1 + RAGGED)) {
+        for (int i = 0; i < 9; i++) {
+            Oasis oasis = oases.at(cell(x) + i % 3 - 1, cell(z) + i / 3 - 1);
+            double distance = oasis == null ? Double.MAX_VALUE : oasis.distanceTo(x, z);
+            if (oasis != null && distance < oasis.radius() * (1 + RAGGED)) {
                 return distance < oasis.radius() * raggedness(borders, x, z);
             }
         }
@@ -164,12 +152,13 @@ final class GielinorOases {
         double most = 0;
         double sum = 0;
         double ground = 0;
-        for (Oasis oasis : all) {
-            double distance = oasis.distanceTo(x, z);
-            if (distance < oasis.radius() * DESERT) {
+        for (int i = 0; i < 9; i++) {
+            Oasis oasis = oases.at(cell(x) + i % 3 - 1, cell(z) + i / 3 - 1);
+            double distance = oasis == null ? Double.MAX_VALUE : oasis.distanceTo(x, z);
+            if (oasis != null && distance < oasis.radius() * DESERT) {
                 double raggedness = raggedness(borders, x, z);
                 // The ragged part fades out with the oasis itself, or the ground would have a step where that ends.
-                double own = 1 - GielinorAtlas.smoothstep(HOLLOW, DESERT, Math.max(distance, distance / raggedness) / oasis.radius());
+                double own = 1 - GielinorClimate.smoothstep(HOLLOW, DESERT, Math.max(distance, distance / raggedness) / oasis.radius());
                 if (own > 0) {
                     most = Math.max(most, own);
                     sum += own;
@@ -188,7 +177,7 @@ final class GielinorOases {
             double distance = Math.sqrt(Mth.square(x - pond.x()) + Mth.square(z - pond.z()));
             dry = Math.min(dry, distance / raggedness - pond.radius());
         }
-        return SHORE - DEPTH * GielinorAtlas.smoothstep(0, BED, -dry) + BANK * GielinorAtlas.smoothstep(0, BANK_WIDTH, dry)
-                + SLOPE * GielinorAtlas.smoothstep(BANK_WIDTH, 0.8 * oasis.radius(), dry);
+        return SHORE - DEPTH * GielinorClimate.smoothstep(0, BED, -dry) + BANK * GielinorClimate.smoothstep(0, BANK_WIDTH, dry)
+                + SLOPE * GielinorClimate.smoothstep(BANK_WIDTH, 0.8 * oasis.radius(), dry);
     }
 }

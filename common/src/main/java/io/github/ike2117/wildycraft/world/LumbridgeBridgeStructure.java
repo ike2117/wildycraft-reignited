@@ -66,7 +66,7 @@ public final class LumbridgeBridgeStructure extends Structure {
     }
 
     private static LumbridgeBridgePlan plan(GenerationContext context, LumbridgeSite site) {
-        Land land = new Land(context, site, LumbridgeCastleStructure.anchor(context, site));
+        Land land = new Land(context, site, LumbridgeCastleStructure.anchor(site));
         int first = SHORE_TO;
         for (int z = MID - HALF; z <= MID + HALF; z++) {
             first = Math.min(first, land.shore(z));

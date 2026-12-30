@@ -70,14 +70,14 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
-        GielinorAtlas atlas = GielinorAtlas.find(level.getLevel());
-        if (atlas == null) {
+        GielinorLands lands = GielinorLands.find(level.getLevel());
+        if (lands == null) {
             return false;
         }
         BlockPos origin = context.origin();
         int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getX()));
         int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(origin.getZ()));
-        LavaRivers.Place[] places = places(atlas, minX - 1, minZ - 1);
+        LavaRivers.Place[] places = places(lands, minX - 1, minZ - 1);
         NormalNoise bends = LavaCracks.of(level).bends();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean placed = false;
@@ -95,12 +95,12 @@ final class LavaRiverFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The columns of a chunk and those around it, row by row. Those too far from a river are null. */
-    private static LavaRivers.Place[] places(GielinorAtlas atlas, int minX, int minZ) {
+    private static LavaRivers.Place[] places(GielinorLands lands, int minX, int minZ) {
         LavaRivers.Place[] places = new LavaRivers.Place[WIDTH * WIDTH];
         for (int i = 0; i < places.length; i++) {
             int x = minX + i % WIDTH;
             int z = minZ + i / WIDTH;
-            LavaRivers.Place place = atlas.lavaRivers().near(atlas.warpX(x, z), atlas.warpZ(x, z));
+            LavaRivers.Place place = lands.lavaBeside(x, z);
             places[i] = place != null && place.edge() < SHAPED ? place : null;
         }
         return places;

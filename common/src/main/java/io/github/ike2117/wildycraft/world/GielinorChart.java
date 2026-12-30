@@ -1,88 +1,67 @@
 package io.github.ike2117.wildycraft.world;
 
-import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
-import java.util.TreeMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Climate;
+import org.jetbrains.annotations.Nullable;
 
-/** What the map of a world has in store, for those who want to check that the terrain agrees. Positions are in blocks. */
+/** What the lands of a world have in store, for those who want to check that the terrain agrees. Positions are in blocks. */
 public final class GielinorChart {
-    /** The part of an island's radii that is its middle. */
-    private static final double MIDDLE = 0.4;
+    private final GielinorLands lands;
 
-    private final GielinorAtlas atlas;
-    private final List<GielinorLayout.Land> islands;
-
-    private GielinorChart(GielinorAtlas atlas) {
-        this.atlas = atlas;
-        // Its first ellipse is the main part of an island.
-        Map<Integer, GielinorLayout.Land> isles = new TreeMap<>();
-        atlas.islands().forEach(land -> isles.putIfAbsent(land.isle(), land));
-        this.islands = List.copyOf(isles.values());
+    private GielinorChart(GielinorLands lands) {
+        this.lands = lands;
     }
 
-    /** The map behind Gielinor's terrain. Fails for any other dimension's. */
+    /** The lands behind Gielinor's terrain. Fails for any other dimension's. */
     public static GielinorChart of(Climate.Sampler sampler) {
-        return new GielinorChart(GielinorAtlas.of(sampler));
+        return new GielinorChart(GielinorLands.of(sampler));
     }
 
-    /** The number that the whole map follows from. */
+    /** The number that all the lands' own chances follow from. */
     public long seed() {
-        return atlas.seed();
+        return lands.seed();
+    }
+
+    /** Whether the Lum is too wide for a bridge at Lumbridge, so that there is a dock. */
+    public boolean isLumWide() {
+        return lands.lum().isWide();
     }
 
     /** The Y of the highest lava in the volcano's crater a position is in, or nothing outside craters. */
     public OptionalInt craterLava(int x, int z) {
-        int lava = atlas.craterLava(atlas.warpX(x, z), atlas.warpZ(x, z));
-        return lava == GielinorAtlas.NO_LAVA ? OptionalInt.empty() : OptionalInt.of(lava);
+        int lava = lands.craterLava(x, z);
+        return lava == GielinorLands.NO_LAVA ? OptionalInt.empty() : OptionalInt.of(lava);
     }
 
-    /** How many islands the map has, of any size. */
-    public int islands() {
-        return islands.size();
+    /** The middle of the volcano on whose slopes a position is, or null. */
+    public @Nullable BlockPos volcano(int x, int z) {
+        GielinorVolcanoes.Cone cone = lands.cone(lands.at(x, z));
+        return cone == null || cone.distanceTo(x, z) > cone.radius() ? null : BlockPos.containing(cone.x(), cone.lavaLevel(), cone.z());
     }
 
-    /** Which of the islands a position is in the middle of, or -1. */
-    public int island(int x, int z) {
-        double wx = atlas.warpX(x, z);
-        double wz = atlas.warpZ(x, z);
-        for (int i = 0; i < islands.size(); i++) {
-            if (islands.get(i).oval().distanceTo(wx, wz) < MIDDLE) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /** Roughly how many blocks a position is from the course of the Lum. */
-    public double lum(int x, int z) {
-        return river(GielinorLayout.River.LUM, x, z);
-    }
-
-    /** The same for the Salve. Endless if Morytania does not border on Misthalin. */
-    public double salve(int x, int z) {
-        return river(GielinorLayout.River.SALVE, x, z);
-    }
-
-    private double river(GielinorLayout.River river, int x, int z) {
-        double wx = atlas.warpX(x, z);
-        double wz = atlas.warpZ(x, z);
-        double nearest = Double.POSITIVE_INFINITY;
-        for (GielinorLayout.Reach reach : atlas.rivers()) {
-            nearest = reach.river() == river ? Math.min(nearest, reach.distanceTo(wx, wz)) : nearest;
-        }
-        return nearest;
+    /** By how many blocks a position is inside a Fossil Island, or outside of its shore if negative. */
+    public double insideFossilIsland(int x, int z) {
+        return lands.at(x, z).get(LandPlace.Measure.ISLAND);
     }
 
     /** By how many blocks the steps of Troll Country would raise or lower ground at a height. 0 in all other lands. */
     public double terrace(int x, int z, double height) {
-        return 128 * atlas.terraces(atlas.warpX(x, z), atlas.warpZ(x, z), height / 128 - 1);
+        return 128 * lands.ground().terraces(lands.at(x, z), GielinorClimate.offsetOf(height));
     }
 
-    /** Whether a position is in the middle of White Wolf Mountain. */
-    public boolean whiteWolf(int x, int z) {
-        GielinorLayout.Oval mountain = atlas.whiteWolf();
-        return mountain != null && mountain.distanceTo(atlas.warpX(x, z), atlas.warpZ(x, z)) < MIDDLE;
+    /** From 0 to 1, how much of a position is the land that {@link GielinorBiomeSource#region} says. Less than 1 only close to other lands. */
+    public double share(int x, int z) {
+        LandPlace place = lands.at(x, z);
+        double most = 0;
+        for (GielinorRegion region : GielinorRegion.values()) {
+            most = Math.max(most, place.share(region));
+        }
+        return most;
+    }
+
+    /** The biome of the land there with the patches in which lands mix, whether or not it is under water. */
+    public GielinorBiome blended(int x, int z) {
+        return lands.land(lands.at(x, z), true);
     }
 }

@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
  * Chooses Gielinor's biomes: sea, rivers and beaches from the height the terrain will have, and the land's biomes from
- * {@link GielinorAtlas the map} near the origin and from the climate far from it. Biomes do not change with height.
+ * {@link GielinorLands its lands}. Biomes do not change with height.
  */
 public final class GielinorBiomeSource extends BiomeSource {
     /**
@@ -83,18 +83,20 @@ public final class GielinorBiomeSource extends BiomeSource {
         if (GielinorClimate.isSea(continents, height)) {
             return GielinorBiome.GIELINOR_OCEAN;
         }
-        GielinorAtlas atlas = GielinorAtlas.of(sampler);
-        LumbridgeSite lumbridge = atlas.lumbridge();
-        if (lumbridge != null && lumbridge.covers(context.blockX(), context.blockZ(), 0)) {
+        int x = context.blockX();
+        int z = context.blockZ();
+        if (LumbridgeSite.HERE.covers(x, z, 0)) {
             return GielinorBiome.MISTHALIN_PLAINS;
         }
-        if (atlas.isOasis(context.blockX(), context.blockZ())) {
+        GielinorLands lands = GielinorLands.of(sampler);
+        LandPlace place = lands.at(x, z);
+        if (lands.isOasis(place)) {
             return GielinorBiome.KHARIDIAN_OASIS;
         }
-        double erosion = sampler.erosion().compute(context);
-        double humidity = sampler.humidity().compute(context);
-        return GielinorClimate.classify(land(context, sampler, humidity, erosion), humidity, continents,
-                erosion, sampler.weirdness().compute(context), height);
+        GielinorBiome land = lands.land(place, true);
+        double humidity = place.get(LandPlace.Measure.HUMIDITY);
+        return GielinorClimate.classify(land, humidity, continents, sampler.erosion().compute(context), sampler.weirdness().compute(context),
+                height);
     }
 
     /** Whether a column is in the sea. Quicker than to ask for its biome. */
@@ -108,20 +110,17 @@ public final class GielinorBiomeSource extends BiomeSource {
         return GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y);
     }
 
-    /** Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. */
+    /**
+     * Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. Without the patches in which lands mix
+     * around their borders.
+     */
     public static GielinorBiome region(int quartX, int quartZ, Climate.Sampler sampler) {
-        DensityFunction.SinglePointContext context = column(quartX, quartZ);
-        return land(context, sampler, sampler.humidity().compute(context), sampler.erosion().compute(context));
+        GielinorLands lands = GielinorLands.of(sampler);
+        return lands.land(lands.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)), false);
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {
         return new DensityFunction.SinglePointContext(QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
-    }
-
-    private static GielinorBiome land(DensityFunction.SinglePointContext context, Climate.Sampler sampler, double humidity,
-            double erosion) {
-        return GielinorAtlas.of(sampler).land(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
-                humidity, erosion);
     }
 
     /** Like the vanilla search, but looks at each column once: biomes do not change with height here. */
