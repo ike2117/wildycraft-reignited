@@ -27,6 +27,8 @@ final class StructureSites {
     private static final int UNEVEN = 6;
     /** So far around it too, as the ground can be whole up to where a crack begins. */
     private static final int OFF_LAVA = 5;
+    /** So far around it one looks for lava, as the path to a structure or its rubble may lead that far out of the ground it needs. */
+    private static final int PATHS = 8;
     /** Any height does, as Gielinor's biomes do not depend on it. */
     private static final int SEA = 63;
 
@@ -67,7 +69,7 @@ final class StructureSites {
 
     private @Nullable BlockPos site(int x, int z) {
         // The cheapest questions come first.
-        if (!isInBiome(x, z) || offLava && lava.isNear(x, z, room + OFF_LAVA, OFF_LAVA)) {
+        if (!isInBiome(x, z) || offLava && lava.isNear(x, z, room + PATHS, OFF_LAVA)) {
             return null;
         }
         int ground = ground(x, z);

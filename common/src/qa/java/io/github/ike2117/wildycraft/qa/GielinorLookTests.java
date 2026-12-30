@@ -189,6 +189,10 @@ final class GielinorLookTests {
     static void borders(QaContext q) {
         shoot(q, "borders", Border.MISTHALIN_TIRANNWN.above(), Border.MISTHALIN_TIRANNWN.eye(), Border.FREMENNIK_WILDERNESS.above(),
                 Border.FREMENNIK_WILDERNESS.eye(), Border.DESERT_KANDARIN.above(), Border.DESERT_KANDARIN.eye());
+    }
+
+    /** The other half of {@link #borders}, which would take too long for one test on a busy machine. */
+    static void moreBorders(QaContext q) {
         shoot(q, "borders", Border.WILDERNESS_MISTHALIN.above(), Border.WILDERNESS_MISTHALIN.eye(), Border.TROLLS_MISTHALIN.above(),
                 Border.TROLLS_MISTHALIN.eye(), Border.VARLAMORE_KARAMJA.above(), Border.VARLAMORE_KARAMJA.eye());
     }

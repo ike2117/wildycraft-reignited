@@ -25,6 +25,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
@@ -356,30 +357,30 @@ final class LumbridgeBridgeServer {
         });
     }
 
-    /** What a skeleton that burned or a chicken leaves behind. A block or a plant that came loose is not. */
-    private static boolean isOfMobs(Entity entity) {
-        return entity instanceof Projectile || entity instanceof ExperienceOrb || entity instanceof ItemEntity item && !(item.getItem().getItem() instanceof BlockItem);
+    /**
+     * What a skeleton that burned or a chicken leaves behind, and sugar cane that lost its hold on the river's bank, as some does in any world.
+     * Any other block or plant that came loose is not.
+     */
+    private static boolean isOfNature(Entity entity) {
+        return entity instanceof Projectile || entity instanceof ExperienceOrb
+                || entity instanceof ItemEntity item && (item.getItem().is(Items.SUGAR_CANE) || !(item.getItem().getItem() instanceof BlockItem));
     }
 
     static List<Entity> all(ServerLevel level, LumbridgeBridge bridge) {
         Set<Entity> all = new LinkedHashSet<>();
         for (BoundingBox box : bridge.boxes()) {
             all.addAll(level.getEntities((Entity) null, AABB.of(box), entity -> !(entity instanceof Player) && entity.getType().getCategory() == MobCategory.MISC
-                    && !isOfMobs(entity)));
+                    && !isOfNature(entity)));
         }
         return List.copyOf(all);
     }
-
-    static String dump(ServerLevel level, BlockPos at) { //TMP
-        StringBuilder b = new StringBuilder();
-        for (int y = 1; y >= -2; y--) { for (int z = -4; z <= 4; z++) { b.append("\n").append(at.getY() + y).append(": "); for (int x = -4; x <= 4; x++) { b.append(QaServerContext.id(level.getBlockState(at.offset(x, y, z))).replace("minecraft:", "")).append(' '); } } } return b.toString(); } //TMP
 
     /** Boats by their wood. Nothing else that is neither a block nor alive. */
     static Map<String, Integer> entities(ServerLevel level, LumbridgeBridge bridge) {
         Map<String, Integer> found = new TreeMap<>();
         for (Entity entity : all(level, bridge)) {
             String wood = QaServerCompat.boatWood(entity);
-            QaServerContext.check(!wood.isEmpty(), "what is " + (entity instanceof ItemEntity item ? item.getItem() : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) + " at " + entity.blockPosition().toShortString() + dump(level, entity.blockPosition()));
+            QaServerContext.check(!wood.isEmpty(), "what is " + (entity instanceof ItemEntity item ? item.getItem() : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) + " at " + entity.blockPosition().toShortString());
             QaServerContext.check(level.getFluidState(BlockPos.containing(entity.getX(), entity.getY() - 0.1, entity.getZ())).is(FluidTags.WATER)
                     || level.getFluidState(entity.blockPosition()).is(FluidTags.WATER), "a boat at " + entity.position() + " is not in the water");
             found.merge(wood, 1, Integer::sum);

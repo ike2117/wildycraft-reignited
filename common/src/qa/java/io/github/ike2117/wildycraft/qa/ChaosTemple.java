@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  */
 record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
     /** The game puts one at most in each square of a grid. So many squares are searched in each direction from the origin. */
-    private static final int SQUARES = 12;
+    private static final int SQUARES = 18;
     /** As in StructureSites: so far from the middle of the chunk it looks for a place, and so far apart these are. */
     static final int SEARCHED = 36;
     private static final int APART = 12;
@@ -44,7 +44,7 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
     private static final int WEST = 11;
     private static final int NORTH = 10;
 
-    /** Those within some 7,300 blocks of the origin, the closest first. Call on the server. */
+    /** Those within some 10,000 blocks of the origin, the closest first. Call on the server. */
     static List<ChaosTemple> all(ServerLevel level) {
         Structure temple = holder(level).value();
         List<ChaosTemple> found = new ArrayList<>();

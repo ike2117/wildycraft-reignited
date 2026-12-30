@@ -1598,7 +1598,17 @@
         "look-borders_fremennik_wilderness.png",
         "look-borders_fremennik_wilderness_eye.png",
         "look-borders_desert_kandarin.png",
-        "look-borders_desert_kandarin_eye.png",
+        "look-borders_desert_kandarin_eye.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_more_borders",
+      "tags": [
+        "look",
+        "visuals"
+      ],
+      "screenshots": [
         "look-borders_wilderness_misthalin.png",
         "look-borders_wilderness_misthalin_eye.png",
         "look-borders_trolls_misthalin.png",

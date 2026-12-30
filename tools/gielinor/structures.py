@@ -260,12 +260,12 @@ def keep():
 
 
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep}
-# In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.7 obelisks, 6 keeps and 0.4 temples. Few places have the
+# In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
-# Two of one grid are 28 or 12 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
+# Two of one grid are 26 or 11 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
 # stay off the other grid in the same way, whether or not anything stands there.
-SITES = structure_set(["wilderness_obelisk", "chaos_temple"], 38, 28, 1_620_041_503)
-KEEPS = structure_set(["cinder_keep"], 24, 12, 1_739_284_611, exclusion_zone={"other_set": "wildycraft:wilderness_sites", "chunk_count": 7})
+SITES = structure_set(["wilderness_obelisk", "chaos_temple"], 35, 26, 1_620_041_503)
+KEEPS = structure_set(["cinder_keep"], 21, 11, 1_739_284_611, exclusion_zone={"other_set": "wildycraft:wilderness_sites", "chunk_count": 7})
 # The sets of structures that have none of their own.
 SHARED_SETS = {"wilderness_sites": SITES, "cinder_keep": KEEPS}
 

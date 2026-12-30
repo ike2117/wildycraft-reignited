@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 24,
-    "separation": 12,
+    "spacing": 21,
+    "separation": 11,
     "salt": 1739284611,
     "exclusion_zone": {
       "other_set": "wildycraft:wilderness_sites",

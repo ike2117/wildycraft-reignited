@@ -128,7 +128,7 @@ final class ChaosTempleTests {
         Set<ChunkPos> inside = ChaosTemple.chosen(level).stream()
                 .filter(chunk -> WildernessLandmark.isWilderness(level, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())).collect(Collectors.toSet());
         long own = temples.stream().filter(temple -> inside.contains(temple.origin())).count();
-        double rate = own * WildernessLandmark.placesOnOne(38) / inside.size();
+        double rate = own * WildernessLandmark.placesOnOne(WildernessLandmark.spacing(level, WildernessLandmark.Kind.OBELISK)) / inside.size();
         q.note(own + " temples at " + inside.size() + " places in the Wilderness, which is " + rate + " on one of them, and " + (temples.size() - own) + " from beyond its border: "
                 + temples.stream().map(each -> each.spot() + " " + each.rotation()).toList());
         QaContext.check(inside.size() >= PLACES && rate >= FEWEST && rate <= MOST,

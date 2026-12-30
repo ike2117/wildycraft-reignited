@@ -622,7 +622,8 @@ final class HomeTeleportTests {
             q.server(() -> test.changedCourt(LumbridgeCastle.find(level(q))));
             q.server(() -> test.withoutCastle(LumbridgeCastle.find(level(q))));
             test.crowdedCourt();
-            test.withBorder(GielinorWorld.GIELINOR, 0, 2 * CLOSE_BORDER, () -> q.server(() -> {
+            // It begins right beside the chunk with the middle of the castle, but has a part of the place for arrivals.
+            test.withBorder(GielinorWorld.GIELINOR, CLOSE_BORDER + 1, 2 * CLOSE_BORDER, () -> q.server(() -> {
                 QaContext.equal(spots("aroundArrival", level(q)), BlockPos.ZERO, "what is loaded with the castle beyond the border");
                 String found = describe(test.arrivalAt(level(q)));
                 String[] parts = found.split(" ");
