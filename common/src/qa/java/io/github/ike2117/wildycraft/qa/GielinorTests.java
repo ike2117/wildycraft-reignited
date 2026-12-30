@@ -15,6 +15,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 final class GielinorTests {
     /** Half the width, in chunks, of the real underground that is inspected. */
     private static final int SAMPLE = 5;
+    /** The first chunk to the west and the north of the origin that is inspected. No cave is dug below Lumbridge, so this is beyond its castle and bridge. */
+    private static final int FROM = -24;
     private static final int LOWEST_AIR = 11;
     private static final int HIGHEST = 48;
     private static final int SLICE = 24;
@@ -28,12 +30,12 @@ final class GielinorTests {
         int width = SAMPLE * 2 * 16;
         BufferedImage image = new BufferedImage(width * PIXELS, (width + 128) * PIXELS, BufferedImage.TYPE_INT_RGB);
         Tally tally = new Tally();
-        for (int chunkX = -SAMPLE; chunkX < SAMPLE; chunkX++) {
-            for (int chunkZ = -SAMPLE; chunkZ < SAMPLE; chunkZ++) {
+        for (int chunkX = FROM; chunkX < FROM + 2 * SAMPLE; chunkX++) {
+            for (int chunkZ = FROM; chunkZ < FROM + 2 * SAMPLE; chunkZ++) {
                 GielinorAtlasTests.StoneChunk classic = new GielinorAtlasTests.StoneChunk(chunkX, chunkZ);
-                classic.caves(GielinorAtlasTests.SEED);
+                classic.caves(GielinorMap.SEED);
                 // The game gives each carver of a biome its own seed. Ravines come second.
-                classic.ravines(GielinorAtlasTests.SEED + 1);
+                classic.ravines(GielinorMap.SEED + 1);
                 int x = chunkX;
                 int z = chunkZ;
                 q.server(() -> inspect(GielinorMap.level(q).getChunk(x, z), classic, tally, image));
@@ -130,16 +132,18 @@ final class GielinorTests {
         }
     }
 
-    /** Above, the layer at {@link #SLICE} from above. Below, a cut from west to east through the origin. */
+    /** Above, the layer at {@link #SLICE} from above. Below, a cut from west to east through its middle. */
     private static void draw(LevelChunk chunk, GielinorAtlasTests.StoneChunk classic, int x, int z, BufferedImage image) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int blockX = classic.minBlockX() + x;
         int blockZ = classic.minBlockZ() + z;
         int width = SAMPLE * 2 * 16;
-        dot(image, blockX + width / 2, blockZ + width / 2, color(chunk.getBlockState(pos.set(blockX, SLICE, blockZ))));
-        if (blockZ == 0) {
+        int column = blockX - FROM * 16;
+        int row = blockZ - FROM * 16;
+        dot(image, column, row, color(chunk.getBlockState(pos.set(blockX, SLICE, blockZ))));
+        if (row == width / 2) {
             for (int y = 0; y < 128; y++) {
-                dot(image, blockX + width / 2, width + 127 - y, color(chunk.getBlockState(pos.set(blockX, y, blockZ))));
+                dot(image, column, width + 127 - y, color(chunk.getBlockState(pos.set(blockX, y, blockZ))));
             }
         }
     }

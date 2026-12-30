@@ -15,12 +15,14 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Chooses Gielinor's biomes: sea, rivers and beaches from the height the terrain will have, and the land's biomes from
@@ -117,6 +119,12 @@ public final class GielinorBiomeSource extends BiomeSource {
     public static GielinorBiome region(int quartX, int quartZ, Climate.Sampler sampler) {
         GielinorLands lands = GielinorLands.of(sampler);
         return lands.land(lands.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)), false);
+    }
+
+    /** The same for a column of a level, or null if that is not Gielinor. */
+    public static @Nullable GielinorBiome regionAt(ServerLevel level, int x, int z) {
+        GielinorLands lands = GielinorLands.find(level);
+        return lands == null ? null : lands.land(lands.at(x, z), false);
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {

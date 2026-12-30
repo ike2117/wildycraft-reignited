@@ -21,7 +21,8 @@ final class QaServerTests {
         tests.put("gielinor.classic_carvers", GielinorAtlasTests::classicCarvers);
         tests.put("gielinor.atlas", GielinorAtlasTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
-        tests.put("gielinor.borders", GielinorSeedTests::borders);
+        tests.put("gielinor.region_sizes", GielinorSeedTests::regionSizes);
+        tests.put("gielinor.borders", GielinorBorderTests::borders);
         tests.put("gielinor.islands", GielinorShoreTests::islands);
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.oases", GielinorOasisTests::oases);

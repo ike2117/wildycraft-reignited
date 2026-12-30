@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -63,13 +64,18 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             Holder<Biome> biome = level.getBiome(pos.set(x, top, z));
+            int foot = foot(ground, x, z, top);
             boolean icy = biome.is(GielinorBiome.FREMENNIK_PEAKS.key());
-            if (icy || biome.is(GielinorBiome.TROLL_COUNTRY.key())) {
-                int foot = foot(ground, x, z, top);
-                placed |= foot <= top && column(ground, x, z, top, foot, icy);
+            if (foot <= top && (icy || biome.is(GielinorBiome.TROLL_COUNTRY.key()) || isTrollLand(level, x, z))) {
+                placed |= column(ground, x, z, top, foot, icy);
             }
         }
         return placed;
+    }
+
+    /** Whether the ground is Troll Country's, and only its biome another's: a patch of the land beside it, a river or the sea. Its cliffs go on there. */
+    private static boolean isTrollLand(WorldGenLevel level, int x, int z) {
+        return GielinorBiomeSource.regionAt(level.getLevel(), x, z) == GielinorBiome.TROLL_COUNTRY;
     }
 
     /** Whether a chunk that is finished has been close enough to a column to do it. */

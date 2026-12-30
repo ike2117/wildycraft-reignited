@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.function.LongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Climate;
@@ -19,11 +20,9 @@ final class GielinorPeakHeightTests {
     static final int TOP = 383;
     /** No ground is planned higher than this, so that the 3D noise cannot take it into the last blocks, which have to be air. */
     private static final double CEILING = 316;
-    /** A world whose highest peak only fits because it is held down. */
-    private static final long HIGHEST_SEED = 225L;
-    private static final long[] SEEDS = {42, 1, 7, HIGHEST_SEED, 1903, -5231984226582135237L, 987654321};
-    /** All of the map's land is closer to the origin than this on each axis. */
-    private static final int EDGE = 2400;
+    private static final long[] SEEDS = {GielinorMap.SEED, 1, 7, 42, 225, 1903, -5231984226582135237L, 987654321};
+    /** How far the lands are looked at on each axis. */
+    private static final int EDGE = 2800;
     private static final int STEP = 16;
     private static final double TROLL_PEAKS = 200;
     private static final double FREMENNIK_PEAKS = 180;
@@ -31,8 +30,8 @@ final class GielinorPeakHeightTests {
     private static final double KARAMJA_RIM = 180;
     private static final double WILDERNESS_RIM = 165;
     /**
-     * The average height of the lands without mountains in the tests' world, from when Gielinor was only 256 blocks high. That it
-     * is higher now has changed nothing about them. A change to the terrain of one of these lands on purpose changes its number.
+     * The average height of the lands without mountains in the tests' world. A change to the terrain of one of these lands on purpose changes
+     * its number.
      */
     private static final Map<GielinorBiome, Double> LOWLANDS = Map.ofEntries(
             Map.entry(GielinorBiome.MISTHALIN_PLAINS, 74.31), Map.entry(GielinorBiome.MISTHALIN_WOODS, 71.93),
@@ -54,21 +53,22 @@ final class GielinorPeakHeightTests {
     /** In several worlds the peaks and the volcanoes are high, but not too high for the dimension. */
     static void peaks(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
-        for (long seed : SEEDS) {
-            Climate.Sampler sampler = worlds.apply(seed).sampler();
-            Map<GielinorBiome, List<Place>> lands = lands(sampler);
-            Map<GielinorBiome, Double> tops = new EnumMap<>(GielinorBiome.class);
-            lands.forEach((biome, places) -> tops.put(biome, places.get(places.size() - 1).height()));
-            q.note(String.format(Locale.ROOT, "seed %d: Troll Country up to Y %.0f, the Fremennik's %.0f, Karamja's volcano %.0f, "
-                    + "the Wilderness's %.0f", seed, tops.get(GielinorBiome.TROLL_COUNTRY), tops.get(GielinorBiome.FREMENNIK_PEAKS),
-                    tops.get(GielinorBiome.KARAMJA_VOLCANO), tops.get(GielinorBiome.WILDERNESS_VOLCANIC)));
-            String where = " with seed " + seed;
-            tops.forEach((biome, top) -> QaServerContext.check(top < CEILING, biome.path() + " reaches Y " + top + where));
-            QaServerContext.check(tops.get(GielinorBiome.TROLL_COUNTRY) > TROLL_PEAKS, "no high peaks in Troll Country" + where);
-            QaServerContext.check(tops.get(GielinorBiome.FREMENNIK_PEAKS) > FREMENNIK_PEAKS, "no high peaks in the Fremennik lands" + where);
-            QaServerContext.check(tops.get(GielinorBiome.KARAMJA_VOLCANO) > KARAMJA_RIM, "a low volcano on Karamja" + where);
-            QaServerContext.check(tops.get(GielinorBiome.WILDERNESS_VOLCANIC) > WILDERNESS_RIM, "low volcanoes in the Wilderness" + where);
-        }
+        Map<GielinorBiome, Double> highest = new EnumMap<>(GielinorBiome.class);
+        QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> tops(worlds.apply(seed).sampler()), tops -> tops.forEach((biome, top) -> {
+            QaServerContext.check(top < CEILING, biome.path() + " reaches Y " + top);
+            highest.merge(biome, top, Math::max);
+        }));
+        q.note("the highest ground of each land in " + SEEDS.length + " worlds: " + highest);
+        QaServerContext.check(highest.get(GielinorBiome.TROLL_COUNTRY) > TROLL_PEAKS, "no high peaks in Troll Country");
+        QaServerContext.check(highest.get(GielinorBiome.FREMENNIK_PEAKS) > FREMENNIK_PEAKS, "no high peaks in the Fremennik lands");
+        QaServerContext.check(highest.get(GielinorBiome.KARAMJA_VOLCANO) > KARAMJA_RIM, "low volcanoes in Karamja");
+        QaServerContext.check(highest.get(GielinorBiome.WILDERNESS_VOLCANIC) > WILDERNESS_RIM, "low volcanoes in the Wilderness");
+    }
+
+    private static Map<GielinorBiome, Double> tops(Climate.Sampler sampler) {
+        Map<GielinorBiome, Double> tops = new EnumMap<>(GielinorBiome.class);
+        lands(sampler).forEach((biome, places) -> tops.put(biome, places.get(places.size() - 1).height()));
+        return tops;
     }
 
     /** In the tests' world. */

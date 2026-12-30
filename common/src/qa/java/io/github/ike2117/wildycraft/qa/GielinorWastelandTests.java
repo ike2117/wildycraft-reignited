@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.qa;
 
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.feature.CraterShape;
 import java.lang.reflect.Constructor;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
-/** The ground of the Wilderness: broad and calm to look at, and hard but never impossible to cross. The places fit the test world's seed. */
+/** The ground of the Wilderness: broad and calm to look at, and hard but never impossible to cross. */
 final class GielinorWastelandTests {
     private static final int CHUNKS = 10;
     private static final int SIDE = 16 * CHUNKS;
@@ -47,8 +48,10 @@ final class GielinorWastelandTests {
     private static final int UNEVEN = 2;
     private static final int SIDES = 32;
     /** Cinder with fronts and badlands, a volcano's foot, and the dark rock of the volcanic land. */
-    private static final List<GielinorMap.Spot> PLACES = List.of(new GielinorMap.Spot(-960, -1014), new GielinorMap.Spot(-1200, -700),
-            new GielinorMap.Spot(-1360, -1164));
+    private static List<GielinorMap.Spot> places(QaServerContext q) {
+        GielinorMap map = GielinorMap.known(q);
+        return List.of(map.inside(GielinorBiome.WILDERNESS), GielinorLavaTests.river(q).get(0), q.server(() -> GielinorLavaTests.cracks(GielinorMap.level(q), map)));
+    }
 
     /** The highest block of the ground in each column, without trees. */
     private record Land(int[] heights, Block[] tops) {
@@ -58,7 +61,7 @@ final class GielinorWastelandTests {
     }
 
     static void ground(QaServerContext q) {
-        for (GielinorMap.Spot spot : PLACES) {
+        for (GielinorMap.Spot spot : places(q)) {
             Land land = survey(q, spot);
             int same = 0;
             int walls = 0;

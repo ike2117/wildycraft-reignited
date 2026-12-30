@@ -1,7 +1,9 @@
 package io.github.ike2117.wildycraft.qa;
 
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
@@ -15,83 +17,142 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * What the regions of Gielinor look like, always from the same places, so that a change can be compared with what was there
- * before. The places fit the seed of the tests' world.
+ * What the lands of Gielinor look like, always from the same places of the tests' world as long as its lands stay where they are, so that a change can be
+ * compared with what was there before.
  */
 final class GielinorLookTests {
     private static final int VIEW = 10;
+    private static final int TREE_CHUNKS = 11;
     private static final List<String> LOGS = List.of("willow_log", "yew_log", "bleached_log", "charred_log", "maple_log", "palm_log", "magic_log");
     private static final int CHARRED_REACH = 6;
     private static final int CHARRED_HEIGHT = 6;
 
     /** A camera. A height that is relative counts from the ground as the generator plans it, without trees. */
     private record Shot(String name, int x, int y, boolean relative, int z, float yaw, float pitch) {
-        static Shot over(String name, int x, int above, int z, float yaw, float pitch) {
-            return new Shot(name, x, above, true, z, yaw, pitch);
+        /** From above the ground, so many blocks to the east and south of a spot. */
+        static Shot over(String name, GielinorMap.Spot spot, int east, int above, int south, float yaw, float pitch) {
+            return new Shot(name, spot.x() + east, above, true, spot.z() + south, yaw, pitch);
         }
 
-        static Shot at(String name, int x, int y, int z, float yaw, float pitch) {
-            return new Shot(name, x, y, false, z, yaw, pitch);
+        static Shot at(String name, GielinorMap.Spot spot, int east, int y, int south, float yaw, float pitch) {
+            return new Shot(name, spot.x() + east, y, false, spot.z() + south, yaw, pitch);
         }
     }
 
     private GielinorLookTests() {
     }
 
+    private static GielinorMap.Spot inside(QaContext q, GielinorBiome biome) {
+        return GielinorMap.known(q).inside(biome);
+    }
+
     static void misthalin(QaContext q) {
-        shoot(q, "misthalin", Shot.over("plains", 0, 14, -32, 0, 22), Shot.over("plains_eye", 6, 2, -30, -40, 4),
-                Shot.over("river_lum", -150, 12, -400, 20, 14), Shot.over("woods", -80, 26, 328, 0, 30),
-                Shot.over("woods_eye", -120, 2, 340, 0, 0));
+        GielinorMap.Spot plains = inside(q, GielinorBiome.MISTHALIN_PLAINS);
+        GielinorMap.Spot woods = inside(q, GielinorBiome.MISTHALIN_WOODS);
+        GielinorMap.Spot castle = new GielinorMap.Spot(0, 0);
+        shoot(q, "misthalin", Shot.over("plains", plains, 0, 14, -32, 0, 22), Shot.over("plains_eye", plains, 0, 2, 0, -40, 4),
+                Shot.at("river_lum", castle, 75, 92, -190, 170, 16), Shot.over("woods", woods, 0, 26, -32, 0, 30),
+                Shot.over("woods_eye", woods, 0, 2, 0, 0, 0));
     }
 
     static void wilderness(QaContext q) {
-        shoot(q, "wilderness", Shot.over("overview", -960, 14, -1030, 0, 22), Shot.over("eye", -960, 2, -1014, 0, 4),
-                Shot.over("charred_tree", -946, 3, -988, 180, -8),
-                Shot.at("lava_river", -1040, 110, -650, 120, 18), Shot.at("volcano", -1200, 120, -755, 126, 8));
+        GielinorMap.Spot middle = inside(q, GielinorBiome.WILDERNESS);
+        List<GielinorMap.Spot> lava = GielinorLavaTests.river(q);
+        float down = (float) Math.toDegrees(Math.atan2(lava.get(0).x() - lava.get(2).x(), lava.get(2).z() - lava.get(0).z()));
+        shoot(q, "wilderness", Shot.over("overview", middle, 0, 14, -32, 0, 22), Shot.over("eye", middle, 0, 2, -16, 0, 4),
+                Shot.over("charred_tree", middle, 14, 3, 10, 180, -8),
+                Shot.over("lava_river", lava.get(1), 0, 30, 0, down, 24), Shot.over("volcano", lava.get(2), 0, 30, 0, down + 180, 6));
     }
 
     static void fossilIsland(QaContext q) {
-        shoot(q, "fossil_island", Shot.at("overview", 1985, 190, 1170, 0, 45), Shot.over("coast", 1318, 10, 1230, 0, 12),
-                Shot.over("valley", 1700, 18, 1100, 0, 20), Shot.over("eye", 1700, 4, 1130, 25, 4),
-                Shot.over("mounds", 1600, 18, 1000, 45, 28), Shot.over("mounds_eye", 1650, 4, 1200, 135, 5));
-        shoot(q, "fossil_island", Shot.over("mushrooms", 2190, 3, 1085, 45, -3), Shot.over("mushroom_underside", 2180, 3, 1100, -45, -48),
-                Shot.over("swamp", 1950, 18, 1540, 0, 22), Shot.over("swamp_eye", 1930, 5, 1640, 90, 8),
-                Shot.over("tar", 1960, 9, 1680, 150, 18));
+        GielinorMap.Spot valley = inside(q, GielinorBiome.FOSSIL_VALLEY);
+        GielinorMap.Spot mushrooms = inside(q, GielinorBiome.FOSSIL_MUSHROOM_FOREST);
+        GielinorMap.Spot swamp = inside(q, GielinorBiome.FOSSIL_TAR_SWAMP);
+        GielinorMap.Spot middle = new GielinorMap.Spot((valley.x() + mushrooms.x() + swamp.x()) / 3, (valley.z() + mushrooms.z() + swamp.z()) / 3);
+        GielinorMap.Spot coast = GielinorMap.known(q).coasts(GielinorBiome.GIELINOR_BEACH, 400, 26).stream()
+                .min(Comparator.comparingDouble(valley::distance)).orElseThrow();
+        shoot(q, "fossil_island", Shot.at("overview", middle, 0, 190, -200, 0, 45), Shot.over("coast", coast, 0, 10, 0, 0, 12),
+                Shot.over("valley", valley, 0, 18, 0, 0, 20), Shot.over("eye", valley, 0, 4, 30, 25, 4),
+                Shot.over("mounds", valley, -60, 18, -60, 45, 28), Shot.over("mounds_eye", valley, -50, 4, 60, 135, 5));
+        shoot(q, "fossil_island", Shot.over("mushrooms", mushrooms, 0, 3, 0, 45, -3), Shot.over("mushroom_underside", mushrooms, -10, 3, 15, -45, -48),
+                Shot.over("swamp", swamp, 0, 18, -60, 0, 22), Shot.over("swamp_eye", swamp, -20, 5, 40, 90, 8),
+                Shot.over("tar", swamp, 10, 9, 60, 150, 18));
     }
 
     static void kandarin(QaContext q) {
-        shoot(q, "kandarin", Shot.over("overview", -1600, 16, 868, 0, 22), Shot.over("road", -1600, 16, 1200, 0, 22),
-                Shot.over("eye", -1480, 3, 1620, 90, 3));
+        GielinorMap.Spot middle = inside(q, GielinorBiome.KANDARIN_WOODLANDS);
+        shoot(q, "kandarin", Shot.over("overview", middle, 0, 16, -32, 0, 22), Shot.over("road", middle, 0, 16, 60, 0, 22),
+                Shot.over("eye", middle, 30, 3, 40, 90, 3));
     }
 
     static void tirannwn(QaContext q) {
-        shoot(q, "tirannwn", Shot.at("overview", 1800, 150, -832, 0, 22), Shot.over("eye", 1800, 3, -800, 90, 3),
-                Shot.at("magic_tree", 1983, 99, 67, 90, -8));
+        GielinorMap.Spot middle = inside(q, GielinorBiome.TIRANNWN_FOREST);
+        GielinorMap.Spot tree = magicTree(q, middle);
+        shoot(q, "tirannwn", Shot.over("overview", middle, 0, 60, -32, 0, 22), Shot.over("eye", middle, 0, 3, 0, 90, 3),
+                Shot.over("magic_tree", tree, 14, 6, 0, 90, -8));
+    }
+
+    /** The closest one to a place. The chunks are there for the pictures anyway. */
+    private static GielinorMap.Spot magicTree(QaContext q, GielinorMap.Spot middle) {
+        for (int i = 0; i < TREE_CHUNKS * TREE_CHUNKS; i++) {
+            int minX = (middle.x() >> 4) + i % TREE_CHUNKS - TREE_CHUNKS / 2 << 4;
+            int minZ = (middle.z() >> 4) + i / TREE_CHUNKS - TREE_CHUNKS / 2 << 4;
+            BlockPos log = q.server(() -> {
+                ServerLevel level = GielinorMap.level(q);
+                level.getChunk(minX >> 4, minZ >> 4);
+                for (int column = 0; column < 256; column++) {
+                    int x = minX + (column & 15);
+                    int z = minZ + (column >> 4);
+                    BlockPos pos = new BlockPos(x, ground(level, x, z) + 3, z);
+                    if (level.getBlockState(pos).is(GielinorBlocks.MAGIC_LOG.get())) {
+                        return pos;
+                    }
+                }
+                return null;
+            });
+            if (log != null) {
+                return new GielinorMap.Spot(log.getX(), log.getZ());
+            }
+        }
+        q.note("no magic tree around " + middle);
+        return middle;
     }
 
     static void morytania(QaContext q) {
-        shoot(q, "morytania", Shot.over("swamp", 1200, 16, 208, 0, 22), Shot.over("swamp_eye", 1200, 3, 240, 0, 3),
-                Shot.over("forest", 640, 16, 1168, 0, 22), Shot.over("forest_eye", 640, 3, 1200, 90, 3));
+        GielinorMap.Spot swamp = inside(q, GielinorBiome.MORYTANIA_SWAMP);
+        GielinorMap.Spot forest = inside(q, GielinorBiome.MORYTANIA_FOREST);
+        shoot(q, "morytania", Shot.over("swamp", swamp, 0, 16, -32, 0, 22), Shot.over("swamp_eye", swamp, 0, 3, 0, 0, 3),
+                Shot.over("forest", forest, 0, 16, -32, 0, 22), Shot.over("forest_eye", forest, 0, 3, 0, 90, 3));
     }
 
     static void desert(QaContext q) {
-        shoot(q, "desert", Shot.over("overview", 400, 16, -1312, 0, 22), Shot.over("oasis", 928, 30, -520, 0, 26),
-                Shot.over("oasis_eye", 928, 4, -465, 0, 6));
+        GielinorMap.Spot middle = inside(q, GielinorBiome.KHARIDIAN_DESERT);
+        GielinorMap.Spot oasis = inside(q, GielinorBiome.KHARIDIAN_OASIS);
+        shoot(q, "desert", Shot.over("overview", middle, 0, 16, -32, 0, 22), Shot.over("oasis", oasis, 0, 30, -70, 0, 26),
+                Shot.over("oasis_eye", oasis, 0, 4, -30, 0, 6));
     }
 
     static void karamja(QaContext q) {
-        shoot(q, "karamja", Shot.over("overview", 450, 16, -2592, 0, 22), Shot.over("eye", 450, 3, -2560, 0, 3),
-                Shot.over("beach", 705, 3, -2408, -90, 6), Shot.over("volcano", 136, 45, -2030, 180, 8));
+        GielinorMap map = GielinorMap.known(q);
+        GielinorMap.Spot middle = map.inside(GielinorBiome.KARAMJA_JUNGLE);
+        GielinorMap.Spot beach = map.coasts(GielinorBiome.GIELINOR_BEACH, 400, 26).stream()
+                .min(Comparator.comparingDouble(middle::distance)).orElseThrow();
+        shoot(q, "karamja", Shot.over("overview", middle, 0, 16, -32, 0, 22), Shot.over("eye", middle, 0, 3, 0, 0, 3),
+                Shot.over("beach", beach, 0, 3, 0, -90, 6), Shot.over("volcano", map.crater(), 0, 90, 130, 180, 12));
     }
 
     static void north(QaContext q) {
-        shoot(q, "north", Shot.over("fremennik", 240, 16, 2368, 0, 22), Shot.over("fremennik_eye", 250, 3, 2400, 90, 3),
-                Shot.over("peaks", 300, 3, 2250, -140, -14),
-                Shot.over("trolls", -480, 16, 928, 0, 22), Shot.over("trolls_eye", -480, 3, 1000, 0, 3));
+        GielinorMap.Spot ice = inside(q, GielinorBiome.FREMENNIK_ICELANDS);
+        GielinorMap.Spot peaks = inside(q, GielinorBiome.FREMENNIK_PEAKS);
+        GielinorMap.Spot trolls = inside(q, GielinorBiome.TROLL_COUNTRY);
+        shoot(q, "north", Shot.over("fremennik", ice, 0, 16, -32, 0, 22), Shot.over("fremennik_eye", ice, 10, 3, 0, 90, 3),
+                Shot.over("peaks", peaks, 0, 3, 0, -140, -14),
+                Shot.over("trolls", trolls, 0, 16, -32, 0, 22), Shot.over("trolls_eye", trolls, 0, 3, 40, 0, 3));
     }
 
     static void varlamore(QaContext q) {
-        shoot(q, "varlamore", Shot.over("overview", 1760, 16, -1792, 0, 22), Shot.over("eye", 1800, 3, -1700, 0, 3));
+        GielinorMap.Spot middle = inside(q, GielinorBiome.VARLAMORE_SAVANNAH);
+        shoot(q, "varlamore", Shot.over("overview", middle, 0, 16, -32, 0, 22), Shot.over("eye", middle, 20, 3, 30, 0, 3));
     }
 
     /**

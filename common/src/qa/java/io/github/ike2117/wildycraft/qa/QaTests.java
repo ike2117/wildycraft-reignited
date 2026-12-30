@@ -68,6 +68,7 @@ final class QaTests {
         tests.put("gielinor.classic_carvers", server.get("gielinor.classic_carvers")::run);
         tests.put("gielinor.atlas", server.get("gielinor.atlas")::run);
         tests.put("gielinor.any_seed", server.get("gielinor.any_seed")::run);
+        tests.put("gielinor.region_sizes", server.get("gielinor.region_sizes")::run);
         tests.put("gielinor.borders", server.get("gielinor.borders")::run);
         tests.put("gielinor.islands", server.get("gielinor.islands")::run);
         tests.put("gielinor.dry_sea", server.get("gielinor.dry_sea")::run);
@@ -149,9 +150,6 @@ final class QaTests {
         tests.put("gielinor.look_lumbridge_bridge", LumbridgeBridgeTests::lookAtBridge);
         // After the pictures, as it takes the boats and the fish away.
         tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
-        tests.put("gielinor.lumbridge_short_bridge", LumbridgeBridgeTests::shortBridge);
-        tests.put("gielinor.lumbridge_bridge_east", LumbridgeBridgeTests::eastBridge);
-        tests.put("gielinor.look_lumbridge_dock", LumbridgeBridgeTests::otherDock);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);
@@ -184,16 +182,13 @@ final class QaTests {
     }
 
     /**
-     * The world seed a test runs in, or empty for the usual test world (seed 42). Consecutive tests on the same world
+     * The world seed a test runs in, or empty for the usual test world ({@link GielinorMap#SEED}). Consecutive tests on the same world
      * share it without closing and reopening the usual world in between.
      */
     static OptionalLong worldOf(String id) {
         return switch (id) {
             case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
-                    OptionalLong.of(LumbridgeBridgeTests.USUAL);
-            case "gielinor.lumbridge_short_bridge" -> OptionalLong.of(LumbridgeBridgeTests.NARROW);
-            case "gielinor.lumbridge_bridge_east" -> OptionalLong.of(LumbridgeBridgeTests.SHORT);
-            case "gielinor.look_lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeTests.WIDE);
+                    OptionalLong.of(LumbridgeBridgeServer.USUAL);
             default -> OptionalLong.empty();
         };
     }

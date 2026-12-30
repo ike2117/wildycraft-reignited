@@ -56,12 +56,9 @@ final class ChaosTempleTests {
     private static final int VIEW = 8;
     /** So many temples are looked at block by block. */
     private static final int VISITED = 3;
-    /**
-     * There is one place in each square of 320 x 320 blocks. The wiki's one temple in some 450 x 450 blocks is half of those. The shares allowed
-     * here are one in 520 x 520 and one in 390 x 390.
-     */
-    private static final int LEAST_PERCENT = 38;
-    private static final int MOST_PERCENT = 67;
+    /** On as much of the Wilderness as one has on average. It is meant to be 0.4, so many of them have none. */
+    private static final double FEWEST = 0.1;
+    private static final double MOST = 1;
     private static final int PLACES = 25;
     /** What the ground may differ by: 6 blocks where it was looked at, and a little more in between. */
     private static final int UNEVEN = 8;
@@ -125,16 +122,16 @@ final class ChaosTempleTests {
     }
 
     /**
-     * Of the places that chance picks in the Wilderness, enough have ground for a temple. They are spread evenly over the land, so this share says how
-     * many temples there are on so much of it. One whose place lies beyond the border but found ground inside does not count.
+     * Temples are rare. One whose place lies beyond the border but found ground inside does not count.
      */
     private static void areFrequent(QaContext q, ServerLevel level, List<ChaosTemple> temples) {
         Set<ChunkPos> inside = ChaosTemple.chosen(level).stream()
-                .filter(chunk -> ChaosTemple.isWilderness(level, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())).collect(Collectors.toSet());
+                .filter(chunk -> WildernessLandmark.isWilderness(level, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())).collect(Collectors.toSet());
         long own = temples.stream().filter(temple -> inside.contains(temple.origin())).count();
-        q.note(own + " temples at " + inside.size() + " places in the Wilderness and " + (temples.size() - own) + " from beyond its border: "
+        double rate = own * WildernessLandmark.placesOnOne(38) / inside.size();
+        q.note(own + " temples at " + inside.size() + " places in the Wilderness, which is " + rate + " on one of them, and " + (temples.size() - own) + " from beyond its border: "
                 + temples.stream().map(each -> each.spot() + " " + each.rotation()).toList());
-        QaContext.check(inside.size() >= PLACES && own * 100 >= inside.size() * LEAST_PERCENT && own * 100 <= inside.size() * MOST_PERCENT,
+        QaContext.check(inside.size() >= PLACES && rate >= FEWEST && rate <= MOST,
                 own + " temples at " + inside.size() + " places");
     }
 

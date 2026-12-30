@@ -10,8 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Tirannwn is a secluded forest: evergreens hide it at its borders, and inside there is a high roof with room to walk below. */
 final class GielinorScreenTests {
-    /** A square across the border to Varlamore, in the seed of the tests' world, and its width in chunks. */
-    private static final GielinorMap.Spot CORNER = new GielinorMap.Spot(1680, -1040);
+    /** The width in chunks of a square across the border to Kandarin. */
     private static final int CHUNKS = 14;
     /** Blocks from the border: as far as the screen surely is, and from where on there surely is none. */
     private static final int NEAR = 8;
@@ -31,10 +30,11 @@ final class GielinorScreenTests {
     }
 
     static void screen(QaServerContext q) {
+        GielinorMap.Spot middle = GielinorMap.known(q).border(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.KANDARIN_WOODLANDS);
         Count count = new Count(new int[2], new int[2], new int[2]);
         for (int i = 0; i < CHUNKS * CHUNKS; i++) {
-            int chunkX = (CORNER.x() >> 4) + i % CHUNKS;
-            int chunkZ = (CORNER.z() >> 4) + i / CHUNKS;
+            int chunkX = (middle.x() >> 4) + i % CHUNKS - CHUNKS / 2;
+            int chunkZ = (middle.z() >> 4) + i / CHUNKS - CHUNKS / 2;
             q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, count));
         }
         int border = count.percent(count.low(), 0);

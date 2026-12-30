@@ -687,6 +687,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.region_sizes",
+      "tags": [
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.borders",
       "tags": [
         "worldgen-map"
@@ -1474,54 +1482,6 @@
         "lumbridge"
       ],
       "screenshots": []
-    },
-    {
-      "id": "gielinor.lumbridge_short_bridge",
-      "tags": [
-        "worldgen-chunks",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [],
-      "pictures": [
-        "lumbridge_bridge_south-river.png",
-        "lumbridge_bridge_south-waterline.png",
-        "lumbridge_bridge_south-far_bank.png"
-      ]
-    },
-    {
-      "id": "gielinor.lumbridge_bridge_east",
-      "tags": [
-        "worldgen-chunks",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [],
-      "pictures": [
-        "lumbridge_bridge_east-river.png",
-        "lumbridge_bridge_east-waterline.png",
-        "lumbridge_bridge_east-far_bank.png"
-      ]
-    },
-    {
-      "id": "gielinor.look_lumbridge_dock",
-      "tags": [
-        "look",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [
-        "look-lumbridge_dock_west_river.png",
-        "look-lumbridge_dock_west_approach.png",
-        "look-lumbridge_dock_west_quay.png",
-        "look-lumbridge_dock_west_stall.png",
-        "look-lumbridge_dock_west_fishing.png",
-        "look-lumbridge_dock_west_end.png",
-        "look-lumbridge_dock_west_waterline.png",
-        "look-lumbridge_dock_west_castle_side.png",
-        "look-lumbridge_dock_west_above.png"
-      ],
-      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_wilderness",

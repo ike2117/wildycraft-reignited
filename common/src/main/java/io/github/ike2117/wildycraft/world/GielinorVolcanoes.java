@@ -14,13 +14,15 @@ final class GielinorVolcanoes {
     private static final int CELL = 640;
     private static final double FROM = 0.15;
     private static final int TRIES = 10;
-    private static final int DIRECTIONS = 8;
+    private static final int DIRECTIONS = 16;
     /** Behind the shore, in continentalness. */
     private static final double INLAND = -0.07;
     /** From the origin. */
     private static final double FAR = 900;
     /** Blocks of jungle that there have to be around the foot of one on Karamja. */
     private static final double JUNGLE = 50;
+    /** The same for the Wilderness, whose neighbours must not have patches on the volcanic slopes. */
+    private static final double WASTE = 15;
     /** In radii of two volcanoes, how far they are apart at the least. */
     private static final double APART = 1.2;
     /** The part of a crater's radius that is flat. */
@@ -162,7 +164,7 @@ final class GielinorVolcanoes {
     }
 
     private boolean hasRoom(Cone cone, GielinorRegion region) {
-        double away = cone.radius() + (cone.isKaramja() ? JUNGLE : 0);
+        double away = cone.radius() + (cone.isKaramja() ? JUNGLE : WASTE);
         for (int i = 0; i < DIRECTIONS; i++) {
             double angle = i * 2 * Math.PI / DIRECTIONS;
             LandPlace place = lands.probe(cone.x() + away * StrictMath.cos(angle), cone.z() + away * StrictMath.sin(angle));

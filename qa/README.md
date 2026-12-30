@@ -141,7 +141,7 @@ map it again.
 
 ### Headless server track
 
-The 60 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+The 61 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
 shores, trees, groves, lava, and tours or the Lumbridge dock when pictures are off) run automatically
 on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
 at 2.5 GiB of RAM each) unless `--client-only` is passed.

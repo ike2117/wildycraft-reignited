@@ -25,11 +25,6 @@ final class LumbridgeBridgeTests {
     private static final int MID = LumbridgeBridge.MID;
     private static final int WATER = LumbridgeBridge.WATER;
     private static final int BOARDS = LumbridgeBridge.BOARDS;
-    /** Rivers of 56 to 59 blocks to the north, of 21 to the south, of 28 to the east, and one to the west that is too wide. */
-    static final long USUAL = 2;
-    static final long NARROW = 4;
-    static final long SHORT = 5;
-    static final long WIDE = 3;
     private static final int HITS = 60;
 
     private LumbridgeBridgeTests() {
@@ -101,42 +96,6 @@ final class LumbridgeBridgeTests {
         q.cmd(String.format(Locale.ROOT, "execute in %s run tp @s %.2f %.2f %.2f 0 0", "wildycraft:gielinor", at.x, at.y, at.z));
         q.waitClient("Gielinor on the client", 400, () -> q.mc.screen == null && q.mc.level != null && q.mc.player != null
                 && q.mc.level.dimension() == GielinorWorld.GIELINOR);
-    }
-
-    /** One of the shortest, in a world with the river to the south. */
-    static void shortBridge(QaContext q) {
-        shortBridge(q, Direction.SOUTH);
-    }
-
-    /** A little longer, so that it has a landing, and with the river to the east. */
-    static void eastBridge(QaContext q) {
-        shortBridge(q, Direction.EAST);
-    }
-
-    private static void shortBridge(QaContext q, Direction river) {
-        LumbridgeBridge bridge = LumbridgeBridgeServer.checked(q, 2, 72);
-        LumbridgeBridgePlan plan = bridge.plan();
-        QaContext.equal(plan.river(), river, "where the river is");
-        if (!q.pictures()) {
-            return;
-        }
-        String name = "lumbridge_bridge_" + river.getName() + "-";
-        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
-            prepare(q);
-            shot(q, visit, bridge, name + "river", new Vec3(plan.near() + 16, 6.5, MID + 28), new Vec3(plan.near() + 8, 1, MID));
-            shot(q, visit, bridge, name + "waterline", new Vec3(plan.near() + 15, WATER + 2.2, MID + 13), new Vec3(plan.near() + 7, 0, MID));
-            shot(q, visit, bridge, name + "far_bank", new Vec3(plan.far() + 28, 9, MID + 16), new Vec3(plan.near() + 8, 0, MID - 4));
-        }
-    }
-
-    /** Only for the pictures: a dock with the river to the west. */
-    static void otherDock(QaContext q) {
-        LumbridgeBridge dock = q.server(() -> LumbridgeBridge.find(GielinorMap.level(q)));
-        q.note(dock.plan().toString());
-        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
-            prepare(q);
-            dockPictures(q, visit, dock, "look-lumbridge_dock_west_", true);
-        }
     }
 
     /** Each boat can be taken with bare hands. */

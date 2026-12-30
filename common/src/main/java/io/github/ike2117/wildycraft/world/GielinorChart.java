@@ -40,6 +40,12 @@ public final class GielinorChart {
         return cone == null || cone.distanceTo(x, z) > cone.radius() ? null : BlockPos.containing(cone.x(), cone.lavaLevel(), cone.z());
     }
 
+    /** The blocks from a position to the lava of the nearest river of it, negative in the lava, and endless if none is near. */
+    public double lavaRiver(int x, int z) {
+        LavaRivers.Place river = lands.lavaBeside(x, z);
+        return river == null ? Double.POSITIVE_INFINITY : river.edge();
+    }
+
     /** By how many blocks a position is inside a Fossil Island, or outside of its shore if negative. */
     public double insideFossilIsland(int x, int z) {
         return lands.at(x, z).get(LandPlace.Measure.ISLAND);

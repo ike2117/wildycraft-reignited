@@ -47,8 +47,11 @@ final class GielinorLands {
     /** The noise's continentalness counts in full up to the first, and less above it, or lands far from the sea would lie much higher than others. */
     private static final double HIGHLANDS = 0.3;
     private static final double HIGHER = 0.35;
-    /** There is no island where the noise has higher land than this. */
+    /** There is no island where the noise has higher land than this. From the second on, its shore draws back the more the closer other land is, by so many
+     * blocks for one unit of continentalness. So a strait is always left. */
     private static final double OFFSHORE = -0.12;
+    private static final double SHALLOW = -0.25;
+    private static final double STRAIT = 4000;
     /** The Fremennik lands are mountains where the noise's erosion is below this, at so many blocks from the sea. */
     private static final double PEAKS = -0.2;
     private static final double PEAKS_INLAND = 100;
@@ -231,7 +234,11 @@ final class GielinorLands {
             return FossilIslands.NONE;
         }
         Island island = known.get().islands.near(place.blockX(), place.blockZ());
-        return island == null ? FossilIslands.NONE : FossilIslands.inside(island, borders, place.blockX(), place.blockZ());
+        if (island == null) {
+            return FossilIslands.NONE;
+        }
+        double close = Math.max(0, place.get(Measure.CONTINENTS) - SHALLOW);
+        return FossilIslands.inside(island, borders, place.blockX(), place.blockZ()) - STRAIT * close;
     }
 
     private @Nullable Island island(LandPlace place) {
@@ -446,10 +453,11 @@ final class GielinorLands {
 
     // ---- Oases ----
 
-    /** Whether a place is in the Kharidian Desert, away from the sea and the rivers. */
+    /** Whether a place is in the Kharidian Desert, away from the sea, the rivers and the patches of other lands. */
     boolean isOpenDesert(LandPlace place) {
-        return climateRegion(place) == GielinorRegion.DESERT && fromSea(place) > OASIS_FROM_SEA
-                && Math.abs(place.get(Measure.WEIRDNESS)) > OASIS_FROM_RIVER;
+        // The sea comes first, as a look for islands would move the place on.
+        return fromSea(place) > OASIS_FROM_SEA && Math.abs(place.get(Measure.WEIRDNESS)) > OASIS_FROM_RIVER
+                && place.share(GielinorRegion.DESERT) >= WHOLE;
     }
 
     /** Whether an oasis may be about. */

@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,10 +28,10 @@ final class GielinorOasisTests {
     /** An oasis has only desert around it for this many samples, and is no smaller than so many of them: 60 by 60 blocks. */
     private static final int AROUND = 2;
     private static final int SMALLEST = 14;
-    private static final int FEWEST = 1;
+    /** In all those worlds, on average. Not every one has a desert close to the origin. */
+    private static final int FEWEST = 2;
 
-    /** The corner of a square with a whole oasis, in the seed of the tests' world, and its width in chunks. */
-    private static final GielinorMap.Spot CORNER = new GielinorMap.Spot(816, -496);
+    /** The width of a square around an oasis, in chunks. */
     private static final int CHUNKS = 14;
     /** The Y of the highest block of water. */
     private static final int WATER = 62;
@@ -43,32 +44,46 @@ final class GielinorOasisTests {
     private static final double DUNE = 90;
     private static final double STEEPEST = 0.05;
 
+    /** How many oases one world has, and the steps in its ground at places where two of them shape that. */
+    private record Meeting(int oases, List<Double> met) {
+    }
+
+    private record Oases(int count, List<String> flaws) {
+    }
+
     private GielinorOasisTests() {
     }
+
+    /** In each direction from the origin, so many of the cells in which GielinorOases puts one at most. */
+    private static final int CELLS = 30;
 
     /** Where a second oasis begins to shape the ground, there is no step in it, although the first one does so there as well. */
     static void meet(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
-        int[] places = new int[1];
+        int[] places = new int[2];
         QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> steps(worlds.apply(seed).sampler()), steps -> {
-            places[0] += steps.length;
-            for (double step : steps) {
+            places[0] += steps.met().size();
+            places[1] += steps.oases();
+            for (double step : steps.met()) {
                 QaServerContext.check(step < STEEPEST, "a step of " + step + " blocks between two oases");
             }
         });
-        q.note(places[0] + " places are where one oasis ends within another");
+        q.note(places[0] + " places are where one of " + places[1] + " oases ends within another");
         QaServerContext.check(places[0] > 0, "no two oases of these worlds meet");
     }
 
     /** By how much the ground differs over a hair's breadth at places on the edge of all that an oasis shapes, within another one. */
-    private static double[] steps(Climate.Sampler sampler) {
+    private static Meeting steps(Climate.Sampler sampler) {
         try {
-            Method of = Class.forName("io.github.ike2117.wildycraft.world.GielinorAtlas").getDeclaredMethod("of", Climate.Sampler.class);
+            Class<?> type = Class.forName("io.github.ike2117.wildycraft.world.GielinorLands");
+            Method of = type.getDeclaredMethod("of", Climate.Sampler.class);
             of.setAccessible(true);
-            Object atlas = of.invoke(null, sampler);
-            Object oases = QaReflect.get(atlas, "oases");
-            Object borders = QaReflect.get(atlas, "borders");
-            List<?> all = (List<?>) QaReflect.get(oases, "all");
+            Object lands = of.invoke(null, sampler);
+            Constructor<?> maker = Class.forName("io.github.ike2117.wildycraft.world.GielinorOases").getDeclaredConstructor(type);
+            maker.setAccessible(true);
+            Object oases = maker.newInstance(lands);
+            Object borders = QaReflect.get(lands, "borders");
+            List<Object> all = all(oases);
             List<Double> steps = new ArrayList<>();
             for (int i = 0; i < all.size() * EDGE; i++) {
                 double[] own = oval(all.get(i / EDGE));
@@ -86,10 +101,21 @@ final class GielinorOasisTests {
                     steps.add(Math.abs(inside - outside));
                 }
             }
-            return steps.stream().mapToDouble(step -> step).toArray();
+            return new Meeting(all.size(), steps);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static List<Object> all(Object oases) throws ReflectiveOperationException {
+        List<Object> all = new ArrayList<>();
+        for (int i = 0; i < 4 * CELLS * CELLS; i++) {
+            Object oasis = QaReflect.call(QaReflect.get(oases, "oases"), "at", i % (2 * CELLS) - CELLS, i / (2 * CELLS) - CELLS);
+            if (oasis != null) {
+                all.add(oasis);
+            }
+        }
+        return all;
     }
 
     /** The middle of an oasis, and how far from there it shapes the ground. */
@@ -99,14 +125,21 @@ final class GielinorOasisTests {
 
     static void oases(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
-        QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> Map.entry(seed, flaws(worlds.apply(seed).sampler())),
-                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": "
-                        + world.getValue().stream().limit(5).toList()));
+        int[] all = new int[1];
+        QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> Map.entry(seed, look(worlds.apply(seed).sampler())),
+                world -> {
+                    QaServerContext.check(world.getValue().flaws().isEmpty(), "with seed " + world.getKey() + ": "
+                            + world.getValue().flaws().stream().limit(5).toList());
+                    all[0] += world.getValue().count();
+                });
+        q.note(all[0] + " oases in " + SEEDS.length + " worlds");
+        QaServerContext.check(all[0] >= FEWEST * SEEDS.length, "only " + all[0] + " oases in " + SEEDS.length + " worlds");
+        GielinorMap.Spot middle = GielinorMap.known(q).inside(GielinorBiome.KHARIDIAN_OASIS);
         int[] counts = new int[ENOUGH.length];
         List<String> leaks = new ArrayList<>();
         for (int i = 0; i < CHUNKS * CHUNKS; i++) {
-            int chunkX = (CORNER.x() >> 4) + i % CHUNKS;
-            int chunkZ = (CORNER.z() >> 4) + i / CHUNKS;
+            int chunkX = (middle.x() >> 4) + i % CHUNKS - CHUNKS / 2;
+            int chunkZ = (middle.z() >> 4) + i / CHUNKS - CHUNKS / 2;
             q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, counts, leaks));
         }
         q.note("an oasis has " + counts[0] + " blocks of open water, " + counts[1] + " of grass and " + counts[2] + " of palm logs");
@@ -116,8 +149,8 @@ final class GielinorOasisTests {
         QaServerContext.check(leaks.isEmpty(), "water of an oasis has no bank at " + leaks.stream().limit(5).toList());
     }
 
-    /** Everything about the oases of one world that is not as it should be. */
-    private static List<String> flaws(Climate.Sampler sampler) {
+    /** How many oases there are in one world, and everything about them that is not as it should be. */
+    private static Oases look(Climate.Sampler sampler) {
         GielinorBiome[] biomes = new GielinorBiome[SIZE * SIZE];
         for (int place = 0; place < biomes.length; place++) {
             biomes[place] = GielinorMap.biome(place / SIZE * STEP - REACH, place % SIZE * STEP - REACH, sampler);
@@ -135,10 +168,7 @@ final class GielinorOasisTests {
             }
             oases += !seen[place] && size(biomes, seen, place) >= SMALLEST ? 1 : 0;
         }
-        if (oases < FEWEST) {
-            flaws.add("only " + oases + " oases");
-        }
-        return flaws;
+        return new Oases(oases, flaws);
     }
 
     /** What is close to a place in an oasis and is neither that nor desert, or null. */
@@ -165,7 +195,7 @@ final class GielinorOasisTests {
         int count = 1;
         for (int next = 0; next < count; next++) {
             for (int side = 0; side < 4; side++) {
-                int beside = GielinorMainland.beside(queue[next], side, SIZE);
+                int beside = LandGrid.beside(queue[next], side, SIZE);
                 if (beside >= 0 && !seen[beside] && biomes[beside] == GielinorBiome.KHARIDIAN_OASIS) {
                     seen[beside] = true;
                     queue[count++] = beside;

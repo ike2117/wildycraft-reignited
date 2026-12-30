@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.feature.WarCratersFeature;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -33,7 +34,6 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 final class CraterOrderTests {
     /** A square of chunks in the Wilderness, all of which are asked for their craters, and a wide one of which only some are. */
     private static final int CHUNKS = 160;
-    private static final GielinorMap.Spot MIDDLE = new GielinorMap.Spot(-1700, 60);
     private static final int WIDE = 96;
     private static final int APART = 4;
     /** Shell holes have 100 and never glow. */
@@ -81,9 +81,10 @@ final class CraterOrderTests {
     }
 
     static void sameInAnyOrder(QaServerContext q) {
+        GielinorMap.Spot middle = GielinorMap.known(q).inside(GielinorBiome.WILDERNESS);
         List<Hole> craters = q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
-            shellHoles(level, everyChunkKnows(level));
+            shellHoles(level, everyChunkKnows(level, middle));
             Set<Hole> found = new LinkedHashSet<>();
             lists(level, new GielinorMap.Spot(0, 0), WIDE, APART).forEach(found::addAll);
             return found.stream().filter(hole -> hole.glow() < HOLE).toList();
@@ -121,15 +122,15 @@ final class CraterOrderTests {
     }
 
     /** Every chunk that a crater or a shell hole reaches into knows of it, or its edge would be cut off at the border. */
-    private static Set<Hole> everyChunkKnows(ServerLevel level) throws ReflectiveOperationException {
-        List<Set<Hole>> lists = lists(level, MIDDLE, CHUNKS, 1);
+    private static Set<Hole> everyChunkKnows(ServerLevel level, GielinorMap.Spot middle) throws ReflectiveOperationException {
+        List<Set<Hole>> lists = lists(level, middle, CHUNKS, 1);
         Set<Hole> all = new LinkedHashSet<>();
         lists.forEach(all::addAll);
         QaServerContext.check(all.stream().filter(hole -> hole.glow() == HOLE).count() >= LEAST, "only " + all.size() + " craters and shell holes");
         for (Hole hole : all) {
             for (int i = 0; i < CHUNKS * CHUNKS; i++) {
-                int x = (MIDDLE.x() >> 4) + i % CHUNKS - CHUNKS / 2;
-                int z = (MIDDLE.z() >> 4) + i / CHUNKS - CHUNKS / 2;
+                int x = (middle.x() >> 4) + i % CHUNKS - CHUNKS / 2;
+                int z = (middle.z() >> 4) + i / CHUNKS - CHUNKS / 2;
                 QaServerContext.check(!hole.reaches(x, z) || lists.get(i).contains(hole), "the chunk " + x + ", " + z + " does not know of " + hole);
             }
         }

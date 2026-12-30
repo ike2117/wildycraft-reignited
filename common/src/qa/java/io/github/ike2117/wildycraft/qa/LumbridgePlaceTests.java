@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.LongFunction;
 import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
@@ -41,7 +42,7 @@ final class LumbridgePlaceTests {
     private static final int SEEDS = 200;
     private static final int QUICK_SEEDS = 40;
     private static final int WATER = 62;
-    /** Chunks from the origin in which there may only be one castle. Its ground is no more than 900 blocks away. */
+    /** Chunks from the origin in which there may only be one castle. */
     private static final int CHUNKS = 120;
     private static final int FAR = 6000;
     /** So many squares of their grid are searched for temples, from so many places on the way to one, and from this height. */
@@ -59,6 +60,9 @@ final class LumbridgePlaceTests {
     private static final int WIDEST = 80;
     /** The quay's front stands in water in so many of its columns, of 31. */
     private static final int LEAST_QUAY = 13;
+
+    /** Of the castle's own coordinates, the origin. */
+    private static final BlockPos COURT = new BlockPos(5, 0, 0);
 
     private record Place(long seed, LumbridgeCastle castle, int shift, int wet, int quay, int river, List<String> flaws) {
     }
@@ -96,7 +100,7 @@ final class LumbridgePlaceTests {
         });
         q.note("in " + seeds.size() + " worlds (least, median, most): the castle is " + spread(shifts) + " blocks closer to the river than its ground, water is below "
                 + spread(wet) + " of the landing's 21 columns and before " + spread(quays) + " of the quay's 31, and " + spread(widths) + " blocks of river are left; seeds by the way to the river: " + rivers);
-        QaServerContext.equal(rivers.size(), 4, "ways that the castle is turned in some world");
+        QaServerContext.equal(rivers.keySet(), Set.of(Direction.EAST), "ways that the castle is turned in some world");
     }
 
     private static String spread(List<Integer> values) {
@@ -205,6 +209,9 @@ final class LumbridgePlaceTests {
             flaws.add("water below " + wet + " columns of the landing and before " + quay + " of the quay, and " + river + " blocks of river beyond");
         }
         BlockPos anchor = castle.at(0, 0, 0);
+        if (!anchor.atY(0).equals(COURT)) {
+            flaws.add("its court is at " + anchor.toShortString());
+        }
         return new Place(seed, castle, Math.abs(anchor.getX() - site.x()) + Math.abs(anchor.getZ() - site.z()), wet, quay, river, flaws);
     }
 

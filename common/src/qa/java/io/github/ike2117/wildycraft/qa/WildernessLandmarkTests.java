@@ -47,8 +47,9 @@ final class WildernessLandmarkTests {
     private static final int VIEW = 8;
     /** So many of each kind are looked at block by block. */
     private static final int VISITED = 3;
-    /** Of the places that chance picks in the Wilderness, so many of 100 have the ground for either. It is a good half. */
-    private static final int LEAST_PERCENT = 40;
+    /** How many there are on as much of the Wilderness as one has on average: some 3 obelisks at most, and 5 to 7 keeps. This allows for one world's chance. */
+    private static final Map<WildernessLandmark.Kind, double[]> RATES = Map.of(WildernessLandmark.Kind.OBELISK, new double[] {1.4, 3.9},
+            WildernessLandmark.Kind.KEEP, new double[] {4, 8.5});
     private static final int PLACES = 15;
     /** What the ground may differ by: 6 blocks where it was looked at, and a little more in between. */
     private static final int UNEVEN = 9;
@@ -225,8 +226,8 @@ final class WildernessLandmarkTests {
         return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             List<WildernessLandmark> all = WildernessLandmark.all(level);
-            areFrequent(q, level, all);
             List<WildernessLandmark> own = all.stream().filter(each -> each.kind() == kind).toList();
+            areFrequent(q, level, kind, own);
             QaContext.check(own.size() >= VISITED, "only " + own);
             own.forEach(each -> fitsItsPlace(level, each));
             areApart(level, all);
@@ -235,16 +236,17 @@ final class WildernessLandmarkTests {
         });
     }
 
-    /** Of the places in either part of the Wilderness, enough have ground for one of the two. */
-    private static void areFrequent(QaContext q, ServerLevel level, List<WildernessLandmark> all) {
-        Set<ChunkPos> inside = WildernessLandmark.chosen(level).stream()
+    /** Neither too many nor too few, and in both parts of the Wilderness. */
+    private static void areFrequent(QaContext q, ServerLevel level, WildernessLandmark.Kind kind, List<WildernessLandmark> own) {
+        Set<ChunkPos> inside = WildernessLandmark.chosen(level, kind).stream()
                 .filter(chunk -> WildernessLandmark.isWilderness(level, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())).collect(Collectors.toSet());
-        long used = all.stream().filter(each -> inside.contains(each.origin())).count();
-        long volcanic = all.stream().filter(each -> WildernessLandmark.isVolcanic(level, each.spot().x(), each.spot().z())).count();
-        q.note(used + " landmarks at " + inside.size() + " places in the Wilderness, " + volcanic + " in its volcanic part. The closest: "
-                + all.stream().limit(6).toList());
-        QaContext.check(inside.size() >= PLACES && used * 100 >= inside.size() * LEAST_PERCENT, used + " landmarks at " + inside.size() + " places");
-        QaContext.check(volcanic > 0 && volcanic < all.size(), volcanic + " of " + all.size() + " are in the volcanic part");
+        long used = own.stream().filter(each -> inside.contains(each.origin())).count();
+        long volcanic = own.stream().filter(each -> WildernessLandmark.isVolcanic(level, each.spot().x(), each.spot().z())).count();
+        double rate = used * WildernessLandmark.placesOnOne(WildernessLandmark.spacing(level, kind)) / inside.size();
+        q.note(used + " at " + inside.size() + " places in the Wilderness, " + volcanic + " of all in its volcanic part. The closest: " + own.stream().limit(6).toList());
+        double[] rates = RATES.get(kind);
+        QaContext.check(inside.size() >= PLACES && rate >= rates[0] && rate <= rates[1], rate + " on a Wilderness, from " + inside.size() + " places");
+        QaContext.check(volcanic > 0 && volcanic < own.size(), volcanic + " of " + own.size() + " are in the volcanic part");
     }
 
     /** All of it is in the Wilderness and close to where chance wanted it, on ground that was level before anything was built. */

@@ -39,18 +39,23 @@ import net.minecraft.world.phys.Vec3;
 record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos origin) {
     /** Its template, and where its middle is in that: the corner is the northwest one. */
     enum Kind {
-        OBELISK("wilderness_obelisk", "wilderness_obelisk/obelisk", 9, 10), KEEP("cinder_keep", "cinder_keep/keep", 8, 6);
+        OBELISK("wilderness_obelisk", "wilderness_obelisk/obelisk", 9, 10, "wilderness_sites", 12), KEEP("cinder_keep", "cinder_keep/keep", 8, 6, "cinder_keep", 15);
 
         final String id;
         final String template;
         private final int west;
         private final int north;
+        /** The set of structures it is in, of which the game puts one at most in each square of a grid, and so many squares are searched each way. */
+        private final String set;
+        private final int squares;
 
-        Kind(String id, String template, int west, int north) {
+        Kind(String id, String template, int west, int north, String set, int squares) {
             this.id = id;
             this.template = template;
             this.west = west;
             this.north = north;
+            this.set = set;
+            this.squares = squares;
         }
 
         Holder<Structure> holder(ServerLevel level) {
@@ -63,21 +68,22 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
         }
     }
 
-    /** The game puts one at most in each square of a grid. So many squares are searched in each direction from the origin. */
-    private static final int SQUARES = 13;
     /** As in StructureSites: so far from the middle of the chunk it looks for a place, and so far apart these are. */
     static final int SEARCHED = 36;
     private static final int APART = 12;
 
-    /** Those of both kinds within some 2,900 blocks of the origin, the closest first. Call on the server. */
+    /** The width of the Wilderness, as wide as one is on average. */
+    private static final double WILDERNESS = 1470;
+
+    /** Those of both kinds within some 5,700 blocks of the origin, the closest first. Call on the server. */
     static List<WildernessLandmark> all(ServerLevel level) {
         List<WildernessLandmark> found = new ArrayList<>();
-        for (ChunkPos chunk : chosen(level)) {
-            // Before asking for the chunk, which takes time and memory.
-            if (!mayHaveOne(level, chunk)) {
-                continue;
-            }
-            for (Kind kind : Kind.values()) {
+        for (Kind kind : Kind.values()) {
+            for (ChunkPos chunk : chosen(level, kind)) {
+                // Before asking for the chunk, which takes time and memory.
+                if (!mayHaveOne(level, chunk)) {
+                    continue;
+                }
                 StructureStart start = level.getChunk(chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4, ChunkStatus.STRUCTURE_STARTS)
                         .getStartForStructure(kind.holder(level).value());
                 if (start != null && start.isValid()) {
@@ -89,19 +95,23 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
         return found;
     }
 
-    /** The chunks that chance picks for one away from the places for temples, whatever land is there. */
-    static List<ChunkPos> chosen(ServerLevel level) {
-        ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("wilderness_landmarks"));
-        //? if >=26.1 {
-        StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(key);
-        //?} else {
-        /*StructureSet set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(key);
-        *///?}
-        RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) set.placement();
+    /** How many squares of a grid, so many chunks wide, there are in a Wilderness. */
+    static double placesOnOne(int spacing) {
+        return WILDERNESS * WILDERNESS / (256.0 * spacing * spacing);
+    }
+
+    /** The grid's spacing for a kind, in chunks. */
+    static int spacing(ServerLevel level, Kind kind) {
+        return placement(level, kind).spacing();
+    }
+
+    /** The chunks that chance picks for a kind, and that no other set keeps it off, whatever land is there. */
+    static List<ChunkPos> chosen(ServerLevel level, Kind kind) {
+        RandomSpreadStructurePlacement placement = placement(level, kind);
         ServerChunkCache source = level.getChunkSource();
         List<ChunkPos> chosen = new ArrayList<>();
-        for (int x = -SQUARES; x < SQUARES; x++) {
-            for (int z = -SQUARES; z < SQUARES; z++) {
+        for (int x = -kind.squares; x < kind.squares; x++) {
+            for (int z = -kind.squares; z < kind.squares; z++) {
                 ChunkPos chunk = placement.getPotentialStructureChunk(level.getSeed(), x * placement.spacing(), z * placement.spacing());
                 if (placement.isStructureChunk(source.getGeneratorState(), chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4)) {
                     chosen.add(chunk);
@@ -109,6 +119,16 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
             }
         }
         return chosen;
+    }
+
+    private static RandomSpreadStructurePlacement placement(ServerLevel level, Kind kind) {
+        ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id(kind.set));
+        //? if >=26.1 {
+        StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(key);
+        //?} else {
+        /*StructureSet set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(key);
+        *///?}
+        return (RandomSpreadStructurePlacement) set.placement();
     }
 
     /** Whether the middle of any of the places that StructureSites tries around a chunk is in the Wilderness. */

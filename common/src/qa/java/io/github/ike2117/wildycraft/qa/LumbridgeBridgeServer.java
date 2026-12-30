@@ -42,6 +42,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * hold what they should and keep monsters away. Must never import client classes.
  */
 final class LumbridgeBridgeServer {
+    /** A world with a river that a bridge fits over. The one the tests play in has a wide one. */
+    static final long USUAL = 1;
     private static final int MID = LumbridgeBridge.MID;
     private static final int WATER = LumbridgeBridge.WATER;
     private static final int BOARDS = LumbridgeBridge.BOARDS;
