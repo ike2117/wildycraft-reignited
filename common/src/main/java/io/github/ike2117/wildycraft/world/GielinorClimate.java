@@ -75,9 +75,13 @@ final class GielinorClimate {
         return y + depth * BLOCKS_PER_OFFSET;
     }
 
+    static boolean isUnderWater(double height) {
+        return height < WATERLINE;
+    }
+
     /** Whether a column is in the sea, whatever land it would be otherwise. */
     static boolean isSea(double continents, double height) {
-        return height < WATERLINE && isOffshore(continents);
+        return isUnderWater(height) && isOffshore(continents);
     }
 
     /** Whether low ground is sea there, and not a lake. */
@@ -89,7 +93,7 @@ final class GielinorClimate {
     static GielinorBiome classify(GielinorBiome land, double humidity, double continents, double erosion, double weirdness,
             double height) {
         boolean river = Math.abs(weirdness) < RIVER && erosion > MOUNTAIN && continents > SHORE;
-        if (height < WATERLINE) {
+        if (isUnderWater(height)) {
             return river ? GielinorBiome.GIELINOR_RIVER : drowned(land);
         }
         if (continents < (isFossilIsland(land) ? FOSSIL_SHORE : BEHIND_SHORE) && height < BEACH_TOP && !hasOwnShore(land)) {

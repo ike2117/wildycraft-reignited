@@ -18,6 +18,8 @@ final class LandPlace implements DensityFunction.FunctionContext {
         MAPPED_CONTINENTS, HEIGHT,
         /** How far inside a Fossil Island this is, and how far inside its tar swamp. */
         ISLAND, TAR,
+        /** Its position as the parts of a Fossil Island see it, whose borders wind because of that. */
+        BENT_X, BENT_Z,
         /** See {@link GielinorGround}. */
         OPEN_LAND, FJELL;
 

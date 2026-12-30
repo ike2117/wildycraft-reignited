@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
+import io.github.ike2117.wildycraft.world.GielinorChart;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.feature.TrollRock;
 import java.util.ArrayList;
@@ -41,6 +42,9 @@ final class GielinorShoreTests {
     /** Anything smaller is an islet off the shore of one, in samples. Each part has so many percent of an island at the least. */
     private static final int ISLET = 60;
     private static final int LEAST_PART = 10;
+    /** So many percent of an island are patches of one part in another, on average. With lines for borders there would be none. */
+    private static final int LEAST_MIXED = 8;
+    private static final int MOST_MIXED = 30;
 
     private static final int COASTS = 3;
     private static final int CLIFF_CHUNKS = 10;
@@ -108,16 +112,19 @@ final class GielinorShoreTests {
         return 1;
     }
 
-    private record Island(long seed, int x, int z, double width, String flaw) {
+    private record Island(long seed, int x, int z, double width, double mixed, String flaw) {
     }
 
-    /** In any world, Fossil Islands have nothing but sea around them, and each has three large parts. */
+    /** In any world, Fossil Islands have nothing but sea around them, and each has three large parts, which mix where they meet. */
     static void islands(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         List<Island> all = new ArrayList<>();
         QaWork.inOrder(q, LongStream.range(0, ISLAND_SEEDS).boxed().toList(), seed -> islands(worlds.apply(seed).sampler(), seed), all::addAll);
         q.note(all.size() + " Fossil Islands in " + ISLAND_SEEDS + " worlds: " + all.stream().map(island -> Math.round(island.width())).toList()
                 + " blocks wide");
+        double mixed = all.stream().mapToDouble(Island::mixed).average().orElseThrow();
+        q.note(Math.round(mixed) + "% of an island are patches of one part in another");
+        QaServerContext.check(mixed >= LEAST_MIXED && mixed <= MOST_MIXED, mixed + "% of an island are patches of one part in another");
         List<Island> wrong = all.stream().filter(island -> !island.flaw().isEmpty()).toList();
         QaServerContext.check(wrong.isEmpty(), "islands that are not as they should be: " + wrong);
         QaServerContext.check(all.size() >= ISLAND_SEEDS, "only " + all.size() + " islands in " + ISLAND_SEEDS + " worlds");
@@ -125,6 +132,7 @@ final class GielinorShoreTests {
 
     private static List<Island> islands(Climate.Sampler sampler, long seed) {
         LandGrid grid = LandGrid.of(sampler, ISLAND_REACH, ISLAND_STEP);
+        GielinorChart chart = GielinorChart.of(sampler);
         List<Island> found = new ArrayList<>();
         for (LandGrid.Area area : grid.areas()) {
             if (area.land() != GielinorBiome.FOSSIL_MUSHROOM_FOREST || area.open() || area.places().size() < ISLET) {
@@ -132,14 +140,18 @@ final class GielinorShoreTests {
             }
             Map<GielinorBiome, Integer> parts = new EnumMap<>(GielinorBiome.class);
             String flaw = "";
+            int mixed = 0;
             for (int place : area.places()) {
                 GielinorBiome beyond = grid.beyond(place);
                 flaw = beyond == null || beyond == GielinorBiome.GIELINOR_OCEAN ? flaw : "joined to " + beyond.path();
-                parts.merge(GielinorBiomeSource.region(QuartPos.fromBlock(grid.x(place)), QuartPos.fromBlock(grid.z(place)), sampler), 1, Integer::sum);
+                GielinorBiome part = GielinorBiomeSource.region(QuartPos.fromBlock(grid.x(place)), QuartPos.fromBlock(grid.z(place)), sampler);
+                parts.merge(part, 1, Integer::sum);
+                mixed += chart.blended(grid.x(place), grid.z(place)) == part ? 0 : 1;
             }
             boolean whole = PARTS.stream().allMatch(part -> parts.getOrDefault(part, 0) * 100 >= area.places().size() * LEAST_PART);
             int first = area.places().get(0);
-            found.add(new Island(seed, grid.x(first), grid.z(first), grid.width(area), whole ? flaw : flaw + " parts " + parts));
+            found.add(new Island(seed, grid.x(first), grid.z(first), grid.width(area), 100.0 * mixed / area.places().size(),
+                    whole ? flaw : flaw + " parts " + parts));
         }
         return found;
     }

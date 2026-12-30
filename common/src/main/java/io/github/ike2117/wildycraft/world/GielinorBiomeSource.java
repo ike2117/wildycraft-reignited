@@ -96,7 +96,9 @@ public final class GielinorBiomeSource extends BiomeSource {
         if (lands.isOasis(place)) {
             return GielinorBiome.KHARIDIAN_OASIS;
         }
-        GielinorBiome land = lands.land(place, true);
+        // The pools of a tar swamp are its own, also below the patches that the other parts of the island have in it.
+        GielinorBiome land = GielinorClimate.isUnderWater(height) && place.get(LandPlace.Measure.TAR) > 0
+                ? GielinorBiome.FOSSIL_TAR_SWAMP : lands.land(place, true);
         double humidity = place.get(LandPlace.Measure.HUMIDITY);
         return GielinorClimate.classify(land, humidity, continents, sampler.erosion().compute(context), sampler.weirdness().compute(context),
                 height);

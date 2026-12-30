@@ -307,7 +307,7 @@ The headless servers have structures as well, but none in their Overworld.
 roof of leaves inside.
 
 `gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
-Karamja and Fossil Island are far from other land and that Fossil Island has three large parts. `gielinor.fossil_parts` checks what grows in
+Karamja and Fossil Island are far from other land and that Fossil Island has three large parts, which mix where they meet. `gielinor.fossil_parts` checks what grows in
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.

@@ -54,7 +54,8 @@ both go over into each other. `GielinorGround` has the heights.
   features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings of the same kind under the tree's own trunk.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
-- The three parts of Fossil Island are biomes, and `FossilIslands` decides where each lies. The pools and channels of its tar
+- The three parts of Fossil Island are biomes, and `FossilIslands` decides where each lies: around a heart of its own, with borders that `GielinorLands`
+  bends and in which each part has patches of its own. The pools and channels of its tar
   swamp are the channel `tar` of `landform`, which follows the noise `gielinor_tar`. `surface.py` has numbers for the same noise. Change both.
 - The biome source sees only the planned height of the ground, which the 3D noise then changes. So `terrain.py` keeps ground that is planned
   under water under water (`shallows`) and lets no land rise steeply out of the sea (`coast`). Without that there was dry sand in the

@@ -41,8 +41,8 @@ final class GielinorPeakHeightTests {
             Map.entry(GielinorBiome.VARLAMORE_SAVANNAH, 81.03), Map.entry(GielinorBiome.WILDERNESS, 74.08),
             Map.entry(GielinorBiome.MORYTANIA_SWAMP, 63.93), Map.entry(GielinorBiome.MORYTANIA_FOREST, 75.32),
             Map.entry(GielinorBiome.KHARIDIAN_DESERT, 78.20), Map.entry(GielinorBiome.KHARIDIAN_OASIS, 64.39),
-            Map.entry(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 65.94), Map.entry(GielinorBiome.FOSSIL_TAR_SWAMP, 62.44),
-            Map.entry(GielinorBiome.FOSSIL_VALLEY, 70.26), Map.entry(GielinorBiome.GIELINOR_RIVER, 55.11),
+            Map.entry(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 65.82), Map.entry(GielinorBiome.FOSSIL_TAR_SWAMP, 62.44),
+            Map.entry(GielinorBiome.FOSSIL_VALLEY, 69.38), Map.entry(GielinorBiome.GIELINOR_RIVER, 55.11),
             Map.entry(GielinorBiome.GIELINOR_OCEAN, 24.08));
     private static final double ALIKE = 0.1;
 

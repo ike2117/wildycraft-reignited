@@ -54,6 +54,8 @@ final class GielinorLands {
     private static final double OFFSHORE = -0.12;
     private static final double SHALLOW = -0.25;
     private static final double STRAIT = 4000;
+    /** So far above {@link #SHALLOW}, an island's shore is as its radius has it, without headlands. */
+    private static final double NARROW = 0.02;
     /** The Fremennik lands are mountains where the noise's erosion is below this, at so many blocks from the sea. */
     private static final double PEAKS = -0.2;
     private static final double PEAKS_INLAND = 100;
@@ -88,9 +90,11 @@ final class GielinorLands {
     private static final long PATCH_SALT = 0x424C454E44L;
     /** A land that has this much of a place has all of it. */
     private static final double WHOLE = 0.97;
-    /** Blocks around the borders between the parts of Fossil Island in which those mix. */
-    private static final double DISTRICT_EDGE = 24;
-    private static final double DISTRICT_BEND = 130;
+    /** By how many blocks the borders between the parts of Fossil Island are bent, in wide bends and in narrow ones, and how wide the narrow ones are. */
+    private static final double DISTRICT_BEND = 170;
+    private static final double DISTRICT_WIND = 125;
+    private static final double DISTRICT_WINDS = 1 / 172.0;
+    private static final int DISTRICT_PATCHES = 100_000;
     private static final double DISTRICT_X = 240_000;
     private static final double DISTRICT_Z = 250_000;
 
@@ -200,6 +204,8 @@ final class GielinorLands {
             case HEIGHT -> ground.height(place, place.get(Measure.WEIRDNESS));
             case ISLAND -> insideIsland(place);
             case TAR -> insideTar(place);
+            case BENT_X -> place.blockX() + bend(place, DISTRICT_X);
+            case BENT_Z -> place.blockZ() + bend(place, DISTRICT_Z);
             case OPEN_LAND -> ground.measureOpenLand(place);
             case FJELL -> ground.measureFjell(place);
         };
@@ -240,7 +246,11 @@ final class GielinorLands {
             return FossilIslands.NONE;
         }
         double close = Math.max(0, place.get(Measure.CONTINENTS) - SHALLOW);
-        return FossilIslands.inside(island, borders, place.blockX(), place.blockZ()) - STRAIT * close;
+        double inside = FossilIslands.inside(island, borders, place.blockX(), place.blockZ());
+        // A headland might close the strait.
+        double open = 1 - GielinorClimate.smoothstep(0, NARROW, close);
+        double coves = open <= 0 ? 0 : open * FossilIslands.coves(patches, inside, place.blockX(), place.blockZ());
+        return inside + coves - STRAIT * close;
     }
 
     private @Nullable Island island(LandPlace place) {
@@ -309,16 +319,15 @@ final class GielinorLands {
     /** Roughly how many blocks a position is inside a tar swamp; negative elsewhere on Fossil Island, and endless off it. */
     private double insideTar(LandPlace place) {
         Island island = island(place);
-        return island == null ? Double.NEGATIVE_INFINITY : island.insideTar(bentX(place), bentZ(place));
+        return island == null ? Double.NEGATIVE_INFINITY : island.insideTar(place.get(Measure.BENT_X), place.get(Measure.BENT_Z));
     }
 
     /** The parts of Fossil Island are bent, as their borders would be straight lines. */
-    private double bentX(LandPlace place) {
-        return place.blockX() + DISTRICT_BEND * borders.getValue(place.blockX() * FINER, DISTRICT_X, place.blockZ() * FINER);
-    }
-
-    private double bentZ(LandPlace place) {
-        return place.blockZ() + DISTRICT_BEND * borders.getValue(place.blockX() * FINER, DISTRICT_Z, place.blockZ() * FINER);
+    private double bend(LandPlace place, double part) {
+        int x = place.blockX();
+        int z = place.blockZ();
+        return DISTRICT_BEND * borders.getValue(x * FINER, part, z * FINER)
+                + DISTRICT_WIND * patches.getValue(x * DISTRICT_WINDS + part, z * DISTRICT_WINDS);
     }
 
     /**
@@ -333,16 +342,22 @@ final class GielinorLands {
         }
         Island island = island(place);
         if (island != null) {
-            double off = isBlended ? DISTRICT_EDGE * (2 * patch(place) - 1) : 0;
-            return island.district(bentX(place) + off, bentZ(place) - off);
+            return district(place, island, isBlended);
         }
         GielinorRegion region = climateRegion(place);
         double patch = 0.5;
         if (isBlended && (place.share(region) < WHOLE || isMixed(region))) {
-            patch = patch(place);
+            patch = patch(place, 0);
             region = place.share(region) < WHOLE ? mixed(place, patch) : region;
         }
         return part(place, region, patch);
+    }
+
+    private GielinorBiome district(LandPlace place, Island island, boolean isBlended) {
+        double x = place.get(Measure.BENT_X);
+        double z = place.get(Measure.BENT_Z);
+        return isBlended ? island.district(x, z, patch(place, 0), patch(place, DISTRICT_PATCHES), patch(place, 2 * DISTRICT_PATCHES))
+                : island.district(x, z, 0, 0, 0);
     }
 
     /** Whether a region has several biomes that depend on the noise. */
@@ -373,9 +388,9 @@ final class GielinorLands {
         };
     }
 
-    /** From 0 to 1, each about as often, in patches: large ones with ragged edges and small ones around them. */
-    private double patch(LandPlace place) {
-        int x = place.blockX();
+    /** From 0 to 1, each about as often, in patches: large ones with ragged edges and small ones around them. Those so many blocks away are others. */
+    private double patch(LandPlace place, int away) {
+        int x = place.blockX() + away;
         int z = place.blockZ();
         double noise = patches.getValue(x * PATCH, z * PATCH) + SPOTS * patches.getValue(x * SPOT, z * SPOT);
         return Mth.clamp(0.5 + 0.62 * noise, 0.001, 0.999);
