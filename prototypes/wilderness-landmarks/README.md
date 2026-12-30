@@ -58,3 +58,8 @@ The pictures go to `build/look-test/wilderness-landmarks/`, and the lists of blo
 
 Templates have the names and data of 1.20.1. So `iron_chain` has to become `chain`, and the banners need the old `Patterns`, as in
 `tools/gielinor/chaos_temple.py`.
+
+## Kept for later: the waystones
+
+The owner liked `oa1`, `oa2` and `oa3` but found them a step too far from Old School RuneScape for the Wilderness obelisk (2026-12-30).
+They are kept for future use. Their pictures are in `reference/waystones/`, and their code is as of commit `f8716dac`.
