@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.world.feature;
 
+import io.github.ike2117.wildycraft.world.Footpaths;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import java.util.Arrays;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,6 +37,9 @@ final class TreePlan {
     /** The caps of mushrooms only have to hang together. */
     private static final int CAP = 3 * REACH;
     private static final int LIMB_STEPS = 24;
+    /** So far from the middle of a footpath a tree has no leaves up to this high above the ground, and no trunk lies there. */
+    private static final double OFF_PATH = 2.8;
+    private static final int OVER_PATH = 4;
     /** In percent: a tree that would lose more of its wood does not grow. */
     private static final int WHOLE = 75;
     /** To the sides, and down and up. */
@@ -350,6 +355,9 @@ final class TreePlan {
             }
         }
         boolean leaves = crown.hasProperty(LeavesBlock.DISTANCE);
+        if (sapling == null && Footpaths.isBeside(level, origin.getX(), origin.getZ(), REACH + OFF_PATH)) {
+            clearPath(level, origin);
+        }
         int laid = roomToLie(level, origin, pos);
         if (fallenFrom == 1 && laid == 0 || !fitWood(level, origin, pos, throughLeaves)) {
             return false;
@@ -518,12 +526,30 @@ final class TreePlan {
         }
     }
 
+    /** Leaves out what would hang into a footpath. The path may be there already, or its chunk may not be finished yet. */
+    private void clearPath(WorldGenLevel level, BlockPos origin) {
+        for (int column = 0; column < LAYER; column++) {
+            int x = origin.getX() + column % WIDTH - REACH;
+            int z = origin.getZ() + column / WIDTH - REACH;
+            if (!Footpaths.isBeside(level, x, z, OFF_PATH)) {
+                continue;
+            }
+            int highest = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1 + OVER_PATH;
+            int layers = Mth.clamp(highest - origin.getY() + BELOW + 1, 0, HEIGHT);
+            for (int index = column; index < layers * LAYER; index += LAYER) {
+                parts[index] = parts[index] == CROWN ? NONE : parts[index];
+                vines[index] = 0;
+            }
+        }
+    }
+
     /** For how many blocks there is room for the fallen trunk, and ground right below it. */
     private int roomToLie(WorldGenLevel level, BlockPos origin, BlockPos.MutableBlockPos pos) {
         for (int i = 0; i < fallenLength; i++) {
             int out = fallenFrom + i;
             pos.setWithOffset(origin, fallen.getStepX() * out, 0, fallen.getStepZ() * out);
-            if (!isFree(level.getBlockState(pos), false) || !bears(level.getBlockState(pos.move(0, -1, 0)))) {
+            boolean isOnPath = sapling == null && Footpaths.isBeside(level, pos.getX(), pos.getZ(), OFF_PATH);
+            if (isOnPath || !isFree(level.getBlockState(pos), false) || !bears(level.getBlockState(pos.move(0, -1, 0)))) {
                 return i;
             }
         }

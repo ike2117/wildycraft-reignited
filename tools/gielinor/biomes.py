@@ -23,6 +23,8 @@ PAINTED = "wildycraft:painted"
 MYSTIC = "wildycraft:mystic"
 SLATE = ("#5f80b8", "#16203a")
 TREELESS = ("minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal")
+# Jungle, islands and the sea have no footpaths. Rivers and beaches do, as they are part of the land around them.
+PATHLESS = ("karamja_jungle", "karamja_volcano", "fossil_mushroom_forest", "fossil_tar_swamp", "fossil_valley", "gielinor_ocean")
 # A quarter of the land there is higher than Y 105, and all of the highest peaks are. The Fremennik's lower fells have no emeralds.
 MOUNTAINS = ("troll_country", "fremennik_peaks", "karamja_volcano", "wilderness_volcanic")
 METALS = ("ore_mithril", "ore_adamantite", "ore_runite")
@@ -220,6 +222,7 @@ def spawners(data, modern):
 def placed_features(name, data, modern):
     names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
     names |= {"ore_emerald"} if name in MOUNTAINS else set()
+    names |= {"footpath"} if name not in PATHLESS else set()
     if name in ("troll_country", "fremennik_peaks"):
         # They would leave holes in the bands of rock on its walls.
         names -= {"ore_dirt", "ore_gravel"}

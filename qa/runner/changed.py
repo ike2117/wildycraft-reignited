@@ -241,6 +241,13 @@ def _rules() -> tuple[_Rule, ...]:
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
         ),
         _Rule(
+            name="footpaths",
+            # Those from Lumbridge as well, which are not a part of the castle.
+            match=lambda p: bool(re.search(r"/world/(?:Lumbridge)?Footpath", f"/{p}")),
+            tags=("footpaths",),
+            pictures_for=lambda p: ("footpaths",) if re.search(r"/Footpath(?:Blocks|Bridge|Feature|Marks|Spurs)", p) else (),
+        ),
+        _Rule(
             name="lumbridge castle",
             # With its bridge or dock. The ground, LumbridgeSite, is a matter of the map: see below.
             match=lambda p: ("/world/Lumbridge" in f"/{p}" and "/world/LumbridgeSite" not in f"/{p}")

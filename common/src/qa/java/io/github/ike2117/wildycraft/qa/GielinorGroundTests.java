@@ -133,7 +133,7 @@ final class GielinorGroundTests {
             minecraft:patch_tall_grass_2 minecraft:patch_grass_forest minecraft:patch_grass_plain minecraft:brown_mushroom_normal \
             minecraft:red_mushroom_normal minecraft:patch_sugar_cane minecraft:seagrass_normal minecraft:kelp_cold \
             minecraft:patch_melon minecraft:seagrass_river minecraft:patch_berry_rare
-            minecraft:freeze_top_layer snow_drift lilies_oasis
+            minecraft:freeze_top_layer snow_drift lilies_oasis footpath
             """;
 
     private GielinorGroundTests() {

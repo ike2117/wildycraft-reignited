@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.world.feature;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.ike2117.wildycraft.world.Footpaths;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import io.github.ike2117.wildycraft.world.GielinorTints;
@@ -165,9 +166,10 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         return placed | trees(level, ground, structures, config, corner) | solitary(level, ground, structures, config, corner);
     }
 
-    /** Whether a place is in this chunk and not at a structure. */
-    private static boolean isFree(NearbyStructures structures, Seedling place, BlockPos corner) {
-        return place.isIn(corner) && !structures.isNear(place.x(), place.z(), OFF_STRUCTURES);
+    /** Whether a place is in this chunk and neither at a structure nor on a footpath. */
+    private static boolean isFree(WorldGenLevel level, NearbyStructures structures, Seedling place, BlockPos corner) {
+        return place.isIn(corner) && !structures.isNear(place.x(), place.z(), OFF_STRUCTURES)
+                && !Footpaths.isBeside(level, place.x(), place.z(), GielinorTree.PATH_GLADE);
     }
 
     // ---- Trees ----
@@ -179,7 +181,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling seedling = Seedling.in(level.getSeed(), cell, cell, config.apart(), cellX, cellZ);
-                if (isFree(structures, seedling, corner) && seedling.random().nextInt(100) < config.chance()
+                if (isFree(level, structures, seedling, corner) && seedling.random().nextInt(100) < config.chance()
                         && !isByRocks(level, config, seedling) && !isBySolitary(level, config, seedling)) {
                     boolean clear = groves.getValue(seedling.x(), 0, seedling.z()) >= config.clearings();
                     placed |= (!clear || config.screen().isPresent()) && tree(level, ground, config, seedling, clear);
@@ -202,7 +204,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
             Seedling place = lonely(level, solitary, cellX, cellZ);
             boolean again = (i & 1) == 1 && cellX == Math.floorDiv(corner.getX(), solitary.cell())
                     || i > 1 && cellZ == Math.floorDiv(corner.getZ(), solitary.cell());
-            if (again || !isFree(structures, place, corner) || place.random().nextInt(100) >= solitary.chance()
+            if (again || !isFree(level, structures, place, corner) || place.random().nextInt(100) >= solitary.chance()
                     || yields(level, solitary, place, cellX, cellZ)) {
                 continue;
             }
@@ -318,7 +320,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling place = outcrop(level, config, index, cellX, cellZ);
-                if (!isFree(structures, place, corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)
+                if (!isFree(level, structures, place, corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)
                         || isByOthers(level, config, index, place)) {
                     continue;
                 }

@@ -77,7 +77,8 @@
       "wildycraft:trees_wilderness_volcanic"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:footpath"
     ]
   ],
   "spawners": {

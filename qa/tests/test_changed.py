@@ -57,6 +57,7 @@ TAGS = {
     "trees",
     "saplings",
     "lumbridge",
+    "footpaths",
     "tour",
     "look",
     "teleport",
@@ -190,6 +191,11 @@ class PathSelectionTests(unittest.TestCase):
             self.assertIn("lumbridge", sel["tags"], path)
             self.assertIn("teleport", sel["suites"], path)
             self.assertEqual(sel["unmatched_paths"], [], path)
+
+    def test_footpaths(self):
+        for name, pictures in (("FootpathPlanner", []), ("LumbridgeFootpaths", []), ("Footpaths", []), ("FootpathBridge", ["footpaths"])):
+            sel = self.select(["common/src/main/java/io/github/ike2117/wildycraft/world/%s.java" % name])
+            self.assertEqual((sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), (["footpaths"], pictures, []), name)
 
     def test_worldgen_carvers_features_and_dimension(self):
         carver_sel = self.select([

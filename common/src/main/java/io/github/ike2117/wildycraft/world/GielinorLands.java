@@ -7,10 +7,13 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +26,8 @@ import org.jetbrains.annotations.Nullable;
  * noise, as in the overworld, and goes on without an end: {@link GielinorClimate} says whose land a climate is. Where two lands touch, both the ground and
  * the biomes go over into each other within some 100 blocks.
  *
- * <p>World generation uses this from many threads, and it never changes, but for what each thread has measured lately. The lands of two
+ * <p>World generation uses this from many threads, and it never changes, but for what each thread has measured lately and
+ * for the footpaths, which are worked out where somebody asks for them. The lands of two
  * worlds with the same seed are equal.
  */
 final class GielinorLands {
@@ -115,6 +119,7 @@ final class GielinorLands {
     private final GielinorGround ground = new GielinorGround(this);
     /** World generation asks from several threads at once. */
     private final ThreadLocal<Known> known = ThreadLocal.withInitial(() -> new Known(this));
+    private volatile @Nullable Footpaths footpaths;
 
     /** What one thread knows. There is room for all columns that the game samples for one chunk, and some more. */
     private static final class Known {
@@ -503,6 +508,30 @@ final class GielinorLands {
     /** What the hollows around the oases add to the offset, which is mostly less than nothing. */
     double hollows(LandPlace place, double offset) {
         return mayHaveOasis(place) ? GielinorClimate.offsets(known.get().oases.shape(borders, place.blockX(), place.blockZ(), GielinorClimate.heightOf(offset))) : 0;
+    }
+
+    /** The oasis whose middle is the closest to a position, if that is no more than so many blocks away. */
+    GielinorOases.@Nullable Oasis oasis(double x, double z, double reach) {
+        return known.get().oases.near(x, z, reach);
+    }
+
+    // ---- Footpaths ----
+
+    /** The footpaths of this world. All threads share them, and each is worked out once. */
+    Footpaths footpaths(ServerLevel level) {
+        ServerChunkCache chunks = level.getChunkSource();
+        return footpaths(chunks.getGenerator(), chunks.randomState(), level);
+    }
+
+    Footpaths footpaths(ChunkGenerator generator, RandomState state, LevelHeightAccessor heights) {
+        Footpaths found = footpaths;
+        if (found == null) {
+            synchronized (this) {
+                found = footpaths == null ? new Footpaths(this, generator, state, heights) : footpaths;
+                footpaths = found;
+            }
+        }
+        return found;
     }
 
     // ---- Lumbridge ----

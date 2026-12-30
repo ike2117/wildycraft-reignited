@@ -1,0 +1,280 @@
+package io.github.ike2117.wildycraft.qa;
+
+import io.github.ike2117.wildycraft.world.FootpathChart;
+import io.github.ike2117.wildycraft.world.FootpathChart.Bridge;
+import io.github.ike2117.wildycraft.world.FootpathChart.Point;
+import io.github.ike2117.wildycraft.world.FootpathChart.Way;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.LongFunction;
+import java.util.function.Predicate;
+import java.util.stream.LongStream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** The footpaths of Gielinor: separate ones of very different lengths, which soon end in lands that nobody has explored, and on which one can walk. */
+final class GielinorFootpathTests {
+    private static final long[] SEEDS = {2060, 339, 42, 7};
+    private static final int REACH = 3150;
+    private static final int FEWEST = 25;
+    private static final int MOST = 90;
+    /** Two paths keep 120 blocks apart, but only every fourth point is looked at for that, and one may end up to 16 blocks behind the last of those. */
+    private static final double APART = 100;
+    private static final double SHORT = 300;
+    private static final double LONG = 900;
+    /** Longer than any stretch of a path in a wild land should be, as the edge of a biome is ragged. */
+    private static final double WILD = 150;
+    private static final double GATE = 90;
+    private static final double SHORTEST_OF_CASTLE = 160;
+    /** So long is each stretch of a path that is walked, and so many of them. */
+    private static final int STRETCH = 80;
+    private static final int STRETCHES = 4;
+    /** Lands full of trees, and in how many paths there the middle is walked too. */
+    private static final Set<GielinorBiome> WOODED = Set.of(GielinorBiome.KANDARIN_WOODLANDS, GielinorBiome.MISTHALIN_WOODS, GielinorBiome.TIRANNWN_FOREST);
+    private static final int WOODS = 3;
+    private static final int LANDING = 4;
+    private static final int RAIL = 2;
+
+    private GielinorFootpathTests() {
+    }
+
+    // ---- As planned ----
+
+    static void planned(QaServerContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        ServerLevel level = GielinorMap.level(q);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> {
+            RandomState state = worlds.apply(seed);
+            List<Way> ways = FootpathChart.of(generator, state, level).around(REACH);
+            // From the middle outwards this time.
+            FootpathChart again = FootpathChart.of(generator, worlds.apply(seed), level);
+            QaServerContext.check(ways.containsAll(again.around(0).stream().map(way -> renumbered(way, ways)).toList()), "other paths when asked in another order");
+            return "seed " + seed + ": " + look(ways, state);
+        }, q::note);
+    }
+
+    /** Paths are numbered in the order in which they are found. */
+    private static Way renumbered(Way way, List<Way> all) {
+        int number = all.stream().filter(other -> other.points().equals(way.points())).mapToInt(Way::path).findFirst().orElse(-1);
+        return new Way(number, way.isCastle(), way.isBranch(), way.points(), way.bridges());
+    }
+
+    private static String look(List<Way> ways, RandomState state) {
+        List<Way> mains = ways.stream().filter(way -> !way.isBranch() && !way.isCastle()).toList();
+        QaServerContext.check(mains.size() >= FEWEST && mains.size() <= MOST, mains.size() + " footpaths");
+        List<Double> lengths = mains.stream().map(Way::length).sorted().toList();
+        QaServerContext.check(lengths.get(lengths.size() / 8) < SHORT, "hardly any short footpath: " + lengths);
+        QaServerContext.check(lengths.get(lengths.size() - 1) > LONG, "no long footpath: " + lengths);
+        long forked = mains.stream().filter(way -> ways.stream().anyMatch(other -> other.path() == way.path() && other.isBranch())).count();
+        QaServerContext.check(forked >= 3 && forked < mains.size() / 2, forked + " of " + mains.size() + " footpaths have branches");
+        long linking = mains.stream().filter(way -> way.points().stream().map(point -> land(point, state)).distinct().count() > 1).count();
+        QaServerContext.check(linking > 0.8 * mains.size(), "only " + linking + " of " + mains.size() + " footpaths go from one land into another");
+        castle(ways.stream().filter(Way::isCastle).toList());
+        apart(ways);
+        ways.forEach(way -> allowed(way, state));
+        long bridges = ways.stream().flatMap(way -> way.bridges().stream()).filter(Bridge::isBridge).count();
+        long stones = ways.stream().mapToLong(way -> way.bridges().size()).sum() - bridges;
+        return mains.size() + " footpaths of " + Math.round(lengths.get(0)) + " to " + Math.round(lengths.get(lengths.size() - 1)) + " blocks, half of them under "
+                + Math.round(lengths.get(lengths.size() / 2)) + ", " + forked + " with branches, " + bridges + " footbridges and " + stones + " brooks with stones";
+    }
+
+    private static GielinorBiome land(Point point, RandomState state) {
+        return LandGrid.group(LandGrid.land((int) Math.floor(point.x()), (int) Math.floor(point.z()), state.sampler()));
+    }
+
+    private static void castle(List<Way> ways) {
+        QaServerContext.check(!ways.isEmpty(), "no footpath from Lumbridge Castle");
+        Point first = ways.get(0).points().get(0);
+        QaServerContext.check(Math.hypot(first.x(), first.z()) < GATE || ways.size() == 1, "the footpath begins far from the castle: " + first);
+        QaServerContext.check(ways.stream().anyMatch(way -> way.length() > SHORTEST_OF_CASTLE), "the footpaths from the castle end at once");
+    }
+
+    private static void apart(List<Way> ways) {
+        for (Way way : ways) {
+            for (Way other : ways) {
+                if (other.path() > way.path()) {
+                    double least = way.points().stream().mapToDouble(point -> away(point, other)).min().orElseThrow();
+                    QaServerContext.check(least > APART, "two footpaths are only " + least + " blocks apart at " + way.points().get(0));
+                }
+            }
+        }
+    }
+
+    private static double away(Point point, Way other) {
+        double least = Double.MAX_VALUE;
+        for (Point place : other.points()) {
+            least = Math.min(least, Math.hypot(place.x() - point.x(), place.z() - point.z()));
+        }
+        return least;
+    }
+
+    /** None is in a land without paths, or at sea, and none goes far into a wild land, where it fades. */
+    private static void allowed(Way way, RandomState state) {
+        double wildSince = -1;
+        for (Point point : way.points()) {
+            GielinorBiome land = land(point, state);
+            QaServerContext.check(land != GielinorBiome.KARAMJA_JUNGLE && land != GielinorBiome.FOSSIL_VALLEY, "a footpath in " + land + " at " + point);
+            boolean isWild = land == GielinorBiome.WILDERNESS || land == GielinorBiome.TIRANNWN_FOREST;
+            wildSince = !isWild ? -1 : wildSince < 0 ? point.along() : wildSince;
+            QaServerContext.check(!isWild || point.along() - wildSince < WILD, "a footpath goes far into " + land + " at " + point);
+        }
+        Point last = way.points().get(way.points().size() - 1);
+        QaServerContext.check(last.strength() < 0.1, "a footpath ends all of a sudden at " + last);
+        for (Bridge bridge : way.bridges()) {
+            QaServerContext.check(bridge.length() <= 48, "a bridge of " + bridge.length() + " blocks at " + bridge.from());
+        }
+    }
+
+    // ---- As laid ----
+
+    /** One can walk from the castle along a path without a wall or a tree in the way, and over a bridge and stones that lie in several chunks. */
+    static void walked(QaServerContext q) {
+        List<Way> ways = q.server(() -> {
+            ServerLevel level = GielinorMap.level(q);
+            return FootpathChart.of(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level).around(REACH / 2);
+        });
+        Way castle = ways.stream().filter(Way::isCastle).findFirst().orElseThrow();
+        int[] sums = new int[4];
+        for (int i = 0; i < STRETCHES && (i + 1) * STRETCH < castle.length(); i++) {
+            stretch(q, castle, i * STRETCH, sums);
+        }
+        Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
+        ways.stream().filter(way -> !way.isCastle() && WOODED.contains(middle(way, sampler))).sorted(Comparator.comparingDouble(way -> far(way.points().get(0))))
+                .limit(WOODS).toList().forEach(way -> stretch(q, way, (int) (way.points().get(0).along() + way.length() / 2 - STRETCH / 2.0), sums));
+        q.note(sums[1] + " of " + sums[0] + " blocks are trodden, " + sums[2] + " steps too high, " + sums[3] + " with wood or leaves in the way");
+        QaServerContext.check(sums[1] > 0.85 * sums[0], "only " + sums[1] + " of " + sums[0] + " blocks along a footpath are trodden");
+        QaServerContext.check(sums[2] <= 0.02 * sums[0], sums[2] + " steps of " + sums[0] + " are too high to walk");
+        QaServerContext.check(sums[3] == 0, sums[3] + " blocks of trees stand on a footpath");
+        cross(q, closest(ways, Bridge::isBridge));
+        cross(q, closest(ways, bridge -> !bridge.isBridge()));
+    }
+
+    private static double far(Point point) {
+        return Math.hypot(point.x(), point.z());
+    }
+
+    private static GielinorBiome middle(Way way, Climate.Sampler sampler) {
+        Point point = way.points().get(way.points().size() / 2);
+        return GielinorMap.biome((int) Math.floor(point.x()), (int) Math.floor(point.z()), sampler);
+    }
+
+    private static Bridge closest(List<Way> ways, Predicate<Bridge> wanted) {
+        return ways.stream().flatMap(way -> way.bridges().stream()).filter(wanted).min(Comparator.comparingDouble(bridge -> bridge.from().distSqr(BlockPos.ZERO)))
+                .orElseThrow(() -> new AssertionError("no crossing"));
+    }
+
+    private static void stretch(QaServerContext q, Way way, int from, int[] sums) {
+        List<BlockPos> columns = new ArrayList<>();
+        for (int i = 1; i < way.points().size(); i++) {
+            Point before = way.points().get(i - 1);
+            Point point = way.points().get(i);
+            boolean isOver = way.bridges().stream().anyMatch(bridge -> Math.min(away(point, bridge.from()), away(point, bridge.to())) < bridge.length() + LANDING);
+            for (double on = Math.ceil(before.along()); on < point.along() && !isOver && point.strength() >= 1; on++) {
+                double part = (on - before.along()) / (point.along() - before.along());
+                if (on >= from && on < from + STRETCH) {
+                    columns.add(new BlockPos((int) Math.floor(before.x() + part * (point.x() - before.x())), 0, (int) Math.floor(before.z() + part * (point.z() - before.z()))));
+                }
+            }
+        }
+        if (columns.isEmpty()) {
+            return;
+        }
+        BlockPos middle = columns.get(columns.size() / 2);
+        try (GielinorChunks ignored = GielinorChunks.finished(q, new GielinorMap.Spot(middle.getX(), middle.getZ()), STRETCH / 2 + 8)) {
+            q.server(() -> count(GielinorMap.level(q), columns, sums));
+        }
+    }
+
+    private static double away(Point point, BlockPos pos) {
+        return Math.hypot(point.x() - pos.getX(), point.z() - pos.getZ());
+    }
+
+    private static void count(ServerLevel level, List<BlockPos> columns, int[] sums) {
+        int last = Integer.MIN_VALUE;
+        for (BlockPos column : columns) {
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column).below();
+            BlockState state = level.getBlockState(top);
+            sums[0]++;
+            sums[1] += state.is(Blocks.DIRT_PATH) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.GRAVEL) || state.getBlock() instanceof SlabBlock ? 1 : 0;
+            sums[2] += last != Integer.MIN_VALUE && Math.abs(top.getY() - last) > 1 ? 1 : 0;
+            sums[3] += state.is(BlockTags.LOGS) || level.getBlockState(top.above()).is(BlockTags.LEAVES) || level.getBlockState(top.above(2)).is(BlockTags.LEAVES) ? 1 : 0;
+            last = top.getY();
+        }
+    }
+
+    private static void cross(QaServerContext q, Bridge bridge) {
+        GielinorMap.Spot middle = new GielinorMap.Spot((bridge.from().getX() + bridge.to().getX()) / 2, (bridge.from().getZ() + bridge.to().getZ()) / 2);
+        try (GielinorChunks ignored = GielinorChunks.finished(q, middle, bridge.length() / 2 + 8)) {
+            q.note(q.server(() -> bridge.isBridge() ? deck(GielinorMap.level(q), bridge) : stones(GielinorMap.level(q), bridge)));
+        }
+    }
+
+    private static BlockPos at(Bridge bridge, int on, int beside) {
+        int x = Integer.signum(bridge.to().getX() - bridge.from().getX());
+        int z = Integer.signum(bridge.to().getZ() - bridge.from().getZ());
+        return bridge.from().offset(on * x + beside * z, 0, on * z + beside * x);
+    }
+
+    /** The boards are half a block higher or lower from one column to the next at the most, with a rail on both sides. */
+    private static String deck(ServerLevel level, Bridge bridge) {
+        double last = standing(level, at(bridge, 0, 0));
+        for (int on = 1; on <= bridge.length() + 1; on++) {
+            BlockPos at = at(bridge, on, 0);
+            double height = standing(level, at);
+            QaServerContext.check(Math.abs(height - last) <= 1, "a step from " + last + " to " + height + " on the bridge at " + at);
+            last = height;
+            if (on <= bridge.length()) {
+                BlockState boards = level.getBlockState(at.atY((int) Math.ceil(height) - 1));
+                QaServerContext.check(boards.getBlock() instanceof SlabBlock, "no boards but " + boards + " on the bridge at " + at);
+                for (int side : new int[] {-RAIL, RAIL}) {
+                    double rail = standing(level, at(bridge, on, side));
+                    QaServerContext.check(rail >= height + 0.9, "no rail on the bridge at " + at(bridge, on, side) + ", only " + rail + " beside " + height);
+                }
+            }
+        }
+        return "a bridge of " + bridge.length() + " blocks at " + bridge.from().toShortString();
+    }
+
+    /** No gap between two stones is too wide for a jump. */
+    private static String stones(ServerLevel level, Bridge bridge) {
+        int gap = 0;
+        for (int on = 1; on <= bridge.length(); on++) {
+            boolean isDry = false;
+            for (int beside = -1; beside <= 1; beside++) {
+                BlockPos at = at(bridge, on, beside);
+                isDry |= standing(level, at) > 62.5;
+            }
+            gap = isDry ? 0 : gap + 1;
+            QaServerContext.check(gap <= 2, "a gap of " + gap + " blocks between stones at " + at(bridge, on, 0));
+        }
+        return "stones over " + bridge.length() + " blocks at " + bridge.from().toShortString();
+    }
+
+    /** The height on which one stands in a column, leaves and what lies above them aside. */
+    private static double standing(ServerLevel level, BlockPos column) {
+        for (int y = 90; y > 40; y--) {
+            BlockPos at = column.atY(y);
+            BlockState state = level.getBlockState(at);
+            VoxelShape shape = state.is(BlockTags.LEAVES) ? null : state.getCollisionShape(level, at);
+            if (shape != null && !shape.isEmpty()) {
+                // A fence is one and a half blocks high.
+                return y + shape.max(Direction.Axis.Y);
+            }
+        }
+        return 0;
+    }
+}

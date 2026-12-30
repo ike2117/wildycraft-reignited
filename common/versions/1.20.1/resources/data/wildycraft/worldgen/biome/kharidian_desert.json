@@ -61,7 +61,8 @@
       "minecraft:patch_sugar_cane_desert"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:footpath"
     ]
   ],
   "spawners": {

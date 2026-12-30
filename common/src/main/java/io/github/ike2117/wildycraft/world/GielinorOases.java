@@ -128,6 +128,21 @@ final class GielinorOases {
         return true;
     }
 
+    /** The one whose middle is the closest to a position, or null if none is within so many blocks. */
+    @Nullable Oasis near(double x, double z, double reach) {
+        Oasis nearest = null;
+        double least = reach;
+        for (int i = 0; i < 9; i++) {
+            Oasis oasis = oases.at(cell(x) + i % 3 - 1, cell(z) + i / 3 - 1);
+            double distance = oasis == null ? Double.MAX_VALUE : oasis.distanceTo(x, z);
+            if (distance < least) {
+                least = distance;
+                nearest = oasis;
+            }
+        }
+        return nearest;
+    }
+
     /** Whether a position is in an oasis, by its biome. */
     boolean isIn(NormalNoise borders, double x, double z) {
         for (int i = 0; i < 9; i++) {

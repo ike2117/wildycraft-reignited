@@ -72,7 +72,8 @@
     ],
     [
       "minecraft:freeze_top_layer",
-      "wildycraft:snow_drift"
+      "wildycraft:snow_drift",
+      "wildycraft:footpath"
     ]
   ],
   "spawners": {

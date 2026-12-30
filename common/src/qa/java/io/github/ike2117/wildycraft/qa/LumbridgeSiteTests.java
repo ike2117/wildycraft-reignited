@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.qa;
 
+import io.github.ike2117.wildycraft.world.FootpathChart;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorChart;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
@@ -92,6 +93,9 @@ final class LumbridgeSiteTests {
     /** One world's place, with what is wrong about it. */
     private record Place(long seed, LumbridgeSite site, double bank, double steepest, List<String> flaws) {
     }
+
+    /** So close to a point of its line the footpath from the gate may lie. */
+    private static final int FOOTPATH = 6;
 
     private LumbridgeSiteTests() {
     }
@@ -389,6 +393,8 @@ final class LumbridgeSiteTests {
 
     private static List<String> flaws(ServerLevel level, LumbridgeSite site, BiPredicate<Integer, Integer> isBuilt) {
         List<String> flaws = new ArrayList<>();
+        List<FootpathChart.Point> footpath = FootpathChart.of(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level).around(0).stream()
+                .filter(FootpathChart.Way::isCastle).flatMap(way -> way.points().stream()).toList();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 4 * HALF * HALF; i++) {
             int x = site.x() - HALF + i % (2 * HALF);
@@ -398,7 +404,9 @@ final class LumbridgeSiteTests {
             }
             for (int y = CELLAR; y <= GROUND; y++) {
                 BlockState block = level.getBlockState(pos.set(x, y, z));
-                if (!block.isCollisionShapeFullBlock(level, pos) || block.is(BlockTags.LOGS)) {
+                boolean isTrodden = y == GROUND && block.is(Blocks.DIRT_PATH)
+                        && footpath.stream().anyMatch(point -> Math.hypot(point.x() - x, point.z() - z) < FOOTPATH);
+                if (!isTrodden && (!block.isCollisionShapeFullBlock(level, pos) || block.is(BlockTags.LOGS))) {
                     flaws.add(QaServerContext.id(block) + " at " + x + ", " + y + ", " + z);
                 }
             }

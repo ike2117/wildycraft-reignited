@@ -70,6 +70,8 @@ final class QaTests {
         tests.put("gielinor.any_seed", server.get("gielinor.any_seed")::run);
         tests.put("gielinor.region_sizes", server.get("gielinor.region_sizes")::run);
         tests.put("gielinor.borders", server.get("gielinor.borders")::run);
+        tests.put("gielinor.footpaths", server.get("gielinor.footpaths")::run);
+        tests.put("gielinor.footpaths_walked", server.get("gielinor.footpaths_walked")::run);
         tests.put("gielinor.islands", server.get("gielinor.islands")::run);
         tests.put("gielinor.dry_sea", server.get("gielinor.dry_sea")::run);
         tests.put("gielinor.oases", server.get("gielinor.oases")::run);
@@ -159,6 +161,9 @@ final class QaTests {
         tests.put("gielinor.look_karamja", GielinorLookTests::karamja);
         tests.put("gielinor.look_borders", GielinorLookTests::borders);
         tests.put("gielinor.look_more_borders", GielinorLookTests::moreBorders);
+        tests.put("gielinor.look_footpaths", GielinorFootpathLook::ways);
+        tests.put("gielinor.look_footpaths_in_lands", GielinorFootpathLook::lands);
+        tests.put("gielinor.look_footpaths_ending", GielinorFootpathLook::ends);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -191,7 +196,9 @@ final class QaTests {
         return switch (id) {
             case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
                     OptionalLong.of(LumbridgeBridgeServer.USUAL);
-            case "gielinor.look_borders", "gielinor.look_more_borders" -> OptionalLong.of(GielinorLookTests.BORDERS);
+            case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
+                    "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
+                    OptionalLong.of(GielinorLookTests.BORDERS);
             default -> OptionalLong.empty();
         };
     }

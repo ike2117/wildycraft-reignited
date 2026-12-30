@@ -122,7 +122,8 @@ public final class NearbyStructures {
         return touches(isClose ? close : everyStart(), x, z, distance);
     }
 
-    private List<BoundingBox> everyStart() {
+    /** All structures that begin no more than {@link #CHUNKS} chunks away, with what belongs to them. */
+    List<BoundingBox> everyStart() {
         if (all == null) {
             all = region == null ? List.of() : starting(region, chunkX, chunkZ);
         }

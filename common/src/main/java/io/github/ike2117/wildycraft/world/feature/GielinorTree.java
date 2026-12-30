@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import com.mojang.serialization.Codec;
+import io.github.ike2117.wildycraft.world.Footpaths;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.LumbridgeSite;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
@@ -80,6 +81,8 @@ enum GielinorTree implements StringRepresentable {
     private static final int GLADE = 5;
     /** So many around the ground for Lumbridge Castle have none either, which is more than a tree reaches. */
     private static final int CASTLE_GLADE = 8;
+    /** No trunk is closer to the middle of a footpath. */
+    static final double PATH_GLADE = 4.6;
     private static final int[] SHORE = {3, 6, 9};
     /** The farthest below a willow's foot that water may be. */
     private static final int BANK = 3;
@@ -102,7 +105,7 @@ enum GielinorTree implements StringRepresentable {
     /** Lets one grow at the first free block above the ground, or returns false if it cannot be there. */
     boolean grow(WorldGenLevel level, RandomSource random, BlockPos pos) {
         BlockState ground = level.getBlockState(pos.below());
-        if (isGlade(level, pos) || !bears(ground)
+        if (isGlade(level, pos) || !bears(ground) || Footpaths.isBeside(level, pos.getX(), pos.getZ(), PATH_GLADE)
                 || this == WILLOW && !isByWater(level, pos)) {
             return false;
         }

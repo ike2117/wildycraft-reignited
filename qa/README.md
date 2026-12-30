@@ -37,7 +37,7 @@ Add `--packaged` to include the packaged jars of the selected targets, or
 
 - `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
   as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
-  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `tour`, `look`) and `equipment`
+  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `footpaths`, `tour`, `look`) and `equipment`
   (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
   `fast`.
 - `--changed [REF]`: inspects git changes (against the merge-base with `main`
@@ -235,6 +235,10 @@ lines and without a circle around the cross. There are always temperate lands be
 should mix in patches in a narrow band, and be whole on both sides of it. The far sheet leaves out rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes. The server does that for itself, with nobody there.
+
+`gielinor.footpaths` prints how many footpaths four worlds have and how long they are, and `gielinor.footpaths_walked` goes along one and over a bridge. In
+`look-footpaths_….png` a path should be easy to follow but not look built: soft bends, ragged edges, the ground of its land, and no tree on it. The two
+pictures of ends should show it break up into patches and stop.
 
 `creative.own_tab` compares the Wildycraft tab with the item registry, so it fails for a new item until that is in a group of
 `WildycraftTab`. `creative-tab_1.png` to `_6.png` show the tab from top to bottom.

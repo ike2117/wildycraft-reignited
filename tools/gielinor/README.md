@@ -78,6 +78,9 @@ both go over into each other. `GielinorGround` has the heights.
   its rivers and coasts. They have to stay the last three in the enum `GielinorBiome`. The tests `gielinor.every_shore` and `gielinor.river_air` check it.
 - The Fremennik Peaks are the driest part of the Icelands. `GielinorGround` makes them high, `GlacialCliff` has the rock and ice
   of their walls, and `ice` in `surface.py` the ice on the ground, which `SnowCover` keeps free of snow.
+- Footpaths are not noise. `FootpathPlanner` in Java gives most cells of 900 blocks one path that begins where two lands meet, `LumbridgeFootpaths` those from
+  the castle, and `Footpaths` ends one that would come close to another. The feature `footpath` lays each chunk's part of them as the very last step, so that
+  nothing grows or falls on them afterwards. It is in no biome of Karamja or Fossil Island (`PATHLESS` in `biomes.py`).
 - `../sounds/arctic.py` makes the sounds of the Fremennik lands from noise and simple waves, and checks them for clicks and clipping.
 - Tirannwn's rivers are narrower than others because `GielinorGround` brings their banks closer. Drier land
   would do that too, but breaks them up into ponds.

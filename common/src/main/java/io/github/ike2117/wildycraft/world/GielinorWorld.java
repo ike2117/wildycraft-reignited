@@ -99,6 +99,7 @@ public final class GielinorWorld {
         FEATURES.register("lava_crack", LavaCrackFeature::new);
         FEATURES.register("war_craters", WarCratersFeature::new);
         FEATURES.register("warzone", WarzoneFeature::new);
+        FEATURES.register("footpath", FootpathFeature::new);
         FEATURES.register("volcanic_spires", VolcanicSpiresFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);

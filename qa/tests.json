@@ -703,6 +703,24 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.footpaths",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.footpaths_walked",
+      "tags": [
+        "footpaths",
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.islands",
       "tags": [
         "worldgen-map",
@@ -1615,6 +1633,52 @@
         "look-borders_trolls_misthalin_eye.png",
         "look-borders_varlamore_karamja.png",
         "look-borders_varlamore_karamja_eye.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_castle.png",
+        "look-footpaths_castle_eye.png",
+        "look-footpaths_bridge.png",
+        "look-footpaths_bridge_eye.png",
+        "look-footpaths_fork.png",
+        "look-footpaths_stones.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths_in_lands",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_swamp.png",
+        "look-footpaths_swamp_boards.png",
+        "look-footpaths_desert.png",
+        "look-footpaths_north.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths_ending",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_savannah.png",
+        "look-footpaths_tirannwn_end.png",
+        "look-footpaths_wilderness_end.png"
       ],
       "only_with_pictures": true
     },
