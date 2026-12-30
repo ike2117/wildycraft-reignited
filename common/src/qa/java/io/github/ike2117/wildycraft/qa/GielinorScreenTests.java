@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -8,12 +9,13 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Tirannwn is a secluded forest: evergreens hide it at its borders, and inside there is a high roof with room to walk below. */
+/** Tirannwn is a secluded forest: evergreens hide it behind the band in which its borders mix, and inside there is a high roof with room to walk below. */
 final class GielinorScreenTests {
     /** The width in chunks of a square across the border to Kandarin. */
     private static final int CHUNKS = 14;
-    /** Blocks from the border: as far as the screen surely is, and from where on there surely is none. */
-    private static final int NEAR = 8;
+    /** Where the screen surely is, by how much of the land is the forest's, and so many blocks from other land there surely is none. */
+    private static final double SCREEN_FROM = 0.78;
+    private static final double SCREEN_TO = 0.97;
     private static final int DEEP = 28;
     private static final int HEAD = 3;
     private static final int ROOF = 30;
@@ -58,7 +60,9 @@ final class GielinorScreenTests {
             if (GielinorMap.biome(x, z, sampler) != GielinorBiome.TIRANNWN_FOREST) {
                 continue;
             }
-            int zone = isAlone(x, z, DEEP, sampler) ? 1 : isAlone(x, z, NEAR, sampler) ? -1 : 0;
+            double share = GielinorBiomeSource.share(level, GielinorBiome.TIRANNWN_FOREST.key(), x, z);
+            boolean isScreen = share > SCREEN_FROM && share < SCREEN_TO;
+            int zone = isScreen ? 0 : share >= 1 && isAlone(x, z, DEEP, sampler) ? 1 : -1;
             if (zone >= 0) {
                 count(level, new BlockPos.MutableBlockPos(x, 0, z), zone, count);
             }

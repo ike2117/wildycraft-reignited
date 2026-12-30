@@ -184,7 +184,7 @@ final class GielinorShoreTests {
             int z = (chunkZ << 4) + (column >> 4);
             int top = ground(level, x, z);
             int foot = foot(level, x, z, top);
-            if (top - foot <= BOULDER + 1 || GielinorBiomeSource.trollGround(level, x, z) < TROLL_GROUND) {
+            if (top - foot <= BOULDER + 1 || GielinorBiomeSource.share(level, GielinorBiome.TROLL_COUNTRY.key(), x, z) < TROLL_GROUND) {
                 continue;
             }
             counts[1]++;

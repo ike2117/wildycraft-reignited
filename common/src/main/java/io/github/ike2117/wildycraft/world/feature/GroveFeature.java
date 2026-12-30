@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.NearbyStructures;
 import java.util.List;
@@ -52,6 +53,9 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     /** No other tree or rock is closer to a solitary tree. */
     private static final int GLADE = 11;
     private static final int SOLITARY = 2000;
+    /** Between these shares of the land there is a screen: from where on it has few patches of another one to where it has none. */
+    private static final double MIXED = 0.75;
+    private static final double WHOLE = 0.985;
 
     /**
      * A kind of tree.
@@ -88,7 +92,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
      * @param chance    how many cells have a tree, in percent
      * @param clearings from which value of the noise "gielinor_groves" on there are no trees
      * @param solitary  a rare tree
-     * @param screen    what grows in place of all others close to another land, also in clearings
+     * @param screen    what grows in place of all others where another land ends, also in clearings
      * @param bare      how often nothing grows instead of a tree, compared to the trees' weights
      */
     record Config(Optional<ResourceKey<Biome>> biome, int cell, int apart, int chance, double clearings, int bare, List<Kind> trees,
@@ -230,7 +234,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         if (y == Ground.WET || !isIn(level, config, pos)) {
             return false;
         }
-        if (config.screen().isPresent() && config.biome().isPresent() && isAtBorder(level, config.biome().get(), pos)) {
+        if (config.screen().isPresent() && config.biome().isPresent() && isScreened(level, config.biome().get(), pos)) {
             GielinorTree screen = config.screen().get();
             return screen.suits(ground, pos) && screen.growInGrove(level, seedling.random(), pos);
         }
@@ -267,6 +271,15 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
 
     private static boolean isBeside(WorldGenLevel level, ResourceKey<Biome> biome, BlockPos pos) {
         return isNear(level, pos, near -> near.is(biome));
+    }
+
+    /**
+     * Whether a place is right behind the band in which its land and another one mix, or at a border without such a band, as at a beach.
+     * Where the lands mix, their usual trees do so as well.
+     */
+    private static boolean isScreened(WorldGenLevel level, ResourceKey<Biome> own, BlockPos pos) {
+        double share = GielinorBiomeSource.share(level.getLevel(), own, pos.getX(), pos.getZ());
+        return share >= MIXED && (share < WHOLE || isAtBorder(level, own, pos));
     }
 
     /** Whether another land, or a beach, is close. A river is not, as it mostly has the same land on both sides. */

@@ -15,6 +15,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
@@ -121,10 +122,16 @@ public final class GielinorBiomeSource extends BiomeSource {
         return lands.land(lands.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)), false);
     }
 
-    /** How much of the ground's shape in a column of a level is Troll Country's, from 0 to 1, whatever the biome there. */
-    public static double trollGround(ServerLevel level, int x, int z) {
+    /**
+     * How much of a column's land is that of a region, from 0 to 1, whatever the biome there: 1 inside, and less where it goes over into
+     * the land beside it.
+     *
+     * @param biome the one of most of the region's land. For any other, and in a level that is not Gielinor, this is 0.
+     */
+    public static double share(ServerLevel level, ResourceKey<Biome> biome, int x, int z) {
         GielinorLands lands = GielinorLands.find(level);
-        return lands == null ? 0 : lands.at(x, z).share(GielinorRegion.TROLL_COUNTRY);
+        GielinorRegion region = lands == null ? null : GielinorRegion.of(biome);
+        return region == null ? 0 : lands.at(x, z).share(region);
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {

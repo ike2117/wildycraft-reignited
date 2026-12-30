@@ -77,7 +77,7 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether a cliff is there because of Troll Country, and only its biome another's: a patch of the land beside it, a river or the sea. */
     private static boolean isTrollLand(WorldGenLevel level, int x, int z) {
-        return GielinorBiomeSource.trollGround(level.getLevel(), x, z) > FADED;
+        return GielinorBiomeSource.share(level.getLevel(), GielinorBiome.TROLL_COUNTRY.key(), x, z) > FADED;
     }
 
     /** Whether a chunk that is finished has been close enough to a column to do it. */

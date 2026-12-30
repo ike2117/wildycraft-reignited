@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,6 +28,9 @@ final class GielinorLookTests {
     private static final int CHARRED_REACH = 6;
     private static final int CHARRED_HEIGHT = 6;
 
+    /** A world that has a good border of every pair close to the origin. */
+    static final long BORDERS = 339;
+
     /** A camera. A height that is relative counts from the ground as the generator plans it, without trees. */
     private record Shot(String name, int x, int y, boolean relative, int z, float yaw, float pitch) {
         /** From above the ground, so many blocks to the east and south of a spot. */
@@ -36,6 +40,34 @@ final class GielinorLookTests {
 
         static Shot at(String name, GielinorMap.Spot spot, int east, int y, int south, float yaw, float pitch) {
             return new Shot(name, spot.x() + east, y, false, spot.z() + south, yaw, pitch);
+        }
+    }
+
+    /** The middle of a border in the world {@link #BORDERS}, and the way from the first land into the second. */
+    private enum Border {
+        MISTHALIN_TIRANNWN(456, -144, -130), FREMENNIK_WILDERNESS(-1632, -984, -116), DESERT_KANDARIN(-2040, 1488, 117),
+        WILDERNESS_MISTHALIN(-1488, -1056, -96), TROLLS_MISTHALIN(1248, -720, 87), VARLAMORE_KARAMJA(-936, 1296, -127);
+
+        private final GielinorMap.Spot spot;
+        private final float yaw;
+
+        Border(int x, int z, float yaw) {
+            spot = new GielinorMap.Spot(x, z);
+            this.yaw = yaw;
+        }
+
+        private Shot from(String view, float way, int back, int up, float pitch) {
+            double angle = Math.toRadians(way);
+            return Shot.over(name().toLowerCase(Locale.ROOT) + view, spot, (int) (back * Math.sin(angle)), up, (int) (-back * Math.cos(angle)), way, pitch);
+        }
+
+        Shot above() {
+            // Nobody sees far in the Wilderness.
+            return from("", this == WILDERNESS_MISTHALIN ? yaw + 180 : yaw, 90, 60, 32);
+        }
+
+        Shot eye() {
+            return from("_eye", yaw, 34, 2, 2);
         }
     }
 
@@ -148,6 +180,17 @@ final class GielinorLookTests {
         shoot(q, "north", Shot.over("fremennik", ice, 0, 16, -32, 0, 22), Shot.over("fremennik_eye", ice, 10, 3, 0, 90, 3),
                 Shot.over("peaks", peaks, 0, 3, 0, -140, -14),
                 Shot.over("trolls", trolls, 0, 16, -32, 0, 22), Shot.over("trolls_eye", trolls, 0, 3, 40, 0, 3));
+    }
+
+    /**
+     * Where two lands touch, from above and as one walks from the first into the second. The biomes and the trees of both should mix in
+     * patches, on ground without a step.
+     */
+    static void borders(QaContext q) {
+        shoot(q, "borders", Border.MISTHALIN_TIRANNWN.above(), Border.MISTHALIN_TIRANNWN.eye(), Border.FREMENNIK_WILDERNESS.above(),
+                Border.FREMENNIK_WILDERNESS.eye(), Border.DESERT_KANDARIN.above(), Border.DESERT_KANDARIN.eye());
+        shoot(q, "borders", Border.WILDERNESS_MISTHALIN.above(), Border.WILDERNESS_MISTHALIN.eye(), Border.TROLLS_MISTHALIN.above(),
+                Border.TROLLS_MISTHALIN.eye(), Border.VARLAMORE_KARAMJA.above(), Border.VARLAMORE_KARAMJA.eye());
     }
 
     static void varlamore(QaContext q) {

@@ -157,6 +157,7 @@ final class QaTests {
         tests.put("gielinor.look_morytania", GielinorLookTests::morytania);
         tests.put("gielinor.look_desert", GielinorLookTests::desert);
         tests.put("gielinor.look_karamja", GielinorLookTests::karamja);
+        tests.put("gielinor.look_borders", GielinorLookTests::borders);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -189,6 +190,7 @@ final class QaTests {
         return switch (id) {
             case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
                     OptionalLong.of(LumbridgeBridgeServer.USUAL);
+            case "gielinor.look_borders" -> OptionalLong.of(GielinorLookTests.BORDERS);
             default -> OptionalLong.empty();
         };
     }
