@@ -2,7 +2,6 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.LumbridgeBridgePlan;
-import io.github.ike2117.wildycraft.world.LumbridgeCastleStructure;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,7 +21,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -55,8 +53,6 @@ final class LumbridgeBridgeServer {
     /** The bridge reaches so far from the middle of its road. */
     private static final int WIDTH = 5;
     private static final int PIER = 3;
-    /** So many eighths a fish on a barrel is turned, from the castle's side. One on the dock's stall is not. */
-    private static final int FISH = 7;
     private static final int CAVES = 40;
     private static final List<String> GOLD_ON_BLUE = List.of("rhombus/white", "border/yellow");
     private static final List<String> BLUE_ON_WHITE = List.of("rhombus/blue", "border/blue");
@@ -75,7 +71,7 @@ final class LumbridgeBridgeServer {
         QaServerContext.check(dock.plan().isDock(), "no dock at a river of 111 blocks");
         int n = dock.plan().near();
         int e = dock.plan().far();
-        try (GielinorChunks land = GielinorChunks.finished(q, spot(dock, n), 72)) {
+        try (GielinorChunks land = GielinorChunks.ticking(q, spot(dock, n), 72)) {
             untilLoaded(q, dock);
             q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
@@ -84,7 +80,7 @@ final class LumbridgeBridgeServer {
                         "the end of the pier", at(e - 1, BOARDS, MID), "the place to fish", at(e - 3, BOARDS, MID - 4)));
                 holds(q, level, dock, at(e - 4, BOARDS + 1, MID - 5));
                 keepsMonstersAway(level, dock, List.of(at(-29, 1, 2), at(n + 5, BOARDS + 1, MID), at(e - 1, BOARDS + 1, MID + 1)));
-                QaServerContext.equal(entities(level, dock), new TreeMap<>(Map.of("minecraft:cod", 1, "minecraft:salmon", 2, "spruce", 2, "oak", 1)), "fish and boats");
+                QaServerContext.equal(entities(level, dock), new TreeMap<>(Map.of("spruce", 2, "oak", 1)), "boats");
             });
         }
         return dock;
@@ -96,7 +92,7 @@ final class LumbridgeBridgeServer {
         LumbridgeBridgePlan plan = bridge.plan();
         q.note(plan.toString());
         QaServerContext.check(!plan.isDock() && plan.count() == spans, "not a bridge of " + spans + " spans");
-        try (GielinorChunks land = GielinorChunks.finished(q, spot(bridge, (plan.near() + plan.far()) / 2), around)) {
+        try (GielinorChunks land = GielinorChunks.ticking(q, spot(bridge, (plan.near() + plan.far()) / 2), around)) {
             untilLoaded(q, bridge);
             q.server(() -> looksRight(q, GielinorMap.level(q), bridge));
         }
@@ -127,14 +123,11 @@ final class LumbridgeBridgeServer {
         keepsMonstersAway(level, bridge, List.of(at(-29, 1, 2), at(house, 3, MID), at(plan.far() + 9, 1, MID)));
         Map<String, Integer> found = entities(level, bridge);
         Map<String, Integer> wanted = new TreeMap<>();
-        if (isLong) {
-            wanted.put("minecraft:cod", 1);
-        }
         if (hasLanding) {
             wanted.put("spruce", 1);
             wanted.put("dark_oak", 1);
         }
-        QaServerContext.equal(found, wanted, "fish and boats");
+        QaServerContext.equal(found, wanted, "boats");
         return found;
     }
 
@@ -164,6 +157,7 @@ final class LumbridgeBridgeServer {
                 if (state.isAir() || state.is(Blocks.LILY_PAD) || state.getCollisionShape(level, pos).isEmpty() && !isHung(state)) {
                     continue;
                 }
+                LumbridgeStairs.check(level, pos, state);
                 built.add(pos.immutable());
                 if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) && !state.is(Blocks.SPRUCE_LOG) && !state.is(Blocks.STRIPPED_SPRUCE_LOG)
                         && !state.is(Blocks.STRIPPED_DARK_OAK_LOG)) {
@@ -312,7 +306,7 @@ final class LumbridgeBridgeServer {
         return heights;
     }
 
-    /** Three rods in the barrel with the catch, and nothing in any other. */
+    /** Three rods in the catch barrel, and nothing in any other. */
     private static void holds(QaServerContext q, ServerLevel level, LumbridgeBridge bridge, BlockPos known) throws ReflectiveOperationException {
         List<BlockPos> full = new ArrayList<>();
         for (BoundingBox box : bridge.boxes()) {
@@ -325,7 +319,6 @@ final class LumbridgeBridgeServer {
         }
         QaServerContext.equal(full.size(), 1, "barrels with something in them");
         QaServerContext.check(known == null || full.get(0).equals(in(bridge.plan(), known)), "the rods are at " + local(bridge.plan(), full.get(0)));
-        QaServerContext.check(!frames(level, new AABB(full.get(0).above())).isEmpty(), "no fish on the barrel with the rods");
         List<String> stacks = new ArrayList<>();
         BarrelBlockEntity barrel = (BarrelBlockEntity) level.getBlockEntity(full.get(0));
         for (int i = 0; i < barrel.getContainerSize(); i++) {
@@ -339,17 +332,13 @@ final class LumbridgeBridgeServer {
         QaServerContext.equal(stacks.size(), 3, "things in the barrel");
     }
 
-    /** Boats and frames that were stored come a moment after the blocks of their chunk. */
+    /** Boats that were stored come a moment after the blocks of their chunk. */
     static void untilLoaded(QaServerContext q, LumbridgeBridge bridge) {
-        q.waitServer("the boats and frames of " + bridge.plan(), 200, () -> {
+        q.waitServer("the boats of " + bridge.plan(), 200, () -> {
             ServerLevel level = GielinorMap.level(q);
             return bridge.boxes().stream().flatMap(box -> BlockPos.betweenClosedStream(box.minX() >> 4, 0, box.minZ() >> 4, box.maxX() >> 4, 0, box.maxZ() >> 4))
                     .allMatch(chunk -> level.areEntitiesLoaded(QaServerCompat.chunk(chunk.getX(), chunk.getZ())));
         });
-    }
-
-    private static List<ItemFrame> frames(ServerLevel level, AABB box) {
-        return level.getEntitiesOfClass(ItemFrame.class, box);
     }
 
     /** What a skeleton that burned or a chicken leaves behind. A block or a plant that came loose is not. */
@@ -366,23 +355,15 @@ final class LumbridgeBridgeServer {
         return List.copyOf(all);
     }
 
-    /** All that lies about: fish by their item, and boats by their wood. Nothing else that is neither a block nor alive. */
+    /** Boats by their wood. Nothing else that is neither a block nor alive. */
     static Map<String, Integer> entities(ServerLevel level, LumbridgeBridge bridge) {
         Map<String, Integer> found = new TreeMap<>();
         for (Entity entity : all(level, bridge)) {
-            if (entity instanceof ItemFrame frame) {
-                QaServerContext.check(frame.getDirection() == Direction.UP && frame.survives(), "a frame at " + frame.blockPosition().toShortString() + " does not lie on anything");
-                int turn = Math.floorMod(frame.getRotation() - 2 * LumbridgeCastleStructure.rotation(bridge.plan().river()).ordinal(), 8);
-                QaServerContext.check(turn == FISH || turn == 0 && bridge.plan().isDock(), "a fish is turned by " + turn + " eighths at " + frame.blockPosition().toShortString());
-                QaServerContext.check(!frame.isSilent(), "a frame at " + frame.blockPosition().toShortString() + " makes no sound");
-                found.merge(QaServerContext.id(frame.getItem()), 1, Integer::sum);
-            } else {
-                String wood = QaServerCompat.boatWood(entity);
-                QaServerContext.check(!wood.isEmpty(), "what is " + BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()) + " at " + entity.blockPosition().toShortString());
-                QaServerContext.check(level.getFluidState(BlockPos.containing(entity.getX(), entity.getY() - 0.1, entity.getZ())).is(FluidTags.WATER)
-                        || level.getFluidState(entity.blockPosition()).is(FluidTags.WATER), "a boat at " + entity.position() + " is not in the water");
-                found.merge(wood, 1, Integer::sum);
-            }
+            String wood = QaServerCompat.boatWood(entity);
+            QaServerContext.check(!wood.isEmpty(), "what is " + BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()) + " at " + entity.blockPosition().toShortString());
+            QaServerContext.check(level.getFluidState(BlockPos.containing(entity.getX(), entity.getY() - 0.1, entity.getZ())).is(FluidTags.WATER)
+                    || level.getFluidState(entity.blockPosition()).is(FluidTags.WATER), "a boat at " + entity.position() + " is not in the water");
+            found.merge(wood, 1, Integer::sum);
         }
         return found;
     }

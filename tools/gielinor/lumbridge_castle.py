@@ -188,12 +188,18 @@ class Castle:
         wide = octo(r + 1) - body
         for dx, dz in sorted(wide):
             way = inward(dx, dz)
+            # On the wide chamfer, face the two end treads along the short axis.
+            # Their neighbours can then form alternating outer and inner corners.
+            if r == 3 and {abs(dx), abs(dz)} == {2, 4}:
+                way = inward(0, dz) if abs(dx) == 4 else inward(dx, 0)
             if foot:
                 self.fill(cx + dx, (low, 0), cz + dz, mat, put=True)
                 self.put(cx + dx, 1, cz + dz, stairs(kind, way))
             self.set(cx + dx, high, cz + dz, stairs(kind, way, "top"))
             if crown == "merlon":
                 self.set(cx + dx, high + 1, cz + dz, trim)
+        if r == 2:
+            self.corners(cx, high, cz, r + 1, kind, "top")
         if crown == "merlon":
             for dx, dz in sorted(rim(octo(r + 1))):
                 self.set(cx + dx, high + 1, cz + dz, mat)
@@ -205,6 +211,17 @@ class Castle:
         else:
             self.cone(cx, cz, r + 1, high + 1, roof, steep)
 
+    def corners(self, cx, y, cz, r, kind, half):
+        """Close diagonal gaps where two runs of the octagon only touch at their tips."""
+        cells = octo(r)
+        for dx in range(1, r + 1):
+            for dz in range(1, r + 1):
+                if (dx, dz) in cells or (dx - 1, dz) not in cells or (dx, dz - 1) not in cells:
+                    continue
+                for x in (-dx, dx):
+                    for z in (-dz, dz):
+                        self.put(cx + x, y, cz + z, stairs(kind, inward(0, z) if dx > dz else inward(x, 0), half))
+
     def cone(self, cx, cz, r, y, kind, steep=2, top="lightning_rod"):
         full = kind if "copper" in kind else kind + ("_planks" if kind in ("spruce", "oak", "dark_oak") else "s")
         for ring in range(r, 0, -1):
@@ -214,6 +231,8 @@ class Castle:
                 for dx, dz in sorted(cells):
                     edge = (dx, dz) in rim(cells)
                     self.set(cx + dx, y, cz + dz, stairs(kind, inward(dx, dz)) if edge and last else full)
+                if last:
+                    self.corners(cx, y, cz, ring, kind, "bottom")
                 y += 1
         self.set(cx, y, cz, full)
         self.set(cx, y + 1, cz, "deepslate_tile_wall" if "copper" in kind else kind + ("_fence" if full.endswith("planks") else "_wall"))
@@ -289,7 +308,8 @@ class Castle:
                 self.set(x, top, z, stairs(kind, far, "top"))
                 if wide == 3:
                     x, z = at(t + 1, o)
-                    self.set(x, top, z, glass if o == min(1, deep - 1) else AIR)
+                    # A pane cannot meet the sloping sides of the arch.
+                    self.set(x, top, z, glass.replace("_pane", "") if o == min(1, deep - 1) else AIR)
                     self.set(x, top + 1, z, trim)
         if wide > 1:
             for s in (t - 1, t + wide):
@@ -435,6 +455,9 @@ def build():
         b.set(22, min(y, 9), 15, "iron_bars")
         b.set(19, min(y, 9), 18, "iron_bars")
     gate(b, trim)
+    # Where the outer stair of a tower meets the curtain, back it with solid stone.
+    for z in (-12, -10, 10, 12):
+        b.set(-19, 1, z, "stone_bricks")
     keep(b, trim, tile)
     bailey(b, trim, tile)
     river(b, trim)
@@ -571,6 +594,11 @@ def keep(b, trim, tile):
                 b.set(x + (2 if x == x1 else -2), y, z, "iron_bars" if y != 20 else trim)
     # A dormer over the front.
     b.gable((4, 9), (-2, 2), 20, "x", tile, b.stone, "spruce", put=True, ends=(True, False), verge=0)
+    # Stop the main slope inside the dormer so the valleys turn at the intersection.
+    for i in range(3):
+        b.fill(7 + i, 20 + i, (i - 2, 2 - i), "deepslate_tiles")
+    for z in (-3, -2, 2, 3):
+        b.drop(9, 20, z)
     b.fill(4, (17, 20), (-2, 2), b.stone)
     b.lancet("west", 4, 0, (19, 20), 1, "light_blue_stained_glass_pane", deep=1, sill=False)
     # The front: tall windows between the piers, and the doorway under a small gable.
@@ -589,9 +617,6 @@ def keep(b, trim, tile):
         b.set(x, 6, -1, stairs("polished_diorite", "north", "top"))
         b.set(x, 6, 1, stairs("polished_diorite", "south", "top"))
         b.fill(x, 2, (-1, 1), trim)
-    for z in (-1, 1):
-        b.set(5, 3, z, "spruce_door[facing=%s,half=lower,open=true,hinge=%s]" % ("east", "left" if z < 0 else "right"))
-        b.set(5, 4, z, "spruce_door[facing=%s,half=upper,open=true,hinge=%s]" % ("east", "left" if z < 0 else "right"))
     b.fill((2, 3), (0, 1), (-2, 2), b.stone)
     b.fill((2, 3), 2, (-2, 2), trim)
     b.fill(1, (0, 0), (-2, 2), b.stone)
@@ -646,19 +671,23 @@ def bailey(b, trim, tile):
     for dx in (-1, 1):
         b.fill(-10 + dx, (2, 3), -6, "spruce_fence")
     b.gable((-11, -9), (-6, -6), 4, "z", "spruce", "spruce_planks", "spruce", eaves=0, verge=1)
-    # Stone steps to the walk, along the north wall.
-    for i in range(7):
+    # A square landing turns the first three steps towards the court, clear of the tower.
+    # Keep the twelve stone draws of the old straight flight and the paving beside it.
+    b.fill((0, 1), (0, 2), (-13, -12), b.stone)
+    b.fill(2, 0, (-13, -12), "stone_bricks")
+    b.fill((0, 1), 3, (-13, -12), trim)
+    for i in range(3, 7):
         for z in (-13, -12):
-            if i:
-                b.fill(2 - i, (0, i), z, b.stone)
+            b.fill(2 - i, (0, i), z, b.stone)
             b.set(2 - i, i + 1, z, stairs("stone_brick", "west"))
-            b.put(2 - i, 0, z, b.stone)
     b.fill((-6, -5), (0, 6), (-13, -12), b.stone)
-    b.fill((-6, -5), 7, (-13, -12), "polished_diorite")
+    b.fill((-6, -5), 7, (-13, -12), trim)
     b.carve((-6, 2), (8, 9), -13)
+    b.skip(1)  # Paving under the former stack of hay.
+    for x in (2, 1):
+        b.set(x, 0, -10, b.paving)
     # Supplies along the north wall, and seats near the arrival.
-    for x, y, z, what in ((2, 1, -10, "hay_block[axis=x]"), (2, 2, -10, "hay_block[axis=z]"), (1, 1, -10, "hay_block[axis=z]"),
-                          (-14, 1, -9, "barrel[facing=up]"), (-14, 1, -8, "barrel[facing=west]"), (-14, 2, -9, "barrel[facing=up]")):
+    for x, y, z, what in ((-14, 1, -9, "barrel[facing=up]"), (-14, 1, -8, "barrel[facing=west]"), (-14, 2, -9, "barrel[facing=up]")):
         b.set(x, 0, z, b.paving)
         b.set(x, y, z, what)
     for z, way in ((-5, "north"), (5, "south")):
@@ -677,6 +706,12 @@ def bailey(b, trim, tile):
         b.put(2, 0, z, "grass_block")
         b.put(2, 1, z, b.pick(("cornflower", 3), ("oxeye_daisy", 2), ("oak_leaves[persistent=true]", 2)))
     b.lawn((-16, 3), (-13, 13), 0.10)
+    # Lay the lower flight after the lawn so the planting elsewhere stays the same.
+    for i in range(3):
+        b.fill((0, 1), (0, i), -9 - i, "stone_bricks")
+        b.fill((0, 1), i + 1, -9 - i, stairs("stone_brick", "north"))
+    b.fill((-3, -2), 1, -11, "hay_block[axis=z]")
+    b.set(-3, 2, -11, "hay_block[axis=x]")
     for x, z in ((-14, 7), (-14, -5)):
         b.bush(x, z, 1.2)
     # Ivy outside.
@@ -755,9 +790,11 @@ def river(b, trim):
     for i in range(1, 6):
         for x in (23, 24):
             z = -3 - i
-            b.set(x, -i, z, stairs("stone_brick", "south"))
+            # The high half of the first tread must meet the terrace at y=1.
+            b.set(x, 1 - i, z, stairs("stone_brick", "south"))
+            b.set(x, -i, z, "stone_bricks")
             b.fill(x, (WATER - 2, -i - 1), z, b.stone)
-            for y in range(1 - i, 2):
+            for y in range(2 - i, 2):
                 b.dig(x, y, z)
     b.set(24, 1, -1, "stone_brick_wall")
     b.set(24, 1, -2, "stone_brick_wall")
@@ -835,7 +872,7 @@ def ceiling(b):
                 if s < 3:
                     b.set(x, 18, z, log("stripped_dark_oak", "z" if rib else "x") if rib or s == 0 else "spruce_planks")
                 else:
-                    b.set(x, under[s], z, stairs("dark_oak" if rib else "spruce", way, "top"))
+                    b.set(x, under[s], z, "dark_oak_planks" if rib else stairs("spruce", way, "top"))
                     b.fill(x, (under[s] + 1, 18), z, "spruce_planks")
                 if rib and s > 1:
                     b.set(x, under[s] - 1, z, stairs("dark_oak", way, "top"))
@@ -844,7 +881,7 @@ def ceiling(b):
     b.fill(x, (16, 17), 0, log("stripped_dark_oak"))
     for z, way in ((-1, "south"), (1, "north")):
         b.set(x, 16, z, stairs("dark_oak", way))
-        b.set(x, 17, z, stairs("dark_oak", BACK[way], "top"))
+        b.set(x, 17, z, "dark_oak_planks")
     for z, way in ((-4, "north"), (4, "south")):
         b.set(x, 14, z, stairs("dark_oak", way, "top"))
     for z in (-3, 3):
@@ -908,16 +945,28 @@ def pews(b):
 
 
 def aisles(b):
-    """A vestry with the second chest at the end of the north aisle, and a shrine at that of the south one."""
+    """A vestry in the north aisle and a shrine beside the south aisle's river passage."""
     b.set(16, 3, -7, "barrel[facing=up]")
     b.candles(16, 4, -7, 2)
     b.set(16, 3, -6, "chest[facing=west]")
     b.fill((14, 15), 3, -7, "bookshelf")
     b.set(14, 4, -7, "potted_oxeye_daisy")
-    b.fill(16, 3, (6, 7), "chiseled_stone_bricks")
-    b.candles(16, 4, 6, 3, "yellow")
-    b.candles(16, 4, 7, 4)
-    b.set(15, 3, 7, "potted_cornflower")
+    # Recess the shrine into the side wall so both lanes lead down to the quay.
+    b.carve((14, 16), (4, 5), 8)
+    b.fill((14, 16), 3, 8, "chiseled_stone_bricks")
+    b.candles(14, 4, 8, 3, "yellow")
+    b.candles(16, 4, 8, 4)
+    b.set(15, 4, 8, "potted_cornflower")
+    for z, side in ((6, "north"), (7, "south")):
+        b.carve(17, (3, 5), z)
+        b.carve(18, (2, 5), z)
+        b.carve(19, (1, 4), z)
+        b.set(17, 2, z, stairs("stone_brick", "west"))
+        b.set(18, 1, z, stairs("stone_brick", "west"))
+        b.set(19, 0, z, "polished_diorite")
+        b.set(19, 4, z, stairs("polished_diorite", side, "top"))
+        b.set(19, 5, z, "polished_diorite")
+    b.set(18, 5, 7, "lantern[hanging=true]")
     for x in (9, 13):
         for z in (-6, 6):
             b.lantern(x, 10, z, 0)

@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -268,9 +267,9 @@ final class LumbridgeBridgeDesign {
             }
             road(x, MID + HALF);
         }
-        // A seat, a bucket, and the barrel with the rods and the catch. One post has the light for the evening.
+        // A seat, a bucket, and the barrel with the rods. One post has the light for the evening.
         b.set(c - 1, y + 1, MID + 5, stairs(Blocks.SPRUCE_STAIRS, Direction.NORTH));
-        b.catchBarrel(c + 1, y + 1, MID + 6, Items.COD);
+        b.catchBarrel(c + 1, y + 1, MID + 6);
         b.set(c + 1, y + 1, MID + 5, water(3));
         b.set(c + 2, y + 1, MID + 7, post());
         b.column(c + 2, y + 2, y + 3, MID + 7, FENCE);

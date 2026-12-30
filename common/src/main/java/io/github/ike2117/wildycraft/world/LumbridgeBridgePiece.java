@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * One part of the bridge or the dock beside Lumbridge Castle. In each chunk it first moves the ground of its columns, then sets their blocks and leads
- * down to the ground what has to stand on it, and last come the boats and the fish.
+ * down to the ground what has to stand on it, and last come the boats.
  */
 public final class LumbridgeBridgePiece extends StructurePiece {
     static final StructurePieceType TYPE = (StructurePieceType.ContextlessType) LumbridgeBridgePiece::new;

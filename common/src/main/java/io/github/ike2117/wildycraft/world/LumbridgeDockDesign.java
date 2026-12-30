@@ -22,7 +22,6 @@ import static io.github.ike2117.wildycraft.world.LumbridgeBridgeLayout.water;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -202,8 +201,6 @@ final class LumbridgeDockDesign {
         b.set(from, Y, front, barrel(Direction.UP));
         b.set(from + 1, Y, front, slabOnTop(Blocks.SPRUCE_SLAB));
         b.set(from + 2, Y, front, barrel(Direction.UP));
-        b.fish(from, Y + 1, front, Items.COD, 7);
-        b.fish(from + 2, Y + 1, front, Items.SALMON, 0);
         b.set(from, Y, back, water(3));
         b.set(from + 2, Y, back, barrel(Direction.NORTH));
     }
@@ -276,6 +273,10 @@ final class LumbridgeDockDesign {
         b.set(x, Y, MID, Blocks.CHISELED_STONE_BRICKS);
         for (Direction side : Direction.Plane.HORIZONTAL) {
             b.set(x + side.getStepX(), Y, MID + side.getStepZ(), stairs(Blocks.STONE_BRICK_STAIRS, side.getOpposite()));
+            if (side.getAxis() == Axis.X) {
+                b.set(x + side.getStepX(), Y, MID - 1, stairs(Blocks.STONE_BRICK_STAIRS, side.getOpposite()));
+                b.set(x + side.getStepX(), Y, MID + 1, stairs(Blocks.STONE_BRICK_STAIRS, side.getOpposite()));
+            }
         }
         b.column(x, Y + 1, Y + 5, MID, post());
         b.alongZ(x, Y + 5, MID - 2, MID + 2, post(Axis.Z));
@@ -294,10 +295,10 @@ final class LumbridgeDockDesign {
                 .setValue(BellBlock.FACING, Direction.EAST));
     }
 
-    /** Two seats, the barrel with the rods and the catch, a bucket, and a short rail. */
+    /** Two seats, the barrel with the rods, a bucket, and a short rail. */
     private void fishing() {
         b.alongZ(far - 2, Y, MID - 4, MID - 3, stairs(Blocks.SPRUCE_STAIRS, Direction.WEST));
-        b.catchBarrel(far - 4, Y, MID - 5, Items.SALMON);
+        b.catchBarrel(far - 4, Y, MID - 5);
         b.set(far - 5, Y, MID - 5, water(2));
         b.alongZ(far, Y, MID - 4, MID - 2, FENCE);
     }

@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
@@ -62,10 +61,6 @@ final class LumbridgeBridgeLayout {
     record Boat(double x, double z, float yaw, Wood wood) {
     }
 
-    /** A fish in an item frame that lies on the block below it, turned by so many eighths. */
-    record Fish(BlockPos at, Item item, int turn) {
-    }
-
     /** Flowers in the grass around a column. */
     record Bed(int x, int z) {
     }
@@ -94,7 +89,6 @@ final class LumbridgeBridgeLayout {
     private final List<Bed> beds = new ArrayList<>();
     private final List<Busy> busy = new ArrayList<>();
     private final List<Boat> boats = new ArrayList<>();
-    private final List<Fish> fish = new ArrayList<>();
     private @Nullable BlockPos catchBarrel;
 
     LumbridgeBridgeLayout(LumbridgeBridgePlan plan) {
@@ -142,10 +136,6 @@ final class LumbridgeBridgeLayout {
 
     List<Boat> boats() {
         return boats;
-    }
-
-    List<Fish> fish() {
-        return fish;
     }
 
     /** The barrel with the fishing rods, if there is a place to fish from. */
@@ -257,14 +247,9 @@ final class LumbridgeBridgeLayout {
         busy.add(new Busy(x, z, reach));
     }
 
-    void fish(int x, int y, int z, Item item, int turn) {
-        fish.add(new Fish(new BlockPos(x, y, z), item, turn));
-    }
-
-    /** A barrel with fishing rods in it, and a fish on it. */
-    void catchBarrel(int x, int y, int z, Item item) {
+    /** A barrel with fishing rods in it. */
+    void catchBarrel(int x, int y, int z) {
         set(x, y, z, barrel(Direction.UP));
-        fish(x, y + 1, z, item, 7);
         catchBarrel = new BlockPos(x, y, z);
     }
 

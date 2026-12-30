@@ -19,7 +19,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.monster.Enemy;
+//? if >=26.1 {
+import net.minecraft.world.entity.monster.zombie.Zombie;
+//?} else {
+/*import net.minecraft.world.entity.monster.Zombie;
+*///?}
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -69,7 +75,7 @@ final class LumbridgeCastleTests {
     static void generates(QaContext q) {
         LumbridgeCastle castle = q.server(() -> LumbridgeCastle.find(GielinorMap.level(q)));
         q.note("the castle is at " + castle.spot() + ", turned by " + castle.rotation());
-        try (GielinorChunks land = GielinorChunks.finished(q, castle.spot(), 48)) {
+        try (GielinorChunks land = GielinorChunks.ticking(q, castle.spot(), 48)) {
             q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
                 isWhole(q, level, castle);
@@ -80,6 +86,8 @@ final class LumbridgeCastleTests {
                 holdsLoot(q, level, castle, SMITHY_CHEST, "smithy");
                 holdsLoot(q, level, castle, CHAPEL_CHEST, "chapel");
                 canBeWalked(level, castle);
+                walkToRiver(level, castle, 6);
+                walkToRiver(level, castle, 7);
                 keepsMonstersAway(level, castle);
             });
         }
@@ -191,6 +199,7 @@ final class LumbridgeCastleTests {
         BoundingBox box = castle.box();
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             BlockState state = level.getBlockState(pos);
+            LumbridgeStairs.check(level, pos, state);
             counts.merge(state.getBlock(), 1, Integer::sum);
             QaContext.check(!state.is(BlockTags.BEDS) && !state.is(Blocks.SPAWNER) && !state.is(Blocks.JIGSAW), QaContext.id(state) + " in the castle");
             if (state.is(CHAIN)) {
@@ -253,6 +262,34 @@ final class LumbridgeCastleTests {
         places.forEach((name, place) -> QaContext.check(seen.contains(castle.at(place)), "no way from the gate to " + name));
     }
 
+    /** Use the game's step-up collision with a player-width walker, never spawned in the world. No jumping or swimming. */
+    private static void walkToRiver(ServerLevel level, LumbridgeCastle castle, int aisle) {
+        Entity walker = new Zombie(level);
+        List<BlockPos> route = List.of(castle.at(7, 3, aisle), castle.at(20, 1, aisle), castle.at(20, 1, -2),
+                castle.at(23, 1, -2), castle.at(23, DECK + 1, -9), castle.at(24, DECK + 1, -9), castle.at(24, DECK + 1, -11));
+        walker.setPos(Vec3.atBottomCenterOf(route.get(0)));
+        walker.setOnGround(true);
+        for (int i = 1; i < route.size(); i++) {
+            walk(walker, route.get(i));
+        }
+        for (int i = route.size() - 2; i >= 0; i--) {
+            walk(walker, route.get(i));
+        }
+    }
+
+    private static void walk(Entity walker, BlockPos end) {
+        Vec3 target = Vec3.atBottomCenterOf(end);
+        Vec3 delta = target.subtract(walker.position());
+        int steps = (int) Math.round(delta.horizontalDistance() * 5);
+        QaContext.check(steps > 0 && steps <= 100, "unexpected walk to " + end);
+        Vec3 stride = new Vec3(delta.x / steps, -0.6, delta.z / steps);
+        for (int i = 0; i < steps; i++) {
+            walker.move(MoverType.SELF, stride);
+            QaContext.check(walker.onGround() && !walker.isInWater(), "lost footing at " + walker.position());
+        }
+        QaContext.check(walker.position().distanceTo(target) < 0.01, "stuck at " + walker.position() + " walking to " + end);
+    }
+
     private static void keepsMonstersAway(ServerLevel level, LumbridgeCastle castle) {
         for (BlockPos place : List.of(ARRIVAL, ALTAR, SMITHY_CHEST, new BlockPos(24, WATER, -11), new BlockPos(-22, 1, 19), new BlockPos(-30, 1, 0))) {
             BlockPos pos = castle.at(place);
@@ -313,6 +350,10 @@ final class LumbridgeCastleTests {
             shot(q, visit, castle, "river", new Vec3(45, 19, 36), new Vec3(1, 7.5, -1));
             shot(q, visit, castle, "altar", new Vec3(8.2, 7.2, 1.7), new Vec3(17, 9.7, 0.4));
             if (q.pictures()) {
+                shot(q, visit, castle, "entrance", new Vec3(0.55, 3.62, 0.5), new Vec3(5.5, 4.6, 0.5));
+                shot(q, visit, castle, "stairs", new Vec3(-1.8, 2.62, -6.2), new Vec3(1, 2.8, -10.8));
+                shot(q, visit, castle, "gable", new Vec3(11.1, 22.62, 14.4), new Vec3(11.5, 22.35, 8.5));
+                shot(q, visit, castle, "tower_foot", new Vec3(22.8, 6.8, 21), new Vec3(21.1, 1.5, 18.2));
                 shot(q, visit, castle, "chapel", new Vec3(5.4, 4.62, 0.5), new Vec3(17, 8.2, 0.5));
                 shot(q, visit, castle, "gate", new Vec3(-49, 7, 9), new Vec3(-4, 10.5, -0.5));
                 shot(q, visit, castle, "arrival", new Vec3(-4.5, 2.62, 0.5), new Vec3(4, 6, 0.5));
@@ -320,6 +361,8 @@ final class LumbridgeCastleTests {
                 shot(q, visit, castle, "smithy", new Vec3(-3.5, 3.4, 3.5), new Vec3(-7, 2, 12));
                 shot(q, visit, castle, "quay", new Vec3(40, 5, -31), new Vec3(13, 11, -3));
                 shot(q, visit, castle, "waterline", new Vec3(35, -1.5, 9), new Vec3(22, -3, -4));
+                shot(q, visit, castle, "passage", new Vec3(11.6, 4.62, 6.35), new Vec3(18, 3.6, 6.8));
+                shot(q, visit, castle, "terrace", new Vec3(31.8, 11.2, -16.6), new Vec3(21, 0, -2.5));
                 shot(q, visit, castle, "landing", new Vec3(33, -2.5, -21), new Vec3(24, -4.5, -11));
                 shot(q, visit, castle, "above", new Vec3(-1, 62, 0.5), new Vec3(2, 0, 0.5));
             }

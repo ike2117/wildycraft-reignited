@@ -2,14 +2,11 @@ package io.github.ike2117.wildycraft.world;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
@@ -20,12 +17,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 //? if >=26.1 {
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.boat.Boat;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 //?} else {
 /*import net.minecraft.world.entity.vehicle.Boat;
 *///?}
@@ -41,7 +35,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 //?}
 
 /**
- * What the bridge or the dock beside Lumbridge Castle has besides plain blocks: the castle's cloth, the rods in the barrel, fish and boats. All of these are
+ * What the bridge or the dock beside Lumbridge Castle has besides plain blocks: the castle's cloth, the rods in the barrel and boats. All of these are
  * the game's own, so that a player can take them. Each is placed with the one chunk that it is in, and so never twice.
  */
 final class LumbridgeFurnishing {
@@ -77,9 +71,6 @@ final class LumbridgeFurnishing {
         BlockPos barrel = layout.catchBarrel() == null ? null : plan.at(layout.catchBarrel().getX(), layout.catchBarrel().getY(), layout.catchBarrel().getZ());
         if (barrel != null && isHere(barrel) && level.getBlockEntity(barrel) instanceof BarrelBlockEntity rods) {
             fill(rods, random.nextLong());
-        }
-        for (LumbridgeBridgeLayout.Fish fish : layout.fish()) {
-            lay(fish);
         }
         for (LumbridgeBridgeLayout.Boat boat : layout.boats()) {
             moor(boat);
@@ -124,39 +115,6 @@ final class LumbridgeFurnishing {
     }
 
     // ---- Entities ----
-
-    private void lay(LumbridgeBridgeLayout.Fish fish) {
-        BlockPos pos = plan.at(fish.at().getX(), fish.at().getY(), fish.at().getZ());
-        if (!isHere(pos)) {
-            return;
-        }
-        ItemFrame frame = new ItemFrame(level.getLevel(), pos, Direction.UP);
-        // Without a sound, as this is not the thread of the world. Loading it sets the item again, so it stays silent until after that.
-        frame.setSilent(true);
-        frame.setItem(new ItemStack(fish.item()), false);
-        // It turns with the castle, a quarter being two eighths.
-        turn(frame, Math.floorMod(fish.turn() + 2 * plan.rotation().ordinal(), 8));
-        frame.setSilent(false);
-        level.addFreshEntity(frame);
-    }
-
-    /**
-     * Turns what is in a frame as if it were loaded. {@code setRotation} tells the blocks around at once and so waits for their chunks, which wait for the
-     * one that is generated here.
-     */
-    private void turn(ItemFrame frame, int eighths) {
-        //? if >=26.1 {
-        TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        frame.saveWithoutId(saved);
-        CompoundTag tag = saved.buildResult();
-        tag.putByte("ItemRotation", (byte) eighths);
-        frame.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
-        //?} else {
-        /*CompoundTag tag = frame.saveWithoutId(new CompoundTag());
-        tag.putByte("ItemRotation", (byte) eighths);
-        frame.load(tag);
-        *///?}
-    }
 
     private void moor(LumbridgeBridgeLayout.Boat wanted) {
         Vec3 at = plan.point(wanted.x(), LumbridgeBridgeLayout.AFLOAT, wanted.z());

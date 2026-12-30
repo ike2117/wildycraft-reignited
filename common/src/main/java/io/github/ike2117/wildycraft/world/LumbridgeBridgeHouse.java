@@ -44,6 +44,8 @@ final class LumbridgeBridgeHouse {
             // At a narrow river, the boards before the flowers would be in the castle.
             if (side > 0 || c - 1 > LumbridgeBridgePlan.CASTLE_EAST) {
                 b.flowerBox(c - 1, c + 1, y, MID + 6 * side, side);
+                // Meet the thin edge of the stone brackets with a flat lip under the flower box.
+                b.alongX(c - 1, c + 1, y - 1, MID + 6 * side, LumbridgeBridgeLayout.slabOnTop(Blocks.SPRUCE_SLAB));
             }
         }
         // Ivy has got hold of one side of the pier.
@@ -83,6 +85,7 @@ final class LumbridgeBridgeHouse {
                 b.set(x, y - 1, MID + o * side, stairsUpsideDown(Blocks.STONE_BRICK_STAIRS, back));
                 b.set(x, y + 1, MID + o * side, FENCE);
             }
+            b.set(x, y - 1, MID + 5 * side, stairsUpsideDown(Blocks.STONE_BRICK_STAIRS, back));
             b.set(x, y - 2, MID + 3 * side, stairsUpsideDown(Blocks.STONE_BRICK_STAIRS, back));
             b.column(x, y + 1, y + 3, MID + 5 * side, post());
             b.set(x, y + 4, MID + 4 * side, post(Axis.Z));

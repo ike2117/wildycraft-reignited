@@ -162,7 +162,27 @@ class GielinorData(unittest.TestCase):
             # The river's highest block is in layer 3.
             drain = [state["Properties"]["waterlogged"] for (x, y, _), (state, _) in blocks.items() if state["Name"] == "minecraft:iron_bars" and y == 3]
             self.assertTrue(drain and set(drain) == {"true"}, "the drain is not in the river")
+            self.check_castle_openings(blocks)
             self.assertEqual(self.star_of(blocks), ["       ", "       ", "   #   ", "  _#_  ", " ##### ", "  -#-  ", "   #   "])
+
+    def check_castle_openings(self, blocks):
+        """Coordinates in the builder, before the template shifts its lowest corner to zero."""
+        def at(x, y, z):
+            return blocks[x + 22, y + 9, z + 19][0]
+
+        for z in range(-1, 2):
+            for y in range(3, 6):
+                self.assertEqual(at(5, y, z)["Name"], "minecraft:air")
+        for x in (0, 1):
+            for i in range(3):
+                step = at(x, 1 + i, -9 - i)
+                self.assertEqual(step["Name"], "minecraft:stone_brick_stairs")
+                self.assertEqual(step["Properties"]["facing"], "north")
+                for up in (1, 2):
+                    self.assertEqual(at(x, 1 + i + up, -9 - i)["Name"], "minecraft:air")
+        for z in (-8, 8):
+            self.assertEqual(at(11, 22, z)["Name"], "minecraft:light_blue_stained_glass")
+        self.assertEqual(at(5, 15, 0)["Name"], "minecraft:glass")
 
     def star_of(self, blocks):
         """From the top, on the wall over the altar, all of it before blue cloth."""

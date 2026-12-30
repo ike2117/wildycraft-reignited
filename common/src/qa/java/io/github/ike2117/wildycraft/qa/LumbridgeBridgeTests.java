@@ -85,7 +85,7 @@ final class LumbridgeBridgeTests {
         try (GielinorChunks land = GielinorChunks.finished(q, LumbridgeBridgeServer.spot(again, middle), 88)) {
             LumbridgeBridgeServer.untilLoaded(q, again);
             QaContext.equal(q.server(() -> LumbridgeBridgeServer.entities(GielinorMap.level(q), again)), before,
-                    "fish and boats after the world was opened again");
+                    "boats after the world was opened again");
             enterWithoutRendering(q, again.point(new Vec3(again.plan().near() + 18, 20, MID)));
             try {
                 q.server(() -> canBeTaken(q, GielinorMap.level(q), again));
@@ -139,7 +139,7 @@ final class LumbridgeBridgeTests {
         }
     }
 
-    /** With bare hands: each gives itself, and the fish as well. */
+    /** Each boat can be taken with bare hands. */
     private static void canBeTaken(QaContext q, ServerLevel level, LumbridgeBridge bridge) {
         ServerPlayer player = q.player();
         player.setGameMode(GameType.SURVIVAL);
@@ -156,7 +156,7 @@ final class LumbridgeBridgeTests {
             }
         }
         player.setGameMode(GameType.SPECTATOR);
-        QaContext.equal(drops.stream().sorted().toList(), List.of("minecraft:cod", "minecraft:dark_oak_boat", "minecraft:item_frame", "minecraft:spruce_boat"), "what they give");
+        QaContext.equal(drops.stream().sorted().toList(), List.of("minecraft:dark_oak_boat", "minecraft:spruce_boat"), "what they give");
     }
 
     // ---- Pictures ----
@@ -186,7 +186,7 @@ final class LumbridgeBridgeTests {
         shot(q, visit, bridge, name + "gate", new Vec3(-36, 9, 31), new Vec3(4, 1, 21));
         shot(q, visit, bridge, name + "across", new Vec3(n + 7.5, 3.12, MID - 1.3), new Vec3(n + 17.5, 2.8, MID + 1.7));
         shot(q, visit, bridge, name + "inside", new Vec3(c + 3.2, 4.75, MID + 2.2), new Vec3(c - 3.2, 4.5, MID - 4.5));
-        shot(q, visit, bridge, name + "fishing", new Vec3(p + 2.6, 4.2, MID + 1.2), new Vec3(p + 0.6, 2.2, MID + 6.4));
+        shot(q, visit, bridge, name + "fishing", new Vec3(p - 0.55, 4.62, MID + 4.35), new Vec3(p + 1.5, 3.1, MID + 6.5));
         shot(q, visit, bridge, name + "fishing_side", new Vec3(p - 7.6, 0.4, MID + 12.2), new Vec3(p + 0.4, 0.3, MID + 6));
         shot(q, visit, bridge, name + "landing", new Vec3(n + 11, 0.5, MID + 22), new Vec3(n - 1, -3.4, MID + 7));
         shot(q, visit, bridge, name + "waterline", new Vec3(c + 17, WATER + 2.2, MID + 17), new Vec3(c - 4, 1.2, MID));

@@ -81,6 +81,7 @@ landing in the river. In the template the river is in the east, and `LumbridgeCa
   same floor, then nearby, then on the surface, and only then near the origin. In a world whose land there is older than the castle, it arrives on the
   surface of that land.
 - **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
+- **River access.** A two-block-wide passage at the end of the south aisle leads down to the terrace. Turn left along the parapet, then right between the lanterns for the steps to the wooden landing.
 - **Its loot** is for the first day: `chests/lumbridge_castle_smithy` and `chests/lumbridge_castle_chapel`.
 
 ## The bridge and the dock beside it
@@ -100,11 +101,8 @@ wider than 80 blocks or has no other bank, a dock stands in its place. In 206 wo
   together. So `LumbridgeBridgePlacement` starts it 86 blocks out in the river. The castle does not know of it, and no box of it is in that of the castle.
   `/locate` does not know it: look for the castle.
 - **What keeps off.** Trees, bushes and lakes as for the castle, and `ClassicCarver` digs no cave from Y 40 up below it. No monsters appear on it.
-- **Only things of the game** (`LumbridgeFurnishing`): banners, boats, live fish in cauldrons, fish in item frames, and three fishing rods in the barrel
-  at each place to fish (`chests/lumbridge_fishing`). All can be taken or broken. No display entities.
-
-`setRotation` of an item frame asks the level about its neighbours, and stops the game for good if a world that is just being generated does so.
-`LumbridgeFurnishing` therefore loads the frame with its rotation.
+- **Furnishings.** `LumbridgeFurnishing` places boats, decorates banners and stocks each fishing spot's barrel with three fishing rods
+  (`chests/lumbridge_fishing`). The barrels and stall stay clear of item frames. All furnishings can be taken or broken.
 
 ## Quick follow-up: monster rooms
 
