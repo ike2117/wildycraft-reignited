@@ -589,6 +589,9 @@ def keep(b, trim, tile):
         b.lancet(out, z, 10, (19, 21), 3, "light_blue_stained_glass_pane", sill=False)
         # The gable is one block thick, so its glass has a frame of its own inside the roof.
         b.fill((9, 13), (18, 22), z + (1 if out == "north" else -1), trim, put=True)
+        # A pane cannot connect to the side of the roof's stairs here, so the frame replaces them.
+        for x in (9, 13):
+            b.set(x, 21, z + (1 if out == "north" else -1), trim)
         # The gable's coping stands above the tiles.
         for i in range(7):
             for x, way in ((x0 + 1 + i, "east"), (x1 - 1 - i, "west")):
