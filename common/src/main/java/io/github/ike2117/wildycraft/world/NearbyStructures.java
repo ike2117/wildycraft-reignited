@@ -109,7 +109,7 @@ public final class NearbyStructures {
                 // One that starts 9 chunks away may reach into the chunk beside this one, but the game does not let us ask about it.
                 StructureStart start = region.hasChunk(x, z) ? region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(each.getKey()) : null;
                 if (start != null && start.isValid()) {
-                    addPieces(start, found);
+                    add(start, found);
                 }
             }
         }
@@ -144,18 +144,29 @@ public final class NearbyStructures {
     private static void collect(ChunkAccess chunk, List<BoundingBox> found) {
         for (StructureStart start : chunk.getAllStarts().values()) {
             if (start.isValid()) {
-                addPieces(start, found);
+                add(start, found);
             }
         }
     }
 
-    /** Each piece on its own, as one box around all of the bridge beside Lumbridge Castle would keep much land bare that is not at it. */
-    private static void addPieces(StructureStart start, List<BoundingBox> found) {
+    /**
+     * One box for a whole structure. Only the bridge beside Lumbridge Castle counts piece by piece, as one box around all of it would keep much land bare
+     * that is not at it. Its pieces never move. Many of the game's do so while they are built, such as pyramids, huts and igloos, so what their boxes say
+     * depends on which chunks are finished.
+     */
+    private static void add(StructureStart start, List<BoundingBox> found) {
+        if (!(start.getStructure() instanceof LumbridgeBridgeStructure bridge)) {
+            addOnce(start.getBoundingBox(), found);
+            return;
+        }
         for (StructurePiece piece : start.getPieces()) {
-            BoundingBox box = start.getStructure().adjustBoundingBox(piece.getBoundingBox());
-            if (!found.contains(box)) {
-                found.add(box);
-            }
+            addOnce(bridge.adjustBoundingBox(piece.getBoundingBox()), found);
+        }
+    }
+
+    private static void addOnce(BoundingBox box, List<BoundingBox> found) {
+        if (!found.contains(box)) {
+            found.add(box);
         }
     }
 

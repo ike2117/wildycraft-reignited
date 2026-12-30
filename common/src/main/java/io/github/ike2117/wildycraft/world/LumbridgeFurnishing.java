@@ -131,12 +131,12 @@ final class LumbridgeFurnishing {
             return;
         }
         ItemFrame frame = new ItemFrame(level.getLevel(), pos, Direction.UP);
-        // Without a sound, as this is not the thread of the world.
+        // Without a sound, as this is not the thread of the world. Loading it sets the item again, so it stays silent until after that.
         frame.setSilent(true);
         frame.setItem(new ItemStack(fish.item()), false);
-        frame.setSilent(false);
         // It turns with the castle, a quarter being two eighths.
         turn(frame, Math.floorMod(fish.turn() + 2 * plan.rotation().ordinal(), 8));
+        frame.setSilent(false);
         level.addFreshEntity(frame);
     }
 

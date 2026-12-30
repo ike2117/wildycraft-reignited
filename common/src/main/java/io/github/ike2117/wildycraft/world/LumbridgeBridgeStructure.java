@@ -123,33 +123,35 @@ public final class LumbridgeBridgeStructure extends Structure {
             return x;
         }
 
-        /** The last column with water in the bridge's rows, or -1 if that is too far or there is no water at all. */
+        /** The last column with water in the bridge's rows, or -1 if that is too far or there is no river at all. */
         int farShore(int first) {
             int last = -1;
             for (int z = MID - HALF; z <= MID + HALF; z++) {
-                int end = lastWet(first, z);
-                if (end < 0) {
+                last = Math.max(last, lastWet(first, z));
+                if (last - first >= WIDEST) {
                     return -1;
                 }
-                last = Math.max(last, end);
             }
             return last;
         }
 
-        /** Goes on over small islands, up to where the land stays dry. */
+        /**
+         * Goes on over small islands, up to where the land stays dry, but no farther than the river may be wide. It is -1 for a row that has no water where
+         * the river begins: what comes after that is some pond, and the other rows say how far the river goes.
+         */
         private int lastWet(int first, int z) {
             int last = -1;
-            for (int x = first; x < first + WIDEST + DRY + SHORE_TO; x++) {
+            for (int x = first; x < first + WIDEST + DRY; x++) {
                 if (isWet(x, z)) {
                     last = x;
                     if (last - first >= WIDEST) {
-                        return -1;
+                        return last;
                     }
-                } else if (last >= 0 && x - last >= DRY) {
+                } else if (last < 0 ? x >= SHORE_TO : x - last >= DRY) {
                     return last;
                 }
             }
-            return -1;
+            return last;
         }
 
         /** How high the land is where the far path ends, in the middle of some columns. */

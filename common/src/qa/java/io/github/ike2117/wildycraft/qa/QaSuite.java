@@ -160,7 +160,8 @@ final class QaSuite {
     static void inOtherWorld(QaContext q, long seed, QaServerContext.Action steps) throws Exception {
         String name = WORLD + "-" + seed;
         leaveWorld(q);
-        try {
+        // What fails in here is reported first, even if the way back fails as well.
+        try (AutoCloseable back = () -> backToUsualWorld(q)) {
             if (q.client(() -> q.mc.getLevelSource().levelExists(name))) {
                 openWorld(q, name);
             } else {
@@ -170,17 +171,26 @@ final class QaSuite {
             }
             configureWorld(q);
             steps.run();
-        } finally {
-            leaveWorld(q);
-            openWorld(q, WORLD);
         }
+    }
+
+    private static void backToUsualWorld(QaContext q) {
+        leaveWorld(q);
+        openWorld(q, WORLD);
     }
 
     private static void leaveWorld(QaContext q) {
         // Closing the connection while the last packets are on their way logs an error.
         q.ticks(20);
         q.runtime.clock.detach();
-        q.client(() -> QaCompat.leaveWorld(q.mc));
+        q.client(() -> {
+            if (q.mc.level != null) {
+                QaCompat.leaveWorld(q.mc);
+            } else if (q.mc.getSingleplayerServer() == null) {
+                // None was opened, and the game may still say why.
+                q.mc.setScreen(new TitleScreen());
+            }
+        });
         q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
     }

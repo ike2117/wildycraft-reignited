@@ -97,7 +97,7 @@ wider than 80 blocks or has no other bank, a dock stands in its place. In 206 wo
 - **Down to the ground.** Each piece takes its piers and posts down to what the finished terrain has there, and smooths the bank along the path
   (`LumbridgeBank`).
 - **Why a structure of its own.** The game lets one reach 8 chunks from where it starts, which is too little for the castle and the longest bridge
-  together. So `LumbridgeBridgePlacement` starts it 80 blocks out in the river. The castle does not know of it, and no box of it is in that of the castle.
+  together. So `LumbridgeBridgePlacement` starts it 86 blocks out in the river. The castle does not know of it, and no box of it is in that of the castle.
   `/locate` does not know it: look for the castle.
 - **What keeps off.** Trees, bushes and lakes as for the castle, and `ClassicCarver` digs no cave from Y 40 up below it. No monsters appear on it.
 - **Only things of the game** (`LumbridgeFurnishing`): banners, boats, live fish in cauldrons, fish in item frames, and three fishing rods in the barrel

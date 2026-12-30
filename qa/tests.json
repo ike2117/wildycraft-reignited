@@ -1433,14 +1433,6 @@
       ]
     },
     {
-      "id": "gielinor.lumbridge_bridge_stays",
-      "tags": [
-        "worldgen-chunks",
-        "lumbridge"
-      ],
-      "screenshots": []
-    },
-    {
       "id": "gielinor.look_lumbridge_bridge",
       "tags": [
         "look",
@@ -1461,6 +1453,14 @@
         "look-lumbridge_bridge_above.png"
       ],
       "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.lumbridge_bridge_stays",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "screenshots": []
     },
     {
       "id": "gielinor.lumbridge_short_bridge",

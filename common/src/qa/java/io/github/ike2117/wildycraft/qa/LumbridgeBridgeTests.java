@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.LumbridgeBridgePlan;
+import io.github.ike2117.wildycraft.world.LumbridgeCastleStructure;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -60,6 +61,8 @@ final class LumbridgeBridgeTests {
     /** The bridge reaches so far from the middle of its road. */
     private static final int WIDTH = 5;
     private static final int PIER = 3;
+    /** So many eighths a fish on a barrel is turned, from the castle's side. One on the dock's stall is not. */
+    private static final int FISH = 7;
     private static final int CAVES = 40;
     private static final int HITS = 60;
     private static final List<String> GOLD_ON_BLUE = List.of("rhombus/white", "border/yellow");
@@ -286,20 +289,22 @@ final class LumbridgeBridgeTests {
         return state.is(BlockTags.BANNERS);
     }
 
+    /** What piles, piers and walls are made of below the water. No bed of a river is. */
+    private static boolean isOfPiers(BlockState state) {
+        return state.is(BlockTags.LOGS) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.MOSSY_COBBLESTONE) || state.is(Blocks.MOSSY_STONE_BRICKS);
+    }
+
     /** What is in the river goes down to its bed, and no cave is below. */
     private static void goesDown(ServerLevel level, LumbridgeBridgePlan plan, int x, int z, List<String> flaws) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, plan.anchor().getY() + WATER, z);
         BlockState top = level.getBlockState(pos);
-        boolean isPier = top.isCollisionShapeFullBlock(level, pos);
-        for (int i = 0; i < DEEPEST && isPier; i++) {
-            BlockState below = level.getBlockState(pos.move(Direction.DOWN));
-            if (GroundBlocks.isEarth(below)) {
-                break;
-            }
-            if (!below.is(BlockTags.LOGS)) {
-                flaws.add(QaContext.id(top) + " stands on " + QaContext.id(below) + " at " + local(plan, pos));
-                return;
-            }
+        BlockState below = top;
+        for (int i = 0; i < DEEPEST && isOfPiers(below); i++) {
+            below = level.getBlockState(pos.move(Direction.DOWN));
+        }
+        if (isOfPiers(top) && (isOfPiers(below) || !GroundBlocks.isEarth(below))) {
+            flaws.add(QaContext.id(top) + " stands on " + QaContext.id(below) + " at " + local(plan, pos));
+            return;
         }
         for (int y = CAVES; y < plan.anchor().getY() + WATER; y++) {
             BlockState state = level.getBlockState(pos.set(x, y, z));
@@ -459,6 +464,9 @@ final class LumbridgeBridgeTests {
         for (Entity entity : all(level, bridge)) {
             if (entity instanceof ItemFrame frame) {
                 QaContext.check(frame.getDirection() == Direction.UP && frame.survives(), "a frame at " + frame.blockPosition().toShortString() + " does not lie on anything");
+                int turn = Math.floorMod(frame.getRotation() - 2 * LumbridgeCastleStructure.rotation(bridge.plan().river()).ordinal(), 8);
+                QaContext.check(turn == FISH || turn == 0 && bridge.plan().isDock(), "a fish is turned by " + turn + " eighths at " + frame.blockPosition().toShortString());
+                QaContext.check(!frame.isSilent(), "a frame at " + frame.blockPosition().toShortString() + " makes no sound");
                 found.merge(QaContext.id(frame.getItem()), 1, Integer::sum);
             } else {
                 String wood = QaCompat.boatWood(entity);

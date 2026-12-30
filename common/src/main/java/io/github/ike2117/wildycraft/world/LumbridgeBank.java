@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -49,12 +48,17 @@ final class LumbridgeBank {
 
     private boolean look(int x, int z) {
         BlockPos pos = plan.at(x, LumbridgeBridgeLayout.WATER, z);
-        BlockState built = layout.cell(x, LumbridgeBridgeLayout.WATER, z);
-        if (built == null) {
+        if (!isBuilt(x, z)) {
             return level.getFluidState(pos).is(Fluids.WATER);
         }
         // The chunk over there may have it already or not. So this asks the terrain, which takes longer.
         return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, random) < pos.getY();
+    }
+
+    /** Whether the bridge, what it stands on or the castle may be in the water of a column. */
+    private boolean isBuilt(int x, int z) {
+        return layout.cell(x, LumbridgeBridgeLayout.WATER, z) != null || layout.root(x, z) != null
+                || x >= LumbridgeBridgePlan.CASTLE_WEST && x <= LumbridgeBridgePlan.CASTLE_EAST && z <= LumbridgeBridgePlan.CASTLE_SOUTH;
     }
 
     boolean isAtShore(int x, int z) {

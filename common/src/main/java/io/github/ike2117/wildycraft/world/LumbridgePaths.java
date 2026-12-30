@@ -100,6 +100,10 @@ final class LumbridgePaths {
         layout.alongX(x, x + 1, y + 1, z, LumbridgeBridgeLayout.stairs(Blocks.SPRUCE_STAIRS, Direction.NORTH));
         layout.set(x + 2, y + 1, z, LumbridgeBridgeLayout.barrel(Direction.UP));
         layout.set(x + 2, y + 2, z, Blocks.POTTED_DANDELION);
+        for (int i = 0; i < 3; i++) {
+            layout.clearAbove(x + i, y, z, 3);
+            layout.root(x + i, z, (a, b, c) -> Blocks.DIRT.defaultBlockState());
+        }
     }
 
     // ---- Lines ----

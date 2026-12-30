@@ -21,8 +21,8 @@ public final class LumbridgeBridgePlacement extends StructurePlacement {
     //?} else {
     /*static final StructurePlacementType<LumbridgeBridgePlacement> TYPE = () -> MapCodec.unit(INSTANCE).codec();
     *///?}
-    /** From the middle of the castle's ground, over the river. */
-    private static final int OUT = 80;
+    /** From the middle of the castle's ground, over the river. With what is kept free around it, a bridge goes from 42 blocks before that to 212 beyond. */
+    private static final int OUT = 86;
 
     private LumbridgeBridgePlacement() {
         super(Vec3i.ZERO, FrequencyReductionMethod.DEFAULT, 1, 0, Optional.empty());

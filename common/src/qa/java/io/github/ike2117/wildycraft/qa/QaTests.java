@@ -145,8 +145,9 @@ final class QaTests {
         tests.put("gielinor.lumbridge_castle", LumbridgeCastleTests::generates);
         tests.put("gielinor.lumbridge_dock", LumbridgeBridgeTests::dock);
         tests.put("gielinor.lumbridge_bridge", LumbridgeBridgeTests::bridge);
-        tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
         tests.put("gielinor.look_lumbridge_bridge", LumbridgeBridgeTests::lookAtBridge);
+        // After the pictures, as it takes the boats and the fish away.
+        tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
         tests.put("gielinor.lumbridge_short_bridge", LumbridgeBridgeTests::shortBridge);
         tests.put("gielinor.lumbridge_bridge_east", LumbridgeBridgeTests::eastBridge);
         tests.put("gielinor.look_lumbridge_dock", LumbridgeBridgeTests::otherDock);

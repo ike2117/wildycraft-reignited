@@ -41,7 +41,10 @@ final class LumbridgeBridgeHouse {
             for (int dx : new int[] {-3, 3}) {
                 b.column(c + dx, y + 1, y + 3, MID + 3 * side, post());
             }
-            b.flowerBox(c - 1, c + 1, y, MID + 6 * side, side);
+            // At a narrow river, the boards before the flowers would be in the castle.
+            if (side > 0 || c - 1 > LumbridgeBridgePlan.CASTLE_EAST) {
+                b.flowerBox(c - 1, c + 1, y, MID + 6 * side, side);
+            }
         }
         // Ivy has got hold of one side of the pier.
         for (int z = MID - 4; z <= MID + 2; z++) {
