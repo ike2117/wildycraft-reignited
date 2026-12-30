@@ -24,6 +24,7 @@ final class QaServerTests {
         tests.put("gielinor.region_sizes", GielinorSeedTests::regionSizes);
         tests.put("gielinor.borders", GielinorBorderTests::borders);
         tests.put("gielinor.footpaths", GielinorFootpathTests::planned);
+        tests.put("gielinor.footpaths_from_castle", GielinorFootpathTests::fromCastle);
         tests.put("gielinor.footpaths_walked", GielinorFootpathTests::walked);
         tests.put("gielinor.islands", GielinorShoreTests::islands);
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);

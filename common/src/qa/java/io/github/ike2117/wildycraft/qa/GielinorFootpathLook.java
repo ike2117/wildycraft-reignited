@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** What footpaths look like in the lands of Gielinor, over rivers and where they fork and end. The places are the closest ones to the castle in the test's world. */
@@ -23,7 +22,8 @@ final class GielinorFootpathLook {
     private static final int REACH = 2700;
     /** So many points of a line are left between a place in the middle of one and its ends and bridges. */
     private static final int INSIDE = 14;
-    private static final double WET = 61.5;
+    /** Ground that is planned higher than this has no water on it. */
+    private static final double WET = 63;
 
     /** A look from one place to another, from so many blocks over the ground at the first to the ground at the second. */
     private record Scene(String name, double x, double z, int up, double toX, double toZ) {
@@ -44,9 +44,10 @@ final class GielinorFootpathLook {
 
     static void ways(QaContext q) {
         GielinorFootpathLook look = new GielinorFootpathLook(q);
-        Way castle = look.ways.stream().filter(Way::isCastle).findFirst().orElseThrow();
-        look.shoot(along("castle", castle, 4, 12, 4), along("castle_eye", castle, 14, 10, 2), look.across("bridge", true, 20, 7), look.over("bridge_eye", true),
-                look.fork("fork"), look.across("stones", false, 9, 6));
+        List<Way> castles = look.ways.stream().filter(Way::isCastle).toList();
+        Way castle = castles.get(0);
+        look.shoot(along("castle", castle, 4, 12, 4), along("castle_eye", castle, 14, 10, 2), across("bridge", look.bridge(true), 20, 7), look.over("bridge_eye", true),
+                look.fork("fork"), across("stones", look.bridge(false), 9, 6), across("castle_bridge", longest(castles), 26, 14));
     }
 
     static void lands(QaContext q) {
@@ -95,25 +96,45 @@ final class GielinorFootpathLook {
         return -1;
     }
 
-    /** Where a path goes through the pools of a bog. */
+    /** Where a path goes through the pools of a bog. The one with the most of them is the best. */
     private Scene boards(String name) {
-        Way way = closest(name, one -> pool(one) >= 0, one -> far(one.points().get(pool(one))));
-        return along(name, way, pool(way) - INSIDE / 3, INSIDE / 2, 4);
-    }
-
-    private int pool(Way way) {
-        for (int i = INSIDE; i < way.points().size() - INSIDE; i++) {
-            Point point = way.points().get(i);
-            Point next = way.points().get(i + 1);
-            if (biome(point) == GielinorBiome.MORYTANIA_SWAMP && isWet(point) && isWet(next)) {
-                return i;
+        Scene best = null;
+        int most = 0;
+        for (Way way : ways) {
+            for (int i = 0; i < way.points().size() - INSIDE; i += 2) {
+                int wet = wet(way, i);
+                if (wet > most) {
+                    most = wet;
+                    best = along(name, way, i, INSIDE / 2, 4);
+                }
             }
         }
-        return -1;
+        if (best == null) {
+            throw new AssertionError("no footpath for " + name);
+        }
+        q.note(name + ": " + most + " of " + INSIDE + " points are in pools");
+        return best;
+    }
+
+    /** How many points of a way from one on are in the pools of a bog, for a while. */
+    private int wet(Way way, int from) {
+        int wet = 0;
+        for (Point point : way.points().subList(from, from + INSIDE)) {
+            wet += point.strength() >= 1 && biome(point) == GielinorBiome.MORYTANIA_SWAMP
+                    && way.bridges().stream().noneMatch(bridge -> isBy(bridge, point)) && isWet(point) ? 1 : 0;
+        }
+        return wet;
+    }
+
+    private static boolean isBy(Bridge bridge, Point point) {
+        return Math.hypot(bridge.from().getX() - point.x(), bridge.from().getZ() - point.z())
+                + Math.hypot(bridge.to().getX() - point.x(), bridge.to().getZ() - point.z()) < bridge.length() + INSIDE;
     }
 
     private boolean isWet(Point point) {
-        return GielinorMap.height((int) Math.floor(point.x()), (int) Math.floor(point.z()), sampler) < WET;
+        int x = (int) Math.floor(point.x());
+        int z = (int) Math.floor(point.z());
+        return GielinorMap.height(x, z, sampler) < WET && ground(Heightmap.Types.OCEAN_FLOOR_WG, x, z) < ground(Heightmap.Types.WORLD_SURFACE_WG, x, z);
     }
 
     private Way closest(String name, Predicate<Way> wanted, ToDoubleFunction<Way> far) {
@@ -139,9 +160,12 @@ final class GielinorFootpathLook {
                 .min(Comparator.comparingDouble(bridge -> bridge.from().distSqr(BlockPos.ZERO))).orElseThrow();
     }
 
+    private static Bridge longest(List<Way> ways) {
+        return ways.stream().flatMap(way -> way.bridges().stream()).max(Comparator.comparingInt(Bridge::length)).orElseThrow();
+    }
+
     /** From over the water beside it. */
-    private Scene across(String name, boolean isBridge, int aside, int up) {
-        Bridge bridge = bridge(isBridge);
+    private static Scene across(String name, Bridge bridge, int aside, int up) {
         double x = bridge.to().getX() - bridge.from().getX();
         double z = bridge.to().getZ() - bridge.from().getZ();
         double way = Math.hypot(x, z);
@@ -180,10 +204,13 @@ final class GielinorFootpathLook {
     }
 
     private int ground(double x, double z) {
+        return ground(Heightmap.Types.WORLD_SURFACE_WG, (int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    private int ground(Heightmap.Types type, int x, int z) {
         return q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
-            ChunkGenerator generator = level.getChunkSource().getGenerator();
-            return generator.getBaseHeight((int) Math.floor(x), (int) Math.floor(z), Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
+            return level.getChunkSource().getGenerator().getBaseHeight(x, z, type, level, level.getChunkSource().randomState());
         });
     }
 }

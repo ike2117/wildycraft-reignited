@@ -272,14 +272,19 @@ final class FootpathPlanner {
 
     /** A line as far as it can be seen: up to where it meets an end, or soon after it has come into a wild land. An anchor at 0 is no end. */
     FootpathLine limited(FootpathShaper.Shape shape, double anchor, Random random) {
+        return limited(shape, anchor, random, false);
+    }
+
+    /** The same, and with {@code isLed} on over a river where a wild land begins, so that it comes into that. */
+    FootpathLine limited(FootpathShaper.Shape shape, double anchor, Random random, boolean isLed) {
         FootpathLine line = shape.line();
-        double[] last = end(shape, anchor, 1, random);
-        double[] first = anchor <= 0 ? new double[] {0, 0} : end(shape, anchor, -1, random);
+        double[] last = end(shape, anchor, 1, random, isLed);
+        double[] first = anchor <= 0 ? new double[] {0, 0} : end(shape, anchor, -1, random, isLed);
         return line.between(first[0], last[0], first[1], last[1]);
     }
 
     /** Where it ends to one side, and over how many blocks it fades there. */
-    private double[] end(FootpathShaper.Shape shape, double anchor, int side, Random random) {
+    private double[] end(FootpathShaper.Shape shape, double anchor, int side, Random random, boolean isLed) {
         FootpathLine line = shape.line();
         double depth = WILD_LEAST + (WILD_MOST - WILD_LEAST) * random.nextDouble();
         double fade = FADE_LEAST + (FADE_MOST - FADE_LEAST) * random.nextDouble();
@@ -293,14 +298,28 @@ final class FootpathPlanner {
             double z = line.zs()[i];
             if (!isWild && FootpathLand.isWild(land.region(x, z))) {
                 isWild = true;
-                double farthest = line.along()[i] + side * depth;
+                double landing = isLed ? landing(line, line.along()[i], side) : line.along()[i];
+                double farthest = landing + side * depth;
                 end = (end - farthest) * side > 0 ? farthest : end;
-                fade = depth + FADE_LEAST;
+                // Not before it is off the bridge.
+                fade = landing == line.along()[i] ? depth + FADE_LEAST : depth;
             } else if (land.isBarred(x, z, land.height(x, z)) && (line.along()[i] - anchor) * side > 2 * BEHIND) {
                 end = line.along()[i] - side * OFF;
             }
         }
         return new double[] {beforeWater(line, anchor, side, end), fade};
+    }
+
+    /** Where a line gets off the bridge if a position is on that or soon before it. Otherwise the position itself. */
+    private static double landing(FootpathLine line, double position, int side) {
+        double landing = position;
+        for (int i = 0; i < line.spans().size(); i++) {
+            Span span = line.spans().get(side > 0 ? i : line.spans().size() - 1 - i);
+            double near = side > 0 ? span.start() : span.end();
+            double far = side > 0 ? span.end() : span.start();
+            landing = (near - landing) * side < WILD_MOST && (far - landing) * side > 0 ? far : landing;
+        }
+        return landing;
     }
 
     /** The same, but in front of a river if it would end on the bridge there or right behind that. */

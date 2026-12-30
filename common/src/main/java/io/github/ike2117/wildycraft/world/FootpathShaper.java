@@ -33,19 +33,22 @@ final class FootpathShaper {
     private record Bridge(FootpathCrossing crossing, int knot) {
     }
 
-    /** A line, and the positions on it that nobody gets past. */
-    record Shape(FootpathLine line, List<Double> ends) {
+    /** A line, the positions on it that nobody gets past, and the places in the water behind those. */
+    record Shape(FootpathLine line, List<Double> ends, List<double[]> blocked) {
     }
 
     private final FootpathLand land;
+    private final int widest;
     private final List<double[]> route;
     private final double[] along;
     private final List<Knot> knots = new ArrayList<>();
     private final List<Bridge> bridges = new ArrayList<>();
     private final List<Integer> ends = new ArrayList<>();
+    private final List<double[]> blocked = new ArrayList<>();
 
-    private FootpathShaper(FootpathLand land, List<double[]> route) {
+    private FootpathShaper(FootpathLand land, List<double[]> route, int widest) {
         this.land = land;
+        this.widest = widest;
         this.route = route;
         along = new double[route.size()];
         for (int i = 1; i < along.length; i++) {
@@ -54,7 +57,12 @@ final class FootpathShaper {
     }
 
     static Shape shape(FootpathLand land, List<double[]> route) {
-        FootpathShaper shaper = new FootpathShaper(land, route);
+        return shape(land, route, FootpathCrossing.WIDEST);
+    }
+
+    /** The same with bridges over rivers up to so many blocks wide. */
+    static Shape shape(FootpathLand land, List<double[]> route, int widest) {
+        FootpathShaper shaper = new FootpathShaper(land, route, widest);
         shaper.cross(shaper.waters());
         return shaper.draw(shaper.wandered(shaper.softened()));
     }
@@ -101,7 +109,7 @@ final class FootpathShaper {
         for (Water water : waters) {
             double[] before = at(water.start() - STEP);
             double[] after = at(water.end() + STEP);
-            FootpathCrossing.Found found = FootpathCrossing.seek(land, before[0], before[1], after[0], after[1]);
+            FootpathCrossing.Found found = FootpathCrossing.seek(land, before[0], before[1], after[0], after[1], widest);
             if (found.isDry()) {
                 continue;
             }
@@ -111,6 +119,7 @@ final class FootpathShaper {
             next = addUpTo(next, crossing == null ? water.start() : from, done);
             if (crossing == null || !isSoft(knots.get(knots.size() - 1), crossing, at(to))) {
                 ends.add(knots.size());
+                blocked.add(at((water.start() + water.end()) / 2));
                 continue;
             }
             bridges.add(new Bridge(crossing, knots.size() + 1));
@@ -213,7 +222,7 @@ final class FootpathShaper {
         List<FootpathLine.Span> spans = bridges.stream()
                 .map(bridge -> new FootpathLine.Span(bridge.crossing(), on[firsts[bridge.knot()]], on[firsts[bridge.knot() + 1]])).toList();
         List<Double> stops = ends.stream().map(knot -> on[firsts[Math.min(knot, firsts.length - 1)]]).toList();
-        return new Shape(new FootpathLine(xs, zs, on, spans, 0, on[on.length - 1], 0, 0, false), stops);
+        return new Shape(new FootpathLine(xs, zs, on, spans, 0, on[on.length - 1], 0, 0, false), stops, List.copyOf(blocked));
     }
 
     private static double[] between(Knot one, Knot other, double part) {

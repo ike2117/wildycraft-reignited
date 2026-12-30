@@ -9,15 +9,23 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The footpaths that begin at Lumbridge Castle in every world: one or two from the paving before its gate, and where the Lum has a bridge one from the end of
- * the paving on the other bank. Each goes to another land around the Misthalin there, as far as there is one that can be reached.
+ * the paving on the other bank. Each comes out of the Misthalin there into another land, over a longer bridge than other paths have or a long way round if it has to.
+ * One that cannot is left out.
  */
 final class LumbridgeFootpaths {
     private static final int DIRECTIONS = 40;
     private static final double FROM = 260;
     private static final double TO = 1200;
     private static final double STEP = 24;
-    private static final int TRIES = 9;
-    private static final double SHORTEST = 170;
+    private static final int TRIES = 24;
+    /** How often a way to one goal is looked for anew because a river on it has no place for a bridge. */
+    private static final int DETOURS = 8;
+    /** How far on in the other land a path goes at the least, in parts of the way that it would like to. */
+    private static final double[] BEYOND = {1, 1.4, 0.7};
+    /** How well trodden it has to be there. */
+    private static final double PLAIN = 0.55;
+    /** And for how many blocks. */
+    private static final double DEEP = 14;
     /** Two of its paths are mostly so far apart, as an angle. */
     private static final double APART = 0.9;
     /** How much farther away a known land may be to be better than one that nobody has explored. */
@@ -28,14 +36,16 @@ final class LumbridgeFootpaths {
     private static final int LANDING = 14;
     private static final double FORK_FROM = 90;
     private static final double FORK_TO = 330;
+    private static final int FORKS = 3;
 
     private final FootpathLand land;
     private final FootpathPlanner planner;
     private final Random random;
     private final Box box = FootpathPlanner.box(0, 0);
     private final List<Goal> taken = new ArrayList<>();
+    private final FootpathRouter router;
 
-    /** A place in another land, or in Misthalin where there is none in that direction. */
+    /** A place in another land. */
     private record Goal(double x, double z, double angle, GielinorRegion region, double far) {
     }
 
@@ -43,6 +53,7 @@ final class LumbridgeFootpaths {
         this.land = land;
         this.planner = planner;
         this.random = random;
+        this.router = FootpathRouter.overRivers(land, box, null, FootpathCrossing.WIDEST_OF_CASTLE);
     }
 
     @Nullable Footpath plan() {
@@ -53,8 +64,8 @@ final class LumbridgeFootpaths {
         }
         List<double[]> bank = land.isLumWide() ? null : farBank();
         List<Goal> goals = goals();
-        FootpathLine west = way(gate, goals, bank == null ? 0.6 : 0.25, null);
-        FootpathLine east = bank == null ? null : way(bank, goals.stream().map(goal -> new Goal(goal.x(), goal.z(), goal.angle() + Math.PI, goal.region(), goal.far()))
+        FootpathLine west = way(router, gate, goals, bank == null ? 0.6 : 0.25, null);
+        FootpathLine east = bank == null ? null : way(router, bank, goals.stream().map(goal -> new Goal(goal.x(), goal.z(), goal.angle() + Math.PI, goal.region(), goal.far()))
                 .toList(), 0.35, null);
         List<Footpath.Branch> others = new ArrayList<>();
         if (east != null) {
@@ -92,36 +103,27 @@ final class LumbridgeFootpaths {
         return goals;
     }
 
-    /** Goes straight on from the castle to where another land begins, and then some way on. If nobody has explored that one, a place before it is a goal as well. */
+    /** Goes straight on from the castle to where another land begins, and then some way on. */
     private void addGoals(List<Goal> goals, double angle) {
         double x = StrictMath.cos(angle);
         double z = StrictMath.sin(angle);
         double beyond = random.nextInt(5) < 2 ? 300 + 260 * random.nextDouble() : 110 + 200 * random.nextDouble();
-        Goal inland = null;
         GielinorRegion region = GielinorRegion.MISTHALIN;
         double far = FROM;
-        for (; far < TO && region == GielinorRegion.MISTHALIN; far += STEP) {
+        while (far < TO && region == GielinorRegion.MISTHALIN) {
+            far += STEP;
             region = land.region(far * x, far * z);
-            inland = region == GielinorRegion.MISTHALIN && isGood(far * x, far * z) ? new Goal(far * x, far * z, angle, region, TO - far / 2) : inland;
         }
-        Goal beyondIt = region == GielinorRegion.MISTHALIN || !FootpathPlanner.hasPaths(region) ? null
-                : beyond(x, z, angle, far - STEP, FootpathLand.isWild(region) ? 130 : beyond);
-        if (beyondIt != null) {
-            goals.add(beyondIt);
+        if (region == GielinorRegion.MISTHALIN || !FootpathPlanner.hasPaths(region)) {
+            return;
         }
-        if (inland != null && (beyondIt == null || FootpathLand.isWild(region))) {
-            goals.add(inland);
-        }
-    }
-
-    private @Nullable Goal beyond(double x, double z, double angle, double far, double more) {
-        for (int i = 0; i < 3; i++) {
-            double there = far + more * (3 - i) / 3;
+        for (double part : BEYOND) {
+            double there = far + part * (FootpathLand.isWild(region) ? 130 : beyond);
             if (isGood(there * x, there * z)) {
-                return new Goal(there * x, there * z, angle, land.region(there * x, there * z), far);
+                goals.add(new Goal(there * x, there * z, angle, land.region(there * x, there * z), far));
+                return;
             }
         }
-        return null;
     }
 
     private boolean isGood(double x, double z) {
@@ -131,7 +133,7 @@ final class LumbridgeFootpaths {
 
     /** Whether to try one goal after another: close ones first, in other lands and directions than those that have a path. */
     private double order(Goal goal, double luck) {
-        double order = goal.far() + 260 * luck + (goal.region() == GielinorRegion.MISTHALIN ? 900 : 0);
+        double order = goal.far() + 260 * luck;
         boolean isWild = FootpathLand.isWild(goal.region());
         order += isWild ? WILD : 0;
         for (Goal other : taken) {
@@ -143,39 +145,59 @@ final class LumbridgeFootpaths {
 
     // ---- Ways ----
 
-    /** A way from the castle to one of the goals to the west of it. Those for the way to the east have been turned around. */
-    private @Nullable FootpathLine way(List<double[]> first, List<Goal> goals, double most, @Nullable FootpathLine other) {
-        double[] start = first.get(first.size() - 1);
+    /** A way from the castle to one of the goals to the west of it, or null. Those for the way to the east have been turned around. */
+    private @Nullable FootpathLine way(FootpathRouter router, List<double[]> first, List<Goal> goals, double most, @Nullable FootpathLine other) {
         List<Goal> sorted = sorted(goals, most);
-        Goal spareGoal = null;
-        FootpathLine spare = null;
         for (int i = 0; i < Math.min(TRIES, sorted.size()); i++) {
             Goal goal = sorted.get(i);
-            List<double[]> route = FootpathRouter.route(land, box, start, new double[] {goal.x(), goal.z()},
-                    other == null ? null : FootpathPlanner.points(other));
-            if (route == null) {
-                continue;
-            }
-            List<double[]> whole = new ArrayList<>(first);
-            whole.addAll(route.subList(1, route.size()));
-            FootpathLine line = planner.limited(FootpathShaper.shape(land, whole), 0, random);
-            if (other != null && FootpathPlanner.runsBeside(line, List.of(other))) {
-                continue;
-            }
-            if (line.length() > 0.7 * line.along()[line.count() - 1] || FootpathLand.isWild(goal.region()) && line.length() > FROM) {
+            FootpathLine line = way(router, first, new double[] {goal.x(), goal.z()});
+            if (line != null && (other == null || !FootpathPlanner.runsBeside(line, List.of(other)))) {
                 take(goal);
                 return line;
             }
-            // It cannot get to where it should, but others may not come as far.
-            if (line.length() > (spare == null ? SHORTEST : spare.length())) {
-                spare = line;
-                spareGoal = goal;
+        }
+        if (other != null) {
+            return null;
+        }
+        FootpathLine nearest = way(router, first, null);
+        return nearest == null ? way(FootpathRouter.overRivers(land, box, null, FootpathCrossing.WIDEST_OF_ALL), first, null) : nearest;
+    }
+
+    /** A way to one goal, or without one to the nearest other land, that comes into that land, or null. Goes elsewhere over a river that has no place for a bridge where it is the easiest. */
+    private @Nullable FootpathLine way(FootpathRouter router, List<double[]> first, double @Nullable [] goal) {
+        for (int i = 0; i < DETOURS; i++) {
+            List<double[]> route = router.find(first.get(first.size() - 1), goal);
+            if (route == null) {
+                return null;
+            }
+            List<double[]> whole = new ArrayList<>(first);
+            whole.addAll(route.subList(1, route.size()));
+            FootpathShaper.Shape shape = FootpathShaper.shape(land, whole, router.widest());
+            FootpathLine line = planner.limited(shape, 0, random, true);
+            if (isOut(line)) {
+                return line;
+            }
+            if (shape.blocked().isEmpty()) {
+                return null;
+            }
+            shape.blocked().forEach(place -> router.bar(place[0], place[1]));
+        }
+        return null;
+    }
+
+    /** Whether one can follow a line some way into another land before it fades. A corner of one that it only touches does not count. */
+    private boolean isOut(FootpathLine line) {
+        double since = -1;
+        for (int i = 0; i < line.count(); i++) {
+            double position = line.along()[i];
+            GielinorRegion region = land.region(line.xs()[i], line.zs()[i]);
+            boolean isThere = region != GielinorRegion.MISTHALIN && FootpathPlanner.hasPaths(region) && line.strength(position) > PLAIN;
+            since = !isThere ? -1 : since < 0 ? position : since;
+            if (isThere && position - since >= DEEP) {
+                return true;
             }
         }
-        if (spareGoal != null) {
-            take(spareGoal);
-        }
-        return spare;
+        return false;
     }
 
     private void take(Goal goal) {
@@ -197,11 +219,15 @@ final class LumbridgeFootpaths {
 
     /** A second way to the west, which parts from the first one some way from the castle. */
     private void fork(FootpathLine west, List<Goal> goals, List<Footpath.Branch> others) {
-        double position = Math.min(FORK_FROM + (FORK_TO - FORK_FROM) * random.nextDouble(), west.length() / 2);
-        int point = west.pointAt(FootpathPlanner.beforeWater(west, 0, 1, position));
-        FootpathLine second = way(List.of(new double[] {west.xs()[point], west.zs()[point]}), goals, 0.75, west);
-        if (second != null) {
-            others.add(new Footpath.Branch(second.asFork(), west.along()[point], false));
+        FootpathRouter beside = FootpathRouter.overRivers(land, box, FootpathPlanner.points(west), FootpathCrossing.WIDEST_OF_CASTLE);
+        for (int i = 0; i < FORKS; i++) {
+            double position = Math.min(FORK_FROM + (FORK_TO - FORK_FROM) * random.nextDouble(), west.length() / 2);
+            int point = west.pointAt(FootpathPlanner.beforeWater(west, 0, 1, position));
+            FootpathLine second = way(beside, List.of(new double[] {west.xs()[point], west.zs()[point]}), goals, 0.75, west);
+            if (second != null) {
+                others.add(new Footpath.Branch(second.asFork(), west.along()[point], false));
+                return;
+            }
         }
     }
 }

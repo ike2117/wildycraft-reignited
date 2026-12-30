@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
 import io.github.ike2117.wildycraft.world.Footpaths.Stretch;
-import io.github.ike2117.wildycraft.world.block.GielinorWood;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -106,7 +105,7 @@ final class FootpathMarks {
             return;
         }
         chunk.clear(x, top, z, 2);
-        chunk.root(x, top + 1, z, GielinorWood.WILLOW.strippedLog.get().defaultBlockState());
-        chunk.put(x, top + 2, z, GielinorWood.WILLOW.fence.get());
+        chunk.root(x, top + 1, z, FootpathBlocks.BOG.log().defaultBlockState());
+        chunk.put(x, top + 2, z, FootpathBlocks.BOG.fence());
     }
 }

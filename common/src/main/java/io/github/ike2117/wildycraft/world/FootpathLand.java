@@ -33,6 +33,12 @@ final class FootpathLand {
     private static final double STRANGE = 0.02;
     private static final double RIVER_COST = 6;
     private static final double POOL_COST = 0.6;
+    /** So many blocks more of a river cost as much again as the way itself. */
+    private static final double WIDE_COST = 12;
+    /** A river's width is looked for in steps of so many blocks, and so far behind its banks there must be no cliff. */
+    private static final int SOUNDING = 4;
+    private static final int BEHIND_BANK = 9;
+    private static final double STEEP_BANK = 7;
     private static final double SHORE = 45;
     private static final double SHORE_COST = 2;
     private static final double WILD_COST = 3;
@@ -134,6 +140,32 @@ final class FootpathLand {
             cost += WILD_COST;
         }
         return cost + Math.max(0, height - HIGH) / HIGH_COST;
+    }
+
+    /** How much harder a river is to cross there the wider it is along X or Z, or {@link #NEVER} if it is too wide both ways or has a cliff behind it. */
+    double crossingCost(double x, double z, double height, int widest) {
+        if (!isRiver(x, z, height)) {
+            return 0;
+        }
+        double width = Math.min(width(x, z, 1, 0, widest), width(x, z, 0, 1, widest));
+        return width > widest ? NEVER : width / WIDE_COST;
+    }
+
+    private double width(double x, double z, int stepX, int stepZ, int widest) {
+        int one = bank(x, z, stepX, stepZ, widest);
+        return one > widest ? NEVER : one + bank(x, z, -stepX, -stepZ, widest);
+    }
+
+    /** About how far the bank is to one side, or more than the widest. */
+    private int bank(double x, double z, int stepX, int stepZ, int widest) {
+        for (int away = SOUNDING; away <= widest; away += SOUNDING) {
+            double bank = height(x + away * stepX, z + away * stepZ);
+            if (bank >= WET) {
+                int behind = away + BEHIND_BANK;
+                return height(x + behind * stepX, z + behind * stepZ) - bank > STEEP_BANK ? 2 * widest : away;
+            }
+        }
+        return 2 * widest;
     }
 
     /** How far a path strays there from where it would go, to one side or the other. */

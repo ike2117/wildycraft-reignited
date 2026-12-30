@@ -20,6 +20,10 @@ final class FootpathRouter {
     private static final double PAD = 170;
     private static final int MOST_KNOTS = 6000;
     private static final int MOST_LOOKS = 3200;
+    /** The same for one that looks at all of the land around a place. */
+    private static final int MOST_LOOKS_AROUND = 20000;
+    /** Knots this close to a place without a crossing are barred, so that no step leads over it. */
+    private static final double BARRED = 26;
     private static final int SIDES = 8;
     /** Ground that rises by this much in one block costs as much again as the way itself. More than the last is a cliff. */
     private static final double SLOPE = 0.16;
@@ -32,11 +36,12 @@ final class FootpathRouter {
     /** What a step costs at the least, as far as the search believes. Few cost as little as 1, so it finds a way much sooner with this, and hardly a worse one. */
     private static final double HOPE = 1.35;
     private static final int GOAL = 1;
+    private static final int ANYWHERE = -1;
+    /** So many knots of a way have to be in another land for it to count as one that leads there. */
+    private static final int DEEP = 6;
 
     private final FootpathLand land;
     private final Box box;
-    private final double[] from;
-    private final double[] to;
     /** What to keep away from, or null. */
     private final double @Nullable [][] other;
     private final int columns;
@@ -46,6 +51,12 @@ final class FootpathRouter {
     private final double[] best;
     private final int[] before;
     private final boolean[] done;
+    /** Up to what width a river may have a bridge, or 0 to find that out later. */
+    private final int widest;
+    private final int mostLooks;
+    private double[] from = {0, 0};
+    /** Where to, or null to go to whichever other land is the easiest to reach. */
+    private double @Nullable [] to;
 
     /** The land that a path may use. */
     record Box(double minX, double minZ, double maxX, double maxZ) {
@@ -59,12 +70,12 @@ final class FootpathRouter {
         }
     }
 
-    private FootpathRouter(FootpathLand land, Box box, double[] from, double[] to, double @Nullable [][] other) {
+    private FootpathRouter(FootpathLand land, Box box, double @Nullable [][] other, int widest, int mostLooks) {
         this.land = land;
         this.box = box;
-        this.from = from;
-        this.to = to;
         this.other = other;
+        this.widest = widest;
+        this.mostLooks = mostLooks;
         columns = (int) ((box.maxX() - box.minX()) / STEP) + 1;
         rows = (int) ((box.maxZ() - box.minZ()) / STEP) + 1;
         int size = Math.max(0, columns * rows);
@@ -74,7 +85,11 @@ final class FootpathRouter {
         before = new int[size];
         done = new boolean[size];
         Arrays.fill(costs, Double.NaN);
-        Arrays.fill(best, Double.POSITIVE_INFINITY);
+    }
+
+    /** One for many ways through the same land, which remembers what that is like and goes to where rivers can be crossed. */
+    static FootpathRouter overRivers(FootpathLand land, Box box, double @Nullable [][] other, int widest) {
+        return new FootpathRouter(land, box, other, widest, MOST_LOOKS_AROUND);
     }
 
     /** The points of a way from one place to another, both included, or null if there is none that is any good. */
@@ -83,8 +98,31 @@ final class FootpathRouter {
         if (!box.has(from[0], from[1]) || !box.has(to[0], to[1])) {
             return null;
         }
-        FootpathRouter router = new FootpathRouter(land, box, from, to, other);
-        return router.columns < 2 || router.rows < 2 || router.best.length > MOST_KNOTS ? null : router.search();
+        FootpathRouter router = new FootpathRouter(land, box, other, 0, MOST_LOOKS);
+        return router.columns < 2 || router.rows < 2 || router.best.length > MOST_KNOTS ? null : router.find(from, to);
+    }
+
+    /** The points of a way between two places in the box, both included, or without a goal to the nearest other land that has paths. Null if there is none. */
+    @Nullable List<double[]> find(double[] start, double @Nullable [] goal) {
+        from = start;
+        to = goal;
+        Arrays.fill(best, Double.POSITIVE_INFINITY);
+        Arrays.fill(done, false);
+        return search();
+    }
+
+    int widest() {
+        return widest;
+    }
+
+    /** Lets no further way through a place where a river turned out to have no crossing. */
+    void bar(double x, double z) {
+        for (int knot = 0; knot < costs.length; knot++) {
+            if (Math.hypot(x(knot) - x, z(knot) - z) < BARRED) {
+                heights[knot] = land.height(x(knot), z(knot));
+                costs[knot] = FootpathLand.NEVER;
+            }
+        }
     }
 
     private int knotAt(double[] place) {
@@ -110,7 +148,7 @@ final class FootpathRouter {
             double x = x(knot);
             double z = z(knot);
             heights[knot] = land.height(x, z);
-            costs[knot] = land.cost(x, z, heights[knot]) + crowding(x, z);
+            costs[knot] = land.cost(x, z, heights[knot]) + crowding(x, z) + (widest > 0 ? land.crossingCost(x, z, heights[knot], widest) : 0);
         }
         return costs[knot];
     }
@@ -128,21 +166,21 @@ final class FootpathRouter {
     }
 
     private double left(int knot, int goal) {
-        return Math.hypot(x(knot) - x(goal), z(knot) - z(goal)) / STEP * HOPE;
+        return goal == ANYWHERE ? 0 : Math.hypot(x(knot) - x(goal), z(knot) - z(goal)) / STEP * HOPE;
     }
 
     private @Nullable List<double[]> search() {
         int start = knotAt(from);
-        int goal = knotAt(to);
+        int goal = to == null ? ANYWHERE : knotAt(to);
         LongHeapPriorityQueue open = new LongHeapPriorityQueue();
         best[start] = 0;
         before[start] = -1;
         cost(start);
         open.enqueue(start);
-        for (int looks = 0; looks < MOST_LOOKS && !open.isEmpty(); looks++) {
+        for (int looks = 0; looks < mostLooks && !open.isEmpty(); looks++) {
             int knot = (int) open.dequeueLong();
-            if (knot == goal) {
-                return way(goal);
+            if (knot == goal || goal == ANYWHERE && isDeep(knot)) {
+                return way(knot);
             }
             if (!done[knot]) {
                 done[knot] = true;
@@ -150,6 +188,22 @@ final class FootpathRouter {
             }
         }
         return null;
+    }
+
+    /** Whether the way to a knot has been in another land for a while, which has paths, and is on dry ground. */
+    private boolean isDeep(int knot) {
+        if (heights[knot] < FootpathLand.WET + 1) {
+            return false;
+        }
+        int at = knot;
+        for (int i = 0; i < DEEP; i++) {
+            GielinorRegion region = at < 0 ? GielinorRegion.MISTHALIN : land.region(x(at), z(at));
+            if (region == GielinorRegion.MISTHALIN || !FootpathPlanner.hasPaths(region)) {
+                return false;
+            }
+            at = before[at];
+        }
+        return true;
     }
 
     private void spread(LongHeapPriorityQueue open, int knot, int goal) {
@@ -184,7 +238,7 @@ final class FootpathRouter {
 
     private List<double[]> way(int goal) {
         List<double[]> points = new ArrayList<>();
-        points.add(to);
+        points.add(to == null ? new double[] {x(goal), z(goal)} : to);
         for (int knot = before[goal]; knot >= 0 && before[knot] >= 0 && points.size() < MOST_KNOTS; knot = before[knot]) {
             points.add(new double[] {x(knot), z(knot)});
         }

@@ -19,6 +19,10 @@ import org.jetbrains.annotations.Nullable;
 record FootpathCrossing(int x, int z, Direction along, int length, int near, int far, boolean isBridge, GielinorBiome biome) {
     /** Wider rivers have no bridge, and the path ends there. */
     static final int WIDEST = 48;
+    /** The same for the ways from Lumbridge Castle, which have to come out of Misthalin. */
+    static final int WIDEST_OF_CASTLE = 88;
+    /** And where that is not enough for any land, as on an island in a wide river. */
+    static final int WIDEST_OF_ALL = 128;
     /** Up to so many blocks of water, stones will do. */
     private static final int BROOK = 17;
     private static final int HIGHEST_STONES = 64;
@@ -43,23 +47,23 @@ record FootpathCrossing(int x, int z, Direction along, int length, int near, int
     }
 
     /** Looks for the shorter way over, along X or Z, between two places on either side of the water. */
-    static Found seek(FootpathLand land, double fromX, double fromZ, double toX, double toZ) {
+    static Found seek(FootpathLand land, double fromX, double fromZ, double toX, double toZ, int widest) {
         int middleX = (int) Math.floor((fromX + toX) / 2);
         int middleZ = (int) Math.floor((fromZ + toZ) / 2);
         Direction alongX = toX > fromX ? Direction.EAST : Direction.WEST;
         Direction alongZ = toZ > fromZ ? Direction.SOUTH : Direction.NORTH;
         boolean isAlongX = Math.abs(toX - fromX) >= Math.abs(toZ - fromZ);
-        Found usual = over(land, middleX, middleZ, isAlongX ? alongX : alongZ);
+        Found usual = over(land, middleX, middleZ, isAlongX ? alongX : alongZ, widest);
         boolean isDiagonal = Math.min(Math.abs(toX - fromX), Math.abs(toZ - fromZ)) > 0.5 * Math.max(Math.abs(toX - fromX), Math.abs(toZ - fromZ));
         if (usual.isDry() || !isDiagonal) {
             return usual;
         }
-        Found other = over(land, middleX, middleZ, isAlongX ? alongZ : alongX);
+        Found other = over(land, middleX, middleZ, isAlongX ? alongZ : alongX, widest);
         boolean isShorter = other.crossing() != null && (usual.crossing() == null || other.crossing().length() < usual.crossing().length());
         return isShorter ? other : usual;
     }
 
-    private static Found over(FootpathLand land, int middleX, int middleZ, Direction along) {
+    private static Found over(FootpathLand land, int middleX, int middleZ, Direction along, int widest) {
         int wet = Integer.MIN_VALUE;
         for (int i = 0; i <= 2 * ASTRAY && wet == Integer.MIN_VALUE; i++) {
             int off = i % 2 == 0 ? i / 2 : -(i + 1) / 2;
@@ -68,15 +72,15 @@ record FootpathCrossing(int x, int z, Direction along, int length, int near, int
         if (wet == Integer.MIN_VALUE) {
             return Found.DRY;
         }
-        int nearPlan = planned(land, middleX, middleZ, along, wet, -1);
-        int farPlan = planned(land, middleX, middleZ, along, wet, 1);
-        if (nearPlan + farPlan > WIDEST + 2 * EARLY) {
+        int nearPlan = planned(land, middleX, middleZ, along, wet, -1, widest);
+        int farPlan = planned(land, middleX, middleZ, along, wet, 1, widest);
+        if (nearPlan + farPlan > widest + 2 * EARLY) {
             return Found.NONE;
         }
-        int near = bank(land, middleX, middleZ, along, wet, nearPlan, -1);
-        int far = near == Integer.MIN_VALUE ? near : bank(land, middleX, middleZ, along, wet, farPlan, 1);
+        int near = bank(land, middleX, middleZ, along, wet, nearPlan, -1, widest);
+        int far = near == Integer.MIN_VALUE ? near : bank(land, middleX, middleZ, along, wet, farPlan, 1, widest);
         int length = far - near;
-        if (near == Integer.MIN_VALUE || far == Integer.MIN_VALUE || length - 1 > WIDEST) {
+        if (near == Integer.MIN_VALUE || far == Integer.MIN_VALUE || length - 1 > widest) {
             return Found.NONE;
         }
         int x = middleX + near * along.getStepX();
@@ -94,20 +98,20 @@ record FootpathCrossing(int x, int z, Direction along, int length, int near, int
     }
 
     /** How many blocks on from a wet column the bank to one side is planned, which is quick to find out, or too many. */
-    private static int planned(FootpathLand land, int middleX, int middleZ, Direction along, int wet, int side) {
-        for (int i = 1; i <= WIDEST; i++) {
+    private static int planned(FootpathLand land, int middleX, int middleZ, Direction along, int wet, int side, int widest) {
+        for (int i = 1; i <= widest; i++) {
             int off = wet + side * i;
             if (land.height(middleX + off * along.getStepX(), middleZ + off * along.getStepZ()) >= FootpathLand.WET) {
                 return i;
             }
         }
-        return 2 * WIDEST;
+        return 2 * widest;
     }
 
     /** The first dry column to one side of a wet one, or the lowest number if the water goes on for too long. Looks only around where the bank is planned. */
-    private static int bank(FootpathLand land, int middleX, int middleZ, Direction along, int wet, int planned, int side) {
+    private static int bank(FootpathLand land, int middleX, int middleZ, Direction along, int wet, int planned, int side, int widest) {
         int dry = 0;
-        for (int i = Math.max(1, planned - EARLY); i <= WIDEST + BANK; i++) {
+        for (int i = Math.max(1, planned - EARLY); i <= widest + BANK; i++) {
             int off = wet + side * i;
             dry = isDry(land, middleX + off * along.getStepX(), middleZ + off * along.getStepZ(), along) ? dry + 1 : 0;
             if (dry == BANK) {

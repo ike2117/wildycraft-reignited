@@ -30,6 +30,9 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     private static final double EDGE = 1;
     private static final double RAGGED = 0.55;
     private static final double BOARDS = 1.35;
+    /** Mud in the bog has boards if so many columns of the path in a square of this side around it are water. */
+    private static final int AROUND = 5;
+    private static final int WET_AROUND = 6;
     /** The ground's height along a path is the mean of that at so many places to each side, so many blocks apart. */
     private static final int SAMPLES = 3;
     private static final int APART = 2;
@@ -120,11 +123,13 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         List<FootpathCrossing> crossings = stretches.stream().flatMap(stretch -> stretch.line().spans().stream()).map(Span::crossing).distinct().toList();
         crossings.forEach(crossing -> FootpathBridge.build(chunk, crossing));
         Lines near = new Lines(chunk.minX, chunk.minZ, stretches);
+        // Before the path covers any of it.
+        boolean[] isPool = pools(chunk, near);
         for (int column = 0; column < COLUMNS; column++) {
             int x = chunk.minX + column % FootpathChunk.SIDE;
             int z = chunk.minZ + column / FootpathChunk.SIDE;
             if (near.lines[column] != null && crossings.stream().noneMatch(crossing -> FootpathBridge.covers(crossing, x, z)) && !isBuilt(structures, x, z)) {
-                tread(chunk, lands, near, column);
+                tread(chunk, lands, near, column, isPool);
             }
         }
         FootpathMarks.place(chunk, lands, structures, stretches);
@@ -136,13 +141,13 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         return Math.max(Math.abs(x), Math.abs(z)) > LUMBRIDGE && structures.isNear(x, z, APRON);
     }
 
-    private static void tread(FootpathChunk chunk, GielinorLands lands, Lines near, int column) {
+    private static void tread(FootpathChunk chunk, GielinorLands lands, Lines near, int column, boolean[] isPool) {
         FootpathLine line = near.lines[column];
         double along = near.along[column];
         double away = near.away[column];
         int x = chunk.minX + column % FootpathChunk.SIDE;
         int z = chunk.minZ + column / FootpathChunk.SIDE;
-        double strength = line.strength(along);
+        double strength = isRamp(line, along) ? 1 : line.strength(along);
         double half = (NARROW + WIDER * wave(line, along)) * (0.5 + 0.5 * strength);
         boolean isEdge = away > half;
         // Patches first, so that a path breaks up instead of turning into dust.
@@ -161,8 +166,23 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
             wade(chunk, blocks, x, top, z, away, biome == GielinorBiome.MORYTANIA_SWAMP);
         } else if (FootpathChunk.isLand(ground, x, z)) {
             int height = (int) Math.round(grade(chunk, line, along));
+            if (biome == GielinorBiome.MORYTANIA_SWAMP && height <= FootpathLand.WATER && top - height <= CUT && isAmongPools(isPool, column)) {
+                bridgeMud(chunk, blocks, x, top, z, away);
+                return;
+            }
             lay(chunk, blocks, x, z, top, height, isEdge);
         }
+    }
+
+    /** Whether a place is right before or behind a bridge. The path is whole there even where it fades, or one could not get off the boards. */
+    private static boolean isRamp(FootpathLine line, double along) {
+        for (int i = 0; i < line.spans().size(); i++) {
+            Span span = line.spans().get(i);
+            if (along > span.start() - RAMP && along < span.end() + RAMP) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasPath(GielinorBiome biome) {
@@ -200,7 +220,46 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         chunk.clear(x, surface, z, HEADROOM);
         boolean isPuddle = !isBog && chunk.bed(x, surface, z) == surface - 1;
         chunk.set(x, surface, z, isPuddle ? blocks.stone(x, z).defaultBlockState()
-                : blocks.slab().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP).setValue(SlabBlock.WATERLOGGED, true));
+                : boards(blocks));
+    }
+
+    /** The boards go on over a bit of mud between pools, as a lone square of earth among them looks like a mistake. */
+    private static void bridgeMud(FootpathChunk chunk, FootpathBlocks blocks, int x, int top, int z, double away) {
+        if (away > BOARDS) {
+            return;
+        }
+        chunk.cut(x, top, FootpathLand.WATER, z);
+        chunk.clear(x, FootpathLand.WATER, z, HEADROOM);
+        chunk.set(x, FootpathLand.WATER, z, boards(blocks));
+    }
+
+    /** Thick ones, as water in them would let lily pads grow on top. */
+    private static BlockState boards(FootpathBlocks blocks) {
+        return blocks.slab().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+    }
+
+    /** For each column that a path is close to, whether there is water on it. */
+    private static boolean[] pools(FootpathChunk chunk, Lines near) {
+        boolean[] isPool = new boolean[COLUMNS];
+        for (int column = 0; column < COLUMNS; column++) {
+            int x = chunk.minX + column % FootpathChunk.SIDE;
+            int z = chunk.minZ + column / FootpathChunk.SIDE;
+            int top = near.lines[column] == null ? FootpathChunk.NONE : chunk.top(x, z);
+            isPool[column] = top != FootpathChunk.NONE && FootpathChunk.isWater(chunk.get(x, top, z));
+        }
+        return isPool;
+    }
+
+    /** Whether much of the path around a column is water, as far as the chunk goes. */
+    private static boolean isAmongPools(boolean[] isPool, int column) {
+        int wet = 0;
+        for (int i = 0; i < AROUND * AROUND; i++) {
+            int x = column % FootpathChunk.SIDE + i % AROUND - AROUND / 2;
+            int z = column / FootpathChunk.SIDE + i / AROUND - AROUND / 2;
+            boolean isInside = x >= 0 && z >= 0 && x < FootpathChunk.SIDE && z < FootpathChunk.SIDE;
+            wet += isInside && isPool[z * FootpathChunk.SIDE + x] ? 1 : 0;
+        }
+        return wet >= WET_AROUND;
     }
 
     /** The Y of the ground around a place on a line, evened out. It is that of the bare terrain, which is known in the chunks beside this one, too. */

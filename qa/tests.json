@@ -712,6 +712,16 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.footpaths_from_castle",
+      "tags": [
+        "footpaths",
+        "lumbridge",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.footpaths_walked",
       "tags": [
         "footpaths",
@@ -1649,7 +1659,8 @@
         "look-footpaths_bridge.png",
         "look-footpaths_bridge_eye.png",
         "look-footpaths_fork.png",
-        "look-footpaths_stones.png"
+        "look-footpaths_stones.png",
+        "look-footpaths_castle_bridge.png"
       ],
       "only_with_pictures": true
     },

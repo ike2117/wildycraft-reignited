@@ -39,6 +39,13 @@ final class GielinorFootpathTests {
     private static final double WILD = 150;
     private static final double GATE = 90;
     private static final double SHORTEST_OF_CASTLE = 160;
+    /** The castles of so many worlds are looked at, and at most one in ten may be cut off. */
+    private static final long FIRST_CASTLE = 1000;
+    private static final int CASTLES = 40;
+    private static final int QUICK_CASTLES = 12;
+    private static final double MOST_CUT_OFF = 0.1;
+    private static final int WIDEST = 48;
+    private static final int WIDEST_OF_CASTLE = 128;
     /** So long is each stretch of a path that is walked, and so many of them. */
     private static final int STRETCH = 80;
     private static final int STRETCHES = 4;
@@ -125,18 +132,53 @@ final class GielinorFootpathTests {
     /** None is in a land without paths, or at sea, and none goes far into a wild land, where it fades. */
     private static void allowed(Way way, RandomState state) {
         double wildSince = -1;
+        // The castle's go on over a river at the border.
+        int bridged = way.isCastle() ? way.bridges().stream().mapToInt(Bridge::length).sum() : 0;
         for (Point point : way.points()) {
             GielinorBiome land = land(point, state);
             QaServerContext.check(land != GielinorBiome.KARAMJA_JUNGLE && land != GielinorBiome.FOSSIL_VALLEY, "a footpath in " + land + " at " + point);
             boolean isWild = land == GielinorBiome.WILDERNESS || land == GielinorBiome.TIRANNWN_FOREST;
             wildSince = !isWild ? -1 : wildSince < 0 ? point.along() : wildSince;
-            QaServerContext.check(!isWild || point.along() - wildSince < WILD, "a footpath goes far into " + land + " at " + point);
+            QaServerContext.check(!isWild || point.along() - wildSince < WILD + bridged, "a footpath goes far into " + land + " at " + point);
         }
         Point last = way.points().get(way.points().size() - 1);
         QaServerContext.check(last.strength() < 0.1, "a footpath ends all of a sudden at " + last);
         for (Bridge bridge : way.bridges()) {
-            QaServerContext.check(bridge.length() <= 48, "a bridge of " + bridge.length() + " blocks at " + bridge.from());
+            QaServerContext.check(bridge.length() <= (way.isCastle() ? WIDEST_OF_CASTLE : WIDEST), "a bridge of " + bridge.length() + " blocks at " + bridge.from());
         }
+    }
+
+    /** In every world, each footpath from the castle comes into another land before it fades. Only a castle on an island or in the jungle has none. */
+    static void fromCastle(QaServerContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        ServerLevel level = GielinorMap.level(q);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        int count = q.spec.exhaustive() ? CASTLES : QUICK_CASTLES;
+        List<Integer> ways = new ArrayList<>();
+        List<Integer> longest = new ArrayList<>();
+        QaWork.inOrder(q, LongStream.concat(LongStream.of(SEEDS), LongStream.range(FIRST_CASTLE, FIRST_CASTLE + count)).boxed().toList(), seed -> {
+            RandomState state = worlds.apply(seed);
+            List<Way> found = FootpathChart.of(generator, state, level).around(0);
+            for (Way way : found) {
+                QaServerContext.check(isOut(way, state), "in the world " + seed + " a footpath from the castle never comes out of Misthalin: " + way.points().get(0)
+                        + " to " + way.points().get(way.points().size() - 1));
+            }
+            return found;
+        }, found -> {
+            ways.add(found.size());
+            longest.add(found.stream().flatMap(way -> way.bridges().stream()).mapToInt(Bridge::length).max().orElse(0));
+        });
+        long none = ways.stream().filter(number -> number == 0).count();
+        q.note(ways.stream().mapToInt(Integer::intValue).sum() + " footpaths from " + ways.size() + " castles, none from " + none + ". The longest bridge of each: " + longest);
+        QaServerContext.check(none <= MOST_CUT_OFF * ways.size(), none + " of " + ways.size() + " castles have no footpath");
+    }
+
+    private static boolean isOut(Way way, RandomState state) {
+        return way.points().stream().anyMatch(point -> point.strength() >= 0.5 && isElsewhere(land(point, state)));
+    }
+
+    private static boolean isElsewhere(GielinorBiome land) {
+        return land != GielinorBiome.MISTHALIN_PLAINS && land != GielinorBiome.GIELINOR_OCEAN;
     }
 
     // ---- As laid ----
@@ -160,6 +202,7 @@ final class GielinorFootpathTests {
         QaServerContext.check(sums[2] <= 0.02 * sums[0], sums[2] + " steps of " + sums[0] + " are too high to walk");
         QaServerContext.check(sums[3] == 0, sums[3] + " blocks of trees stand on a footpath");
         cross(q, closest(ways, Bridge::isBridge));
+        cross(q, ways.stream().filter(Way::isCastle).flatMap(way -> way.bridges().stream()).filter(Bridge::isBridge).max(Comparator.comparingInt(Bridge::length)).orElseThrow());
         cross(q, closest(ways, bridge -> !bridge.isBridge()));
     }
 
