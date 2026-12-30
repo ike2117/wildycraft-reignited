@@ -250,8 +250,8 @@ class Manifest(unittest.TestCase):
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
         self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 54)
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
-        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 59)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 6)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 60)
         self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 54)
 
     def test_unknown_selection(self):

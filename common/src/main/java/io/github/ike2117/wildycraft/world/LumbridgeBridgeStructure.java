@@ -3,9 +3,12 @@ package io.github.ike2117.wildycraft.world;
 //? if >=1.21 {
 import com.mojang.serialization.MapCodec;
 //?}
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -68,6 +71,9 @@ public final class LumbridgeBridgeStructure extends Structure {
         for (int z = MID - HALF; z <= MID + HALF; z++) {
             first = Math.min(first, land.shore(z));
         }
+        if (first >= SHORE_TO) {
+            return dock(land, first);
+        }
         int last = land.farShore(first);
         LumbridgeBridgePlan bridge = last < 0 ? null : bridge(land, first, last);
         return bridge == null ? dock(land, first) : bridge;
@@ -103,12 +109,35 @@ public final class LumbridgeBridgeStructure extends Structure {
                 Math.max(LOWEST_BANK, Math.min(HIGHEST_BANK, bank)), true);
     }
 
-    /** The bare terrain, in the castle's frame. No chunk has to be there. */
-    private record Land(GenerationContext context, LumbridgeSite site, BlockPos anchor) {
+    /** The bare terrain, in the castle's frame. No chunk has to be there; each column is sampled once. */
+    private static final class Land {
+        private static final int UNKNOWN = Integer.MIN_VALUE;
+
+        private final GenerationContext context;
+        private final LumbridgeSite site;
+        private final BlockPos anchor;
+        private final LevelHeightAccessor heightAccessor;
+        private final Long2IntMap heights = new Long2IntOpenHashMap();
+
+        Land(GenerationContext context, LumbridgeSite site, BlockPos anchor) {
+            this.context = context;
+            this.site = site;
+            this.anchor = anchor;
+            this.heightAccessor = LumbridgeCastleStructure.aboveWater(context.heightAccessor());
+            this.heights.defaultReturnValue(UNKNOWN);
+        }
+
         int height(int x, int z) {
-            return context.chunkGenerator().getFirstOccupiedHeight(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
-                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z), Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(),
+            long key = LumbridgeBridgeLayout.column(x, z);
+            int cached = heights.get(key);
+            if (cached != UNKNOWN) {
+                return cached;
+            }
+            int found = context.chunkGenerator().getFirstOccupiedHeight(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
+                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor,
                     context.randomState()) - LumbridgeSite.SURFACE;
+            heights.put(key, found);
+            return found;
         }
 
         boolean isWet(int x, int z) {

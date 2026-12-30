@@ -4,6 +4,8 @@ import io.github.ike2117.wildycraft.world.LumbridgeBridgePlacement;
 import io.github.ike2117.wildycraft.world.LumbridgeBridgePlan;
 import io.github.ike2117.wildycraft.world.LumbridgeBridgeStructure;
 import io.github.ike2117.wildycraft.world.LumbridgeSite;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -168,11 +171,33 @@ final class LumbridgeBridgePlaceTests {
         }
     }
 
-    private record Land(ServerLevel level, RandomState state, LumbridgeBridgePlan plan) {
+    private static final class Land {
+        private static final int UNKNOWN = Integer.MIN_VALUE;
+
+        private final LevelHeightAccessor heightAccessor;
+        private final ChunkGenerator generator;
+        private final RandomState state;
+        private final LumbridgeBridgePlan plan;
+        private final Long2IntMap heights = new Long2IntOpenHashMap();
+
+        Land(ServerLevel level, RandomState state, LumbridgeBridgePlan plan) {
+            this.heightAccessor = QaServerCompat.fromY(level, 56);
+            this.generator = level.getChunkSource().getGenerator();
+            this.state = state;
+            this.plan = plan;
+            this.heights.defaultReturnValue(UNKNOWN);
+        }
+
         int height(int x, int z) {
+            long key = BlockPos.asLong(x, 0, z);
+            int cached = heights.get(key);
+            if (cached != UNKNOWN) {
+                return cached;
+            }
             BlockPos pos = plan.at(x, 0, z);
-            ChunkGenerator generator = level.getChunkSource().getGenerator();
-            return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, state) - LumbridgeSite.SURFACE;
+            int found = generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, state) - LumbridgeSite.SURFACE;
+            heights.put(key, found);
+            return found;
         }
 
         boolean isWet(int x) {

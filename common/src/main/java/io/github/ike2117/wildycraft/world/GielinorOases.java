@@ -91,13 +91,14 @@ final class GielinorOases {
     /** Finds places in a map's desert. There is one at the least wherever a desert is wider than a small oasis and the margin around it. */
     static GielinorOases plan(GielinorAtlas atlas) {
         List<Oasis> found = new ArrayList<>();
+        byte[] desert = new byte[ACROSS * ACROSS];
         for (int i = 0; i < ROOMS.length && found.size() < (MARGINS[i] == MARGINS[0] ? ENOUGH : 1); i++) {
-            plan(atlas, i, found);
+            plan(atlas, i, found, desert);
         }
         return new GielinorOases(found);
     }
 
-    private static void plan(GielinorAtlas atlas, int attempt, List<Oasis> found) {
+    private static void plan(GielinorAtlas atlas, int attempt, List<Oasis> found, byte[] desert) {
         RandomSource random = RandomSource.create(atlas.seed() ^ SALT);
         int[] cells = new int[ACROSS * ACROSS];
         for (int i = 0; i < cells.length; i++) {
@@ -107,9 +108,10 @@ final class GielinorOases {
             cells[other] = i;
         }
         for (int i = 0; i < cells.length && found.size() < MOST; i++) {
-            double x = cells[i] / ACROSS * GRID - REACH;
-            double z = cells[i] % ACROSS * GRID - REACH;
-            if (!atlas.isDesert(x, z) || found.stream().anyMatch(oasis -> oasis.distanceTo(x, z) < APART)) {
+            int cell = cells[i];
+            double x = cell / ACROSS * GRID - REACH;
+            double z = cell % ACROSS * GRID - REACH;
+            if (!isDesert(atlas, desert, cell, x, z) || found.stream().anyMatch(oasis -> oasis.distanceTo(x, z) < APART)) {
                 continue;
             }
             Oasis oasis = Oasis.at(x, z, SIZES[attempt] * Mth.lerp(random.nextDouble(), SMALLEST, LARGEST), random);
@@ -117,6 +119,15 @@ final class GielinorOases {
                 found.add(oasis);
             }
         }
+    }
+
+    private static boolean isDesert(GielinorAtlas atlas, byte[] cache, int cell, double x, double z) {
+        byte known = cache[cell];
+        if (known == 0) {
+            known = atlas.isDesert(x, z) ? (byte) 2 : (byte) 1;
+            cache[cell] = known;
+        }
+        return known == 2;
     }
 
     private static boolean hasRoom(GielinorAtlas atlas, Oasis oasis, double room, double margin) {

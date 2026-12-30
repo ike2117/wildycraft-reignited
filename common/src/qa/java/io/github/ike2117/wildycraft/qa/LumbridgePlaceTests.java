@@ -19,6 +19,7 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 //? if >=1.21 {
@@ -182,7 +183,7 @@ final class LumbridgePlaceTests {
         if (castle.rotation().rotate(Direction.EAST) != site.river() || castle.rotation() != LumbridgeCastleStructure.rotation(site.river())) {
             flaws.add("it is turned by " + castle.rotation());
         }
-        Ground ground = new Ground(level, generator, state, castle);
+        Ground ground = new Ground(QaServerCompat.fromY(level, 56), generator, state, castle);
         gate(ground, flaws);
         for (int z : new int[] {LumbridgeCastle.NORTH, 0, LumbridgeCastle.SOUTH}) {
             BlockPos gate = castle.at(LumbridgeCastle.WEST, 0, z);
@@ -238,7 +239,7 @@ final class LumbridgePlaceTests {
     }
 
     /** The bare terrain around a castle. */
-    private record Ground(ServerLevel level, ChunkGenerator generator, RandomState state, LumbridgeCastle castle) {
+    private record Ground(LevelHeightAccessor level, ChunkGenerator generator, RandomState state, LumbridgeCastle castle) {
         int height(int x, int z) {
             BlockPos pos = castle.at(x, 0, z);
             return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, state);

@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalLong;
 
 /** Every gameplay test by id, in the order of qa/tests.json. */
 final class QaTests {
@@ -177,5 +178,20 @@ final class QaTests {
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
         return tests;
+    }
+
+    /**
+     * The world seed a test runs in, or empty for the usual test world (seed 42). Consecutive tests on the same world
+     * share it without closing and reopening the usual world in between.
+     */
+    static OptionalLong worldOf(String id) {
+        return switch (id) {
+            case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
+                    OptionalLong.of(LumbridgeBridgeTests.USUAL);
+            case "gielinor.lumbridge_short_bridge" -> OptionalLong.of(LumbridgeBridgeTests.NARROW);
+            case "gielinor.lumbridge_bridge_east" -> OptionalLong.of(LumbridgeBridgeTests.SHORT);
+            case "gielinor.look_lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeTests.WIDE);
+            default -> OptionalLong.empty();
+        };
     }
 }

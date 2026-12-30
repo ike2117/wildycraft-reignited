@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -21,6 +22,7 @@ final class LumbridgeBank {
     private static final double STEEPEST = 1.2;
 
     private final WorldGenLevel level;
+    private final LevelHeightAccessor heightAccessor;
     private final ChunkGenerator generator;
     private final RandomState random;
     private final LumbridgeBridgePlan plan;
@@ -29,6 +31,7 @@ final class LumbridgeBank {
 
     LumbridgeBank(WorldGenLevel level, ChunkGenerator generator, LumbridgeBridgePlan plan, LumbridgeBridgeLayout layout) {
         this.level = level;
+        this.heightAccessor = LumbridgeCastleStructure.aboveWater(level);
         this.generator = generator;
         this.random = level.getLevel().getChunkSource().randomState();
         this.plan = plan;
@@ -52,7 +55,7 @@ final class LumbridgeBank {
             return level.getFluidState(pos).is(Fluids.WATER);
         }
         // The chunk over there may have it already or not. So this asks the terrain, which takes longer.
-        return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, random) < pos.getY();
+        return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, random) < pos.getY();
     }
 
     /** Whether the bridge, what it stands on or the castle may be in the water of a column. */

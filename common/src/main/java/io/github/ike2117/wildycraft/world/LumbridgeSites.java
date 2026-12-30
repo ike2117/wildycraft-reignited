@@ -134,8 +134,9 @@ final class LumbridgeSites {
         }
         for (int side = 0; side < 4; side++) {
             Direction river = Direction.from2DDataValue(side);
-            double middle = lum(x + HALF * river.getStepX(), z + HALF * river.getStepZ());
-            if (Math.abs(middle - SHORE) > SHORE_NEAR) {
+            int mx = x + HALF * river.getStepX();
+            int mz = z + HALF * river.getStepZ();
+            if (!isNearShore(mx, mz)) {
                 continue;
             }
             double cost = away + misfit(x, z, river, fit);
@@ -144,6 +145,14 @@ final class LumbridgeSites {
                 best = new LumbridgeSite(x * STEP, z * STEP, river);
             }
         }
+    }
+
+    private boolean isNearShore(int x, int z) {
+        int place = (x + REACH + MARGIN) * SIZE + z + REACH + MARGIN;
+        if (Float.isNaN(lum[place]) && atlas.toLumLowerBound(x * STEP, z * STEP) > SHORE + SHORE_NEAR) {
+            return false;
+        }
+        return Math.abs(lum(x, z) - SHORE) <= SHORE_NEAR;
     }
 
     /** How badly a side of the square follows the shore, or infinity if it does not. */

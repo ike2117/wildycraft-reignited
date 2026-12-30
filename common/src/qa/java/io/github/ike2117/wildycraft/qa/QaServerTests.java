@@ -77,6 +77,7 @@ final class QaServerTests {
         tests.put("gielinor.tour_islands", GielinorTourServer::islands);
         tests.put("gielinor.volcano", GielinorTourServer::volcano);
         tests.put("gielinor.wilderness_lava", GielinorLavaTests::wildernessLava);
+        tests.put("gielinor.lumbridge_dock", LumbridgeBridgeServer::dock);
         return tests;
     }
 }

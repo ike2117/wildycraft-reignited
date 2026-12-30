@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -30,8 +32,6 @@ final class QaSuite {
     /** Tests stay inside this arena around the origin, which is reset before each test. */
     static final int ARENA = 24;
     static final int FLOOR = QaServerContext.FLOOR;
-    /** Ticks that a new world may take. The test's deadline is the real limit. */
-    private static final int LOADING = 6_000;
     private static final long TEST_LIMIT_NANOS = 110_000_000_000L;
     private static final long STARTUP_LIMIT_NANOS = 600_000_000_000L;
 
@@ -52,8 +52,8 @@ final class QaSuite {
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.waitClient("title screen", Integer.MAX_VALUE,
                 () -> q.mc.getOverlay() == null && (q.mc.screen instanceof TitleScreen || OtherWoodTests.passWarnings(q)));
-        q.client(() -> QaCompat.createFlatWorld(q.mc, WORLD, 42L));
-        joinWorld(q, WORLD, Integer.MAX_VALUE);
+        OptionalLong firstWorld = QaTests.worldOf(spec.tests().get(0));
+        createWorld(q, worldName(firstWorld), firstWorld.orElse(42L));
         configureWorld(q);
         runtime.deadline = Long.MAX_VALUE;
 
@@ -67,8 +67,14 @@ final class QaSuite {
         runtime.deadline = System.nanoTime() + STARTUP_LIMIT_NANOS;
         q.input.closeScreen();
         runtime.clock.stop();
-        q.client(() -> QaCompat.leaveWorld(q.mc));
-        q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
+        q.client(() -> {
+            if (q.mc.level != null) {
+                QaCompat.leaveWorld(q.mc);
+            } else if (q.mc.getSingleplayerServer() == null) {
+                q.mc.setScreen(new TitleScreen());
+            }
+        });
+        q.waitClient("title screen after leaving the world", Integer.MAX_VALUE, () -> q.mc.level == null
                 && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
         System.out.println("[wildycraft-qa] times the clock went on without the client, the server or the test thread: "
                 + runtime.clock.stalls());
@@ -89,6 +95,7 @@ final class QaSuite {
         boolean passed;
         String detail;
         try {
+            ensureWorld(q, QaTests.worldOf(id));
             reset(q);
             test.run(q);
             List<String> missing = new ArrayList<>(spec.manifest().get(id));
@@ -154,64 +161,79 @@ final class QaSuite {
     }
 
     /**
-     * Does something in a world with another seed, and then goes back to the usual one. The player starts in a flat Overworld there, too. The world is new for
-     * the first test that needs it, and as that one left it for the next.
+     * Ensures the world for the next test is open, switching directly from whatever world is currently open so
+     * consecutive tests on the same seed reuse it without bouncing back to the usual world.
      */
-    static void inOtherWorld(QaContext q, long seed, QaServerContext.Action steps) throws Exception {
-        String name = WORLD + "-" + seed;
-        leaveWorld(q);
-        // What fails in here is reported first, even if the way back fails as well.
-        try (AutoCloseable back = () -> backToUsualWorld(q)) {
-            if (q.client(() -> q.mc.getLevelSource().levelExists(name))) {
-                openWorld(q, name);
-            } else {
-                q.client(() -> QaCompat.createFlatWorld(q.mc, name, seed));
-                joinWorld(q, name, LOADING);
-                q.runtime.clock.attach();
-            }
-            configureWorld(q);
-            steps.run();
+    private static void ensureWorld(QaContext q, OptionalLong seed) {
+        String wanted = worldName(seed);
+        String current = currentWorld(q);
+        if (wanted.equals(current)) {
+            return;
         }
+        if (current != null || q.client(() -> q.mc.level != null || q.mc.getSingleplayerServer() != null)) {
+            leaveWorld(q);
+        }
+        if (q.client(() -> q.mc.getLevelSource().levelExists(wanted))) {
+            openWorld(q, wanted);
+        } else {
+            createWorld(q, wanted, seed.orElse(42L));
+        }
+        configureWorld(q);
     }
 
-    private static void backToUsualWorld(QaContext q) {
-        leaveWorld(q);
-        openWorld(q, WORLD);
+    private static String worldName(OptionalLong seed) {
+        return seed.isPresent() ? WORLD + "-" + seed.getAsLong() : WORLD;
+    }
+
+    private static @Nullable String currentWorld(QaContext q) {
+        return q.client(() -> q.mc.getSingleplayerServer() == null ? null : q.mc.getSingleplayerServer().getWorldData().getLevelName());
+    }
+
+    private static void createWorld(QaContext q, String name, long seed) {
+        q.unattended(() -> {
+            q.client(() -> QaCompat.createFlatWorld(q.mc, name, seed));
+            joinWorld(q, name);
+            q.runtime.clock.attach();
+        });
     }
 
     private static void leaveWorld(QaContext q) {
-        // Closing the connection while the last packets are on their way logs an error.
-        q.ticks(20);
-        q.runtime.clock.detach();
-        q.client(() -> {
-            if (q.mc.level != null) {
-                QaCompat.leaveWorld(q.mc);
-            } else if (q.mc.getSingleplayerServer() == null) {
-                // None was opened, and the game may still say why.
-                q.mc.setScreen(new TitleScreen());
-            }
+        q.unattended(() -> {
+            // Closing the connection while the last packets are on their way logs an error.
+            q.ticks(20);
+            q.runtime.clock.detach();
+            q.client(() -> {
+                if (q.mc.level != null) {
+                    QaCompat.leaveWorld(q.mc);
+                } else if (q.mc.getSingleplayerServer() == null) {
+                    // None was opened, and the game may still say why.
+                    q.mc.setScreen(new TitleScreen());
+                }
+            });
+            q.waitClient("title screen after leaving the world", Integer.MAX_VALUE, () -> q.mc.level == null
+                    && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
         });
-        q.waitClient("title screen after leaving the world", 1200, () -> q.mc.level == null
-                && q.mc.getSingleplayerServer() == null && q.mc.screen instanceof TitleScreen);
     }
 
     private static boolean openWorld(QaContext q, String name) {
-        q.client(() -> QaCompat.openWorld(q.mc, name));
         AtomicBoolean warned = new AtomicBoolean();
-        q.waitClient("the world or a warning about it", 1200, () -> {
-            // Once: the warning stays while the world loads, and a second press would load it a second time.
-            if (!warned.get() && QaCompat.acceptExperimentalWorld(q.mc)) {
-                warned.set(true);
-            }
-            return q.mc.level != null;
+        q.unattended(() -> {
+            q.client(() -> QaCompat.openWorld(q.mc, name));
+            q.waitClient("the world or a warning about it", Integer.MAX_VALUE, () -> {
+                // Once: the warning stays while the world loads, and a second press would load it a second time.
+                if (!warned.get() && QaCompat.acceptExperimentalWorld(q.mc)) {
+                    warned.set(true);
+                }
+                return q.mc.level != null;
+            });
+            joinWorld(q, name);
+            q.runtime.clock.attach();
         });
-        joinWorld(q, name, 1200);
-        q.runtime.clock.attach();
         return warned.get();
     }
 
-    private static void joinWorld(QaContext q, String wanted, int maxTicks) {
-        q.waitClient("the world to load", maxTicks, () -> q.mc.player != null && q.mc.level != null
+    private static void joinWorld(QaContext q, String wanted) {
+        q.waitClient("the world to load", Integer.MAX_VALUE, () -> q.mc.player != null && q.mc.level != null
                 && q.mc.getSingleplayerServer() != null && q.mc.screen == null && q.mc.getOverlay() == null);
         QaContext.check(q.client(() -> q.mc.isLocalServer() && q.mc.getCurrentServer() == null),
                 "not a local single-player world");

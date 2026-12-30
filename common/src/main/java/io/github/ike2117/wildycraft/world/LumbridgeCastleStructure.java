@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -74,8 +75,9 @@ public final class LumbridgeCastleStructure extends Structure {
     private static final int MOST = 22;
     /** The farthest that the castle may reach from the middle of the ground. */
     static final int FARTHEST = MOST + POSTS;
-    /** The Y of the river's highest block. */
+    /** The Y of the river's highest block, and a cell boundary just below it for height queries that only distinguish wet from dry. */
     private static final int WATER = 62;
+    private static final int WATER_FLOOR = 56;
     /** The bank is looked at in every third column, and for so many blocks beyond the square. */
     private static final int STEP = 3;
     private static final int LONGEST_BANK = 24;
@@ -175,30 +177,48 @@ public final class LumbridgeCastleStructure extends Structure {
 
     /** How many blocks closer to the river than the middle of the ground the anchor lies, so that the quay stands in the water and so do the landing's posts. */
     private static int shift(GenerationContext context, LumbridgeSite site) {
-        int shore = Math.max(shore(context, site, -QUAY_END, QUAY_END), shore(context, site, LANDING_FROM, LANDING_TO));
+        int[] quay = shores(context, site, -QUAY_END, QUAY_END);
+        // The landing's columns (-15..-9) are the first part of the quay's (-15..15), so no column is measured twice.
+        int[] landing = Arrays.copyOfRange(quay, (LANDING_FROM + QUAY_END) / STEP, (LANDING_TO + QUAY_END) / STEP + 1);
+        Arrays.sort(quay);
+        Arrays.sort(landing);
+        int shore = Math.max(quay[quay.length / 2], landing[landing.length / 2]);
         return Mth.clamp(shore + 1 - QUAY, CLOSEST, MOST);
     }
 
-    /** How far from the middle of the ground the water begins, in the median of some columns along the river. */
-    private static int shore(GenerationContext context, LumbridgeSite site, int from, int to) {
+    /** How far from the middle of the ground the water begins in each sampled column along the river. */
+    private static int[] shores(GenerationContext context, LumbridgeSite site, int from, int to) {
         Direction river = site.river();
         Direction along = river.getClockWise();
+        LevelHeightAccessor height = aboveWater(context.heightAccessor());
         int[] shores = new int[(to - from) / STEP + 1];
         for (int i = 0; i < shores.length; i++) {
             int aside = from + i * STEP;
             int out = LumbridgeSite.HALF;
-            while (out < LumbridgeSite.HALF + LONGEST_BANK && !isWet(context, site.x() + river.getStepX() * out + along.getStepX() * aside,
+            while (out < LumbridgeSite.HALF + LONGEST_BANK && !isWet(context, height,
+                    site.x() + river.getStepX() * out + along.getStepX() * aside,
                     site.z() + river.getStepZ() * out + along.getStepZ() * aside)) {
                 out++;
             }
             shores[i] = out;
         }
-        Arrays.sort(shores);
-        return shores[shores.length / 2];
+        return shores;
     }
 
-    private static boolean isWet(GenerationContext context, int x, int z) {
-        return context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState()) < WATER;
+    private static boolean isWet(GenerationContext context, LevelHeightAccessor height, int x, int z) {
+        return context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, context.randomState()) < WATER;
+    }
+
+    /** Cuts off cells below the riverbed for terrain queries that only care about water level and above. */
+    static LevelHeightAccessor aboveWater(LevelHeightAccessor level) {
+        //? if >=26.1 {
+        int min = level.getMinY();
+        //?} else {
+        /*int min = level.getMinBuildHeight();
+        *///?}
+        int top = min + level.getHeight();
+        int floor = Math.max(min, WATER_FLOOR);
+        return floor >= top ? level : LevelHeightAccessor.create(floor, top - floor);
     }
 
     /** The game does this for structures whose ground it shapes. Here that would fill up the river, but {@link NearbyStructures} relies on it. */

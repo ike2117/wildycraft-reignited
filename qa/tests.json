@@ -1406,10 +1406,10 @@
         "visuals",
         "lumbridge"
       ],
-      "screenshots": [
-        "lumbridge_dock-river.png"
-      ],
+      "side": "server_without_pictures",
+      "screenshots": [],
       "pictures": [
+        "lumbridge_dock-river.png",
         "lumbridge_dock-approach.png",
         "lumbridge_dock-quay.png",
         "lumbridge_dock-stall.png",
@@ -1427,7 +1427,8 @@
         "visuals",
         "lumbridge"
       ],
-      "screenshots": [
+      "screenshots": [],
+      "pictures": [
         "lumbridge_bridge-river.png",
         "lumbridge_bridge-house.png"
       ]

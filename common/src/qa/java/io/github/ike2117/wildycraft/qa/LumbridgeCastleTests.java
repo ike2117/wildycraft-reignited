@@ -83,8 +83,10 @@ final class LumbridgeCastleTests {
                 keepsMonstersAway(level, castle);
             });
         }
-        staysSafe(q, castle);
-        pictures(q, castle);
+        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+            staysSafe(q, castle);
+            pictures(q, visit, castle);
+        }
     }
 
     /** Compares it with its template: nothing of the land has dug into it, and only grass and flowers have grown on its lawns. */
@@ -262,15 +264,20 @@ final class LumbridgeCastleTests {
     /** A night with monsters, watched from the other side of the river. */
     private static void staysSafe(QaContext q, LumbridgeCastle castle) {
         Difficulty original = q.server(() -> q.level().getDifficulty());
-        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+        Vec3 watch = castle.point(new Vec3(66, 40, 0));
+        int cx = (int) Math.floor(watch.x) >> 4;
+        int cz = (int) Math.floor(watch.z) >> 4;
+        try {
             // Flies there, and still does in creative mode, which monsters need. Whoever falls while the land loads never gets to that place.
-            q.gameMode(GameType.SPECTATOR);
-            look(visit, castle, new Vec3(66, 40, 0), new Vec3(0, 5, 0));
-            q.gameMode(GameType.CREATIVE);
-            q.cmd("time set 18000");
-            q.gameRule("doMobSpawning", true);
-            EquipmentTests.difficulty(q, Difficulty.NORMAL);
-            q.unattended(() -> q.ticks(NIGHT));
+            q.unattended(() -> {
+                LumbridgeBridgeTests.enterWithoutRendering(q, watch);
+                q.waitServer("chunks around the castle to load", 6_000, () -> chunksLoaded(GielinorMap.level(q), cx, cz, VIEW));
+                q.gameMode(GameType.CREATIVE);
+                q.cmd("time set 18000");
+                q.gameRule("doMobSpawning", true);
+                EquipmentTests.difficulty(q, Difficulty.NORMAL);
+                q.ticks(NIGHT);
+            });
             int[] found = q.server(() -> {
                 ServerLevel level = GielinorMap.level(q);
                 AABB inside = AABB.of(castle.box());
@@ -279,6 +286,7 @@ final class LumbridgeCastleTests {
             });
             q.note(found[0] + " monsters in the castle after a night, and " + (found[1] - found[0]) + " around it");
             QaContext.equal(found[0], 0, "monsters in the castle");
+            QaContext.check(found[1] > 0, "no monsters appeared around the castle either");
         } finally {
             q.gameRule("doMobSpawning", false);
             EquipmentTests.difficulty(q, original);
@@ -286,8 +294,19 @@ final class LumbridgeCastleTests {
         }
     }
 
-    private static void pictures(QaContext q, LumbridgeCastle castle) {
-        try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
+    private static boolean chunksLoaded(ServerLevel level, int cx, int cz, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz < radius * radius - radius && level.getChunkSource().getChunkNow(cx + dx, cz + dz) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void pictures(QaContext q, GielinorVisit visit, LumbridgeCastle castle) {
+        try {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 5000");
