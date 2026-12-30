@@ -196,8 +196,6 @@ def temple():
         "templates": {"chaos_temple/nave": made},
         "pools": {"chaos_temple/start": pool(("chaos_temple/nave", 1))},
         "structure": structure("chaos_temple", room=16, off_lava=True, guards={"entity": "minecraft:wither_skeleton", **nave}),
-        # About one in 450 x 450 blocks of the Wilderness on the map: of the places that this picks, some half have the ground for it.
-        "set": structure_set(["chaos_temple"], 20, 12, 1_620_041_503),
         "biomes": ["wildycraft:wilderness"],
         "loot": {"chests/chaos_temple": TEMPLE_LOOT},
     }
@@ -239,7 +237,7 @@ def bridge():
 
 
 def landmark(name, piece, cells, inside, room, data=None, loot=None):
-    """A place to find one's way by in both parts of the Wilderness. LANDMARKS says how far apart they are."""
+    """A place to find one's way by in both parts of the Wilderness. SITES and KEEPS say how far apart they are."""
     made, _ = template(cells, inside, data or {}, anchor=(0, 0, 0))
     return {
         "templates": {"%s/%s" % (name, piece): made},
@@ -262,12 +260,14 @@ def keep():
 
 
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep}
-# Obelisks and keeps take turns by chance in one grid. So two of them are 8 chunks apart at least, of which StructureSites may take 36 blocks
-# at either end, and never meet. They keep off the places for temples in the same way, whether or not there is a temple.
-LANDMARKS = structure_set(["wilderness_obelisk", "cinder_keep"], 14, 8, 1_739_284_611,
-                          exclusion_zone={"other_set": "wildycraft:chaos_temple", "chunk_count": 7})
+# In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.7 obelisks, 6 keeps and 0.4 temples. Few places have the
+# ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
+# Two of one grid are 28 or 12 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
+# stay off the other grid in the same way, whether or not anything stands there.
+SITES = structure_set(["wilderness_obelisk", "chaos_temple"], 38, 28, 1_620_041_503)
+KEEPS = structure_set(["cinder_keep"], 24, 12, 1_739_284_611, exclusion_zone={"other_set": "wildycraft:wilderness_sites", "chunk_count": 7})
 # The sets of structures that have none of their own.
-SHARED_SETS = {"wilderness_landmarks": LANDMARKS}
+SHARED_SETS = {"wilderness_sites": SITES, "cinder_keep": KEEPS}
 
 
 def files(shared, versioned):

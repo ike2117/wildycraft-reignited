@@ -1,14 +1,18 @@
 {
   "structures": [
     {
+      "structure": "wildycraft:wilderness_obelisk",
+      "weight": 1
+    },
+    {
       "structure": "wildycraft:chaos_temple",
       "weight": 1
     }
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 20,
-    "separation": 12,
+    "spacing": 38,
+    "separation": 28,
     "salt": 1620041503
   }
 }

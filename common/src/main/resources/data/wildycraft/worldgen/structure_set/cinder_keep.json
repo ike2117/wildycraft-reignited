@@ -1,21 +1,17 @@
 {
   "structures": [
     {
-      "structure": "wildycraft:wilderness_obelisk",
-      "weight": 1
-    },
-    {
       "structure": "wildycraft:cinder_keep",
       "weight": 1
     }
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 14,
-    "separation": 8,
+    "spacing": 24,
+    "separation": 12,
     "salt": 1739284611,
     "exclusion_zone": {
-      "other_set": "wildycraft:chaos_temple",
+      "other_set": "wildycraft:wilderness_sites",
       "chunk_count": 7
     }
   }

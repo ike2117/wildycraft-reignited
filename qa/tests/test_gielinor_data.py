@@ -177,14 +177,17 @@ class GielinorData(unittest.TestCase):
                              [({"id": "minecraft:chest", "LootTable": "wildycraft:chests/cinder_keep"}, [10, 15, 2])])
 
     def test_wilderness_landmarks_keep_apart(self):
-        """The two share a grid, and both keep off the places for temples."""
-        sets = json.loads((ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure_set/wilderness_landmarks.json").read_text(encoding="utf-8"))
-        self.assertEqual([each["structure"] for each in sets["structures"]], ["wildycraft:wilderness_obelisk", "wildycraft:cinder_keep"])
-        placement = sets["placement"]
+        """Obelisks and temples share a grid, and keeps, which are more frequent, keep off its places."""
+        folder = ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure_set"
+        sites, keeps = [json.loads((folder / (name + ".json")).read_text(encoding="utf-8")) for name in ("wilderness_sites", "cinder_keep")]
+        self.assertEqual([each["structure"] for each in sites["structures"]], ["wildycraft:wilderness_obelisk", "wildycraft:chaos_temple"])
+        self.assertEqual([each["structure"] for each in keeps["structures"]], ["wildycraft:cinder_keep"])
         # StructureSites looks up to 36 blocks away, and a keep's path reaches 17 blocks from its middle.
-        self.assertGreater(16 * placement["separation"], 2 * (36 + 17))
-        self.assertEqual(placement["exclusion_zone"]["other_set"], "wildycraft:chaos_temple")
-        self.assertGreaterEqual(16 * placement["exclusion_zone"]["chunk_count"], 2 * 36 + 17 + 17)
+        for each in (sites, keeps):
+            self.assertGreater(16 * each["placement"]["separation"], 2 * (36 + 17))
+        zone = keeps["placement"]["exclusion_zone"]
+        self.assertEqual(zone["other_set"], "wildycraft:wilderness_sites")
+        self.assertGreaterEqual(16 * zone["chunk_count"], 2 * 36 + 17 + 17)
 
     def test_cinder_keep_loot(self):
         """Bones and potions. Whoever wants metal or gear has to face the temple's guards."""

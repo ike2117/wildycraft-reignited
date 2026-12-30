@@ -28,12 +28,15 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
 
-Where the regions lie is not here but in Java. `GielinorPlanner` arranges them for a seed, and `GielinorAtlas` is the
-resulting map, which both the biome source and the terrain (`wildycraft:landform`) use. It gets its seed from the noise
-`gielinor_layout`, so a change to that one moves the regions of every world. `GielinorSurvey` then looks at the map as the
-noise `gielinor_borders` bends it, and has it drawn anew if a border, a river or a region would be lost in the sea. So a
-change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves the regions of some worlds, too. The lands beyond the map follow the noises
-`gielinor_temperature` and `gielinor_humidity`, by the rules in `GielinorClimate`. The caves are in the `world.carver` package.
+Where the lands lie is not here but in Java. There is no map: `GielinorClimate` turns the noises `gielinor_temperature` and
+`gielinor_humidity` into lands, as a standard Minecraft world does, so all but one of them lie at random. The exception is Misthalin around
+X 0 and Z 0, where every player arrives, with the ground for Lumbridge Castle and the river beside it in the same place in each world. `GielinorLands` puts that,
+Fossil Island (`FossilIslands`), the volcanoes (`GielinorVolcanoes`), the oases and the rivers of lava on top of the climate. Both the biome source and the terrain
+(`wildycraft:landform`) ask it. The sizes of the lands follow from the limits in `GielinorClimate` and the two noises. The test `gielinor.region_sizes` measures
+them, so run it after a change to either. The caves are in the `world.carver` package.
+
+Where two lands meet without water between them, `GielinorLands` mixes their columns in patches over about 100 blocks, and the heights of
+both go over into each other. `GielinorGround` has the heights.
 
 ## Rules to keep
 
@@ -51,7 +54,7 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
   features, so a change to them moves nothing in any world. `TreePlan` clears only the saplings of the same kind under the tree's own trunk.
 - Oaks are made of vanilla's oak, giant mushrooms stand on its stems, and the ground is its blocks, but for the Wilderness's
   cinder. Add a block only where vanilla has nothing that would do, as players have to store it.
-- The three parts of Fossil Island are biomes, and `GielinorPlanner.districts` decides where each lies. The pools and channels of its tar
+- The three parts of Fossil Island are biomes, and `FossilIslands` decides where each lies. The pools and channels of its tar
   swamp are the channel `tar` of `landform`, which follows the noise `gielinor_tar`. `surface.py` has numbers for the same noise. Change both.
 - The biome source sees only the planned height of the ground, which the 3D noise then changes. So `terrain.py` keeps ground that is planned
   under water under water (`shallows`) and lets no land rise steeply out of the sea (`coast`). Without that there was dry sand in the
@@ -72,13 +75,12 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - `gielinor_beach`, `gielinor_river` and `gielinor_ocean` have a plain look and no sound. On the client, `GielinorAir` in Java gives them the fog, the sky,
   the light, the particles and the sounds of the lands around, less and less from 48 to 128 blocks out. So a land needs nothing in these files for
   its rivers and coasts. They have to stay the last three in the enum `GielinorBiome`. The tests `gielinor.every_shore` and `gielinor.river_air` check it.
-- The Fremennik Peaks are no region of the map, but an ellipse inside the Icelands that `GielinorPlanner.fremennikPeaks` puts where they
-  have the most room. So they moved no border when they came. `GielinorAtlas.fells` makes them high, `GlacialCliff` has the rock and ice
+- The Fremennik Peaks are the driest part of the Icelands. `GielinorGround` makes them high, `GlacialCliff` has the rock and ice
   of their walls, and `ice` in `surface.py` the ice on the ground, which `SnowCover` keeps free of snow.
 - `../sounds/arctic.py` makes the sounds of the Fremennik lands from noise and simple waves, and checks them for clicks and clipping.
-- Tirannwn's rivers are narrower than others because `GielinorAtlas.narrowed` brings their banks closer. More of an anchor's `dryness`
+- Tirannwn's rivers are narrower than others because `GielinorGround` brings their banks closer. Drier land
   would do that too, but breaks them up into ponds.
-- The oases are hollows in the desert at places that `GielinorOases` picks for each map. It says where their biome is, and the
+- The oases are hollows in the desert at places that `GielinorOases` picks from the seed. It says where their biome is, and the
   channel `oases` of `landform` lowers the ground, which `offset.json` adds to the density function `land`. What the ground is made of
   follows from its height, in `surface.py`.
 - The level ground for Lumbridge Castle (`LumbridgeSite` in Java) is the channel `lumbridge` of `landform`, which `offset.json` adds last of all, and
@@ -99,8 +101,8 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - The blocks of `stones.py` are for builders and structures. They are not in `BLOCKS` in `blocks.py`, whose `ground` grows plants. A recipe is named after
   what it makes, and those for a stonecutter after what they take as well, so that none overwrites another.
 - The chaos temple, the obelisk and the Cinder Keep draw random numbers for their wear. One draw more or less changes every stone after it.
-- The obelisk and the Cinder Keep share the structure set `wilderness_landmarks`, so that they never meet, and it has an `exclusion_zone` around the
-  places for chaos temples. A set can have only one of those, so a new landmark of the Wilderness should go into the same set.
+- The obelisk and the chaos temple share the structure set `wilderness_sites`, so that they never meet. The Cinder Keep has a set of its own, as there are more of
+  them, with an `exclusion_zone` around the places of the other. A set can have only one of those, so a new landmark of the Wilderness should go into one of the two.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
 - A new wood of vanilla's needs an altar in `woods.py` and `WoodenAltars`. Until then its planks make the oak one.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for

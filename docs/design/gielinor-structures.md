@@ -52,44 +52,39 @@ Two structures of the type `wildycraft:gielinor` stand in both parts of the Wild
   they are broken.
 - **The Cinder Keep** (`cinder_keep`, prototype `wa3`): a square watchtower with a torn corner. Stairs lead to a watch room and to a chest on top with
   bones and potions. Nobody guards it, so its loot stays below the temple's.
-- **Where they stand.** They share the structure set `wilderness_landmarks`, so one square of 14 chunks has one of them at most and two never meet.
-  Its `exclusion_zone` keeps both off the places for temples. `/locate` finds each kind on its own.
+- **Where they stand.** Obelisks and chaos temples share the structure set `wilderness_sites`: one place in each square of 38 chunks. Keeps have `cinder_keep`,
+  one in each square of 24 chunks, and its `exclusion_zone` keeps them off the places of the other. `/locate` finds each kind on its own.
 
 ## The ground for Lumbridge Castle
 
-Natural banks are too uneven for it, and in some worlds there is none in the plains. So every world has one square of level ground by the
-Lum, which `LumbridgeSites` finds on the map and `LumbridgeSite` describes. The castle stands on it: see below.
+Natural banks are too uneven for it. So every world has one square of level ground at the origin, by the Lum, which `LumbridgeSite` describes. The castle
+stands on it: see below.
 
 - `LumbridgeSite.find(level)`, or `LumbridgeSite.of(sampler)` before there is any chunk, gives its middle (`x`, `z`), `SURFACE`, the Y of the
   ground's highest block, and `river`, the side with the water. It is null in other dimensions. `middle()` is the first free block in the middle, and
   `covers(x, z, margin)` tells whether a column is in it.
 - It reaches from `x - HALF` to `x + HALF - 1`, and the same along Z: 56 x 56 blocks. **Its size is the one number `HALF`**, a multiple of 4.
   `SURFACE` is 68, as in the prototypes, and the river's highest block 62.
-- The place depends on the seed alone. It is the one closest to the origin whose side follows the bank, where a shore one block closer to the side is worth
-  some blocks of distance. In 200 worlds its middle was 180 to 630 blocks from the origin, half of them within 270, and the water 7 to 12
-  blocks from its side on average. The castle moves towards the river by those.
+- It is in the same place in every world, with its middle at X -12 and Z 0, so that the castle's court is at the origin. The river is always in the east:
+  `LumbridgeRiver` draws the Lum past it, whatever the seed. Its bends and its width, and all land beyond the banks, are different in each world.
 - The channel `lumbridge` of `wildycraft:landform` levels the planned height and `leeway` keeps the 3D noise from moving it. The ground goes over
-  into the land within some 30 to 55 blocks, and within 14 to 18 towards the water. At least 24 blocks
-  of the Lum on the map are always outside of the square, so that this leaves a river.
-- If no bank will do, the ground is at the one that comes closest, near the origin, dry and in Misthalin if there is any, and the log has an error.
-  None of 20,000 worlds needed that.
+  into the land within some 30 to 55 blocks, and within 14 to 18 towards the water.
 - Caves and ravines leave it alone from Y 40 up, lakes and trees stay off, and its biome is `misthalin_plains`. Grass and flowers grow on it.
 - `./qa/run --quick --tag lumbridge` checks all of that and takes its pictures.
 
 ## Lumbridge Castle
 
 Its blocks come from `tools/gielinor/lumbridge_castle.py`: one template of 48 x 39 x 39, with the gate towards the land and a quay with a
-landing in the river. In the template the river is in the east, and `LumbridgeCastleStructure` turns it to where the river is.
+landing in the river, which is in the east in the template and in every world.
 
 - **Place.** There is one in every world. The structure set has the placement `wildycraft:lumbridge` (`LumbridgePlacement`), which allows only the chunk in
   the middle of the ground, so there is no spacing or salt. `/locate` knows nothing of such a placement, and `ChunkGeneratorMixin` answers for it.
-- **Towards the river.** The castle moves from the middle of its ground until the quay stands in the water: by 12 to 22 blocks, from the shore on the map
-  along the quay and the landing. A bank wider than that would leave the quay partly on land.
+- **Towards the river.** The castle stands 17 blocks east of the middle of its ground, so that the quay is in the water. The Lum is straight there.
 - **Foundations.** They are in the template, down to 3 blocks below the river's surface, as the game cannot tell a bank from a wall that should go on.
   `afterPlace` extends the lowest layer down to the riverbed, up to 24 blocks. The terrain is not shaped for it, which would fill the river.
 - **What keeps off.** Its box counts as 12 blocks wider than it is, so that trees, bushes, lakes and the veins near the surface have
   `wildycraft:away_from_structures` for it too. It belongs to the decoration step `vegetal_decoration`, after the ores, springs and disks of its own chunks.
-- **Arrival.** The Chronicle arrives in the middle of its court, facing the keep. If that spot was built over, `HomeTeleportSpots` looks for the closest one on the
+- **Arrival.** The Chronicle arrives in the middle of its court, facing the keep, at X 0 and Z 0. If that spot was built over, `HomeTeleportSpots` looks for the closest one on the
   same floor, then nearby, then on the surface, and only then near the origin. In a world whose land there is older than the castle, it arrives on the
   surface of that land.
 - **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
@@ -107,7 +102,7 @@ landing in the river. In the template the river is in the east, and `LumbridgeCa
 ## The bridge and the dock beside it
 
 A path leads from the castle's gate to the river. There a timber bridge with a roofed house in its middle crosses to the other bank. Where the river is
-wider than 80 blocks or has no other bank, a dock stands in its place. In 206 worlds, about one in five had a dock.
+wider than 80 blocks or has no other bank, a dock stands in its place. About one world in five has a dock.
 
 - **Built by Java**, not from a template, as no two rivers are as wide and no two banks as high. `LumbridgeBridgeStructure` measures the bed of the river once
   and keeps what it found as a `LumbridgeBridgePlan` in the structure. `LumbridgeBridgeLayout` makes all blocks from that alone, the same for every chunk:
@@ -152,6 +147,6 @@ extreme hills extras, single emeralds and infested stone, would suit Troll Count
 
 ## Where to put them
 
-The seed decides where the regions lie (see `GielinorPlanner`), so a landmark that should exist once
-needs a place relative to its region, which `GielinorAtlas` could give, and not fixed coordinates. Lumbridge Castle has one:
-see above. The origin itself is always dry land in Misthalin. The mapped volcanoes have craters at a known height, with lava up to 14 blocks above their floor.
+The seed decides where the lands lie, and each comes again and again, as biomes do in the overworld. So a landmark comes with its biome, through a structure set.
+Only the Misthalin around the origin is in the same place in every world, and there alone can something exist once, as Lumbridge Castle does:
+see above. Volcanoes have craters at a known height, with lava up to 14 blocks above their floor.
