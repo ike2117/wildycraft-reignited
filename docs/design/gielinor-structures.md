@@ -53,7 +53,8 @@ Two structures of the type `wildycraft:gielinor` stand in both parts of the Wild
 - **The Cinder Keep** (`cinder_keep`, prototype `wa3`): a square watchtower with a torn corner. Stairs lead to a watch room and to a chest on top with
   bones and potions. Nobody guards it, so its loot stays below the temple's.
 - **Where they stand.** Obelisks and chaos temples share the structure set `wilderness_sites`: one place in each square of 35 chunks. Keeps have `cinder_keep`,
-  one in each square of 21 chunks, and its `exclusion_zone` keeps them off the places of the other. `/locate` finds each kind on its own.
+  whose placement `wildycraft:wilderness` (`WildernessPlacement` in Java) looks at the planned land first: there is one wherever there is room for it, at least 35 chunks
+  from the next and 7 from any place of the other set. So most Wildernesses have 5 to 7. `ChunkGeneratorMixin` lets `/locate` find them.
 
 ## The ground for Lumbridge Castle
 

@@ -6,13 +6,12 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
-    "spacing": 21,
-    "separation": 11,
+    "type": "wildycraft:wilderness",
+    "spacing": 36,
+    "apart": 35,
+    "room": 11,
     "salt": 1739284611,
-    "exclusion_zone": {
-      "other_set": "wildycraft:wilderness_sites",
-      "chunk_count": 7
-    }
+    "other_set": "wildycraft:wilderness_sites",
+    "off_others": 7
   }
 }

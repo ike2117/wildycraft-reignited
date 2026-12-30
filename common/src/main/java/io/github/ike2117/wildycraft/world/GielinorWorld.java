@@ -114,6 +114,7 @@ public final class GielinorWorld {
         STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
         STRUCTURES.register("lumbridge_bridge", () -> LumbridgeBridgeStructure.TYPE);
         STRUCTURE_PIECES.register("lumbridge_bridge", () -> LumbridgeBridgePiece.TYPE);
+        STRUCTURE_PLACEMENTS.register("wilderness", () -> WildernessPlacement.TYPE);
         STRUCTURE_PLACEMENTS.register("lumbridge", () -> LumbridgePlacement.TYPE);
         STRUCTURE_PLACEMENTS.register("lumbridge_bridge", () -> LumbridgeBridgePlacement.TYPE);
         BIOME_SOURCES.register();

@@ -177,17 +177,21 @@ class GielinorData(unittest.TestCase):
                              [({"id": "minecraft:chest", "LootTable": "wildycraft:chests/cinder_keep"}, [10, 15, 2])])
 
     def test_wilderness_landmarks_keep_apart(self):
-        """Obelisks and temples share a grid, and keeps, which are more frequent, keep off its places."""
+        """Obelisks and temples share a grid, and keeps, which are more frequent and spread by the land, keep off its places."""
         folder = ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure_set"
         sites, keeps = [json.loads((folder / (name + ".json")).read_text(encoding="utf-8")) for name in ("wilderness_sites", "cinder_keep")]
         self.assertEqual([each["structure"] for each in sites["structures"]], ["wildycraft:wilderness_obelisk", "wildycraft:chaos_temple"])
         self.assertEqual([each["structure"] for each in keeps["structures"]], ["wildycraft:cinder_keep"])
         # StructureSites looks up to 36 blocks away, and a keep's path reaches 17 blocks from its middle.
-        for each in (sites, keeps):
-            self.assertGreater(16 * each["placement"]["separation"], 2 * (36 + 17))
-        zone = keeps["placement"]["exclusion_zone"]
-        self.assertEqual(zone["other_set"], "wildycraft:wilderness_sites")
-        self.assertGreaterEqual(16 * zone["chunk_count"], 2 * 36 + 17 + 17)
+        placement = keeps["placement"]
+        self.assertGreater(16 * sites["placement"]["separation"], 2 * (36 + 17))
+        self.assertGreater(16 * placement["apart"], 2 * (36 + 17))
+        # Squares that take their turns at the same time do not look at each other.
+        self.assertLessEqual(placement["apart"], placement["spacing"])
+        self.assertEqual(placement["other_set"], "wildycraft:wilderness_sites")
+        self.assertGreaterEqual(16 * placement["off_others"], 2 * 36 + 17 + 17)
+        structure = json.loads((folder.parent / "structure/cinder_keep.json").read_text(encoding="utf-8"))
+        self.assertEqual(placement["room"], structure["room"])
 
     def test_cinder_keep_loot(self):
         """Bones and potions. Whoever wants metal or gear has to face the temple's guards."""

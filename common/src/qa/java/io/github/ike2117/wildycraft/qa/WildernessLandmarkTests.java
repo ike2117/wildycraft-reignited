@@ -6,10 +6,10 @@ import io.github.ike2117.wildycraft.world.block.ObeliskBlock;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,10 +47,15 @@ final class WildernessLandmarkTests {
     private static final int VIEW = 8;
     /** So many of each kind are looked at block by block. */
     private static final int VISITED = 3;
-    /** How many there are on as much of the Wilderness as one has on average: some 3 obelisks at most, and 5 to 7 keeps. This allows for one world's chance. */
+    /**
+     * How many there are on as much of the Wilderness as one has on average, give or take one world's chance. That is some 2 or 3 obelisks. Keeps are 5 to 7 in
+     * most Wildernesses of that size, but more by this count: it leaves out rivers and mixed borders, and small pieces of the land have one each.
+     */
     private static final Map<WildernessLandmark.Kind, double[]> RATES = Map.of(WildernessLandmark.Kind.OBELISK, new double[] {1.4, 3.9},
-            WildernessLandmark.Kind.KEEP, new double[] {3.4, 9.2});
-    private static final int PLACES = 15;
+            WildernessLandmark.Kind.KEEP, new double[] {6, 11});
+    /** So many Wildernesses' worth of land has to be there to count on, and so many percent of the places picked for keeps have one: those know the land. */
+    private static final double ENOUGH = 3;
+    private static final int STANDING = 75;
     /** What the ground may differ by: 6 blocks where it was looked at, and a little more in between. */
     private static final int UNEVEN = 9;
     /** In squares of the grid, and in blocks from what /locate gives: that is the corner of the chunk that chance picked. */
@@ -231,6 +236,9 @@ final class WildernessLandmarkTests {
             QaContext.check(own.size() >= VISITED, "only " + own);
             own.forEach(each -> fitsItsPlace(level, each));
             areApart(level, all);
+            if (kind == WildernessLandmark.Kind.KEEP) {
+                areEven(q, level, own);
+            }
             own.subList(0, VISITED).forEach(each -> isLocated(level, own, each));
             return own;
         });
@@ -238,18 +246,32 @@ final class WildernessLandmarkTests {
 
     /** Neither too many nor too few, and in both parts of the Wilderness. */
     private static void areFrequent(QaContext q, ServerLevel level, WildernessLandmark.Kind kind, List<WildernessLandmark> own) {
-        Set<ChunkPos> inside = WildernessLandmark.chosen(level, kind).stream()
-                .filter(chunk -> WildernessLandmark.isWilderness(level, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())).collect(Collectors.toSet());
-        long used = own.stream().filter(each -> inside.contains(each.origin())).count();
         long volcanic = own.stream().filter(each -> WildernessLandmark.isVolcanic(level, each.spot().x(), each.spot().z())).count();
-        double rate = used * WildernessLandmark.placesOnOne(WildernessLandmark.spacing(level, kind)) / inside.size();
-        q.note(used + " at " + inside.size() + " places in the Wilderness, " + volcanic + " of all in its volcanic part. The closest: " + own.stream().limit(6).toList());
+        double land = WildernessLandmark.wildernesses(level, kind);
+        double rate = own.size() / land;
+        q.note(String.format(Locale.ROOT, "%d on the land of %.1f Wildernesses, so %.1f on one, %d of all in its volcanic part. The closest: %s", own.size(), land,
+                rate, volcanic, own.stream().limit(6).toList()));
         double[] rates = RATES.get(kind);
-        QaContext.check(inside.size() >= PLACES && rate >= rates[0] && rate <= rates[1], rate + " on a Wilderness, from " + inside.size() + " places");
+        QaContext.check(land >= ENOUGH && rate >= rates[0] && rate <= rates[1], rate + " on a Wilderness, from the land of " + land);
         QaContext.check(volcanic > 0 && volcanic < own.size(), volcanic + " of " + own.size() + " are in the volcanic part");
     }
 
-    /** All of it is in the Wilderness and close to where chance wanted it, on ground that was level before anything was built. */
+    /** Keeps are picked for places that have the ground for one, and none is close to another. */
+    private static void areEven(QaContext q, ServerLevel level, List<WildernessLandmark> keeps) {
+        List<ChunkPos> chosen = WildernessLandmark.chosen(level, WildernessLandmark.Kind.KEEP);
+        QaContext.check(keeps.size() * 100 >= chosen.size() * STANDING, "only " + keeps.size() + " keeps at " + chosen.size() + " places");
+        double least = 16.0 * WildernessLandmark.keepsApart(level);
+        double closest = Double.MAX_VALUE;
+        for (int i = 0; i < chosen.size(); i++) {
+            for (ChunkPos other : chosen.subList(i + 1, chosen.size())) {
+                closest = Math.min(closest, Math.hypot(chosen.get(i).getMinBlockX() - other.getMinBlockX(), chosen.get(i).getMinBlockZ() - other.getMinBlockZ()));
+            }
+        }
+        q.note(keeps.size() + " keeps at " + chosen.size() + " places, the closest two of which are " + Math.round(closest) + " blocks apart");
+        QaContext.check(closest >= least, "two places for keeps are " + closest + " blocks apart, and not " + least);
+    }
+
+    /** All of it is in the Wilderness and close to the chunk that was picked for it, on ground that was level before anything was built. */
     private static void fitsItsPlace(ServerLevel level, WildernessLandmark landmark) {
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
@@ -336,7 +358,7 @@ final class WildernessLandmarkTests {
                 LumbridgeStairs.check(level, pos, found);
             }
             count += wanted.isAir() ? 0 : 1;
-            boolean isRight = wanted.isAir() ? found.isAir() || !isInside : wanted.is(Blocks.JIGSAW) || found.is(wanted.getBlock());
+            boolean isRight = wanted.isAir() ? found.isAir() || !isInside || isOnDoorstep(landmark, landmark.local(pos), found) : wanted.is(Blocks.JIGSAW) || found.is(wanted.getBlock());
             if (!isRight) {
                 wrong.merge(QaContext.id(wanted) + " is " + QaContext.id(found), 1, Integer::sum);
             }
@@ -352,6 +374,11 @@ final class WildernessLandmarkTests {
         boolean isColumn = landmark.kind() == WildernessLandmark.Kind.KEEP ? x <= 5 && z >= -5 && z <= 6
                 : Math.max(x, Math.abs(z)) <= 5 || Math.max(x, Math.abs(z)) == 6 && Math.min(x, Math.abs(z)) < 5;
         return isColumn && pos.getY() > 0;
+    }
+
+    /** The row in front of a keep's door is the land's own ground, so a dead bush may grow there as well. */
+    private static boolean isOnDoorstep(WildernessLandmark landmark, BlockPos pos, BlockState found) {
+        return landmark.kind() == WildernessLandmark.Kind.KEEP && pos.getZ() == 6 && pos.getY() == 1 && found.is(Blocks.DEAD_BUSH);
     }
 
     private static void standsOnGround(QaContext q, ServerLevel level, WildernessLandmark landmark) {

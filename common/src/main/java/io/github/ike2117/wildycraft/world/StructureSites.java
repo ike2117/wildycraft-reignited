@@ -3,14 +3,17 @@ package io.github.ike2117.wildycraft.world;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Looks for level ground for a structure around the middle of the chunk that chance picked for it. All it asks is known before
+ * Looks for level ground for a structure around the middle of the chunk that was picked for it. All it asks is known before
  * there is any block: the biomes, the map with its lava and the height of the bare terrain. The craters and trenches
  * of the old war stay away from structures by themselves.
  */
@@ -32,26 +35,76 @@ final class StructureSites {
     /** Any height does, as Gielinor's biomes do not depend on it. */
     private static final int SEA = 63;
 
-    private final Structure.GenerationContext context;
+    /** Planned ground lower than this may turn out to be under water. */
+    private static final int DRY = SEA + 3;
+
+    /** What is known of the land in a column. */
+    private interface Land {
+        boolean isInBiome(int x, int z);
+
+        /** The Y of the highest block, or the lowest number under water. */
+        int ground(int x, int z);
+    }
+
+    private final Land land;
     private final int room;
-    private final boolean offLava;
-    private final WildernessLava lava;
+    private final @Nullable WildernessLava lava;
+
+    private StructureSites(Land land, int room, @Nullable WildernessLava lava) {
+        this.land = land;
+        this.room = room;
+        this.lava = lava;
+    }
 
     /**
+     * On the terrain as it will be.
+     *
      * @param room how far the structure reaches from its middle, in blocks
      * @param offLava whether to keep off the Wilderness's rivers and cracks of lava as well
      */
-    StructureSites(Structure.GenerationContext context, int room, boolean offLava) {
-        this.context = context;
-        this.room = room;
-        this.offLava = offLava;
-        lava = WildernessLava.of(context.seed(), context.randomState());
+    static StructureSites of(Structure.GenerationContext context, int room, boolean offLava) {
+        return new StructureSites(new Terrain(context), room, offLava ? WildernessLava.of(context.seed(), context.randomState()) : null);
     }
 
-    /** The first free block above the ground in the middle of a good place, or null if there is none. Of several, the closest. */
-    @Nullable BlockPos find() {
-        int middleX = context.chunkPos().getMiddleBlockX();
-        int middleZ = context.chunkPos().getMiddleBlockZ();
+    /**
+     * On the height that the land is planned to have, in both parts of the Wilderness and off its lava. That takes no generator and little time, and 87 of 100
+     * places that are good by it are so on the terrain as well. For one thread.
+     */
+    static StructureSites planned(ChunkGeneratorStructureState state, int room) {
+        return new StructureSites(new Plan(PointMemo.remembering(state.randomState().sampler())), room, WildernessLava.of(state.getLevelSeed(), state.randomState()));
+    }
+
+    private record Terrain(Structure.GenerationContext context) implements Land {
+        @Override
+        public boolean isInBiome(int x, int z) {
+            return context.validBiome().test(context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SEA), QuartPos.fromBlock(z),
+                    context.randomState().sampler()));
+        }
+
+        @Override
+        public int ground(int x, int z) {
+            ChunkGenerator generator = context.chunkGenerator();
+            int height = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+            return height <= generator.getSeaLevel() ? Integer.MIN_VALUE : height;
+        }
+    }
+
+    private record Plan(Climate.Sampler sampler) implements Land {
+        @Override
+        public boolean isInBiome(int x, int z) {
+            GielinorBiome biome = GielinorBiomeSource.classify(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler);
+            return biome == GielinorBiome.WILDERNESS || biome == GielinorBiome.WILDERNESS_VOLCANIC;
+        }
+
+        @Override
+        public int ground(int x, int z) {
+            int height = Mth.floor(GielinorClimate.surfaceHeight(sampler.depth().compute(new DensityFunction.SinglePointContext(x, SEA, z)), SEA));
+            return height < DRY ? Integer.MIN_VALUE : height;
+        }
+    }
+
+    /** The first free block above the ground in the middle of a good place around a column, or null if there is none. Of several, the closest. */
+    @Nullable BlockPos find(int middleX, int middleZ) {
         // Ring by ring, the middle first.
         for (int ring = 0; ring <= ACROSS / 2; ring++) {
             for (int i = 0; i < ACROSS * ACROSS; i++) {
@@ -69,7 +122,7 @@ final class StructureSites {
 
     private @Nullable BlockPos site(int x, int z) {
         // The cheapest questions come first.
-        if (!isInBiome(x, z) || offLava && lava.isNear(x, z, room + PATHS, OFF_LAVA)) {
+        if (!isInBiome(x, z) || lava != null && lava.isNear(x, z, room + PATHS, OFF_LAVA)) {
             return null;
         }
         int ground = ground(x, z);
@@ -81,11 +134,8 @@ final class StructureSites {
     }
 
     private boolean isInBiome(int x, int z) {
-        Climate.Sampler sampler = context.randomState().sampler();
         for (int i = 0; i < SAMPLES * SAMPLES; i++) {
-            int quartX = QuartPos.fromBlock(sample(x, i % SAMPLES));
-            int quartZ = QuartPos.fromBlock(sample(z, i / SAMPLES));
-            if (!context.validBiome().test(context.biomeSource().getNoiseBiome(quartX, QuartPos.fromBlock(SEA), quartZ, sampler))) {
+            if (!land.isInBiome(sample(x, i % SAMPLES), sample(z, i / SAMPLES))) {
                 return false;
             }
         }
@@ -94,16 +144,14 @@ final class StructureSites {
 
     /** The usual Y of the highest block there, or the lowest number if the ground is too uneven or under water. */
     private int ground(int x, int z) {
-        ChunkGenerator generator = context.chunkGenerator();
         int[] heights = new int[SAMPLES * SAMPLES];
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         for (int i = 0; i < heights.length; i++) {
-            heights[i] = generator.getFirstOccupiedHeight(sample(x, i % SAMPLES), sample(z, i / SAMPLES), Heightmap.Types.WORLD_SURFACE_WG,
-                    context.heightAccessor(), context.randomState());
+            heights[i] = land.ground(sample(x, i % SAMPLES), sample(z, i / SAMPLES));
             lowest = Math.min(lowest, heights[i]);
             highest = Math.max(highest, heights[i]);
-            if (highest - lowest > UNEVEN || lowest <= generator.getSeaLevel()) {
+            if (lowest == Integer.MIN_VALUE || highest - lowest > UNEVEN) {
                 return Integer.MIN_VALUE;
             }
         }

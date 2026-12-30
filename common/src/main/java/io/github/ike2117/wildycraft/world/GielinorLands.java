@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -122,6 +123,7 @@ final class GielinorLands {
         private final GielinorVolcanoes volcanoes;
         private final GielinorOases oases;
         private final FossilIslands islands;
+        private @Nullable WildernessSites sites;
 
         Known(GielinorLands lands) {
             for (int i = 0; i < columns.length; i++) {
@@ -467,6 +469,17 @@ final class GielinorLands {
     boolean isByCrater(int x, int z) {
         Cone cone = known.get().volcanoes.near(x, z);
         return cone != null && cone.distanceTo(x, z) < cone.craterRadius() * CRATER_WALL;
+    }
+
+    /** Where a placement has its structures, as far as this thread knows. There is a single such placement, so nothing else is remembered. */
+    WildernessSites sites(WildernessPlacement placement, ChunkGeneratorStructureState state) {
+        Known own = known.get();
+        WildernessSites sites = own.sites;
+        if (sites == null || !sites.isFor(placement, state)) {
+            sites = new WildernessSites(placement, this, state);
+            own.sites = sites;
+        }
+        return sites;
     }
 
     // ---- Oases ----

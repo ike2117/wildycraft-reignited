@@ -52,7 +52,7 @@ _WOOD_RE = re.compile(
 )
 _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
 # The Wilderness's obelisks with their blocks, and the Cinder Keeps.
-_LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$")
+_LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$|/world/wilderness(?:placement|sites)\.java$")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")

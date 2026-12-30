@@ -256,6 +256,8 @@ class PathSelectionTests(unittest.TestCase):
             "common/versions/1.20.1/resources/data/wildycraft/loot_tables/blocks/obelisk_lantern.json",
             data + "worldgen/structure_set/wilderness_sites.json",
             data + "worldgen/structure/wilderness_obelisk.json",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/WildernessPlacement.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/WildernessSites.java",
         ]
         shown = [
             "common/src/main/resources/assets/wildycraft/textures/block/obelisk_lantern.png",

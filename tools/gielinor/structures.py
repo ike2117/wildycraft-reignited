@@ -262,10 +262,13 @@ def keep():
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
-# Two of one grid are 26 or 11 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
-# stay off the other grid in the same way, whether or not anything stands there.
+# Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
+# stay off the grid in the same way, whether or not anything stands there. WildernessPlacement in Java spreads them by the land there is, at least
+# `apart` chunks from each other, so that most Wildernesses get 5 to 7: fewer chunks give more keeps.
 SITES = structure_set(["wilderness_obelisk", "chaos_temple"], 35, 26, 1_620_041_503)
-KEEPS = structure_set(["cinder_keep"], 21, 11, 1_739_284_611, exclusion_zone={"other_set": "wildycraft:wilderness_sites", "chunk_count": 7})
+KEEPS = {"structures": [{"structure": "wildycraft:cinder_keep", "weight": 1}],
+         "placement": {"type": "wildycraft:wilderness", "spacing": 36, "apart": 35, "room": 11, "salt": 1_739_284_611,
+                       "other_set": "wildycraft:wilderness_sites", "off_others": 7}}
 # The sets of structures that have none of their own.
 SHARED_SETS = {"wilderness_sites": SITES, "cinder_keep": KEEPS}
 

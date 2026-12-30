@@ -47,7 +47,7 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 public final class GielinorStructure extends Structure {
     static final String ANCHOR = "anchor";
     private static final int MOST_PIECES_DEEP = 7;
-    private static final int WIDEST = 16;
+    static final int WIDEST = 16;
     /** How far pieces may be from the first, in blocks. */
     private static final int REACH = 80;
     /** How deep a hole below a structure is filled up. */
@@ -121,7 +121,7 @@ public final class GielinorStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        BlockPos site = new StructureSites(context, room, offLava).find();
+        BlockPos site = StructureSites.of(context, room, offLava).find(context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ());
         if (site == null) {
             return Optional.empty();
         }

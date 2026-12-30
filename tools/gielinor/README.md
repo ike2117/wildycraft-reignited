@@ -103,7 +103,7 @@ both go over into each other. `GielinorGround` has the heights.
   what it makes, and those for a stonecutter after what they take as well, so that none overwrites another.
 - The chaos temple, the obelisk and the Cinder Keep draw random numbers for their wear. One draw more or less changes every stone after it.
 - The obelisk and the chaos temple share the structure set `wilderness_sites`, so that they never meet. The Cinder Keep has a set of its own, as there are more of
-  them, with an `exclusion_zone` around the places of the other. A set can have only one of those, so a new landmark of the Wilderness should go into one of the two.
+  them. Its placement `wildycraft:wilderness` spreads them by the land and keeps off one other set, so a new landmark of the Wilderness should go into one of the two.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
 - A new wood of vanilla's needs an altar in `woods.py` and `WoodenAltars`. Until then its planks make the oak one.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
