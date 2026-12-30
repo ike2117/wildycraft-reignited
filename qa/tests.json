@@ -728,6 +728,51 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.lumbridge_everywhere",
+      "tags": [
+        "worldgen-map",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_ground",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_finished",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_places",
+      "tags": [
+        "worldgen-map",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_bridge_places",
+      "tags": [
+        "worldgen-map",
+        "lumbridge"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.seeds_near",
       "tags": [
         "worldgen-map"
@@ -1317,6 +1362,168 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.look_lumbridge",
+      "tags": [
+        "look",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "look-lumbridge_above.png",
+        "look-lumbridge_across.png",
+        "look-lumbridge_bank.png",
+        "look-lumbridge_land.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.lumbridge_castle",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "lumbridge_castle-river.png",
+        "lumbridge_castle-altar.png"
+      ],
+      "pictures": [
+        "lumbridge_castle-entrance.png",
+        "lumbridge_castle-stairs.png",
+        "lumbridge_castle-alley.png",
+        "lumbridge_castle-alley_arch.png",
+        "lumbridge_castle-water_gate.png",
+        "lumbridge_castle-water_gate_up.png",
+        "lumbridge_castle-windows.png",
+        "lumbridge_castle-gable.png",
+        "lumbridge_castle-tower_foot.png",
+        "lumbridge_castle-chapel.png",
+        "lumbridge_castle-gate.png",
+        "lumbridge_castle-arrival.png",
+        "lumbridge_castle-court.png",
+        "lumbridge_castle-smithy.png",
+        "lumbridge_castle-quay.png",
+        "lumbridge_castle-waterline.png",
+        "lumbridge_castle-aisle.png",
+        "lumbridge_castle-terrace_way.png",
+        "lumbridge_castle-terrace.png",
+        "lumbridge_castle-landing.png",
+        "lumbridge_castle-above.png"
+      ]
+    },
+    {
+      "id": "gielinor.lumbridge_dock",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "side": "server_without_pictures",
+      "screenshots": [],
+      "pictures": [
+        "lumbridge_dock-river.png",
+        "lumbridge_dock-approach.png",
+        "lumbridge_dock-quay.png",
+        "lumbridge_dock-stall.png",
+        "lumbridge_dock-fishing.png",
+        "lumbridge_dock-end.png",
+        "lumbridge_dock-waterline.png",
+        "lumbridge_dock-castle_side.png",
+        "lumbridge_dock-above.png"
+      ]
+    },
+    {
+      "id": "gielinor.lumbridge_bridge",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [],
+      "pictures": [
+        "lumbridge_bridge-river.png",
+        "lumbridge_bridge-house.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_lumbridge_bridge",
+      "tags": [
+        "look",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "look-lumbridge_bridge_approach.png",
+        "look-lumbridge_bridge_gate.png",
+        "look-lumbridge_bridge_across.png",
+        "look-lumbridge_bridge_inside.png",
+        "look-lumbridge_bridge_fishing.png",
+        "look-lumbridge_bridge_fishing_side.png",
+        "look-lumbridge_bridge_landing.png",
+        "look-lumbridge_bridge_waterline.png",
+        "look-lumbridge_bridge_castle_side.png",
+        "look-lumbridge_bridge_far_bank.png",
+        "look-lumbridge_bridge_above.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.lumbridge_bridge_stays",
+      "tags": [
+        "worldgen-chunks",
+        "lumbridge"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.lumbridge_short_bridge",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [],
+      "pictures": [
+        "lumbridge_bridge_south-river.png",
+        "lumbridge_bridge_south-waterline.png",
+        "lumbridge_bridge_south-far_bank.png"
+      ]
+    },
+    {
+      "id": "gielinor.lumbridge_bridge_east",
+      "tags": [
+        "worldgen-chunks",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [],
+      "pictures": [
+        "lumbridge_bridge_east-river.png",
+        "lumbridge_bridge_east-waterline.png",
+        "lumbridge_bridge_east-far_bank.png"
+      ]
+    },
+    {
+      "id": "gielinor.look_lumbridge_dock",
+      "tags": [
+        "look",
+        "visuals",
+        "lumbridge"
+      ],
+      "screenshots": [
+        "look-lumbridge_dock_west_river.png",
+        "look-lumbridge_dock_west_approach.png",
+        "look-lumbridge_dock_west_quay.png",
+        "look-lumbridge_dock_west_stall.png",
+        "look-lumbridge_dock_west_fishing.png",
+        "look-lumbridge_dock_west_end.png",
+        "look-lumbridge_dock_west_waterline.png",
+        "look-lumbridge_dock_west_castle_side.png",
+        "look-lumbridge_dock_west_above.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
       "id": "gielinor.look_wilderness",
       "tags": [
         "look",
@@ -1563,6 +1770,14 @@
       "id": "teleport.return_rules",
       "tags": [
         "teleport"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "teleport.lumbridge_arrival",
+      "tags": [
+        "teleport",
+        "lumbridge"
       ],
       "screenshots": []
     },

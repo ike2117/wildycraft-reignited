@@ -18,6 +18,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 *///?}
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,8 +59,12 @@ public final class NearbyStructures {
         return new NearbyStructures(region, chunkX, chunkZ, reaching(region, chunkX - BESIDE, chunkZ - BESIDE, chunkX + BESIDE, chunkZ + BESIDE));
     }
 
-    /** Whether a single place is no more than so many blocks from a structure, without looking at more chunks than that takes. */
-    static boolean isAnyNear(WorldGenLevel level, BlockPos pos, int distance) {
+    /**
+     * Whether a single place is no more than so many blocks from a structure, without looking at more chunks than that takes.
+     *
+     * @param anyHeight whether places above and below count too, however far. Otherwise the distance is for them as well.
+     */
+    static boolean isAnyNear(WorldGenLevel level, BlockPos pos, int distance, boolean anyHeight) {
         if (!(level instanceof WorldGenRegion region)) {
             return false;
         }
@@ -71,7 +76,13 @@ public final class NearbyStructures {
         int south = SectionPos.blockToSectionCoord(pos.getZ() + distance);
         boolean isClose = west >= chunkX - BESIDE && north >= chunkZ - BESIDE && east <= chunkX + BESIDE && south <= chunkZ + BESIDE;
         List<BoundingBox> found = isClose ? reaching(region, west, north, east, south) : starting(region, chunkX, chunkZ);
-        return touches(found, pos.getX(), pos.getZ(), distance);
+        for (int i = 0; i < found.size(); i++) {
+            BoundingBox box = found.get(i);
+            if ((anyHeight || pos.getY() >= box.minY() - distance && pos.getY() <= box.maxY() + distance) && isBeside(box, pos.getX(), pos.getZ(), distance)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The structures that reach into any of a few chunks, which have to be the one whose features are being placed or beside it. */
@@ -97,8 +108,8 @@ public final class NearbyStructures {
                 int z = ChunkPos.getZ(at);
                 // One that starts 9 chunks away may reach into the chunk beside this one, but the game does not let us ask about it.
                 StructureStart start = region.hasChunk(x, z) ? region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(each.getKey()) : null;
-                if (start != null && start.isValid() && !found.contains(start.getBoundingBox())) {
-                    found.add(start.getBoundingBox());
+                if (start != null && start.isValid()) {
+                    add(start, found);
                 }
             }
         }
@@ -133,18 +144,43 @@ public final class NearbyStructures {
     private static void collect(ChunkAccess chunk, List<BoundingBox> found) {
         for (StructureStart start : chunk.getAllStarts().values()) {
             if (start.isValid()) {
-                found.add(start.getBoundingBox());
+                add(start, found);
             }
+        }
+    }
+
+    /**
+     * One box for a whole structure. Only the bridge beside Lumbridge Castle counts piece by piece, as one box around all of it would keep much land bare
+     * that is not at it. Its pieces never move. Many of the game's do so while they are built, such as pyramids, huts and igloos, so what their boxes say
+     * depends on which chunks are finished.
+     */
+    private static void add(StructureStart start, List<BoundingBox> found) {
+        if (!(start.getStructure() instanceof LumbridgeBridgeStructure bridge)) {
+            addOnce(start.getBoundingBox(), found);
+            return;
+        }
+        for (StructurePiece piece : start.getPieces()) {
+            addOnce(bridge.adjustBoundingBox(piece.getBoundingBox()), found);
+        }
+    }
+
+    private static void addOnce(BoundingBox box, List<BoundingBox> found) {
+        if (!found.contains(box)) {
+            found.add(box);
         }
     }
 
     private static boolean touches(List<BoundingBox> boxes, int x, int z, int distance) {
         // By index, as every column of the Wilderness asks this several times.
         for (int i = 0; i < boxes.size(); i++) {
-            if (boxes.get(i).intersects(x - distance, z - distance, x + distance, z + distance)) {
+            if (isBeside(boxes.get(i), x, z, distance)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean isBeside(BoundingBox box, int x, int z, int distance) {
+        return box.intersects(x - distance, z - distance, x + distance, z + distance);
     }
 }

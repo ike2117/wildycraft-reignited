@@ -6,7 +6,10 @@ import io.github.ike2117.wildycraft.mixin.RespawnPosAngleAccessor;
 import io.github.ike2117.wildycraft.mixin.ServerPlayerInvoker;
 //?}
 import io.github.ike2117.wildycraft.world.GielinorWorld;
+import io.github.ike2117.wildycraft.world.LumbridgeCastleStructure;
+import io.github.ike2117.wildycraft.world.LumbridgeSite;
 import io.github.ike2117.wildycraft.world.carver.ArrivalArea;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +30,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** Finds where a home teleport ends: safe ground in the middle of Gielinor, or the place the player left from. */
+/** Finds where a home teleport ends: the court of Lumbridge Castle in Gielinor, or the place the player left from. */
 final class HomeTeleportSpots {
     record Destination(ServerLevel level, double x, double y, double z, float yaw, float pitch) {
     }
@@ -59,6 +62,8 @@ final class HomeTeleportSpots {
         ANY
     }
 
+    /** Those with room for the circle, the best first. */
+    private static final List<Pick> FLOOR_PICKS = List.of(Pick.CLEAR, Pick.BARE, Pick.ROOMY);
     /** How far from a place that is no longer safe to look for one that is, sideways and up and down. */
     private static final int RADIUS = 8;
     private static final int HEIGHT = 16;
@@ -73,13 +78,86 @@ final class HomeTeleportSpots {
     private HomeTeleportSpots() {
     }
 
-    /** Safe ground around Gielinor's origin, bare, flat and away from other players if there is any; null if none is safe. */
+    /**
+     * The court of Lumbridge Castle, or the closest safe ground to it that is left. Without a castle or anything safe around it, safe ground around
+     * Gielinor's origin. Bare, flat and away from other players if there is any; null if none is safe.
+     */
     @Nullable
     static Destination arrival(ServerLevel gielinor, Body body, float yaw, float pitch) {
+        LumbridgeSite site = siteInBounds(gielinor);
+        Destination court = site == null ? null : castleArrival(gielinor, site, body, yaw, pitch);
+        return court != null ? court : openGround(gielinor, BlockPos.ZERO, body, yaw, pitch);
+    }
+
+    /** The ground for the castle; null if there is none or the world's border leaves it out. */
+    @Nullable
+    private static LumbridgeSite siteInBounds(ServerLevel gielinor) {
+        LumbridgeSite site = LumbridgeSite.find(gielinor);
+        return site == null || !isBlockInBounds(gielinor, site.middle()) ? null : site;
+    }
+
+    /** Around the middle of the court. Those who land on that very floor look at the keep. In a world without the castle, on the ground for it. */
+    @Nullable
+    private static Destination castleArrival(ServerLevel gielinor, LumbridgeSite site, Body body, float yaw, float pitch) {
+        BlockPos court = LumbridgeCastleStructure.arrival(gielinor, site);
+        if (court == null) {
+            // That may be a hill with caves, if it is older than the level ground.
+            return openGround(gielinor, site.middle(), body, yaw, pitch);
+        }
+        // On this floor first, or whoever built a roof over it would arrive on top of that.
+        BlockPos feet = onFloor(gielinor, court, body);
+        if (feet != null) {
+            return at(gielinor, feet, site.river().toYRot(), pitch);
+        }
+        feet = nearby(gielinor, court, body);
+        feet = feet != null ? feet : onSurface(gielinor, court, body);
+        return feet == null ? null : at(gielinor, feet, yaw, pitch);
+    }
+
+    /** A place at the height of another with room for the circle, the closest to that; null if there is none. */
+    @Nullable
+    private static BlockPos onFloor(ServerLevel level, BlockPos middle, Body body) {
+        for (Pick pick : FLOOR_PICKS) {
+            for (int i = 0; i < columns(RADIUS); i++) {
+                BlockPos feet = middle.offset(column(i, false), 0, column(i, true));
+                if (isWithin(level.getWorldBorder(), standing(feet.getX(), 0, feet.getZ(), body)) && isPick(level, feet, body, pick)) {
+                    return feet;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Safe ground under the open sky; null if there is none. */
+    @Nullable
+    private static BlockPos onSurface(ServerLevel level, BlockPos middle, Body body) {
+        for (int i = 0; i < columns(HEIGHT); i++) {
+            int x = middle.getX() + column(i, false);
+            int z = middle.getZ() + column(i, true);
+            if (!isWithin(level.getWorldBorder(), standing(x, 0, z, body))) {
+                continue;
+            }
+            BlockPos feet = surface(level, x, z);
+            if (isSafe(level, feet, body)) {
+                return feet;
+            }
+        }
+        return null;
+    }
+
+    /** What to load for an arrival in Gielinor: a place close to where that will be. */
+    static BlockPos aroundArrival(ServerLevel gielinor) {
+        LumbridgeSite site = siteInBounds(gielinor);
+        return site == null ? BlockPos.ZERO : LumbridgeCastleStructure.aroundArrival(site);
+    }
+
+    /** The best place under the open sky, no more than {@link ArrivalArea#RADIUS} blocks from a column; null if none is safe. */
+    @Nullable
+    private static Destination openGround(ServerLevel gielinor, BlockPos middle, Body body, float yaw, float pitch) {
         for (Pick pick : Pick.values()) {
             for (int i = 0; i < columns(ArrivalArea.RADIUS); i++) {
-                int x = column(i, false);
-                int z = column(i, true);
+                int x = middle.getX() + column(i, false);
+                int z = middle.getZ() + column(i, true);
                 if (!isWithin(gielinor.getWorldBorder(), standing(x, 0, z, body))) {
                     continue;
                 }

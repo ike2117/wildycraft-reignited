@@ -1,0 +1,11 @@
+{
+  "structures": [
+    {
+      "structure": "wildycraft:lumbridge_castle",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "wildycraft:lumbridge"
+  }
+}

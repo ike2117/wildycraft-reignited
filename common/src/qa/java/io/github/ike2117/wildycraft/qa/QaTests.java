@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalLong;
 
 /** Every gameplay test by id, in the order of qa/tests.json. */
 final class QaTests {
@@ -72,6 +73,11 @@ final class QaTests {
         tests.put("gielinor.dry_sea", server.get("gielinor.dry_sea")::run);
         tests.put("gielinor.oases", server.get("gielinor.oases")::run);
         tests.put("gielinor.oases_meet", server.get("gielinor.oases_meet")::run);
+        tests.put("gielinor.lumbridge_everywhere", server.get("gielinor.lumbridge_everywhere")::run);
+        tests.put("gielinor.lumbridge_ground", server.get("gielinor.lumbridge_ground")::run);
+        tests.put("gielinor.lumbridge_finished", server.get("gielinor.lumbridge_finished")::run);
+        tests.put("gielinor.lumbridge_places", server.get("gielinor.lumbridge_places")::run);
+        tests.put("gielinor.lumbridge_bridge_places", server.get("gielinor.lumbridge_bridge_places")::run);
         tests.put("gielinor.seeds_near", server.get("gielinor.seeds_near")::run);
         tests.put("gielinor.craters", server.get("gielinor.craters")::run);
         tests.put("gielinor.seeds_far", server.get("gielinor.seeds_far")::run);
@@ -136,6 +142,16 @@ final class QaTests {
         tests.put("gielinor.volcano", GielinorTourTests::volcano);
         tests.put("gielinor.wilderness_lava", server.get("gielinor.wilderness_lava")::run);
         tests.put("gielinor.look_misthalin", GielinorLookTests::misthalin);
+        tests.put("gielinor.look_lumbridge", LumbridgeLookTests::look);
+        tests.put("gielinor.lumbridge_castle", LumbridgeCastleTests::generates);
+        tests.put("gielinor.lumbridge_dock", LumbridgeBridgeTests::dock);
+        tests.put("gielinor.lumbridge_bridge", LumbridgeBridgeTests::bridge);
+        tests.put("gielinor.look_lumbridge_bridge", LumbridgeBridgeTests::lookAtBridge);
+        // After the pictures, as it takes the boats and the fish away.
+        tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
+        tests.put("gielinor.lumbridge_short_bridge", LumbridgeBridgeTests::shortBridge);
+        tests.put("gielinor.lumbridge_bridge_east", LumbridgeBridgeTests::eastBridge);
+        tests.put("gielinor.look_lumbridge_dock", LumbridgeBridgeTests::otherDock);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);
@@ -157,9 +173,25 @@ final class QaTests {
         tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
         tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
         tests.put("teleport.return_rules", HomeTeleportTests::returnRules);
+        tests.put("teleport.lumbridge_arrival", HomeTeleportTests::lumbridgeArrival);
         tests.put("teleport.client_rules", HomeTeleportTests::clientRules);
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
         return tests;
+    }
+
+    /**
+     * The world seed a test runs in, or empty for the usual test world (seed 42). Consecutive tests on the same world
+     * share it without closing and reopening the usual world in between.
+     */
+    static OptionalLong worldOf(String id) {
+        return switch (id) {
+            case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
+                    OptionalLong.of(LumbridgeBridgeTests.USUAL);
+            case "gielinor.lumbridge_short_bridge" -> OptionalLong.of(LumbridgeBridgeTests.NARROW);
+            case "gielinor.lumbridge_bridge_east" -> OptionalLong.of(LumbridgeBridgeTests.SHORT);
+            case "gielinor.look_lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeTests.WIDE);
+            default -> OptionalLong.empty();
+        };
     }
 }

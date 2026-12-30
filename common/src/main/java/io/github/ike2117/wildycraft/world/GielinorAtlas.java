@@ -242,6 +242,13 @@ final class GielinorAtlas {
     private final Land[] overseas;
     private final Cone[] cones;
     private final Reach[] rivers;
+    private final Reach[] lum;
+    private final Anchor[] deserts;
+    private final Anchor[] nonDeserts;
+    private final double landMinX;
+    private final double landMaxX;
+    private final double landMinZ;
+    private final double landMaxZ;
     private final Cone volcano;
     private final @Nullable Oval whiteWolf;
     private final Oval peaks;
@@ -249,6 +256,8 @@ final class GielinorAtlas {
     private final LavaRivers lavaRivers;
     private final GielinorLayout layout;
     private final GielinorOases oases;
+    /** Null on a map that nobody uses yet. */
+    private final @Nullable LumbridgeSite lumbridge;
     /** Beyond these distances no warp can bring a position back to where the map, or its climate, counts. */
     private final double end;
     private final double climateEnd;
@@ -256,12 +265,14 @@ final class GielinorAtlas {
     private final ThreadLocal<AtlasPlaces> places;
 
     GielinorAtlas(GielinorLayout layout, NormalNoise borders) {
-        this(layout, borders, GielinorOases.NONE);
+        this(layout, borders, GielinorOases.NONE, null, null);
     }
 
-    private GielinorAtlas(GielinorLayout layout, NormalNoise borders, GielinorOases oases) {
+    private GielinorAtlas(GielinorLayout layout, NormalNoise borders, GielinorOases oases,
+                          @Nullable LumbridgeSite lumbridge, @Nullable LavaRivers plannedLava) {
         this.layout = layout;
         this.oases = oases;
+        this.lumbridge = lumbridge;
         this.seed = layout.seed();
         this.borders = borders;
         this.lands = layout.lands().toArray(Land[]::new);
@@ -278,13 +289,22 @@ final class GielinorAtlas {
         this.overseas = layout.lands().stream().filter(land -> isles.containsKey(land.isle())).toArray(Land[]::new);
         this.cones = layout.cones().toArray(Cone[]::new);
         this.rivers = layout.rivers().toArray(Reach[]::new);
+        this.lum = layout.rivers().stream().filter(reach -> reach.river() == GielinorLayout.River.LUM).toArray(Reach[]::new);
+        this.deserts = layout.anchors().stream().filter(a -> a.biome() == GielinorBiome.KHARIDIAN_DESERT && !isles.containsValue(a.biome())).toArray(Anchor[]::new);
+        this.nonDeserts = layout.anchors().stream().filter(a -> a.biome() != GielinorBiome.KHARIDIAN_DESERT && !isles.containsValue(a.biome())).toArray(Anchor[]::new);
+        double[] bounds = landBounds(this.lands);
+        this.landMinX = bounds[0];
+        this.landMaxX = bounds[1];
+        this.landMinZ = bounds[2];
+        this.landMaxZ = bounds[3];
         this.volcano = layout.volcano();
         this.whiteWolf = layout.whiteWolf();
         this.peaks = layout.peaks();
         this.regions = layout.anchors().stream().map(Anchor::biome).collect(Collectors.toUnmodifiableSet());
         this.end = farthest(RIM);
         this.climateEnd = farthest(CLIMATE_RIM);
-        this.lavaRivers = LavaRivers.plan(seed, layout.cones().stream().filter(cone -> !cone.equals(volcano)).toList(),
+        this.lavaRivers = plannedLava != null ? plannedLava : LavaRivers.plan(seed,
+                layout.cones().stream().filter(cone -> !cone.equals(volcano)).toList(),
                 new LavaRivers.Land() {
                     @Override
                     public boolean isWild(double wx, double wz) {
@@ -298,9 +318,71 @@ final class GielinorAtlas {
                 });
     }
 
-    /** The same map with oases in its desert. Their places depend on all else, so they come last, and only on a map that is used. */
-    GielinorAtlas withOases() {
-        return new GielinorAtlas(layout, borders, GielinorOases.plan(this));
+    /** Axis-aligned box that holds every land ellipse, expanded by the farthest a warp can move a point. */
+    private static double[] landBounds(Land[] lands) {
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY;
+        double maxZ = Double.NEGATIVE_INFINITY;
+        for (Land land : lands) {
+            Oval oval = land.oval();
+            double reach = Math.max(oval.along(), oval.across()) + WARP;
+            minX = Math.min(minX, oval.x() - reach);
+            maxX = Math.max(maxX, oval.x() + reach);
+            minZ = Math.min(minZ, oval.z() - reach);
+            maxZ = Math.max(maxZ, oval.z() + reach);
+        }
+        return new double[] {minX, maxX, minZ, maxZ};
+    }
+
+    /**
+     * The same map with oases in its desert and the ground for Lumbridge Castle. Their places depend on all else, so they come last,
+     * and only on a map that is used.
+     */
+    GielinorAtlas withPlaces() {
+        return new GielinorAtlas(layout, borders, GielinorOases.plan(this), LumbridgeSites.plan(this), lavaRivers);
+    }
+
+    @Nullable LumbridgeSite lumbridge() {
+        return lumbridge;
+    }
+
+    /** What the ground for Lumbridge Castle adds to the offset, which is nothing nearly everywhere. */
+    double levelled(double x, double z, DensityFunction offset, DensityFunction.FunctionContext context) {
+        return lumbridge == null || !lumbridge.reaches(x, z) ? 0 : lumbridge.level(borders, x, z, offset.compute(context));
+    }
+
+    /** How far the 3D noise may move the ground from its planned height there, in units of the offset. */
+    double leeway(double x, double z, DensityFunction offset, DensityFunction.FunctionContext context) {
+        return lumbridge == null || !lumbridge.reaches(x, z) ? LumbridgeSite.FREE : lumbridge.leeway(borders, x, z, offset.compute(context));
+    }
+
+    /** How many blocks a position in the world is from the middle of the Lum, as the map has it. */
+    double toLum(double x, double z) {
+        Place at = warped(x, z);
+        return toLumWarped(at.wx(), at.wz());
+    }
+
+    private double toLumWarped(double wx, double wz) {
+        double nearest = Double.MAX_VALUE;
+        for (Reach reach : lum) {
+            nearest = Math.min(nearest, reach.distanceTo(wx, wz));
+        }
+        return nearest;
+    }
+
+    /** Exact lower bound on {@link #toLum} from the triangle inequality, without evaluating border noise. */
+    double toLumLowerBound(double x, double z) {
+        return toLumWarped(x, z) - 1.415 * most(x, z);
+    }
+
+    /** Whether a position in the world is in Misthalin, away from the sea and from all rivers but the Lum. */
+    boolean isMisthalin(double x, double z) {
+        Place at = warped(x, z);
+        double wx = at.wx();
+        double wz = at.wz();
+        return region(wx, wz) == GielinorBiome.MISTHALIN_PLAINS && parted(wx, wz) > SHORE_STRIP
+                && (toRiver(wx, wz) > RIVER_VALLEY || toRiver(wx, wz) >= toLumWarped(wx, wz));
     }
 
     GielinorOases oases() {
@@ -309,9 +391,35 @@ final class GielinorAtlas {
 
     /** Whether a position in the world is in the map's Kharidian Desert, away from the sea and the rivers. */
     boolean isDesert(double x, double z) {
-        double wx = warpX(x, z);
-        double wz = warpZ(x, z);
+        if (!mayBeDesert(x, z)) {
+            return false;
+        }
+        Place at = warped(x, z);
+        double wx = at.wx();
+        double wz = at.wz();
         return region(wx, wz) == GielinorBiome.KHARIDIAN_DESERT && parted(wx, wz) > SHORE_STRIP && toRiver(wx, wz) > RIVER_VALLEY;
+    }
+
+    /** Exact fast-reject before evaluating border noise: false only when no possible warp can land in the desert. */
+    private boolean mayBeDesert(double x, double z) {
+        if (deserts.length == 0 || x < landMinX || x > landMaxX || z < landMinZ || z > landMaxZ) {
+            return false;
+        }
+        double maxShift = 1.415 * WARP;
+        double desertLow = Double.POSITIVE_INFINITY;
+        for (Anchor anchor : deserts) {
+            Oval oval = anchor.oval();
+            double dist = Math.hypot(x - oval.x(), z - oval.z());
+            desertLow = Math.min(desertLow, Math.max(0, dist - maxShift) / Math.max(oval.along(), oval.across()));
+        }
+        for (Anchor anchor : nonDeserts) {
+            Oval oval = anchor.oval();
+            double dist = Math.hypot(x - oval.x(), z - oval.z());
+            if ((dist + maxShift) / oval.narrowest() < desertLow) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a position in the world is in an oasis. */

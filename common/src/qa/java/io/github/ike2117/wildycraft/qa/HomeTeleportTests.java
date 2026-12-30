@@ -17,7 +17,10 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -46,6 +49,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 //? if >=1.21 {
@@ -67,6 +71,10 @@ import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 //? if >=26.1 {
 import net.minecraft.world.level.storage.LevelData;
 //?}
@@ -80,6 +88,12 @@ final class HomeTeleportTests {
     private static final double X = 2.25;
     private static final double Y = QaSuite.FLOOR + 1;
     private static final double Z = 3.75;
+    private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    /** In the castle, where people arrive, how far around that a place is looked for on the same floor, and how far at all. */
+    private static final BlockPos COURT = new BlockPos(-5, 1, 0);
+    private static final int COURT_RADIUS = 8;
+    private static final int COURT_REACH = 16;
+    private static final int HILL = 11;
     private static final float YAW = 37;
     private static final float PITCH = 12;
     /** Loading Gielinor takes real time, in which many ticks pass. */
@@ -89,13 +103,15 @@ final class HomeTeleportTests {
     private static final int CORNERS = 4;
     /** A world border that runs between two chunks. */
     private static final int EDGE = 4800;
+    /** One around Gielinor's origin that leaves out the castle. */
+    private static final int CLOSE_BORDER = 40;
     private static final int[] CAST_PICTURES = {4, 24, 45, 65, 85, 105, 122, 140, 158, 172, 190, 215, 235, 246, 252};
     private static final int[] ARRIVAL_PICTURES = {4, 14, 26, 38, 50, 62, 74, 90};
     private static final int[] GEAR_PICTURES = {45, 105, 172};
 
     private final QaContext q;
-    /** Where this test has put ground in Gielinor to stand on, only for the server thread. */
-    private BlockPos platform;
+    /** What was where this test has put ground in Gielinor to stand on, only for the server thread. */
+    private final Map<BlockPos, BlockState> platform = new LinkedHashMap<>();
 
     private HomeTeleportTests(QaContext q) {
         this.q = q;
@@ -131,8 +147,9 @@ final class HomeTeleportTests {
         QaContext.equal(saved, new SavedReturn(OVERWORLD, X, Y, Z, YAW, PITCH), "the way back");
         q.server(() -> {
             ServerPlayer player = q.player();
-            QaContext.check(Math.abs(player.getX()) <= ArrivalArea.RADIUS + 1 && Math.abs(player.getZ()) <= ArrivalArea.RADIUS + 1,
-                    "arrived at " + player.position());
+            LumbridgeCastle castle = LumbridgeCastle.find(ServerCompat.level(player));
+            QaContext.equal(player.blockPosition(), castle.at(COURT), "the court of the castle, where they arrived");
+            QaContext.near(Mth.wrapDegrees(player.getYRot() - castle.site().river().toYRot()), 0, 0.01, "the way they look, from that to the keep");
             QaContext.check(player.onGround() || !player.level().noCollision(player.getBoundingBox().move(0, -0.1, 0)),
                     "arrived in the air at " + player.position());
             QaContext.near(player.getHealth(), player.getMaxHealth(), 0, "health after arriving");
@@ -594,6 +611,128 @@ final class HomeTeleportTests {
             QaContext.equal(data.returnPoint(), saved, "the way back after " + why);
             QaContext.equal(data.cooldownUntil(), 0L, "the cooldown after " + why);
         });
+    }
+
+    // ---- The court of Lumbridge Castle ----
+
+    /** Whatever players have done to the court, whoever arrives is safe, and as close to its middle as that allows. */
+    static void lumbridgeArrival(QaContext q) {
+        HomeTeleportTests test = new HomeTeleportTests(q);
+        try {
+            q.server(() -> test.changedCourt(LumbridgeCastle.find(level(q))));
+            q.server(() -> test.withoutCastle(LumbridgeCastle.find(level(q))));
+            test.crowdedCourt();
+            test.withBorder(GielinorWorld.GIELINOR, 0, 2 * CLOSE_BORDER, () -> q.server(() -> {
+                QaContext.equal(spots("aroundArrival", level(q)), BlockPos.ZERO, "what is loaded with the castle beyond the border");
+                String found = describe(test.arrivalAt(level(q)));
+                String[] parts = found.split(" ");
+                QaContext.check(parts.length == 4 && Math.abs(Double.parseDouble(parts[1])) <= ArrivalArea.RADIUS + 1
+                        && Math.abs(Double.parseDouble(parts[3])) <= ArrivalArea.RADIUS + 1, "with the castle beyond the border, the arrival is " + found);
+            }));
+        } finally {
+            test.tidy();
+        }
+    }
+
+    private static ServerLevel level(QaContext q) {
+        return GielinorMap.level(q);
+    }
+
+    private Object arrivalAt(ServerLevel level) throws ReflectiveOperationException {
+        return spots("arrival", level, body(0.6, 1.8), YAW, PITCH);
+    }
+
+    private void changedCourt(LumbridgeCastle castle) throws ReflectiveOperationException {
+        ServerLevel level = level(q);
+        BlockPos court = castle.at(COURT);
+        QaContext.equal(feet(level), court, "the arrival in the court as it was built");
+        QaContext.near((float) QaReflect.call(arrivalAt(level), "yaw"), castle.site().river().toYRot(), 0.01, "the way they look");
+        changed(level, court.offset(-1, 0, -1), court.offset(1, 3, 1), Blocks.STONE, () -> sameFloor(level, court, "beside a block of stone"));
+        changed(level, court.offset(-COURT_RADIUS, 4, -COURT_RADIUS), court.offset(COURT_RADIUS, 4, COURT_RADIUS), Blocks.STONE,
+                () -> QaContext.equal(feet(level), court, "the arrival below a roof"));
+        changed(level, court.offset(-3, -3, -3), court.offset(3, -1, 3), Blocks.AIR, () -> sameFloor(level, court, "beside a pit"));
+        changed(level, court.offset(-3, -1, -3), court.offset(3, 0, 3), Blocks.LAVA, () -> sameFloor(level, court, "beside lava"));
+        changed(level, court.offset(-COURT_RADIUS, 0, -COURT_RADIUS), court.offset(COURT_RADIUS, 1, COURT_RADIUS), Blocks.STONE,
+                () -> QaContext.equal(feet(level), court.above(2), "the arrival on a court that was filled up"));
+        changed(level, court.offset(-COURT_RADIUS, -COURT_REACH - 1, -COURT_RADIUS), court.offset(COURT_RADIUS, COURT_REACH + 2, COURT_RADIUS), Blocks.LAVA, () -> {
+            BlockPos feet = feet(level);
+            int away = Math.max(Math.abs(feet.getX() - court.getX()), Math.abs(feet.getZ() - court.getZ()));
+            // On one of the walls or beyond them.
+            QaContext.check(away <= COURT_REACH && level.getBlockState(feet).getFluidState().isEmpty()
+                    && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP),
+                    "with the whole court full of lava, the arrival is at " + feet.toShortString() + ", " + away + " blocks away");
+        });
+        QaContext.equal(feet(level), court, "the arrival after all was put back");
+    }
+
+    /** As in a world whose land there is older than the castle and its level ground: a hill with a cave at the height where that would be. */
+    private void withoutCastle(LumbridgeCastle castle) throws ReflectiveOperationException {
+        ServerLevel level = level(q);
+        BlockPos middle = castle.site().middle();
+        ChunkAccess chunk = level.getChunk(middle);
+        Map<Structure, StructureStart> starts = new HashMap<>(chunk.getAllStarts());
+        chunk.setAllStarts(Map.of());
+        try {
+            changed(level, middle.offset(-COURT_RADIUS, 0, -COURT_RADIUS), middle.offset(COURT_RADIUS, HILL, COURT_RADIUS), Blocks.STONE,
+                    () -> changed(level, middle.offset(-3, 0, -3), middle.offset(3, 2, 3), Blocks.AIR, () -> {
+                        BlockPos feet = feet(level);
+                        int away = Math.max(Math.abs(feet.getX() - middle.getX()), Math.abs(feet.getZ() - middle.getZ()));
+                        QaContext.check(away <= COURT_RADIUS && feet.getY() > middle.getY() + HILL
+                                && feet.getY() == level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()),
+                                "without a castle, the arrival on a hill around " + middle.toShortString() + " is at " + feet.toShortString());
+                    }));
+        } finally {
+            chunk.setAllStarts(starts);
+        }
+        QaContext.equal(feet(level), castle.at(COURT), "the arrival once the castle is back");
+    }
+
+    /** Not a place in the air or in something that harms, as the look for one has checked, but on the court's own floor. */
+    private void sameFloor(ServerLevel level, BlockPos court, String what) throws ReflectiveOperationException {
+        BlockPos feet = feet(level);
+        QaContext.check(feet.getY() == court.getY() && !feet.equals(court) && feet.distManhattan(court) <= 2 * COURT_RADIUS,
+                "the arrival " + what + " is at " + feet.toShortString() + " and not close to " + court.toShortString());
+        QaContext.check(level.getBlockState(feet).getFluidState().isEmpty() && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP),
+                "the arrival " + what + " is not safe at " + feet.toShortString());
+    }
+
+    private BlockPos feet(ServerLevel level) throws ReflectiveOperationException {
+        Object to = arrivalAt(level);
+        QaContext.check(to != null, "no arrival at all");
+        return BlockPos.containing((double) QaReflect.call(to, "x"), (double) QaReflect.call(to, "y"), (double) QaReflect.call(to, "z"));
+    }
+
+    /** Fills a box for as long as something is checked, all within one tick, so that nothing flows or falls. What chests hold stays. */
+    private static void changed(ServerLevel level, BlockPos from, BlockPos to, Block block, QaServerContext.Action check) throws ReflectiveOperationException {
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            if (level.getBlockEntity(pos) == null) {
+                before.put(pos.immutable(), level.getBlockState(pos));
+            }
+        }
+        try {
+            before.keySet().forEach(pos -> level.setBlock(pos, block.defaultBlockState(), QUIETLY));
+            check.run();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        } finally {
+            before.forEach((pos, state) -> level.setBlock(pos, state, QUIETLY));
+        }
+    }
+
+    /** Somebody who stands in the middle has the next one land beside them. */
+    private void crowdedCourt() {
+        BlockPos court = q.server(() -> LumbridgeCastle.find(level(q)).at(COURT));
+        q.cmd("execute in wildycraft:gielinor run tp @s " + (court.getX() + 0.5) + " " + court.getY() + " " + (court.getZ() + 0.5));
+        q.waitClient("Gielinor", PATIENCE, () -> q.mc.level != null && q.mc.level.dimension() == GielinorWorld.GIELINOR);
+        q.server(() -> {
+            BlockPos feet = feet(level(q));
+            QaContext.check(feet.getY() == court.getY() && feet.distSqr(court) >= 9, "with somebody at " + court.toShortString() + " the next one arrives at "
+                    + feet.toShortString());
+        });
+        GielinorVisit.leave(q);
     }
 
     // ---- The player's own game ----
@@ -1322,25 +1461,24 @@ final class HomeTeleportTests {
     private void groundInGielinor() {
         q.server(() -> {
             BlockPos feet = q.player().blockPosition();
-            platform = feet;
             ServerLevel level = ServerCompat.level(q.player());
             for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 2, 1))) {
-                level.setBlockAndUpdate(pos, (pos.getY() < feet.getY() ? Blocks.DIRT
-                        : Blocks.AIR).defaultBlockState());
+                platform.putIfAbsent(pos.immutable(), level.getBlockState(pos));
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 2, 1))) {
+                level.setBlock(pos, (pos.getY() < feet.getY() ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), QUIETLY);
             }
         });
         q.waitServer("the ground in Gielinor", 100, () -> q.player().onGround());
     }
 
-    /** Or the next arrival would be on it. */
+    /** Or the next arrival would find a hole in the court. */
     private void clearPlatform() {
         ServerLevel gielinor = q.level().getServer().getLevel(GielinorWorld.GIELINOR);
-        if (platform != null && gielinor != null) {
-            for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-1, -1, -1), platform.offset(1, -1, 1))) {
-                gielinor.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-            }
+        if (gielinor != null) {
+            platform.forEach((pos, block) -> gielinor.setBlock(pos, block, QUIETLY));
         }
-        platform = null;
+        platform.clear();
     }
 
     private void cast() {

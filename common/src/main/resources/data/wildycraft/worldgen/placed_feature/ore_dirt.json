@@ -21,6 +21,10 @@
       }
     },
     {
+      "type": "wildycraft:away_from_structures",
+      "any_height": false
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

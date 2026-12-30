@@ -83,7 +83,12 @@ public final class GielinorBiomeSource extends BiomeSource {
         if (GielinorClimate.isSea(continents, height)) {
             return GielinorBiome.GIELINOR_OCEAN;
         }
-        if (GielinorAtlas.of(sampler).isOasis(context.blockX(), context.blockZ())) {
+        GielinorAtlas atlas = GielinorAtlas.of(sampler);
+        LumbridgeSite lumbridge = atlas.lumbridge();
+        if (lumbridge != null && lumbridge.covers(context.blockX(), context.blockZ(), 0)) {
+            return GielinorBiome.MISTHALIN_PLAINS;
+        }
+        if (atlas.isOasis(context.blockX(), context.blockZ())) {
             return GielinorBiome.KHARIDIAN_OASIS;
         }
         double erosion = sampler.erosion().compute(context);

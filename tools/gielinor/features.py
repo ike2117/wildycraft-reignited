@@ -14,6 +14,8 @@ BIOME = modifier("biome")
 OFF_RIVERS = {"type": "wildycraft:away_from_lava_rivers"}
 # Draws no random number, so it moves nothing.
 OFF_STRUCTURES = {"type": "wildycraft:away_from_structures"}
+# Only from 16 blocks below the structure to 16 above it.
+BESIDE_STRUCTURES = {**OFF_STRUCTURES, "any_height": False}
 
 
 def count(number):
@@ -276,8 +278,8 @@ def placed():
     low_chance, low_lava = lava_lake_heights(0, 62)
     high_chance, high_lava = lava_lake_heights(63, HILLTOP)
 
-    def vein(name, number, height):
-        return feature(name, count(number), SQUARE, height, BIOME)
+    def vein(name, number, height, *more):
+        return feature(name, count(number), SQUARE, height, *more, BIOME)
 
     def pool(chance):
         return feature("lake_lava_basalt", rarity(chance), SQUARE, on("WORLD_SURFACE_WG"), OFF_RIVERS, OFF_STRUCTURES, BIOME)
@@ -305,16 +307,19 @@ def placed():
         # Once for each chunk, and looks at all of it.
         "crater_lava": feature("crater_lava"),
         # 1.6.4's veins: tries per chunk and heights. Gold, diamonds and lapis lazuli have a fifth more tries than there.
-        "ore_dirt": vein("ore_dirt", 20, heights("uniform", 0, HILLTOP)),
-        "ore_gravel": vein("ore_gravel", 10, heights("uniform", 0, HILLTOP)),
-        "ore_coal": vein("ore_coal", 20, heights("uniform", 0, HILLTOP)),
-        "ore_iron": vein("ore_iron", 20, heights("uniform", 0, 63)),
+        # The veins that reach up to the surface keep off structures, as they would be in the stone and andesite of walls: those of the
+        # chunks beside a structure's come after it, whatever its step is.
+        # Deeper down there are as many as anywhere.
+        "ore_dirt": vein("ore_dirt", 20, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_gravel": vein("ore_gravel", 10, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_coal": vein("ore_coal", 20, heights("uniform", 0, HILLTOP), BESIDE_STRUCTURES),
+        "ore_iron": vein("ore_iron", 20, heights("uniform", 0, 63), BESIDE_STRUCTURES),
         "ore_gold": vein("ore_gold", varying((2, 3), (3, 2)), heights("uniform", 0, 31)),
         "ore_redstone": vein("ore_redstone", 8, heights("uniform", 0, 15)),
         "ore_diamond": vein("ore_diamond", varying((1, 4), (2, 1)), heights("uniform", 0, 15)),
         "ore_lapis": vein("ore_lapis", varying((1, 4), (2, 1)), heights("trapezoid", 0, 30)),
         # Newer metals, and what each region is known for.
-        "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96)),
+        "ore_copper": vein("ore_copper", 6, heights("uniform", 16, 96), BESIDE_STRUCTURES),
         # As in vanilla's mountains: more of it the higher the ground, up to a height that few mountains have. Vanilla tries
         # 100 times, from -16 to 480 with the most at 232, and some 14 of those are in the ground of its mountains. These heights
         # have the most at 200, and put about as many into Troll Country.
@@ -338,11 +343,11 @@ def placed():
         # Like rivers and cracks, once for each chunk.
         "war_craters": feature("war_craters"),
         "warzone": feature("warzone"),
-        "trees_misthalin_plains": wood("trees_misthalin_plains", (0, 14), (1, 5), (3, 2)),
-        "trees_misthalin_woods": wood("trees_misthalin_woods", (3, 4), (5, 5), (6, 3)),
+        "trees_misthalin_plains": wood("trees_misthalin_plains", (0, 14), (1, 5), (3, 2), more=(OFF_STRUCTURES,)),
+        "trees_misthalin_woods": wood("trees_misthalin_woods", (3, 4), (5, 5), (6, 3), more=(OFF_STRUCTURES,)),
         # They look for water themselves, and most find none.
-        "willows": wood("willow", (4, 1), (6, 1)),
-        "shrubs": wood("shrub", (0, 4), (1, 3), (4, 2)),
+        "willows": wood("willow", (4, 1), (6, 1), more=(OFF_STRUCTURES,)),
+        "shrubs": wood("shrub", (0, 4), (1, 3), (4, 2), more=(OFF_STRUCTURES,)),
         "flowers_misthalin": feature("flowers_misthalin", rarity(3), SQUARE, on("MOTION_BLOCKING"), BIOME),
         "fossil_island": feature("fossil_island", weighted((5, 1), (7, 1)), SQUARE, on("OCEAN_FLOOR"), BIOME),
         "fossil_toadstools": feature("fossil_toadstools", SQUARE, on("MOTION_BLOCKING"), BIOME),

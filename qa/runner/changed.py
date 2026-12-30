@@ -239,6 +239,15 @@ def _rules() -> tuple[_Rule, ...]:
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
         ),
         _Rule(
+            name="lumbridge castle",
+            # With its bridge or dock. The ground, LumbridgeSite, is a matter of the map: see below.
+            match=lambda p: ("/world/Lumbridge" in f"/{p}" and "/world/LumbridgeSite" not in f"/{p}")
+            or p.endswith("/ChunkGeneratorMixin.java") or ("lumbridge_" in p.lower() and _is_asset_or_data(p.lower())),
+            suites=("teleport",),
+            tags=("lumbridge",),
+            pictures_for=lambda _p: ("lumbridge",),
+        ),
+        _Rule(
             name="gielinor carvers",
             match=lambda p: "/world/carver/" in f"/{p}",
             tags=("worldgen-chunks",),
@@ -257,6 +266,7 @@ def _rules() -> tuple[_Rule, ...]:
             name="gielinor worldgen",
             match=lambda p: (
                 "/world/Gielinor" in f"/{p}"
+                or "/world/LumbridgeSite" in f"/{p}"
                 or "/data/wildycraft/worldgen/" in f"/{p}"
                 or "/data/wildycraft/tags/worldgen/" in f"/{p}"
                 or "/data/wildycraft/dimension/" in f"/{p}"

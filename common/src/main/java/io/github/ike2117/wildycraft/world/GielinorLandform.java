@@ -44,6 +44,10 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         TAR,
         /** What the hollows of oases add to it. This one looks at the offset itself, too. */
         OASES,
+        /** What the ground for Lumbridge Castle adds to it. This one looks at the offset itself, too. */
+        LUMBRIDGE,
+        /** How far the 3D noise may move the ground from its planned height, in units of the offset. It is free but for that place. */
+        LEEWAY,
         /** What the steps of Trollheim add to it, or take away. This one looks at the offset itself and not at a noise. */
         TERRACES,
         /** 1 around the origin, 0 elsewhere. */
@@ -53,7 +57,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
 
         /** Whether this is something that the map adds to the land, so that there is none beyond the map. */
         private boolean isAdded() {
-            return this == DUNES || this == MESAS || this == MOUNDS || this == TAR || this == OASES || this == TERRACES;
+            return this == DUNES || this == MESAS || this == MOUNDS || this == TAR || this == OASES || this == LUMBRIDGE || this == TERRACES;
         }
 
         /** Whether the map adds nothing here whatever the noise is, so that nobody has to ask for that. */
@@ -82,18 +86,24 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         }
         if (source == null) {
             // The game asks for no terrain before it has seeded the noises, and until then they are all zero.
-            return noise.compute(context);
+            return channel == Channel.LEEWAY ? LumbridgeSite.FREE : noise.compute(context);
         }
         if (AtlasInquiry.isAbout(context.blockX())) {
             AtlasInquiry.answer(source);
             return noise.compute(context);
         }
         GielinorAtlas atlas = source.get();
+        if (channel == Channel.LEEWAY) {
+            return atlas.leeway(x, z, noise, context);
+        }
         if (atlas.offTheMap(x, z)) {
             return channel.isAdded() ? 0 : noise.compute(context);
         }
         if (channel == Channel.OASES) {
             return atlas.hollows(x, z, noise.compute(context));
+        }
+        if (channel == Channel.LUMBRIDGE) {
+            return atlas.levelled(x, z, noise, context);
         }
         double wx = atlas.warpX(x, z);
         double wz = atlas.warpZ(x, z);
@@ -112,7 +122,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
             case MOUNDS -> atlas.mounds(wx, wz, value);
             case TAR -> atlas.tar(wx, wz, value);
             case TERRACES -> atlas.terraces(wx, wz, value);
-            case HEART, OASES -> throw new IllegalStateException("handled above");
+            case HEART, OASES, LUMBRIDGE, LEEWAY -> throw new IllegalStateException("handled above");
         };
     }
 

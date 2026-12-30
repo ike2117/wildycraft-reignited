@@ -19,6 +19,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |
 | `chaos_temple.py` | The blocks of the Wilderness's chaos temple |
+| `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
 | `nbt.py` | A small writer for the binary format of templates |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
@@ -76,6 +77,8 @@ change to that noise, or to the coasts and the warp in `GielinorAtlas`, moves th
 - The oases are hollows in the desert at places that `GielinorOases` picks for each map. It says where their biome is, and the
   channel `oases` of `landform` lowers the ground, which `offset.json` adds to the density function `land`. What the ground is made of
   follows from its height, in `surface.py`.
+- The level ground for Lumbridge Castle (`LumbridgeSite` in Java) is the channel `lumbridge` of `landform`, which `offset.json` adds last of all, and
+  `leeway`, which limits the 3D noise there in `levelled()` in `terrain.py`. Everywhere else that limit is beyond any density, so it changes nothing.
 - The dimension is 384 blocks high from Y 0 (`MIN_Y` and `HEIGHT` in `terrain.py`), so its caves, ores and lava keep their heights
   from the bottom. Only the mountains use what is above Y 256: Troll Country, the inland fells of the Fremennik and the volcanoes. The
   tests `gielinor.height`, `gielinor.peaks` and `gielinor.summit` check it. `CLOUDS` in `terrain.py` only reaches 26.1 and later. The Java

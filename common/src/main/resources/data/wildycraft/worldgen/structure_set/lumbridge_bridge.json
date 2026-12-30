@@ -1,0 +1,11 @@
+{
+  "structures": [
+    {
+      "structure": "wildycraft:lumbridge_bridge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "wildycraft:lumbridge_bridge"
+  }
+}

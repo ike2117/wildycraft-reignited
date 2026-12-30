@@ -3,54 +3,14 @@
   "argument": {
     "type": "minecraft:cache_2d",
     "argument": {
-      "type": "minecraft:min",
-      "argument1": {
-        "type": "minecraft:max",
-        "argument1": {
-          "type": "minecraft:add",
-          "argument1": -0.50390625,
-          "argument2": {
-            "type": "minecraft:mul",
-            "argument1": 0.0015625,
-            "argument2": {
-              "type": "minecraft:add",
-              "argument1": 150.0,
-              "argument2": {
-                "type": "minecraft:mul",
-                "argument1": 1000.0,
-                "argument2": "wildycraft:gielinor/continents"
-              }
-            }
-          }
-        },
-        "argument2": {
-          "type": "minecraft:add",
-          "argument1": -0.91015625,
-          "argument2": {
-            "type": "minecraft:mul",
-            "argument1": 0.03125,
-            "argument2": {
-              "type": "minecraft:add",
-              "argument1": 150.0,
-              "argument2": {
-                "type": "minecraft:mul",
-                "argument1": 1000.0,
-                "argument2": "wildycraft:gielinor/continents"
-              }
-            }
-          }
-        }
-      },
+      "type": "minecraft:add",
+      "argument1": "wildycraft:gielinor/shores",
       "argument2": {
-        "type": "minecraft:add",
-        "argument1": "wildycraft:gielinor/land",
-        "argument2": {
-          "type": "wildycraft:landform",
-          "channel": "oases",
-          "noise": "wildycraft:gielinor/land",
-          "layout": "wildycraft:gielinor_layout",
-          "borders": "wildycraft:gielinor_borders"
-        }
+        "type": "wildycraft:landform",
+        "channel": "lumbridge",
+        "noise": "wildycraft:gielinor/shores",
+        "layout": "wildycraft:gielinor_layout",
+        "borders": "wildycraft:gielinor_borders"
       }
     }
   }

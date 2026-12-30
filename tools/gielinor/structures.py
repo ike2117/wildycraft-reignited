@@ -5,6 +5,7 @@ and StructureGuards keeps mobs in it. Every version reads the same template: it 
 it up to date by itself, as it does with its own. So blocks have the names of 1.20.1 here.
 """
 import chaos_temple
+import lumbridge_castle
 import nbt
 
 NS = "wildycraft"
@@ -12,17 +13,31 @@ NS = "wildycraft"
 DATA_VERSION = 3465
 EMPTY = "minecraft:empty"
 ANCHOR = "wildycraft:anchor"
-BLACK = 15
+WHITE, YELLOW, BLUE, BLACK = 0, 4, 11, 15
 
 
 def banner(*patterns):
-    return {"id": "minecraft:banner", "Patterns": [{"Pattern": name, "Color": BLACK} for name in patterns]}
+    """Patterns are (name, colour)."""
+    return {"id": "minecraft:banner", "Patterns": [{"Pattern": name, "Color": color} for name, color in patterns]}
+
+
+def chest_of(table):
+    return {"id": "minecraft:chest", "LootTable": "wildycraft:chests/" + table}
 
 
 # What the blocks hold that are more than a state.
 TEMPLE_DATA = {
-    chaos_temple.CLOTH: banner("gru", "gru", "sku", "bts"),
-    "chest[facing=west]": {"id": "minecraft:chest", "LootTable": "wildycraft:chests/chaos_temple"},
+    chaos_temple.CLOTH: banner(*((name, BLACK) for name in ("gru", "gru", "sku", "bts"))),
+    "chest[facing=west]": chest_of("chaos_temple"),
+}
+# A lozenge with a border: white and gold on blue, and blue on white over the gate. Each chest faces another way.
+CASTLE_CLOTH = banner(("mr", WHITE), ("bo", YELLOW))
+CASTLE_DATA = {
+    **{"blue_wall_banner[facing=%s]" % side: CASTLE_CLOTH for side in ("north", "south", "west")},
+    "blue_banner[rotation=4]": CASTLE_CLOTH,
+    "white_wall_banner[facing=west]": banner(("mr", BLUE), ("bo", BLUE)),
+    "chest[facing=east]": chest_of("lumbridge_castle_smithy"),
+    "chest[facing=west]": chest_of("lumbridge_castle_chapel"),
 }
 
 
@@ -41,7 +56,7 @@ def ours():
     import blocks
     import stones
     import woods
-    return {*blocks.BLOCKS, *stones.BLOCKS, "dark_prayer_altar", *("%s_%s" % (wood, part) for wood in woods.WOODS for part in (
+    return {*blocks.BLOCKS, *stones.BLOCKS, "dark_prayer_altar", "oak_prayer_altar", *("%s_%s" % (wood, part) for wood in woods.WOODS for part in (
         "planks", "slab", "stairs", "fence"))}
 
 
@@ -133,6 +148,23 @@ TEMPLE_LOOT = chest(
           item("adamant_med_helm", 4, damage=(0.25, 0.7)), item("dragon_bones", 4), item("prayer_regeneration_potion_2", 3), nothing=55))
 
 
+# For someone who has just arrived: what a village's smith has, and what is offered in a chapel. Nothing that lets one skip ahead.
+SMITHY_LOOT = chest(
+    rolls(2, 3, item("minecraft:coal", 20, 3, 7), item("minecraft:iron_ingot", 14, 1, 3), item("minecraft:iron_nugget", 16, 3, 8),
+          item("minecraft:copper_ingot", 12, 2, 4), item("minecraft:oak_planks", 12, 4, 8), item("minecraft:stick", 10, 3, 6),
+          item("minecraft:torch", 14, 4, 8)),
+    rolls(1, 2, item("minecraft:bread", 20, 2, 4), item("minecraft:cooked_beef", 12, 1, 3), item("minecraft:apple", 16, 2, 4),
+          item("minecraft:leather_boots", 8, damage=(0.5, 0.9)), item("minecraft:iron_pickaxe", 6, damage=(0.4, 0.8)),
+          item("minecraft:iron_sword", 6, damage=(0.4, 0.8)), item("minecraft:iron_axe", 6, damage=(0.4, 0.8)),
+          item("minecraft:iron_helmet", 6, damage=(0.5, 0.9)), item("minecraft:bucket", 6)),
+    rolls(1, 1, item("willow_sapling", 15, 1, 2), item("minecraft:oak_boat", 10), item("minecraft:compass", 10), nothing=65))
+CHAPEL_LOOT = chest(
+    rolls(2, 3, item("minecraft:bone", 22, 3, 7), item("big_bones", 12, 1, 2), item("minecraft:white_candle", 16, 2, 4),
+          item("minecraft:yellow_candle", 14, 1, 3), item("minecraft:paper", 14, 2, 5), item("minecraft:book", 10, 1, 2)),
+    rolls(1, 2, item("minecraft:bread", 20, 2, 4), item("minecraft:apple", 16, 1, 3), item("minecraft:gold_nugget", 14, 3, 7),
+          item("minecraft:emerald", 6, 1, 2), item("prayer_potion_1", 10), item("prayer_potion_2", 4)))
+
+
 # ---- All of them ----
 
 
@@ -152,7 +184,42 @@ def temple():
     }
 
 
-STRUCTURES = {"chaos_temple": temple}
+def castle():
+    # Only the court, its buildings and the landing. The land outside of the walls keeps what is above it.
+    made, _ = template(lumbridge_castle.build(), lambda x, z: -18 <= x <= 22 and abs(z) <= 16 or 23 <= x <= 25 and -15 <= z <= -1,
+                       CASTLE_DATA, anchor=(0, 0, 0))
+    return {
+        "templates": {"lumbridge_castle/castle": made},
+        "pools": {"lumbridge_castle/start": pool(("lumbridge_castle/castle", 1))},
+        # Its place is that of LumbridgeSite in Java. The game must not shape the ground for it, which would fill up the river.
+        # It comes before the plants of its step but after the springs and the sand of the banks, which would otherwise be in it.
+        "structure": {
+            "type": "wildycraft:lumbridge_castle", "biomes": "#wildycraft:has_structure/lumbridge_castle", "step": "vegetal_decoration",
+            "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}},
+            "start_pool": "wildycraft:lumbridge_castle/start"},
+        "set": {"structures": [{"structure": "wildycraft:lumbridge_castle", "weight": 1}], "placement": {"type": "wildycraft:lumbridge"}},
+        "biomes": ["wildycraft:misthalin_plains"],
+        "loot": {"chests/lumbridge_castle_smithy": SMITHY_LOOT, "chests/lumbridge_castle_chapel": CHAPEL_LOOT},
+    }
+
+
+def bridge():
+    # Java builds it, as no two rivers are as wide: see LumbridgeBridgeLayout. So there is no template.
+    return {
+        "templates": {},
+        "pools": {},
+        "structure": {
+            "type": "wildycraft:lumbridge_bridge", "biomes": "#wildycraft:has_structure/lumbridge_bridge", "step": "vegetal_decoration",
+            "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "piece", "spawns": []}}},
+        "set": {"structures": [{"structure": "wildycraft:lumbridge_bridge", "weight": 1}], "placement": {"type": "wildycraft:lumbridge_bridge"}},
+        # It is asked about a single place at the river, and the castle has made sure of the land already.
+        "biomes": ["#wildycraft:is_gielinor"],
+        # In the barrel with the catch, wherever people fish.
+        "loot": {"chests/lumbridge_fishing": chest(rolls(3, 3, item("minecraft:fishing_rod", 1)))},
+    }
+
+
+STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge}
 
 
 def files(shared, versioned):

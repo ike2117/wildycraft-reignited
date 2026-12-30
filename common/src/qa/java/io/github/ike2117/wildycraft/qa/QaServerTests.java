@@ -26,6 +26,11 @@ final class QaServerTests {
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.oases", GielinorOasisTests::oases);
         tests.put("gielinor.oases_meet", GielinorOasisTests::meet);
+        tests.put("gielinor.lumbridge_everywhere", LumbridgeSiteTests::everywhere);
+        tests.put("gielinor.lumbridge_ground", LumbridgeSiteTests::ground);
+        tests.put("gielinor.lumbridge_finished", LumbridgeSiteTests::finished);
+        tests.put("gielinor.lumbridge_places", LumbridgePlaceTests::places);
+        tests.put("gielinor.lumbridge_bridge_places", LumbridgeBridgePlaceTests::places);
         tests.put("gielinor.seeds_near", GielinorSeedTests::near);
         tests.put("gielinor.craters", GielinorSeedTests::craters);
         tests.put("gielinor.seeds_far", GielinorSeedTests::far);
@@ -72,6 +77,7 @@ final class QaServerTests {
         tests.put("gielinor.tour_islands", GielinorTourServer::islands);
         tests.put("gielinor.volcano", GielinorTourServer::volcano);
         tests.put("gielinor.wilderness_lava", GielinorLavaTests::wildernessLava);
+        tests.put("gielinor.lumbridge_dock", LumbridgeBridgeServer::dock);
         return tests;
     }
 }

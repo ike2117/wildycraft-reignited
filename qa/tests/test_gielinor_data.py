@@ -141,6 +141,99 @@ class GielinorData(unittest.TestCase):
                               r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted_golden_apple|totem_of_undying|spawner|_spawn_egg")
             self.assertEqual({name for name in chance if name and best.search(name)}, {"wildycraft:rune_bar", "wildycraft:dragon_bones"})
 
+    def test_lumbridge_castle_has_its_details(self):
+        """As above, and what the owner chose: the star over the altar, and no bed."""
+        for path in ("common/src/main/resources/data/wildycraft/structure", "common/versions/1.20.1/resources/data/wildycraft/structures"):
+            template = read_nbt(gzip.decompress((ROOT / path / "lumbridge_castle/castle.nbt").read_bytes()))
+            self.assertEqual((template["DataVersion"], template["size"]), (3465, [48, 39, 39]))
+            blocks = {tuple(each["pos"]): (template["palette"][each["state"]], each.get("nbt")) for each in template["blocks"]}
+            self.assertEqual(len(blocks), len(template["blocks"]), "two blocks in one place")
+            names = [state["Name"].split(":")[1] for state, _ in blocks.values()]
+            for name, count in {"chain": 26, "anvil": 1, "crafting_table": 1, "furnace": 2, "oak_prayer_altar": 1, "chest": 2, "jigsaw": 1}.items():
+                self.assertEqual(names.count(name), count, name)
+            self.assertIn("grass", names)
+            self.assertFalse([name for name in names if name in ("iron_chain", "short_grass", "spawner", "water") or name.endswith("_bed")])
+            banners = [(state["Name"], nbt) for state, nbt in blocks.values() if state["Name"].endswith("banner")]
+            self.assertEqual(len(banners), 11)
+            for name, nbt in banners:
+                self.assertEqual([each["Pattern"] for each in nbt["Patterns"]], ["mr", "bo"], name)
+            self.assertEqual({nbt["LootTable"] for state, nbt in blocks.values() if state["Name"] == "minecraft:chest"},
+                             {"wildycraft:chests/lumbridge_castle_smithy", "wildycraft:chests/lumbridge_castle_chapel"})
+            # The river's highest block is in layer 3.
+            drain = [state["Properties"]["waterlogged"] for (x, y, _), (state, _) in blocks.items() if state["Name"] == "minecraft:iron_bars" and y == 3]
+            self.assertTrue(drain and set(drain) == {"true"}, "the drain is not in the river")
+            self.check_castle_openings(blocks)
+            self.assertEqual(self.star_of(blocks), ["       ", "       ", "   #   ", "  _#_  ", " ##### ", "  -#-  ", "   #   "])
+
+    def check_castle_openings(self, blocks):
+        """Coordinates in the builder, before the template shifts its lowest corner to zero."""
+        def at(x, y, z):
+            return blocks[x + 22, y + 9, z + 19][0]
+
+        for z in range(-1, 2):
+            for y in range(3, 6):
+                self.assertEqual(at(5, y, z)["Name"], "minecraft:air")
+        # The steps to the wall, and those down to the river.
+        for i in range(7):
+            for z in (-14, -13):
+                self.check_step(at, (-7 + i, 1 + i, z), "east")
+        for i in range(5):
+            for z in (-16, -15, -14):
+                self.check_step(at, (18 + i, -i, z), "west")
+        # Whole rectangles of panes behind the arches, and no other glass.
+        for z in (-7, 7):
+            for y in range(19, 23):
+                for x in (10, 11, 12):
+                    self.assertEqual(at(x, y, z)["Name"], "minecraft:light_blue_stained_glass_pane")
+                for x in (9, 13):
+                    self.assertNotEqual(at(x, y, z)["Name"], "minecraft:air")
+        for y in range(13, 16):
+            for z in (-1, 0, 1):
+                self.assertEqual(at(5, y, z)["Name"], "minecraft:glass_pane")
+        self.assertFalse([state["Name"] for state, _ in blocks.values() if state["Name"].endswith("glass")])
+
+    def check_step(self, at, place, facing):
+        """A stair with room for a player over it."""
+        x, y, z = place
+        self.assertEqual((at(x, y, z)["Name"], at(x, y, z)["Properties"]["facing"]), ("minecraft:stone_brick_stairs", facing))
+        for up in (1, 2):
+            self.assertEqual(at(x, y + up, z)["Name"], "minecraft:air")
+
+    def star_of(self, blocks):
+        """From the top, on the wall over the altar, all of it before blue cloth."""
+        signs = {"minecraft:bamboo_planks": lambda _: "#", "minecraft:bamboo_slab": lambda state: "_" if state["Properties"]["type"] == "bottom" else "-"}
+        rows = []
+        for y in range(26, 19, -1):
+            self.assertEqual({blocks[39, y, z][0]["Name"] for z in range(16, 23)}, {"minecraft:blue_wool"})
+            before = [blocks[38, y, z][0] for z in range(16, 23)]
+            rows.append("".join(signs.get(state["Name"], lambda _: " ")(state) for state in before))
+        return rows
+
+    def test_lumbridge_castle_loot(self):
+        """For the first day: food, plain tools and what the smithy and the chapel use."""
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            for chest, usual in (("smithy", {"minecraft:coal", "minecraft:iron_ingot", "minecraft:torch", "minecraft:bread"}),
+                                 ("chapel", {"minecraft:bone", "wildycraft:big_bones", "minecraft:white_candle", "minecraft:bread"})):
+                pools = json.loads((ROOT / path / ("chests/lumbridge_castle_%s.json" % chest)).read_text(encoding="utf-8"))["pools"]
+                names = {entry["name"] for pool in pools for entry in pool["entries"] if "name" in entry}
+                self.assertLessEqual(usual, names)
+                best = re.compile(r"mithril|adamant|rune_|runite|dragon|torva_|bandos_|abyssal_|primordial_|avernic_|scythe|neitiznot|fighter_torso|superior|"
+                                  r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted|totem|spawner|_spawn_egg|_bed$")
+                self.assertEqual({name for name in names if best.search(name)}, set())
+
+    def test_lumbridge_bridge(self):
+        """Java builds it, so there is no template. It never shapes the land, and there are three rods wherever people fish."""
+        data = ROOT / "common/src/main/resources/data/wildycraft"
+        structure = json.loads((data / "worldgen/structure/lumbridge_bridge.json").read_text(encoding="utf-8"))
+        self.assertEqual((structure["type"], structure["step"], structure["terrain_adaptation"]),
+                         ("wildycraft:lumbridge_bridge", "vegetal_decoration", "none"))
+        self.assertEqual(structure["spawn_overrides"], {"monster": {"bounding_box": "piece", "spawns": []}})
+        placement = json.loads((data / "worldgen/structure_set/lumbridge_bridge.json").read_text(encoding="utf-8"))["placement"]
+        self.assertEqual(placement, {"type": "wildycraft:lumbridge_bridge"})
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            (pool,) = json.loads((ROOT / path / "chests/lumbridge_fishing.json").read_text(encoding="utf-8"))["pools"]
+            self.assertEqual((pool["rolls"], [entry["name"] for entry in pool["entries"]]), (3, ["minecraft:fishing_rod"]))
+
     def test_blocks_are_complete(self):
         """Every one has its textures and a name, and no texture is there for nothing."""
         sys.path.insert(0, str(ROOT / "tools/gielinor"))

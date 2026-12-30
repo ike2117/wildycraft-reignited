@@ -37,6 +37,8 @@ final class QaClock {
     /** Far longer than a garbage collection, a slow frame or a server tick that generates a dimension. */
     private static final long PATIENCE_NANOS = 10_000_000_000L;
     private static final long POLL_MILLIS = 5;
+    /** Brief yield on skipped frames while no server ticks (leaving or opening a world) so the client does not starve world I/O. */
+    private static final long IDLE_PARK_NANOS = 2_000_000L;
     /** Nothing but a loop that waits for time to pass reads the clock so often in one server tick. */
     private static final int SPINNING = 100_000;
 
@@ -130,6 +132,8 @@ final class QaClock {
      * @return whether nobody will look at the frame, so that it need not be drawn
      */
     boolean frame(boolean inTask) {
+        boolean skip;
+        boolean idle;
         synchronized (lock) {
             if (!active) {
                 return false;
@@ -167,8 +171,13 @@ final class QaClock {
             coarseFrames = coarse ? coarseFrames + 1 : 0;
             // It may be asleep until the next tick, by the wall clock.
             LockSupport.unpark(server);
-            return coarseFrames % (rare ? RARE_FRAME : DRAWN_FRAME) != 0;
+            skip = coarseFrames % (rare ? RARE_FRAME : DRAWN_FRAME) != 0;
+            idle = !lockstep && skip;
         }
+        if (idle) {
+            LockSupport.parkNanos(IDLE_PARK_NANOS);
+        }
+        return skip;
     }
 
     private boolean serverCatchesUp() {

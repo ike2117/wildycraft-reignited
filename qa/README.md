@@ -37,7 +37,7 @@ Add `--packaged` to include the packaged jars of the selected targets, or
 
 - `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
   as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
-  `troll`, `fossil`, `trees`, `saplings`, `tour`, `look`) and `equipment`
+  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `tour`, `look`) and `equipment`
   (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
   `fast`.
 - `--changed [REF]`: inspects git changes (against the merge-base with `main`
@@ -45,8 +45,8 @@ Add `--packaged` to include the packaged jars of the selected targets, or
   suites, tags or tests and scoped `--pictures-for` across all three versions,
   printing why each was chosen. Add `--list-tests` to preview the selection.
 - `--pictures-for NAME`: enables extra pictures (and `only_with_pictures`
-  tests) only for the named suite or tag, avoiding a full 392-screenshot
-  `--pictures` run (313 additional pictures) when only one feature's visuals
+  tests) only for the named suite or tag, avoiding a full 469-screenshot
+  `--pictures` run (382 additional pictures) when only one feature's visuals
   changed.
 - `--skip-build`: reuses the last cached launch specs under
   `build/qa/runner-cache/` when no sources or optional-mod settings have
@@ -66,7 +66,7 @@ time than any check. `--pictures` takes them all. **Do that once per
 round of work after changing visuals, terrain, plants, fog or assets**, and look
 at them (see [Reading a run](#reading-a-run)). It adds:
 
-- the tests that do nothing but take pictures: the ten landscapes
+- the tests that do nothing but take pictures: the twelve landscapes
   `gielinor.look_…`, `gielinor.look_bark`, `look_charred`,
   `look_magic_leaves` and `look_saplings`, `woods.look_sets`,
   `woods.look_others` and `stone.look`
@@ -141,8 +141,8 @@ map it again.
 
 ### Headless server track
 
-The 54 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
-shores, trees, groves, lava, and tours when pictures are off) run automatically
+The 60 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+shores, trees, groves, lava, and tours or the Lumbridge dock when pictures are off) run automatically
 on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
 at 2.5 GiB of RAM each) unless `--client-only` is passed.
 
@@ -277,6 +277,33 @@ would cut into them otherwise. Some of those walls have to be ones that are only
 `gielinor.troll_bands` goes through all high walls on Troll Country's coasts and inland, and fails if a band of rock stops in the middle of one.
 `gielinor.oases` checks that oases lie in the desert with nothing but desert around them, and that one has ponds that
 hold their water, grass and palms.
+
+`gielinor.lumbridge_everywhere` checks in many worlds that there is level ground for Lumbridge Castle by the Lum, always at the same place, with the
+river at its side, no other land close by and no wall around it. `gielinor.lumbridge_ground` lets the terrain and the caves of several worlds generate there:
+no hole in it or just beside it, and no rock above it. `gielinor.lumbridge_finished` looks at finished chunks: no tree, hole or water on it. It also
+checks that other dimensions have no such place. In the pictures `look-lumbridge_….png` it should
+look like a meadow by the river around the castle and not like a square plate.
+`gielinor.lumbridge_places` checks that a world has one place for the castle, that `/locate` finds it, and for many worlds how the castle would stand there:
+turned to the river, with water below its landing and before its quay. It notes a seed for each of the four ways that it can be turned.
+`gielinor.lumbridge_castle` compares the castle of the test world with its template, block by block, and checks its foundations, details and
+chests, that one can walk from the gate to the altar, the smithy, the wall walk and the landing, and that no monsters appear in it by night. In the pictures
+`lumbridge_castle-….png` nothing should float, the quay and the posts of the landing should stand in the water, and the top point of the star should be clear of
+the beam. Check the open arch in `entrance`, and that the steps in `stairs` leave the paved way into the alley open (`alley`, `alley_arch`). In `gable` and `windows` the glass
+should fill each arch up to its top, without a gap or a block of glass among panes. `water_gate`, `water_gate_up`, `terrace_way`, `terrace` and `landing` show the way through the river tower.
+A player-width walker goes from the court to the landing, the terrace and the wall and back without jumping.
+`LumbridgePockets` looks for places in the castle, the bridge and the dock that one can walk, jump or fall into but not leave without building or breaking, and fails with where they are.
+It also notes the few that take a jump of one block, such as a cauldron.
+The castle, bridge and dock checks compare stair edges after Minecraft joins the blocks. Look for continuous trim in `tower_foot`.
+`teleport.lumbridge_arrival` lets the Chronicle arrive in its court, also after that was dug up, flooded with lava, filled or closed off by a world border.
+After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.
+`gielinor.lumbridge_bridge_places` surveys the river of many worlds for the bridge or the dock: no pier in a box of the castle, no more than 8 chunks to reach, and
+never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` (the usual world has a wide river, running on the headless server without pictures),
+`gielinor.lumbridge_bridge`, `gielinor.lumbridge_short_bridge` and `gielinor.lumbridge_bridge_east` (other worlds, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
+is held by something and goes down to the bed of the river, a boat fits below, one can walk to all of it without a jump, there are three rods in
+the barrel, no item frames and no monsters. `gielinor.lumbridge_bridge_stays` opens such a world again: the boats are there once and can be taken. In the pictures `lumbridge_bridge…`,
+`lumbridge_dock-…`, `look-lumbridge_bridge_…` and `look-lumbridge_dock_west_…`, look from the side and from the water: nothing should hang in the air, the piers and posts should reach
+the bed, and the path should lie on the ground on both banks. A patch of sand on the bank may be there in one run and not in another.
+The headless servers have structures as well, but none in their Overworld.
 
 `gielinor.screen` checks that evergreens close off the border of Tirannwn at eye level, and that there is room to walk below a
 roof of leaves inside.

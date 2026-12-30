@@ -244,15 +244,15 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
-        self.assertEqual(len(tests), 142)
+        self.assertEqual(len(tests), 157)
         self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 49)
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
-        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 54)
-        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 49)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 54)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 6)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 60)
+        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 54)
 
     def test_unknown_selection(self):
         m = self.load(TESTS)

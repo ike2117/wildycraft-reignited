@@ -13,6 +13,7 @@ import io.github.ike2117.wildycraft.world.teleport.HomeTeleportSpots.Destination
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
 import io.github.ike2117.wildycraft.world.teleport.platform.HomeTeleportPlatform;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -264,25 +265,27 @@ public final class HomeTeleportService {
 
     /** Has the other end ready by the time they get there, without holding up the server. */
     private static void preload(ServerPlayer player, HomeTeleportData data) {
-        ServerLevel level = gielinor(player);
-        int chunkX = 0;
-        int chunkZ = 0;
-        HomeTeleportData.SavedReturn saved = data.returnPoint();
-        if (!isOutbound(player) && saved != null) {
-            level = HomeTeleportSpots.savedLevel(ServerCompat.level(player).getServer(), saved, BARRED);
-            chunkX = Mth.floor(saved.x()) >> 4;
-            chunkZ = Mth.floor(saved.z()) >> 4;
-        } else if (!isOutbound(player)) {
+        if (isOutbound(player)) {
+            ServerLevel gielinor = gielinor(player);
+            if (gielinor != null) {
+                BlockPos arrival = HomeTeleportSpots.aroundArrival(gielinor);
+                preload(gielinor, arrival.getX() >> 4, arrival.getZ() >> 4);
+            }
             return;
         }
-        // Nobody arrives beyond the border, which may have moved since they left.
-        if (level != null && HomeTeleportSpots.isChunkInBounds(level, chunkX, chunkZ)) {
-            preload(level, chunkX, chunkZ);
+        HomeTeleportData.SavedReturn saved = data.returnPoint();
+        ServerLevel level = saved == null ? null : HomeTeleportSpots.savedLevel(ServerCompat.level(player).getServer(), saved, BARRED);
+        if (level != null) {
+            preload(level, Mth.floor(saved.x()) >> 4, Mth.floor(saved.z()) >> 4);
         }
     }
 
     /** The chunks around one, but none that lie beyond the border. */
     private static void preload(ServerLevel level, int chunkX, int chunkZ) {
+        if (!HomeTeleportSpots.isChunkInBounds(level, chunkX, chunkZ)) {
+            // Nobody arrives there. The border may have moved since they left.
+            return;
+        }
         int far = PRELOAD_RADIUS;
         if (HomeTeleportSpots.areChunksInBounds(level, chunkX - far, chunkZ - far, chunkX + far, chunkZ + far)) {
             hold(level, new ChunkPos(chunkX, chunkZ), far);
