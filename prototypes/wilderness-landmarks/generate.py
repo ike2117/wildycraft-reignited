@@ -51,6 +51,8 @@ class Build:
         self.name, self.site = name, site
         self.blocks, self.shots, self.clips, self.r = {}, [], [], random.Random(seed)
         self.seed = seed
+        # Whether its own blocks are ordinary ones that hold others.
+        self.standalone = False
 
     def set(self, x, y, z, block):
         self.blocks[(x, y, z)] = block() if callable(block) else block
@@ -149,7 +151,7 @@ class Build:
     def loose(self):
         """Blocks that hang on nothing: those with no way through touching blocks to the ground. Stairs may meet at their edges."""
         # The second round's own stones float, and are meant to.
-        solid = {p for p, b in self.blocks.items() if b != AIR and not b.startswith("landmark_")}
+        solid = {p for p, b in self.blocks.items() if b != AIR and (self.standalone or not b.startswith("landmark_"))}
         todo = [p for p in solid if p[1] <= 0]
         seen = set(todo)
         faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
@@ -208,9 +210,10 @@ def make(name, out, known):
     from cinder3 import TIDIED
     from obelisks import OBELISKS
     from pillars import PILLARS
+    from standalone import STANDALONE
     from towers import TOWERS
     from waystones import WAYSTONES
-    second = {**WAYSTONES, **REFINED, **PILLARS, **TIDIED, **BLOCKWORK}
+    second = {**WAYSTONES, **REFINED, **PILLARS, **TIDIED, **BLOCKWORK, **STANDALONE}
     b = second[name](name, out / "assets") if name in second else {**OBELISKS, **TOWERS}[name](name)
     wrong = b.write(out / (name + ".txt"), known["26.1.2"], known["1.20.1"])
     return wrong + (["%s: %s" % (name, w) for w in check_climb(b.blocks)] if name in TOWERS or name in REFINED or name in TIDIED else [])
@@ -223,16 +226,17 @@ def main():
     from cinder3 import TIDIED
     from obelisks import OBELISKS
     from pillars import PILLARS
+    from standalone import STANDALONE
     from towers import TOWERS
     from waystones import WAYSTONES
     out = Path(sys.argv[1])
-    designs = {**OBELISKS, **TOWERS, **WAYSTONES, **REFINED, **PILLARS, **TIDIED, **BLOCKWORK}
+    designs = {**OBELISKS, **TOWERS, **WAYSTONES, **REFINED, **PILLARS, **TIDIED, **BLOCKWORK, **STANDALONE}
     wanted = sys.argv[2:] or list(designs)
     # The models and textures of the second round's blocks. shoot.py lends them to the mod for one run.
     assets = out / "assets"
     shutil.rmtree(assets, ignore_errors=True)
     assets.mkdir(parents=True)
-    if set(wanted) & (set(WAYSTONES) | set(REFINED) | set(PILLARS) | set(BLOCKWORK)):
+    if set(wanted) & (set(WAYSTONES) | set(REFINED) | set(PILLARS) | set(BLOCKWORK) | set(STANDALONE)):
         sculpt.shared(assets)
     ours = {"wildycraft:" + p.stem for p in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
     known = {}

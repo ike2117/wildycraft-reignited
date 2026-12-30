@@ -1,6 +1,6 @@
 # Wilderness landmark prototypes
 
-Candidate looks for the Wilderness's obelisk and ruined watchtower, in four rounds. Nothing here is compiled, tested or shipped: it lies outside
+Candidate looks for the Wilderness's obelisk and ruined watchtower, in five rounds. Nothing here is compiled, tested or shipped: it lies outside
 every Gradle source set. There is no worldgen, loot, spawning or teleporting. Minecraft 26.1.2 (NeoForge) only.
 
 | | Design | Function |
@@ -46,6 +46,18 @@ The fourth round came after the owner chose the violet `od1v` but found its mode
 
 All three share a deck of Forinthry stone and bricks with deepslate brick stairs. Only its 5x5 engraved blocks are new.
 
+The fifth round came after the owner chose `od5` but found its blocks odd one at a time: each should be complete alone, to use again or to craft.
+
+| | Design | Function |
+| --- | --- | --- |
+| `od7` | Lantern Posts: one block wide on a foot of stairs, only from blocks that are complete alone | `standalone.obelisk` |
+| `od7b` | The new blocks one at a time, and a wall, a table and a fence made of them (`od7_blocks.png`) | `standalone.alone` |
+| `od8a`, `od8b` | An idea for a multiblock: 2x2 pillars of the same blocks, and `od5` as what they turn into once whole | `standalone.whole` |
+| `od8c` | One pillar of `od8` before and after, side by side | `standalone.pair` |
+
+There are five new blocks: Eye Runestone, Trident Runestone, Inlay Tile, Violet Lantern and Capstone. The names are only for now. The rest is
+Forinthry stone, bricks and chiseled stone, and deepslate brick stairs and slabs. `od8` shows looks only: nothing forms or breaks up.
+
 Every obelisk of the first two rounds has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
 
 ## Taking the pictures again
@@ -75,6 +87,7 @@ The pictures go to `build/look-test/wilderness-landmarks/`, and the lists of blo
   single leaning faces, and signs are flat faces that shine. `pillars.py` has the deck and the pillars, and `cinder3.py` the changes of `wa3`.
 - `blockwork.py` has the fourth round. It paints one picture for a pillar's side and cuts it into 16x16 textures. A layer of a pillar is one block that
   is turned four times, and the place of a box gives its part of the texture, as in vanilla.
+- `standalone.py` has the fifth round. Each picture there fills one face of 16x16 pixels and closes inside it.
 - `code/LandmarkBlocks.java` registers those blocks for the run, and `code/LandmarkHeartRenderer.java` moves the crystal and the pieces of
   `oa2`. It is an ordinary block entity renderer. `code/MakeGif.java` makes the clips.
 - `shoot.py` wires that class into the QA harness for one run and takes it out again. It changes `QaTests.java`, `qa/tests.json` and

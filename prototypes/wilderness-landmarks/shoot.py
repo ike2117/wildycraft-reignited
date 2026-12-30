@@ -29,7 +29,8 @@ FIRST = ("oa", "ob", "oc", "wa", "wb", "wc", "v1", "v2")
 SECOND = ("oa1", "oa2", "oa3", "wa2")
 THIRD = ("od1", "od1v", "od2", "od3", "wa3")
 FOURTH = ("od4", "od5", "od6")
-BUILDS = FIRST + SECOND + THIRD + FOURTH
+FIFTH = ("od7", "od7b", "od8a", "od8b", "od8c")
+BUILDS = FIRST + SECOND + THIRD + FOURTH + FIFTH
 CHOICES = BUILDS + ("scout",)
 
 
@@ -85,7 +86,7 @@ def main():
             path = builds / (name + ".txt")
             path.write_text("".join(l for l in path.read_text().splitlines(True)
                                     if not l.startswith(("shot ", "clip ")) or l.startswith("shot ") and l.split()[1].split("_")[1] in numbers))
-        if still and name in SECOND + THIRD + FOURTH:
+        if still and name in SECOND + THIRD + FOURTH + FIFTH:
             path = builds / (name + ".txt")
             path.write_text("".join(l for l in path.read_text().splitlines(True) if not l.startswith("clip ")))
             stamp.unlink(missing_ok=True)
@@ -96,7 +97,7 @@ def main():
     kept = {f: f.read_text() for f in WIRED}
     try:
         shutil.copy(HERE / "code" / CODE.name, CODE)
-        if set(wanted) & set(SECOND + THIRD + FOURTH):
+        if set(wanted) & set(SECOND + THIRD + FOURTH + FIFTH):
             lend(builds)
         tests, line = json.loads(kept[WIRED[1]]), ""
         for name in wanted:
