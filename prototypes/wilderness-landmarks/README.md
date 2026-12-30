@@ -1,6 +1,6 @@
 # Wilderness landmark prototypes
 
-Candidate looks for the Wilderness's obelisk and ruined watchtower, in two rounds. Nothing here is compiled, tested or shipped: it lies outside
+Candidate looks for the Wilderness's obelisk and ruined watchtower, in three rounds. Nothing here is compiled, tested or shipped: it lies outside
 every Gradle source set. There is no worldgen, loot, spawning or teleporting. Minecraft 26.1.2 (NeoForge) only.
 
 | | Design | Function |
@@ -22,7 +22,20 @@ The second round came after the owner chose `oa` and `wa`, but found `oa` too mu
 | `oa3` | Rift Waystone: a leaning stone torn open. Another sky shows through the tear, and one side comes apart into it in cubes | `waystones.rift` |
 | `wa2` | Cinder Keep, refined: pale corners, red roof, signal fire, war cloths, and splinters of a waystone in the torn corner | `cinder.refined` |
 
-Every obelisk has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
+The third round came after the owner found the waystones too far from Old School RuneScape, and `wa2` a step back from `wa`:
+
+| | Design | Function |
+| --- | --- | --- |
+| `od1` | Lantern Pillars: four stout pillars with signs in panels. An ember hangs in an open chamber below each blunt cap | `pillars.beacon` |
+| `od1v` | The same in violet, only to compare the color | `pillars.beacon` |
+| `od2` | Claw Pillars: four stones that bend over the square, each with a seam of light on its inner edge | `pillars.fang` |
+| `od3` | Cleft Pillars: four tall obelisks, split from the point down as `oa` was. Their cracks run on over the floor | `pillars.cleft` |
+| `wa3` | Cinder Keep, tidied: `wa` from its own materials only. Slate edges, plain brick walls, an even crown and a whole roof | `cinder3.tidied` |
+
+All four stand on the same deck of 9x9 blocks with steps on each side and a square of 3x3 in the middle, as the obelisks of Old School RuneScape
+have. Shapes, signs and textures are our own. They take 36 (`od1`), 64 (`od2`) and 58 (`od3`) models, and 2,100 to 2,700 faces.
+
+Every obelisk of the first two rounds has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
 
 ## Taking the pictures again
 
@@ -32,7 +45,7 @@ From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa
 python3 prototypes/wilderness-landmarks/shoot.py           # all of them, some six minutes
 python3 prototypes/wilderness-landmarks/shoot.py oa wb     # only these
 python3 prototypes/wilderness-landmarks/shoot.py oa4 wa2   # single pictures
-python3 prototypes/wilderness-landmarks/shoot.py oa1:4 --still  # a single picture of the second round; --still leaves out the clips
+python3 prototypes/wilderness-landmarks/shoot.py oa1:4 --still  # a single picture of a later round; --still leaves out the clips
 python3 prototypes/wilderness-landmarks/shoot.py scout     # lists calm places in the volcanic Wilderness, for VOLCANIC_SITE in generate.py
 ```
 
@@ -47,10 +60,12 @@ The pictures go to `build/look-test/wilderness-landmarks/`, and the lists of blo
 - `sculpt.py` turns shapes made of pixels into block models and textures, one model for each block of a sculpture. `waystones.py` has the shapes
   of the second round's obelisks, and `cinder.py` the changes and models of `wa2`. All models keep to the limits of 1.20.1: angles of 22.5 and
   45 degrees around one axis, and nothing beyond a block's neighbours.
+- `masonry.py` builds on `sculpt.py` for the third round. It makes a pillar once, or only a quarter of it, and block states turn it. Bevels are
+  single leaning faces, and signs are flat faces that shine. `pillars.py` has the deck and the pillars, and `cinder3.py` the changes of `wa3`.
 - `code/LandmarkBlocks.java` registers those blocks for the run, and `code/LandmarkHeartRenderer.java` moves the crystal and the pieces of
   `oa2`. It is an ordinary block entity renderer. `code/MakeGif.java` makes the clips.
 - `shoot.py` wires that class into the QA harness for one run and takes it out again. It changes `QaTests.java`, `qa/tests.json` and
-  `qa/runner/display.py` for that time, and for the second round also `WildycraftNeoForge.java` and `WildycraftNeoForgeClient.java`. It does
+  `qa/runner/display.py` for that time, and for the later rounds' own blocks also `WildycraftNeoForge.java` and `WildycraftNeoForgeClient.java`. It does
   not start if one of them has changes. If it is killed, restore those five with `git checkout` and delete what `git status` shows as new
   outside of this folder: `WildernessLandmarksPreview.java`, the package `neoforge/prototype`, and everything named `landmark` in the assets.
 

@@ -204,29 +204,33 @@ class Build:
 def make(name, out, known):
     """Writes one design and returns what is wrong with it."""
     from cinder import REFINED
+    from cinder3 import TIDIED
     from obelisks import OBELISKS
+    from pillars import PILLARS
     from towers import TOWERS
     from waystones import WAYSTONES
-    second = {**WAYSTONES, **REFINED}
+    second = {**WAYSTONES, **REFINED, **PILLARS, **TIDIED}
     b = second[name](name, out / "assets") if name in second else {**OBELISKS, **TOWERS}[name](name)
     wrong = b.write(out / (name + ".txt"), known["26.1.2"], known["1.20.1"])
-    return wrong + (["%s: %s" % (name, w) for w in check_climb(b.blocks)] if name in TOWERS or name in REFINED else [])
+    return wrong + (["%s: %s" % (name, w) for w in check_climb(b.blocks)] if name in TOWERS or name in REFINED or name in TIDIED else [])
 
 
 def main():
     import sculpt
     from cinder import REFINED
+    from cinder3 import TIDIED
     from obelisks import OBELISKS
+    from pillars import PILLARS
     from towers import TOWERS
     from waystones import WAYSTONES
     out = Path(sys.argv[1])
-    designs = {**OBELISKS, **TOWERS, **WAYSTONES, **REFINED}
+    designs = {**OBELISKS, **TOWERS, **WAYSTONES, **REFINED, **PILLARS, **TIDIED}
     wanted = sys.argv[2:] or list(designs)
     # The models and textures of the second round's blocks. shoot.py lends them to the mod for one run.
     assets = out / "assets"
     shutil.rmtree(assets, ignore_errors=True)
     assets.mkdir(parents=True)
-    if set(wanted) & (set(WAYSTONES) | set(REFINED)):
+    if set(wanted) & (set(WAYSTONES) | set(REFINED) | set(PILLARS)):
         sculpt.shared(assets)
     ours = {"wildycraft:" + p.stem for p in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
     known = {}

@@ -125,7 +125,19 @@ public final class LandmarkBlocks {
             if (state.getLightEmission(level, pos) == 0) {
                 return;
             }
+            if (kind.equals("ember") || kind.equals("orchid")) {
+                spark(level, pos, random);
+                return;
+            }
             motes(level, pos, random, kind.equals("crystal") ? 6 : 1, kind.equals("crystal") ? 1.6 : 0.8);
+        }
+
+        /** What rises from the four pillars of the third round, now and then. */
+        private void spark(Level level, BlockPos pos, RandomSource random) {
+            if (random.nextInt(6) == 0) {
+                level.addParticle(kind.equals("ember") ? ParticleTypes.SMALL_FLAME : ParticleTypes.REVERSE_PORTAL, pos.getX() + random.nextDouble(),
+                        pos.getY() + 1.05, pos.getZ() + random.nextDouble(), 0, 0.015, 0);
+            }
         }
     }
 
