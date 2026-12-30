@@ -1390,6 +1390,11 @@
       "pictures": [
         "lumbridge_castle-entrance.png",
         "lumbridge_castle-stairs.png",
+        "lumbridge_castle-alley.png",
+        "lumbridge_castle-alley_arch.png",
+        "lumbridge_castle-water_gate.png",
+        "lumbridge_castle-water_gate_up.png",
+        "lumbridge_castle-windows.png",
         "lumbridge_castle-gable.png",
         "lumbridge_castle-tower_foot.png",
         "lumbridge_castle-chapel.png",
@@ -1399,7 +1404,8 @@
         "lumbridge_castle-smithy.png",
         "lumbridge_castle-quay.png",
         "lumbridge_castle-waterline.png",
-        "lumbridge_castle-passage.png",
+        "lumbridge_castle-aisle.png",
+        "lumbridge_castle-terrace_way.png",
         "lumbridge_castle-terrace.png",
         "lumbridge_castle-landing.png",
         "lumbridge_castle-above.png"

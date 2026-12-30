@@ -216,7 +216,10 @@ court. `/locate structure wildycraft:lumbridge_castle` points to it.
 - **The chests.** The one in the smithy holds coal, iron, torches, food and worn
   tools. The one in the chapel holds bones, candles, books, food and now and
   then a prayer potion.
-- **The landing.** Stairs lead from the quay down to a small landing on the river.
+- **The wall.** Stone steps lead up to it from the court, to the left of the keep.
+- **The landing.** Follow the paving past those steps, along the left side of the keep, to the
+  arch of the river tower. Steps inside the tower lead down to a small landing on the river,
+  and straight on is the terrace behind the keep.
 - **The bridge.** A paved path leads from the gate past the castle to a timber
   bridge over the Lum, with a roofed house in its middle. Boats fit below it.
   Longer bridges also have a place to fish, and all but the shortest a landing with two boats.

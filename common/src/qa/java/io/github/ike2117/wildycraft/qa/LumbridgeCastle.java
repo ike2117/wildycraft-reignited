@@ -77,6 +77,16 @@ record LumbridgeCastle(LumbridgeSite site, PoolElementStructurePiece piece) {
         return at(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** The other way round: where a block of the world is in the castle. */
+    BlockPos local(BlockPos pos) {
+        Rotation back = switch (rotation()) {
+            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+            default -> rotation();
+        };
+        return StructureTemplate.transform(pos.subtract(piece.getPosition()), Mirror.NONE, back, BlockPos.ZERO).offset(WEST, LOW, NORTH);
+    }
+
     /** The same for a point, where whole numbers are the edges between blocks. */
     Vec3 point(Vec3 pos) {
         Vec3 turned = StructureTemplate.transform(pos.subtract(WEST, LOW, NORTH), Mirror.NONE, rotation(), BlockPos.ZERO);

@@ -16,12 +16,15 @@ AIR = "minecraft:air"
 WAYS = {"east": (1, 0), "south": (0, 1), "west": (-1, 0), "north": (0, -1)}
 BACK = {"east": "west", "west": "east", "north": "south", "south": "north"}
 QUAY = 22
+LANDING = (-17, -9)  # From the arch in the river tower to the outer steps.
 # No template may be longer than 48 blocks, which is from here to the posts of the landing.
 WEST = -22
 # Where the Chronicle sets players down. HomeTeleportSpots in Java has the same place.
 ARRIVAL = (-5, 1, 0)
 # What the prototype drew for grass and bushes outside of the walls, which are not part of the castle.
 MEADOW_DRAWS, BUSH_DRAWS = 223, 7 * 75
+# And for the steps to the wall walk, which stood across the alley beside the keep.
+OLD_STEPS = 87
 
 
 def span(v):
@@ -281,41 +284,41 @@ class Castle:
         return y + step
 
     def lancet(self, side, face, t, ys, wide=1, glass="glass_pane", trim="polished_andesite", kind="stone_brick", deep=2, sill=True):
-        """A pointed window through a wall, with its glass set back by one and a sill outside. t is its first cell, `wide` 1, 2 or 3."""
+        """A pointed window through a wall, with a sill outside. t is its first cell, `wide` 1, 2 or 3.
+
+        Panes cannot follow a slope. So only the wall's outer layer has the arch, and the glass behind it is a whole rectangle that reaches up
+        to a flat lintel: seen through the arch, it fills all of it."""
         dx, dz = WAYS[BACK[side]]
 
         def at(s, o):
             return (face + dx * o, s) if dx else (s, face + dz * o)
 
         near, far = ("north", "south") if dx else ("west", "east")
+        top = ys[1] + 1
         for s in range(t, t + wide):
-            for y in span(ys):
-                for o in range(deep):
+            for o in range(deep):
+                for y in span(ys):
                     self.drop(at(s, o)[0], y, at(s, o)[1])
-                x, z = at(s, min(1, deep - 1))
-                self.set(x, y, z, glass)
+            x, z = at(s, min(1, deep - 1))
+            self.fill(x, (ys[0], ys[1] if wide == 1 else top), z, glass)
             if sill:
                 x, z = at(s, -1)
                 self.put(x, ys[0] - 1, z, stairs(kind, BACK[side], "top"))
-        top = ys[1] + 1
-        for o in range(deep):
-            if wide == 1:
+        if wide == 1:
+            for o in range(deep):
                 self.set(at(t, o)[0], top, at(t, o)[1], trim)
-            else:
-                x, z = at(t, o)
-                self.set(x, top, z, stairs(kind, near, "top"))
-                x, z = at(t + wide - 1, o)
-                self.set(x, top, z, stairs(kind, far, "top"))
-                if wide == 3:
-                    x, z = at(t + 1, o)
-                    # A pane cannot meet the sloping sides of the arch.
-                    self.set(x, top, z, glass.replace("_pane", "") if o == min(1, deep - 1) else AIR)
-                    self.set(x, top + 1, z, trim)
-        if wide > 1:
-            for s in (t - 1, t + wide):
-                for y in span(ys):
-                    x, z = at(s, 0)
-                    self.set(x, y, z, trim)
+            return
+        for s, way in ((t, near), (t + wide - 1, far)):
+            x, z = at(s, 0)
+            self.set(x, top, z, stairs(kind, way, "top"))
+        if wide == 3:
+            self.dig(at(t + 1, 0)[0], top, at(t + 1, 0)[1])
+            for o in range(deep):
+                self.set(at(t + 1, o)[0], top + 1, at(t + 1, o)[1], trim)
+        for s in (t - 1, t + wide):
+            for y in span(ys):
+                x, z = at(s, 0)
+                self.set(x, y, z, trim)
 
     def chimney(self, x, z, ys, mat="bricks", top="polished_andesite"):
         """A stack of three by three, with the fire that makes its smoke sunk into the top."""
@@ -463,6 +466,9 @@ def build():
     river(b, trim)
     chapel(b, trim)
     landing(b)
+    wall_steps(b, trim)
+    alley(b)
+    water_gate(b, trim)
     b.blocks = {(x, y, z): block for (x, y, z), block in b.blocks.items() if x >= WEST}
     for at in b.loose():
         del b.blocks[at]
@@ -478,7 +484,7 @@ def foundations(b):
         b.fill((-16, 15), 0, z, "grass_block", put=True)  # Behind the walls, where the ground may be gone already.
     lowest = {}
     for (x, y, z), block in b.blocks.items():
-        if block != AIR:
+        if block != AIR and "ladder" not in block:
             lowest[x, z] = min(y, lowest.get((x, z), y))
     columns = {at for at, y in lowest.items() if y == 0 or y <= WATER}
     seen = rim(columns)
@@ -580,7 +586,9 @@ def keep(b, trim, tile):
             b.set(x, 19, z, slab("stone_brick"))
     b.gable((x0 + 1, x1 - 1), (z0 + 1, z1 - 1), 18, "z", tile, b.stone, "spruce", eaves=0, verge=0)
     for z, out in ((z0 + 1, "north"), (z1 - 1, "south")):
-        b.lancet(out, z, 10, (19, 21), 3, "light_blue_stained_glass_pane", deep=1, sill=False)
+        b.lancet(out, z, 10, (19, 21), 3, "light_blue_stained_glass_pane", sill=False)
+        # The gable is one block thick, so its glass has a frame of its own inside the roof.
+        b.fill((9, 13), (18, 22), z + (1 if out == "north" else -1), trim, put=True)
         # The gable's coping stands above the tiles.
         for i in range(7):
             for x, way in ((x0 + 1 + i, "east"), (x1 - 1 - i, "west")):
@@ -671,21 +679,7 @@ def bailey(b, trim, tile):
     for dx in (-1, 1):
         b.fill(-10 + dx, (2, 3), -6, "spruce_fence")
     b.gable((-11, -9), (-6, -6), 4, "z", "spruce", "spruce_planks", "spruce", eaves=0, verge=1)
-    # A square landing turns the first three steps towards the court, clear of the tower.
-    # Keep the twelve stone draws of the old straight flight and the paving beside it.
-    b.fill((0, 1), (0, 2), (-13, -12), b.stone)
-    b.fill(2, 0, (-13, -12), "stone_bricks")
-    b.fill((0, 1), 3, (-13, -12), trim)
-    for i in range(3, 7):
-        for z in (-13, -12):
-            b.fill(2 - i, (0, i), z, b.stone)
-            b.set(2 - i, i + 1, z, stairs("stone_brick", "west"))
-    b.fill((-6, -5), (0, 6), (-13, -12), b.stone)
-    b.fill((-6, -5), 7, (-13, -12), trim)
-    b.carve((-6, 2), (8, 9), -13)
-    b.skip(1)  # Paving under the former stack of hay.
-    for x in (2, 1):
-        b.set(x, 0, -10, b.paving)
+    b.skip(OLD_STEPS)
     # Supplies along the north wall, and seats near the arrival.
     for x, y, z, what in ((-14, 1, -9, "barrel[facing=up]"), (-14, 1, -8, "barrel[facing=west]"), (-14, 2, -9, "barrel[facing=up]")):
         b.set(x, 0, z, b.paving)
@@ -706,12 +700,6 @@ def bailey(b, trim, tile):
         b.put(2, 0, z, "grass_block")
         b.put(2, 1, z, b.pick(("cornflower", 3), ("oxeye_daisy", 2), ("oak_leaves[persistent=true]", 2)))
     b.lawn((-16, 3), (-13, 13), 0.10)
-    # Lay the lower flight after the lawn so the planting elsewhere stays the same.
-    for i in range(3):
-        b.fill((0, 1), (0, i), -9 - i, "stone_bricks")
-        b.fill((0, 1), i + 1, -9 - i, stairs("stone_brick", "north"))
-    b.fill((-3, -2), 1, -11, "hay_block[axis=z]")
-    b.set(-3, 2, -11, "hay_block[axis=x]")
     for x, z in ((-14, 7), (-14, -5)):
         b.bush(x, z, 1.2)
     # Ivy outside.
@@ -804,16 +792,104 @@ def river(b, trim):
 
 def landing(b):
     for x in range(23, 26):
-        for z in range(-15, -8):
+        for z in range(LANDING[0], LANDING[1] + 1):
             for y in range(DECK + 1, 1):
                 if not b.has(x, y, z):
                     b.dig(x, y, z)
             b.set(x, DECK, z, slab("spruce", "top"))
-    for z in (-15, -9):
+    for z in LANDING:
         b.fill(25, (BOTTOM, DECK + 1), z, log("spruce"))
         b.set(25, DECK + 2, z, "lantern")
-    b.set(24, DECK + 1, -14, "barrel[facing=up]")
-    b.set(25, DECK + 1, -14, "barrel[facing=south]")
+    b.set(23, DECK + 1, -12, "barrel[facing=up]")
+    b.set(23, DECK + 1, -11, "barrel[facing=east]")
+    # For whoever swims here.
+    for y in range(WATER - 1, DECK + 2):
+        b.set(25, y, LANDING[1] + 1, "ladder[facing=south,waterlogged=%s]" % str(y <= WATER).lower())
+
+
+def wall_steps(b, trim):
+    """Stone steps against the north wall. They begin in the open court and rise towards the keep, so the alley beside that stays free."""
+    b.carve((-8, 2), (1, 7), (-14, -13))
+    b.carve((-4, -1), (7, 8), -14)
+    for i in range(7):
+        b.fill(-7 + i, (0, i), (-14, -13), b.stone)
+        b.fill(-7 + i, i + 1, (-14, -13), stairs("stone_brick", "east"))
+    b.fill((0, 1), (0, 6), (-14, -13), b.stone)
+    b.fill((0, 1), 7, (-14, -13), trim)
+    # Hay is kept dry in an arch below them.
+    b.carve((-2, 0), (1, 3), -13)
+    b.set(-2, 3, -13, stairs("stone_brick", "west", "top"))
+    b.set(0, 3, -13, stairs("stone_brick", "east", "top"))
+    b.fill((-2, -1), 1, -13, "hay_block[axis=x]")
+    b.set(-2, 2, -13, "hay_block[axis=z]")
+    b.set(0, 1, -13, "barrel[facing=up]")
+
+
+def alley(b):
+    """Paving from the court along the north side of the keep to the river tower."""
+    for x in range(-8, 17):
+        for z in range(-14, -9):
+            middle = z in (-14, -13, -12) if x > 2 else z in (-12, -11)
+            if b.has(x, 1, z) and not re.search("grass|cornflower|daisy|dandelion|bluet", b.blocks[x, 1, z]) or x > 2 and z == -10:
+                continue
+            if middle or b.r.random() < 0.45:
+                b.set(x, 0, z, b.paving)
+                b.drop(x, 1, z)
+    # Beams of the wall walk that carry lights.
+    for x in (4, 11):
+        b.set(x, 7, -14, log("stripped_spruce", "z"))
+        b.set(x, 6, -14, "lantern[hanging=true]")
+
+
+def water_gate(b, trim):
+    """The river tower has the castle's way to the water: from the alley through an arch, down inside of it, and out to the landing.
+
+    The terrace is on the same floor as the alley."""
+    x0, z0 = 19, -15
+    # Its walls and floors, down to the river.
+    b.fill((17, 21), (DECK, 0), (z0 - 1, z0 + 1), b.stone)
+    b.fill((18, 20), (DECK, 0), (z0 - 2, z0 + 2), b.stone)
+    b.fill(17, 0, (z0 - 1, z0 + 1), b.paving)
+    # A wall with an arch across the alley. Behind it, a passage goes straight on to the terrace, with the steps on its left.
+    b.fill(16, (1, 5), (-14, -11), b.stone)
+    b.fill(17, (1, 5), (-12, -11), b.stone, put=True)
+    b.carve(15, 1, (-14, -12))
+    b.carve((16, 20), (1, 3), (-13, -12))
+    b.carve((20, 21), 1, (-12, -11))
+    b.fill((16, 20), 0, (-13, -12), b.paving)
+    for z, way in ((-14, "north"), (-11, "south")):
+        b.fill(16, (1, 4), z, trim)
+        b.set(16, 4, z + (1 if z == -14 else -1), stairs("polished_diorite", way, "top"))
+    b.fill(16, 5, (-14, -11), trim)
+    b.fill(16, 6, (-14, -11), stairs("stone_brick", "east"))
+    b.carve((17, 20), 4, (-13, -12))
+    b.fill((18, 20), 5, -12, trim)
+    b.set(18, 4, -12, "lantern[hanging=true]")
+    # Broad steps down to the river, and the arch to the landing.
+    for i in range(5):
+        x = 18 + i
+        for z in range(z0 - 1, z0 + 2):
+            for y in range(1 - i, 1):
+                b.dig(x, y, z)
+            b.set(x, -i, z, stairs("stone_brick", "west"))
+            b.set(x, -i - 1, z, "stone_bricks")
+    for z in range(z0 - 1, z0 + 2):
+        b.set(22, 0, z, trim)
+        for y in range(DECK + 1, 0):
+            b.dig(23, y, z)
+    b.fill(23, 0, (z0 - 2, z0 + 2), trim)
+    for z, way in ((z0 - 1, "north"), (z0 + 1, "south")):
+        b.set(23, -1, z, stairs("polished_diorite", way, "top"))
+    for z in (z0 - 2, z0 + 2):
+        b.fill(23, (DECK + 1, -1), z, trim)
+    # A boarded ceiling, and what is kept for the river.
+    for dx, dz in sorted(octo(3) - rim(octo(3))):
+        b.set(x0 + dx, 5, z0 + dz, log("stripped_dark_oak", "z") if dx in (-1, 1) else "spruce_planks")
+    for x in (18, 20):
+        b.set(x, 4, z0, "lantern[hanging=true]")
+    b.set(18, 1, z0 - 2, "barrel[facing=up]")
+    b.set(19, 1, z0 - 2, "barrel[facing=south]")
+    b.set(18, 2, z0 - 2, "barrel[facing=south]")
 
 
 NAVE = 5  # The row of the arcades, to both sides of the middle.
@@ -945,28 +1021,16 @@ def pews(b):
 
 
 def aisles(b):
-    """A vestry in the north aisle and a shrine beside the south aisle's river passage."""
+    """A vestry with the second chest at the end of the north aisle, and a shrine at that of the south one."""
     b.set(16, 3, -7, "barrel[facing=up]")
     b.candles(16, 4, -7, 2)
     b.set(16, 3, -6, "chest[facing=west]")
     b.fill((14, 15), 3, -7, "bookshelf")
     b.set(14, 4, -7, "potted_oxeye_daisy")
-    # Recess the shrine into the side wall so both lanes lead down to the quay.
-    b.carve((14, 16), (4, 5), 8)
-    b.fill((14, 16), 3, 8, "chiseled_stone_bricks")
-    b.candles(14, 4, 8, 3, "yellow")
-    b.candles(16, 4, 8, 4)
-    b.set(15, 4, 8, "potted_cornflower")
-    for z, side in ((6, "north"), (7, "south")):
-        b.carve(17, (3, 5), z)
-        b.carve(18, (2, 5), z)
-        b.carve(19, (1, 4), z)
-        b.set(17, 2, z, stairs("stone_brick", "west"))
-        b.set(18, 1, z, stairs("stone_brick", "west"))
-        b.set(19, 0, z, "polished_diorite")
-        b.set(19, 4, z, stairs("polished_diorite", side, "top"))
-        b.set(19, 5, z, "polished_diorite")
-    b.set(18, 5, 7, "lantern[hanging=true]")
+    b.fill(16, 3, (6, 7), "chiseled_stone_bricks")
+    b.candles(16, 4, 6, 3, "yellow")
+    b.candles(16, 4, 7, 4)
+    b.set(15, 3, 7, "potted_cornflower")
     for x in (9, 13):
         for z in (-6, 6):
             b.lantern(x, 10, z, 0)

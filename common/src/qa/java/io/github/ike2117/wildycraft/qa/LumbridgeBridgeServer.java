@@ -79,6 +79,7 @@ final class LumbridgeBridgeServer {
                 walks(level, dock, Map.of("the shed", at(n + 5, BOARDS, MID - 6), "the quay", at(n + 8, BOARDS, MID + 5), "the jetty", at(n + 14, BOARDS, MID + 8),
                         "the end of the pier", at(e - 1, BOARDS, MID), "the place to fish", at(e - 3, BOARDS, MID - 4)));
                 holds(q, level, dock, at(e - 4, BOARDS + 1, MID - 5));
+                hasNoPockets(q, level, dock, at(n + 5, BOARDS + 1, MID));
                 keepsMonstersAway(level, dock, List.of(at(-29, 1, 2), at(n + 5, BOARDS + 1, MID), at(e - 1, BOARDS + 1, MID + 1)));
                 QaServerContext.equal(entities(level, dock), new TreeMap<>(Map.of("spruce", 2, "oak", 1)), "boats");
             });
@@ -94,7 +95,10 @@ final class LumbridgeBridgeServer {
         QaServerContext.check(!plan.isDock() && plan.count() == spans, "not a bridge of " + spans + " spans");
         try (GielinorChunks land = GielinorChunks.ticking(q, spot(bridge, (plan.near() + plan.far()) / 2), around)) {
             untilLoaded(q, bridge);
-            q.server(() -> looksRight(q, GielinorMap.level(q), bridge));
+            q.server(() -> {
+                looksRight(q, GielinorMap.level(q), bridge);
+                hasNoPockets(q, GielinorMap.level(q), bridge, at(plan.near() + 3, 2, MID));
+            });
         }
         return bridge;
     }
@@ -180,10 +184,14 @@ final class LumbridgeBridgeServer {
     }
 
     private static String local(LumbridgeBridgePlan plan, BlockPos pos) {
+        return localPos(plan, pos).toShortString();
+    }
+
+    private static BlockPos localPos(LumbridgeBridgePlan plan, BlockPos pos) {
         BlockPos from = pos.subtract(plan.anchor());
         Direction along = plan.river().getClockWise();
         return at(from.getX() * plan.river().getStepX() + from.getZ() * plan.river().getStepZ(), from.getY(),
-                from.getX() * along.getStepX() + from.getZ() * along.getStepZ()).toShortString();
+                from.getX() * along.getStepX() + from.getZ() * along.getStepZ());
     }
 
     private static boolean isHung(BlockState state) {
@@ -285,6 +293,11 @@ final class LumbridgeBridgeServer {
         Set<BlockPos> reached = new HashSet<>();
         seen.forEach(place -> reached.add(at((int) place.x, 0, (int) place.z)));
         places.forEach((name, place) -> QaServerContext.check(reached.contains(at(place.getX(), 0, place.getZ())), "no way from the gate to " + name + " at " + place.toShortString()));
+    }
+
+    private static void hasNoPockets(QaServerContext q, ServerLevel level, LumbridgeBridge bridge, BlockPos start) {
+        LumbridgeBridgePlan plan = bridge.plan();
+        LumbridgePockets.check(q, level, bridge.boxes(), in(plan, start), plan.anchor().getY() + WATER, pos -> localPos(plan, pos));
     }
 
     /** Where one can stand in a column, from the ground of the castle. A stair has two such heights. */

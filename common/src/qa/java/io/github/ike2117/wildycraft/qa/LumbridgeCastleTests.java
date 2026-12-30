@@ -66,6 +66,13 @@ final class LumbridgeCastleTests {
     private static final BlockPos ALTAR = new BlockPos(15, 5, 0);
     private static final BlockPos SMITHY_CHEST = new BlockPos(-10, 1, 12);
     private static final BlockPos CHAPEL_CHEST = new BlockPos(16, 3, -6);
+    /** Down through the river tower to the landing, and up its outer steps to the terrace. */
+    private static final List<BlockPos> TO_RIVER = List.of(new BlockPos(-6, 1, -5), new BlockPos(-6, 1, -11), new BlockPos(2, 1, -11), new BlockPos(2, 1, -13),
+            new BlockPos(17, 1, -13), new BlockPos(17, 1, -14), new BlockPos(24, DECK + 1, -14), new BlockPos(24, DECK + 1, -9),
+            new BlockPos(23, DECK + 1, -9), new BlockPos(23, 1, -2), new BlockPos(20, 1, -2));
+    /** On one floor through the tower. */
+    private static final List<BlockPos> TO_TERRACE = List.of(new BlockPos(4, 1, -12), new BlockPos(21, 1, -12), new BlockPos(21, 1, 5));
+    private static final List<BlockPos> TO_WALL = List.of(new BlockPos(-6, 1, -11), new BlockPos(-9, 1, -11), new BlockPos(-9, 1, -13), new BlockPos(0, 8, -13));
     /** Long enough that monsters would have appeared somewhere in the dark, with the player as far away as they need. */
     private static final int NIGHT = 600;
 
@@ -86,8 +93,10 @@ final class LumbridgeCastleTests {
                 holdsLoot(q, level, castle, SMITHY_CHEST, "smithy");
                 holdsLoot(q, level, castle, CHAPEL_CHEST, "chapel");
                 canBeWalked(level, castle);
-                walkToRiver(level, castle, 6);
-                walkToRiver(level, castle, 7);
+                walks(level, castle, TO_RIVER);
+                walks(level, castle, TO_TERRACE);
+                walks(level, castle, TO_WALL);
+                LumbridgePockets.check(q, level, List.of(castle.box()), castle.at(ARRIVAL), castle.at(0, WATER, 0).getY(), castle::local);
                 keepsMonstersAway(level, castle);
             });
         }
@@ -171,7 +180,7 @@ final class LumbridgeCastleTests {
     /** The river goes on below the landing and before it, and the drain is open. */
     private static void overlooksTheRiver(QaContext q, ServerLevel level, LumbridgeCastle castle) {
         int below = 0;
-        for (BlockPos pos : BlockPos.betweenClosed(23, DECK, -15, 25, DECK, -9)) {
+        for (BlockPos pos : BlockPos.betweenClosed(23, DECK, -17, 25, DECK, -9)) {
             BlockPos boards = castle.at(pos);
             BlockState deck = level.getBlockState(boards);
             QaContext.check(deck.is(Blocks.SPRUCE_SLAB) || deck.is(Blocks.SPRUCE_LOG), QaContext.id(deck) + " in the landing");
@@ -181,8 +190,8 @@ final class LumbridgeCastleTests {
         while (river < 64 && level.getBlockState(castle.at(26 + river, WATER, -12)).getFluidState().is(FluidTags.WATER)) {
             river++;
         }
-        q.note("water below " + below + " of the landing's 21 columns, and " + river + " blocks of river beyond");
-        QaContext.check(below >= 11 && river >= 10, "too little water at the landing: below " + below + " columns, and " + river + " blocks beyond");
+        q.note("water below " + below + " of the landing's 27 columns, and " + river + " blocks of river beyond");
+        QaContext.check(below >= 15 && river >= 10, "too little water at the landing: below " + below + " columns, and " + river + " blocks beyond");
         for (int z = 3; z <= 5; z++) {
             BlockState bars = level.getBlockState(castle.at(22, WATER, z));
             QaContext.check(bars.is(Blocks.IRON_BARS) && bars.getValue(BlockStateProperties.WATERLOGGED), "the drain has " + bars);
@@ -258,15 +267,23 @@ final class LumbridgeCastleTests {
     private static void canBeWalked(ServerLevel level, LumbridgeCastle castle) {
         Set<BlockPos> seen = ChaosTempleTests.reached(level, castle.box(), castle.at(GATE));
         Map<String, BlockPos> places = Map.of("the court", ARRIVAL, "the altar", ALTAR.west(), "the chapel's chest", CHAPEL_CHEST.west(), "the smithy's chest",
-                SMITHY_CHEST.east(), "the anvil", new BlockPos(-6, 1, 9), "the walk on the wall", new BlockPos(-6, 8, -12), "the landing", new BlockPos(24, DECK + 1, -11));
+                SMITHY_CHEST.east(), "the anvil", new BlockPos(-6, 1, 9), "the walk on the wall", new BlockPos(0, 8, -13), "the landing", new BlockPos(24, DECK + 1, -11),
+                "the terrace", new BlockPos(20, 1, 0));
         places.forEach((name, place) -> QaContext.check(seen.contains(castle.at(place)), "no way from the gate to " + name));
+        // Nothing narrows the way past the steps to the wall and along the keep.
+        BlockPos.betweenClosedStream(-7, 1, -12, 2, 3, -11).forEach(pos -> isFree(level, castle, pos));
+        BlockPos.betweenClosedStream(2, 1, -14, 14, 3, -12).forEach(pos -> isFree(level, castle, pos));
     }
 
-    /** Use the game's step-up collision with a player-width walker, never spawned in the world. No jumping or swimming. */
-    private static void walkToRiver(ServerLevel level, LumbridgeCastle castle, int aisle) {
+    private static void isFree(ServerLevel level, LumbridgeCastle castle, BlockPos pos) {
+        BlockState state = level.getBlockState(castle.at(pos));
+        QaContext.check(state.getCollisionShape(level, castle.at(pos)).isEmpty(), QaContext.id(state) + " in the alley at " + pos.toShortString());
+    }
+
+    /** There and back with the game's own step-up collision and a player-width walker, never spawned in the world. No jumping or swimming. */
+    private static void walks(ServerLevel level, LumbridgeCastle castle, List<BlockPos> places) {
         Entity walker = new Zombie(level);
-        List<BlockPos> route = List.of(castle.at(7, 3, aisle), castle.at(20, 1, aisle), castle.at(20, 1, -2),
-                castle.at(23, 1, -2), castle.at(23, DECK + 1, -9), castle.at(24, DECK + 1, -9), castle.at(24, DECK + 1, -11));
+        List<BlockPos> route = places.stream().map(castle::at).toList();
         walker.setPos(Vec3.atBottomCenterOf(route.get(0)));
         walker.setOnGround(true);
         for (int i = 1; i < route.size(); i++) {
@@ -351,7 +368,12 @@ final class LumbridgeCastleTests {
             shot(q, visit, castle, "altar", new Vec3(8.2, 7.2, 1.7), new Vec3(17, 9.7, 0.4));
             if (q.pictures()) {
                 shot(q, visit, castle, "entrance", new Vec3(0.55, 3.62, 0.5), new Vec3(5.5, 4.6, 0.5));
-                shot(q, visit, castle, "stairs", new Vec3(-1.8, 2.62, -6.2), new Vec3(1, 2.8, -10.8));
+                shot(q, visit, castle, "stairs", new Vec3(-10.5, 2.62, -6.5), new Vec3(-2, 3.4, -12.5));
+                shot(q, visit, castle, "alley", new Vec3(-1.2, 2.62, -7), new Vec3(4.2, 2.7, -12.6));
+                shot(q, visit, castle, "alley_arch", new Vec3(7.5, 2.62, -12.6), new Vec3(16.5, 3.1, -12.9));
+                shot(q, visit, castle, "water_gate", new Vec3(17.2, 2.62, -11.9), new Vec3(22, -1.2, -15));
+                shot(q, visit, castle, "water_gate_up", new Vec3(25.2, -2.38, -13.6), new Vec3(18, 0.4, -14.6));
+                shot(q, visit, castle, "windows", new Vec3(-3.4, 15.4, -1.2), new Vec3(4.5, 14, -2));
                 shot(q, visit, castle, "gable", new Vec3(11.1, 22.62, 14.4), new Vec3(11.5, 22.35, 8.5));
                 shot(q, visit, castle, "tower_foot", new Vec3(22.8, 6.8, 21), new Vec3(21.1, 1.5, 18.2));
                 shot(q, visit, castle, "chapel", new Vec3(5.4, 4.62, 0.5), new Vec3(17, 8.2, 0.5));
@@ -361,7 +383,8 @@ final class LumbridgeCastleTests {
                 shot(q, visit, castle, "smithy", new Vec3(-3.5, 3.4, 3.5), new Vec3(-7, 2, 12));
                 shot(q, visit, castle, "quay", new Vec3(40, 5, -31), new Vec3(13, 11, -3));
                 shot(q, visit, castle, "waterline", new Vec3(35, -1.5, 9), new Vec3(22, -3, -4));
-                shot(q, visit, castle, "passage", new Vec3(11.6, 4.62, 6.35), new Vec3(18, 3.6, 6.8));
+                shot(q, visit, castle, "aisle", new Vec3(8.6, 4.62, 6.35), new Vec3(16.5, 3.8, 6.8));
+                shot(q, visit, castle, "terrace_way", new Vec3(16.8, 2.62, -11.9), new Vec3(21.5, 2, -11.5));
                 shot(q, visit, castle, "terrace", new Vec3(31.8, 11.2, -16.6), new Vec3(21, 0, -2.5));
                 shot(q, visit, castle, "landing", new Vec3(33, -2.5, -21), new Vec3(24, -4.5, -11));
                 shot(q, visit, castle, "above", new Vec3(-1, 62, 0.5), new Vec3(2, 0, 0.5));

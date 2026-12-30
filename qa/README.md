@@ -45,8 +45,8 @@ Add `--packaged` to include the packaged jars of the selected targets, or
   suites, tags or tests and scoped `--pictures-for` across all three versions,
   printing why each was chosen. Add `--list-tests` to preview the selection.
 - `--pictures-for NAME`: enables extra pictures (and `only_with_pictures`
-  tests) only for the named suite or tag, avoiding a full 463-screenshot
-  `--pictures` run (376 additional pictures) when only one feature's visuals
+  tests) only for the named suite or tag, avoiding a full 469-screenshot
+  `--pictures` run (382 additional pictures) when only one feature's visuals
   changed.
 - `--skip-build`: reuses the last cached launch specs under
   `build/qa/runner-cache/` when no sources or optional-mod settings have
@@ -288,8 +288,11 @@ turned to the river, with water below its landing and before its quay. It notes 
 `gielinor.lumbridge_castle` compares the castle of the test world with its template, block by block, and checks its foundations, details and
 chests, that one can walk from the gate to the altar, the smithy, the wall walk and the landing, and that no monsters appear in it by night. In the pictures
 `lumbridge_castle-….png` nothing should float, the quay and the posts of the landing should stand in the water, and the top point of the star should be clear of
-the beam. Check the open arch in `entrance`, the two clear lanes up the steps in `stairs` and the full glass block at the peak in `gable`.
-A player-width walker follows both sides of the chapel's south aisle to the terrace and down to the landing and back without jumping. See `passage` and `terrace`.
+the beam. Check the open arch in `entrance`, and that the steps in `stairs` leave the paved way into the alley open (`alley`, `alley_arch`). In `gable` and `windows` the glass
+should fill each arch up to its top, without a gap or a block of glass among panes. `water_gate`, `water_gate_up`, `terrace_way`, `terrace` and `landing` show the way through the river tower.
+A player-width walker goes from the court to the landing, the terrace and the wall and back without jumping.
+`LumbridgePockets` looks for places in the castle, the bridge and the dock that one can walk, jump or fall into but not leave without building or breaking, and fails with where they are.
+It also notes the few that take a jump of one block, such as a cauldron.
 The castle, bridge and dock checks compare stair edges after Minecraft joins the blocks. Look for continuous trim in `tower_foot`.
 `teleport.lumbridge_arrival` lets the Chronicle arrive in its court, also after that was dug up, flooded with lava, filled or closed off by a world border.
 After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.

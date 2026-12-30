@@ -81,7 +81,15 @@ landing in the river. In the template the river is in the east, and `LumbridgeCa
   same floor, then nearby, then on the surface, and only then near the origin. In a world whose land there is older than the castle, it arrives on the
   surface of that land.
 - **No monsters.** Its `spawn_overrides` have an empty list, and it is lit.
-- **River access.** A two-block-wide passage at the end of the south aisle leads down to the terrace. Turn left along the parapet, then right between the lanterns for the steps to the wooden landing.
+- **The way to the river.** Paving leads from the court along the north side of the keep, under an arch and into the river tower. Straight on is the
+  terrace. To the left, broad steps go down inside the tower and out through its water gate to the landing, from where the outer steps lead up to the
+  terrace again. The chapel has no door to the river.
+- **The steps to the wall** begin in the open court and rise towards the keep, close against the wall. So they leave the alley beside the keep three
+  blocks wide, and nothing lies behind them.
+- **No pockets.** Whoever walks, jumps or falls into any place in it can leave that without building or breaking. The same goes for the bridge and the dock.
+  A ladder at the landing helps swimmers out.
+- **Windows.** Panes cannot follow a slope. So the arch of a window wider than one block is only in the wall's outer layer (`lancet`), and the glass behind it
+  is a whole rectangle that ends at a flat lintel.
 - **Its loot** is for the first day: `chests/lumbridge_castle_smithy` and `chests/lumbridge_castle_chapel`.
 
 ## The bridge and the dock beside it
