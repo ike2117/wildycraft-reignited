@@ -228,13 +228,11 @@ borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.p
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
 version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
 six worlds of other seeds, about 7,200 and 24,000 blocks across. Misthalin should
-always be at the cross, with two to five lands around it that differ in size and in shape. No two worlds should look like
-the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
-mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
-and Fossil Island are always islands, with open sea to every other land. The seas should be open and irregular: no ring
-of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
-should be large, with temperate ones between snow and desert. That sheet leaves out
-rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
+always be at the cross, and all else should be as random as in a new Minecraft world: other lands around it in each world, every land
+coming again farther out, and nothing that looks like a plan. Fossil Islands are the only land that is always an island, in the
+open sea. The seas should be irregular, without a ring of sea around the cross. Misthalin's borders should wind, without long straight
+lines and without a circle around the cross. There are always temperate lands between snow and desert. Where two lands touch, their biomes
+should mix in patches in a narrow band, and be whole on both sides of it. The far sheet leaves out rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes. The server does that for itself, with nobody there.
 
@@ -298,7 +296,7 @@ The castle, bridge and dock checks compare stair edges after Minecraft joins the
 After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.
 `gielinor.lumbridge_bridge_places` surveys the river of many worlds for the bridge or the dock: no pier in a box of the castle, no more than 8 chunks to reach, and
 never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` (the usual world has a wide river, running on the headless server without pictures),
-`gielinor.lumbridge_bridge`, `gielinor.lumbridge_short_bridge` and `gielinor.lumbridge_bridge_east` (other worlds, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
+`gielinor.lumbridge_bridge` (another world, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
 is held by something and goes down to the bed of the river, a boat fits below, one can walk to all of it without a jump, there are three rods in
 the barrel, no item frames and no monsters. `gielinor.lumbridge_bridge_stays` opens such a world again: the boats are there once and can be taken. In the pictures `lumbridge_bridge…`,
 `lumbridge_dock-…`, `look-lumbridge_bridge_…` and `look-lumbridge_dock_west_…`, look from the side and from the water: nothing should hang in the air, the piers and posts should reach

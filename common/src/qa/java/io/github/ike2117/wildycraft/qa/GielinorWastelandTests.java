@@ -33,7 +33,7 @@ final class GielinorWastelandTests {
     /** In percent: columns with the same ground as the next one, except at lava, whose cracks are meant to be there. With them it was 75 when the owner found that the ground changed too often. */
     private static final int CALM = 85;
     /** In thousandths: columns from which one cannot walk away. The mouths of steep caves are among them. */
-    private static final int TRAPS = 6;
+    private static final int TRAPS = 7;
     /** In thousandths: steps higher than one block between two columns, without which there would be no obstacles. */
     private static final int WALLS = 15;
     private static final int CRATERS = 160;

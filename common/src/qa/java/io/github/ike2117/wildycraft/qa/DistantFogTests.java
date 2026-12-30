@@ -27,8 +27,10 @@ final class DistantFogTests {
     private static final int BEHIND = 60;
     private static final int DEEP = 240;
     private static final int INSIDE = 180;
+    private static final int ASIDE = 140;
+    private static final double LEVEL = 7;
     private static final int STEP = 20;
-    private static final int REACH = 2800;
+    private static final int REACH = 4000;
     private static final int GRID = 40;
     private static final int WAYS = 8;
     private static final List<GielinorBiome> DARK = List.of(GielinorBiome.WILDERNESS, GielinorBiome.MORYTANIA_FOREST, GielinorBiome.MORYTANIA_SWAMP);
@@ -167,7 +169,8 @@ final class DistantFogTests {
 
     private static boolean isGood(Climate.Sampler sampler, View view) {
         GielinorMap.Spot back = view.ahead(-3 * STEP);
-        if (isFoggy(sampler, view.ahead(BEFORE)) || isFoggy(sampler, back) || isWet(sampler, view.spot()) || isWet(sampler, back)) {
+        if (isFoggy(sampler, view.ahead(BEFORE)) || isFoggy(sampler, back) || isWet(sampler, view.spot()) || isWet(sampler, back)
+                || !isOpen(sampler, view.spot()) || !isOpen(sampler, view.ahead(BEFORE)) || !isLevel(sampler, view)) {
             return false;
         }
         for (int ahead = BEHIND; ahead <= DEEP; ahead += STEP) {
@@ -176,7 +179,30 @@ final class DistantFogTests {
                 return false;
             }
         }
+        return isWide(sampler, new View(view.spot(), view.way() + 1)) && isWide(sampler, new View(view.spot(), view.way() - 1));
+    }
+
+    /** Whether the land goes on to one side of the view as well, or its fog would only be a small part of the picture. */
+    private static boolean isWide(Climate.Sampler sampler, View side) {
+        GielinorMap.Spot there = side.ahead(ASIDE);
+        return DARK.contains(GielinorMap.biome(there.x(), there.z(), sampler));
+    }
+
+    /** No hill hides the land, and a tunnel does not come out of one. */
+    private static boolean isLevel(Climate.Sampler sampler, View view) {
+        double start = GielinorMap.height(view.spot().x(), view.spot().z(), sampler);
+        for (int ahead = STEP; ahead <= DEEP; ahead += STEP) {
+            GielinorMap.Spot there = view.ahead(ahead);
+            if (Math.abs(GielinorMap.height(there.x(), there.z(), sampler) - start) > LEVEL) {
+                return false;
+            }
+        }
         return true;
+    }
+
+    /** Trees would hide what lies behind them. */
+    private static boolean isOpen(Climate.Sampler sampler, GielinorMap.Spot spot) {
+        return GielinorMap.biome(spot.x(), spot.z(), sampler) == GielinorBiome.MISTHALIN_PLAINS;
     }
 
     /** Over water, the camera's own fog may be that of the land. */

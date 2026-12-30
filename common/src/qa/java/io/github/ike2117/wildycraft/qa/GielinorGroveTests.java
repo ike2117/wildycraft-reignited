@@ -44,7 +44,7 @@ final class GielinorGroveTests {
     private static final int WALK = 16 * (SIDE - 2);
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
     private static final String JUNGLE = "karamja_jungle";
-    /** Every region's grove on the ground it stands on. The rest are places where two things once met in the wrong way. */
+    /** Every region's grove on the ground it stands on. The rest are places where two things once met in the wrong way, in worlds with the seed 42. */
     private static final List<Field> FIELDS = List.of(Field.of("kandarin", Blocks.GRASS_BLOCK).withStream(),
             Field.of("tirannwn", Blocks.GRASS_BLOCK), Field.of("morytania_swamp", Blocks.MUD).withStream(),
             Field.of("morytania_forest", Blocks.GRASS_BLOCK), Field.of("kharidian_desert", Blocks.SAND),
@@ -402,7 +402,7 @@ final class GielinorGroveTests {
 
     /** Two magic trees whose cells put them five blocks apart: only one of them grows. */
     static void lonelyTrees(QaServerContext q) {
-        Field field = Field.of("tirannwn", Blocks.GRASS_BLOCK).at(148, -38);
+        Field field = Field.of("tirannwn", Blocks.GRASS_BLOCK).at(193, 315);
         try {
             q.server(() -> {
                 Map<BlockPos, BlockState> grove = grown(q.level(), field, together(q.level(), field.grove()), 0, 1);

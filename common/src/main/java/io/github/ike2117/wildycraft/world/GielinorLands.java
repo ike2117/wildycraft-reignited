@@ -28,7 +28,9 @@ import org.jetbrains.annotations.Nullable;
 final class GielinorLands {
     /** How far Misthalin reaches around the origin, before its edge is made ragged, and half the width of that edge. */
     private static final double SPAWN = 508;
-    private static final double SPAWN_EDGE = 55;
+    private static final double SPAWN_EDGE = 135;
+    /** The Wilderness is volcanic from here on. */
+    private static final double SPAWN_WASTE = SPAWN + 150;
     /** Up to here from the origin, other parts of Misthalin have less room than elsewhere: see {@link GielinorClimate#region}. */
     private static final double ALONE = 1500;
     private static final double ALONE_FROM = 750;
@@ -289,9 +291,10 @@ final class GielinorLands {
         return GielinorClimate.smoothstep(-INNER_SOFT, INNER_SOFT, volcanic(place));
     }
 
-    /** Positive where the Wilderness is volcanic. */
+    /** Positive where the Wilderness is volcanic: in its middle, and not right beside the Misthalin around the origin. */
     double volcanic(LandPlace place) {
-        return GielinorClimate.volcanic(place.get(Measure.TEMPERATURE), place.get(Measure.HUMIDITY));
+        double inside = GielinorClimate.volcanic(place.get(Measure.TEMPERATURE), place.get(Measure.HUMIDITY));
+        return place.get(Measure.FAR) < ALONE ? Math.min(inside, (place.get(Measure.RAGGED) - SPAWN_WASTE) / LAND_SLOPE) : inside;
     }
 
     double swampShare(LandPlace place) {

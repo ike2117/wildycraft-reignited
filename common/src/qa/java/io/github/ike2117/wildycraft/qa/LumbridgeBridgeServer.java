@@ -370,12 +370,16 @@ final class LumbridgeBridgeServer {
         return List.copyOf(all);
     }
 
+    static String dump(ServerLevel level, BlockPos at) { //TMP
+        StringBuilder b = new StringBuilder();
+        for (int y = 1; y >= -2; y--) { for (int z = -4; z <= 4; z++) { b.append("\n").append(at.getY() + y).append(": "); for (int x = -4; x <= 4; x++) { b.append(QaServerContext.id(level.getBlockState(at.offset(x, y, z))).replace("minecraft:", "")).append(' '); } } } return b.toString(); } //TMP
+
     /** Boats by their wood. Nothing else that is neither a block nor alive. */
     static Map<String, Integer> entities(ServerLevel level, LumbridgeBridge bridge) {
         Map<String, Integer> found = new TreeMap<>();
         for (Entity entity : all(level, bridge)) {
             String wood = QaServerCompat.boatWood(entity);
-            QaServerContext.check(!wood.isEmpty(), "what is " + BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()) + " at " + entity.blockPosition().toShortString());
+            QaServerContext.check(!wood.isEmpty(), "what is " + (entity instanceof ItemEntity item ? item.getItem() : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) + " at " + entity.blockPosition().toShortString() + dump(level, entity.blockPosition()));
             QaServerContext.check(level.getFluidState(BlockPos.containing(entity.getX(), entity.getY() - 0.1, entity.getZ())).is(FluidTags.WATER)
                     || level.getFluidState(entity.blockPosition()).is(FluidTags.WATER), "a boat at " + entity.position() + " is not in the water");
             found.merge(wood, 1, Integer::sum);
