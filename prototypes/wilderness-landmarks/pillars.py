@@ -365,15 +365,15 @@ def obelisk(pillar, lines, joints=flags, light="ember"):
     return make
 
 
-def ground(b):
-    """Solid stone below the deck, and what the years left around it."""
+def ground(b, first=6):
+    """Solid stone below the deck, and what the years left around it. first: how far from the middle the paths begin."""
     for x, z in {(p[0], p[2]) for p in b.blocks if p[1] == 1}:
         b.set(x, 0, z, FI + "stone")
     for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        for out in range(6, 10):
+        for out in range(first, first + 4):
             for side in range(-2, 3):
                 x, z = dx * out + dz * side, dz * out + dx * side
-                if b.r.random() < 0.75 - 0.17 * (out - 6) - 0.08 * abs(side):
+                if b.r.random() < 0.75 - 0.17 * (out - first) - 0.08 * abs(side):
                     b.put(x, 0, z, b.pick((FI + "stone", 4), ("cracked_forinthry_bricks", 3), (FI + "bricks", 2)))
 
 

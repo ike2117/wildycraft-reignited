@@ -56,7 +56,12 @@ The fifth round came after the owner chose `od5` but found its blocks odd one at
 | `od8c` | One pillar of `od8` before and after, side by side | `standalone.pair` |
 
 There are five new blocks: Eye Runestone, Trident Runestone, Inlay Tile, Violet Lantern and Capstone. The names are only for now. The rest is
-Forinthry stone, bricks and chiseled stone, and deepslate brick stairs and slabs. `od8` shows looks only: nothing forms or breaks up.
+Forinthry stone, bricks, pillar and (in `od8`) chiseled stone, and deepslate brick stairs and slabs. `od8` shows looks only: nothing forms or breaks up.
+
+The owner chose `od7`, with flaws to fix (2026-12-30), and it was changed in place. Its deck is now 11x11 blocks with the posts one block further
+out, so the way between the feet is five blocks wide and the 5x5 ring of tiles closes. A fluted Forinthry pillar took the place of the chiseled
+stone, whose dark eye repeated the violet one. In `od7` and `od7b` the runestones have tops and bottoms without a direction: a star of the
+trident's points, and an eye with even light. `od8` keeps the blocks as they were. The first `od7` is as of commit `78db2295`.
 
 Every obelisk of the first two rounds has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
 

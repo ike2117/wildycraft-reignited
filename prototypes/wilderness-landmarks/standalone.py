@@ -3,8 +3,9 @@
 Every picture here fills one face of 16x16 pixels and closes inside it, so a block looks the same alone, in a wall or in the obelisk.
 """
 import blockwork
-from blockwork import FRAMES, HALO, STONE, VIOLET, Maker, box, glass, grain, ground, near, pulse, state
+from blockwork import FRAMES, HALO, STONE, VIOLET, Maker, box, glass, grain, near, pulse, state
 from generate import FI, Build, stairs
+from pillars import ground
 from sculpt import ID, save
 
 SIDES = ("east", "west", "south", "north", "up", "down")
@@ -13,6 +14,9 @@ CUBE = ((0, 0, 0), (16, 16, 16))
 # The left halves of signs of 10x10 pixels.
 EYE = "....# ...## ..##. .##.. ##..# ##..# .##.. ..##. ...## ....#".split()
 TRIDENT = "#...# #...# #...# ##..# .##.# ..### ....# ....# ....# ..###".split()
+# For floors: the three points of the trident on each of its four sides.
+STAR = "#...# .#..# ..#.# ...## ####.".split()
+STAR += STAR[::-1]
 
 
 def ink(rows, u, v):
@@ -27,8 +31,8 @@ def bevel(u, v, tone=4):
     return STONE[tone + 1 if u == 0 or v == 0 else grain(u, v + 50, tone)]
 
 
-def rune(sign):
-    """A framed panel, as chiseled Forinthry stone has it, with one whole sign that shines."""
+def rune(sign, flat=False):
+    """A framed panel, as chiseled Forinthry stone has it, with one whole sign that shines. flat: for floors, where the light has no upper side."""
     test = lambda u, v: ink(sign, u, v)
 
     def stone(u, v, t):
@@ -37,10 +41,13 @@ def rune(sign):
         if not (2 <= u <= 13 and 2 <= v <= 13):
             return bevel(u, v)
         if near(test, u, v):
-            return STONE[0] if test(u, v + 1) else HALO
+            return STONE[0] if test(u, v + 1) and not flat else HALO
         return STONE[0 if u == 2 or v == 2 else 3 if u == 13 or v == 13 else 1]
 
     def light(u, v, t):
+        if flat:
+            away = max(abs(u - 7.5), abs(v - 7.5))
+            return pulse(4 - away * 0.3, away, t) if test(u, v) else None
         return pulse(4 if not test(u, v - 1) else 3.4 if test(u, v + 1) else 2.4, 15 - v, t) if test(u, v) else None
     return stone, light
 
@@ -60,6 +67,11 @@ def inlay():
 
 
 class Blocks(Maker):
+    def __init__(self, name, assets, floors=False):
+        """floors: the runestones have faces without a direction above and below."""
+        super().__init__(name, assets)
+        self.floors = floors
+
     def block(self, name, light, kind, elements):
         textures = {"particle": ID + "forinthry_stone"}
         for e in elements:
@@ -74,9 +86,12 @@ class Blocks(Maker):
             out.write("%s 1 %d %s\n" % (block, light, kind))
         return block
 
-    def cube(self, name, picture, light):
-        stone, shine = self.texture(name, picture[0]), self.texture(name + "_glow", picture[1], FRAMES)
-        return self.block(name, light, "full", [box(*CUBE, dict.fromkeys(SIDES, stone)), box(*CUBE, dict.fromkeys(SIDES, shine), light_emission=15)])
+    def cube(self, name, picture, light, ends=None):
+        stone, shine = (dict.fromkeys(SIDES, t) for t in (self.texture(name, picture[0]), self.texture(name + "_glow", picture[1], FRAMES)))
+        if ends:
+            stone.update(dict.fromkeys(SIDES[4:], self.texture(name + "_top", ends[0])))
+            shine.update(dict.fromkeys(SIDES[4:], self.texture(name + "_top_glow", ends[1], FRAMES)))
+        return self.block(name, light, "full", [box(*CUBE, stone), box(*CUBE, shine, light_emission=15)])
 
     def lantern(self):
         """A stone lantern: a foot, four posts, a roof and a cube of violet light between them."""
@@ -116,7 +131,8 @@ class Blocks(Maker):
                                                  for a, b, w in steps])
 
     def all(self):
-        return {"eye": self.cube("eye_runestone", rune(EYE), 7), "trident": self.cube("trident_runestone", rune(TRIDENT), 7),
+        eye, star = (rune(sign, True) if self.floors else None for sign in (EYE, STAR))
+        return {"eye": self.cube("eye_runestone", rune(EYE), 7, eye), "trident": self.cube("trident_runestone", rune(TRIDENT), 7, star),
                 "tile": self.cube("inlay_tile", inlay(), 5), "lantern": self.lantern(), "cap": self.capstone()}
 
 
@@ -129,23 +145,24 @@ def ring(b, x0, x1, z0, z1, y, kind, half="bottom"):
                 b.set(x, y, z, stairs(kind, side, half))
 
 
-def deck(b, own, feet=False):
-    """od5's deck, with a ring of tiles. feet: the pillars' feet cover its corners, so plain stone lies there."""
-    for x in range(-4, 5):
-        for z in range(-4, 5):
+def deck(b, own, edge=4):
+    """od5's deck, with a ring of tiles. edge: how far its rim of bricks is from its middle."""
+    for x in range(-edge, edge + 1):
+        for z in range(-edge, edge + 1):
             far = max(abs(x), abs(z))
-            b.set(x, 1, z, FI + "bricks" if far == 4 else own["tile"] if far == 2 and not (feet and abs(x) == abs(z)) else own["eye"] if far == 0 else FI + "stone")
+            b.set(x, 1, z, FI + "bricks" if far == edge else own["tile"] if far == 2 else own["eye"] if far == 0 else FI + "stone")
     for side, dx, dz in (("north", 0, 1), ("south", 0, -1), ("west", 1, 0), ("east", -1, 0)):
-        for along in range(-2, 3):
-            b.set(dx * 5 + dz * along, 1, dz * 5 + dx * along, stairs("deepslate_brick", side))
-        for along in (-3, 3):
-            b.set(dx * 5 + dz * along, 1, dz * 5 + dx * along, "deepslate_brick_slab[type=bottom]")
+        out = edge + 1
+        for along in range(2 - edge, edge - 1):
+            b.set(dx * out + dz * along, 1, dz * out + dx * along, stairs("deepslate_brick", side))
+        for along in (1 - edge, edge - 1):
+            b.set(dx * out + dz * along, 1, dz * out + dx * along, "deepslate_brick_slab[type=bottom]")
 
 
 def slim(b, own, x, z):
     """OD7. A post of whole blocks on a stepped foot of stairs."""
     ring(b, x - 1, x + 1, z - 1, z + 1, 2, "forinthry_stone")
-    for y, block in enumerate((FI + "stone", own["trident"], own["eye"], "chiseled_forinthry_stone", own["lantern"], own["cap"]), 2):
+    for y, block in enumerate((FI + "stone", own["trident"], own["eye"], "forinthry_pillar[axis=y]", own["lantern"], own["cap"]), 2):
         b.set(x, y, z, block)
 
 
@@ -171,15 +188,16 @@ def start(name):
 
 def obelisk(name, assets):
     b = start(name)
-    own = Blocks(name, assets).all()
-    deck(b, own, True)
-    for x in (-3, 3):
-        for z in (-3, 3):
+    own = Blocks(name, assets, True).all()
+    # The feet leave a way of five blocks between them, all of the ring of tiles.
+    deck(b, own, 5)
+    for x in (-4, 4):
+        for z in (-4, 4):
             slim(b, own, x, z)
-    ground(b)
-    # The cameras of od5.
+    ground(b, 7)
+    # The cameras of od5, but for the second, which stands further back for the wider deck.
     b.shot("od7_1_front", (7.6, 5.2, 14.2), (0.1, 4.7, 0), 62)
-    b.shot("od7_2_pad", (0.9, 6.2, 7.6), (0.1, 2.2, -0.9), 74)
+    b.shot("od7_2_pad", (0.9, 7.4, 10), (0.1, 2.2, -0.6), 74)
     b.shot("od7_3_distance", (26, 12, 49), (0.5, 8, 0), 50)
     b.shot("od7_4_back", (-13, 13, -14), (0, 4.2, 0), 62)
     b.clip("od7_clip", (6.5, 4.6, 11.5), (0, 4.6, -0.5), 72, 64 * 15 // 20)
@@ -189,10 +207,13 @@ def obelisk(name, assets):
 def alone(name, assets):
     """Each new block by itself in front, and other things made of them behind."""
     b = start(name)
-    own = Blocks(name, assets).all()
+    own = Blocks(name, assets, True).all()
     b.fill((-7, 7), 0, (-4, 4), "deepslate_tiles")
     for x, block in zip(range(-4, 5, 2), ("eye", "trident", "tile", "lantern", "cap")):
         b.set(x, 1, 2, own[block])
+    # The runestones as a floor.
+    for x in range(-4, 5):
+        b.set(x, 0, 4, own["eye" if x % 2 else "trident"])
     for x in range(-6, -2):
         for y in (1, 2, 3):
             b.set(x, y, -2, own["tile" if y == 2 else "eye" if x % 2 else "trident"])
