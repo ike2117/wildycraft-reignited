@@ -50,7 +50,7 @@ public final class LandmarkBlocks {
             int parts = Integer.parseInt(part[1]);
             int light = Integer.parseInt(part[2]);
             ALL.put(part[0], BLOCKS.register(part[0], () -> part[3].equals("cube") ? new Block(properties(part[0], light))
-                    : Sculpted.of(properties(part[0], light).noOcclusion(), parts, part[3])));
+                    : Sculpted.of(part[3].equals("full") ? properties(part[0], light) : properties(part[0], light).noOcclusion(), parts, part[3])));
         }
         BLOCKS.register();
         ENTITIES.register();
@@ -102,7 +102,7 @@ public final class LandmarkBlocks {
 
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return kind.equals("shard") ? SMALL : WHOLE;
+            return kind.equals("full") ? Shapes.block() : kind.equals("shard") ? SMALL : WHOLE;
         }
 
         @Override
@@ -112,12 +112,12 @@ public final class LandmarkBlocks {
 
         @Override
         protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
-            return 1;
+            return kind.equals("full") ? super.getShadeBrightness(state, level, pos) : 1;
         }
 
         @Override
         protected boolean propagatesSkylightDown(BlockState state) {
-            return true;
+            return !kind.equals("full");
         }
 
         @Override
@@ -125,7 +125,7 @@ public final class LandmarkBlocks {
             if (state.getLightEmission(level, pos) == 0) {
                 return;
             }
-            if (kind.equals("ember") || kind.equals("orchid")) {
+            if (kind.equals("ember") || kind.equals("orchid") || kind.equals("full") || kind.equals("cut")) {
                 spark(level, pos, random);
                 return;
             }

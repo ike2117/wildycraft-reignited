@@ -1,6 +1,6 @@
 # Wilderness landmark prototypes
 
-Candidate looks for the Wilderness's obelisk and ruined watchtower, in three rounds. Nothing here is compiled, tested or shipped: it lies outside
+Candidate looks for the Wilderness's obelisk and ruined watchtower, in four rounds. Nothing here is compiled, tested or shipped: it lies outside
 every Gradle source set. There is no worldgen, loot, spawning or teleporting. Minecraft 26.1.2 (NeoForge) only.
 
 | | Design | Function |
@@ -35,6 +35,17 @@ The third round came after the owner found the waystones too far from Old School
 All four stand on the same deck of 9x9 blocks with steps on each side and a square of 3x3 in the middle, as the obelisks of Old School RuneScape
 have. Shapes, signs and textures are our own. They take 36 (`od1`), 64 (`od2`) and 58 (`od3`) models, and 2,100 to 2,700 faces.
 
+The fourth round came after the owner chose the violet `od1v` but found its model too 3D for Minecraft, and approved `wa3`. It keeps the design of
+`od1v` and builds it from upright boxes on whole pixels, with 16x16 textures in the colors of the Forinthry stones:
+
+| | Design | Function |
+| --- | --- | --- |
+| `od4` | Totem Pillars: only whole cubes, stairs and slabs. Signs, window and a carved skull are texture | `blockwork.totem` |
+| `od5` | Lantern Pillars, in boxes: a foot, a shaft, a collar, four posts around a glowing cube, and a cap in three steps | `blockwork.lantern` |
+| `od6` | Spire Pillars: 11.5 blocks tall, two pixels narrower with every tier, with a long window below a stepped point | `blockwork.spire` |
+
+All three share a deck of Forinthry stone and bricks with deepslate brick stairs. Only its 5x5 engraved blocks are new.
+
 Every obelisk of the first two rounds has a level place of 3x3 for a later teleport: before `oa`, `oc`, `oa2` and `oa3`, below the vault of `ob`, and below the point of `oa1`.
 
 ## Taking the pictures again
@@ -62,6 +73,8 @@ The pictures go to `build/look-test/wilderness-landmarks/`, and the lists of blo
   45 degrees around one axis, and nothing beyond a block's neighbours.
 - `masonry.py` builds on `sculpt.py` for the third round. It makes a pillar once, or only a quarter of it, and block states turn it. Bevels are
   single leaning faces, and signs are flat faces that shine. `pillars.py` has the deck and the pillars, and `cinder3.py` the changes of `wa3`.
+- `blockwork.py` has the fourth round. It paints one picture for a pillar's side and cuts it into 16x16 textures. A layer of a pillar is one block that
+  is turned four times, and the place of a box gives its part of the texture, as in vanilla.
 - `code/LandmarkBlocks.java` registers those blocks for the run, and `code/LandmarkHeartRenderer.java` moves the crystal and the pieces of
   `oa2`. It is an ordinary block entity renderer. `code/MakeGif.java` makes the clips.
 - `shoot.py` wires that class into the QA harness for one run and takes it out again. It changes `QaTests.java`, `qa/tests.json` and

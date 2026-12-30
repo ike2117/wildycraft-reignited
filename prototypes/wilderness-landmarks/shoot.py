@@ -28,7 +28,8 @@ OUT = ROOT / "build/look-test/wilderness-landmarks"
 FIRST = ("oa", "ob", "oc", "wa", "wb", "wc", "v1", "v2")
 SECOND = ("oa1", "oa2", "oa3", "wa2")
 THIRD = ("od1", "od1v", "od2", "od3", "wa3")
-BUILDS = FIRST + SECOND + THIRD
+FOURTH = ("od4", "od5", "od6")
+BUILDS = FIRST + SECOND + THIRD + FOURTH
 CHOICES = BUILDS + ("scout",)
 
 
@@ -84,7 +85,7 @@ def main():
             path = builds / (name + ".txt")
             path.write_text("".join(l for l in path.read_text().splitlines(True)
                                     if not l.startswith(("shot ", "clip ")) or l.startswith("shot ") and l.split()[1].split("_")[1] in numbers))
-        if still and name in SECOND + THIRD:
+        if still and name in SECOND + THIRD + FOURTH:
             path = builds / (name + ".txt")
             path.write_text("".join(l for l in path.read_text().splitlines(True) if not l.startswith("clip ")))
             stamp.unlink(missing_ok=True)
@@ -95,7 +96,7 @@ def main():
     kept = {f: f.read_text() for f in WIRED}
     try:
         shutil.copy(HERE / "code" / CODE.name, CODE)
-        if set(wanted) & set(SECOND + THIRD):
+        if set(wanted) & set(SECOND + THIRD + FOURTH):
             lend(builds)
         tests, line = json.loads(kept[WIRED[1]]), ""
         for name in wanted:
