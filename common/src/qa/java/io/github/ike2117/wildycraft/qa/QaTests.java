@@ -192,6 +192,14 @@ final class QaTests {
         tests.put("teleport.client_rules", HomeTeleportTests::clientRules);
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
+        tests.put("waystones.optional", WaystonesTests::optional);
+        tests.put("waystones.blocks", WaystonesTests::blocks);
+        tests.put("waystones.items", WaystonesTests::items);
+        tests.put("waystones.button", WaystonesTests::button);
+        tests.put("waystones.plates", WaystonesTests::plates);
+        tests.put("waystones.portals", WaystonesTests::portals);
+        tests.put("waystones.company", WaystonesTests::company);
+        tests.put("waystones.chronicle", WaystonesTests::chronicle);
         return tests;
     }
 

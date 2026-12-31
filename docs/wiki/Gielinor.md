@@ -21,6 +21,11 @@ the exact spot you left, in whatever dimension that was.
   dying does not shorten that. In Creative mode there is no wait.
 - Teleporting within Gielinor keeps your way back. Dying, or leaving Gielinor
   without the book, loses it.
+- With the optional mod [Waystones](https://modrinth.com/mod/waystones), you can
+  warp freely within Gielinor, and this also keeps your way back. No waystone,
+  scroll, warp plate or portal leads into Gielinor or out of it: such a warp does
+  not start, costs nothing and tells you why. Warps between other dimensions
+  work as usual.
 - Without a way back, or if the spot is no longer safe, the book finds a safe
   place nearby, your bed or respawn anchor outside Gielinor, or the world's spawn.
   If none of these is safe, you stay where you are. That costs nothing, and the

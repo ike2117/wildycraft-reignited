@@ -32,7 +32,7 @@ final class OtherWoodTests {
     private static final int GROUND = QaSuite.FLOOR;
     private static final int PER_ROW = 6;
 
-    /** What gradle/qa.gradle has been asked to add: none, planks or compat. */
+    /** What gradle/qa.gradle has been asked to add: none, planks, compat or waystones. */
     private static final String MODS = System.getProperty("wildycraft.qa.other_woods", "none");
     /** All the woods of Biomes O' Plenty, the mod that is added. */
     private static final List<String> WOODS = List.of("dead", "empyreal", "fir", "hellbark", "jacaranda", "magic", "mahogany", "maple",
@@ -78,7 +78,7 @@ final class OtherWoodTests {
 
     /** Leaves the loader's list of warnings before the title screen, which is about the other mods if they are there. */
     static boolean passWarnings(QaContext q) {
-        if (q.mc.screen != null && q.mc.screen.getClass().getSimpleName().equals("LoadingErrorScreen") && foundWoods() != null) {
+        if (q.mc.screen != null && q.mc.screen.getClass().getSimpleName().equals("LoadingErrorScreen") && (foundWoods() != null || MODS.equals(QaWaystones.MODE))) {
             q.mc.setScreen(new TitleScreen());
         }
         return q.mc.screen instanceof TitleScreen;
@@ -92,7 +92,7 @@ final class OtherWoodTests {
         q.note(planks.size() + " other planks, " + made.size() + " altars of them, woods found: " + (woods == null ? "no Every Compat" : woods.size()));
         // By what the run was asked for, so that a mod that is missing or has stopped to work cannot pass.
         QaContext.equal(sorted(planks.stream().map(OtherWoodTests::name)),
-                sorted(MODS.equals("none") ? Stream.of() : WOODS.stream().map(wood -> "biomesoplenty:" + wood + "_planks")), "planks of other mods");
+                sorted(MODS.equals("none") || MODS.equals(QaWaystones.MODE) ? Stream.of() : WOODS.stream().map(wood -> "biomesoplenty:" + wood + "_planks")), "planks of other mods");
         QaContext.equal(woods != null, MODS.equals("compat"), "whether Every Compat is there");
         QaContext.equal(sorted(made.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).getPath())),
                 sorted(MODS.equals("compat") ? WOODS.stream().map(wood -> MADE + "biomesoplenty/" + wood + ALTAR) : Stream.of()),

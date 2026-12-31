@@ -27,6 +27,7 @@ SUITES = {
     "smoke",
     "stone",
     "teleport",
+    "waystones",
     "woods",
 }
 
@@ -121,6 +122,15 @@ class PathSelectionTests(unittest.TestCase):
         self.assertEqual(client_sel["suites"], ["prayer"])
         self.assertEqual(client_sel["pictures_for"], ["prayer"])
         self.assertEqual(client_sel["unmatched_paths"], [])
+
+    def test_waystones_rule_and_hooks(self):
+        sel = self.select([
+            "common/src/main/java/io/github/ike2117/wildycraft/compat/WaystonesRule.java",
+            "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
+            "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
+        ])
+        self.assertEqual(sel["suites"], ["teleport", "waystones"])
+        self.assertEqual(sel["unmatched_paths"], [])
 
     def test_equipment_and_3d_pack_pictures(self):
         sel = self.select([

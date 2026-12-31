@@ -60,6 +60,9 @@ dependencies {
     // Optional: only its own classes in the compat package use it, which are only loaded when it is there.
     add(project.modCompileOnly, "maven.modrinth:every-compat:${project.everycompat_version}")
     add(project.modCompileOnly, "maven.modrinth:moonlight:${project.moonlight_version}")
+    // Optional too: only WaystonesHook uses it.
+    add(project.modCompileOnly, "maven.modrinth:waystones:${project.waystones_version}")
+    add(project.modCompileOnly, "maven.modrinth:balm:${project.balm_version}")
     add(project.modCompileOnly, "maven.modrinth:yacl:${project.yacl_version}")
     add(project.modCompileOnly, "maven.modrinth:cloth-config:${project.cloth_config_version}")
     add(project.modCompileOnly, "maven.modrinth:jei:${project.jei_version}")
@@ -81,6 +84,7 @@ processResources {
             architectury_api_version: project.architectury_api_version,
             curios_range            : project.curios_range,
             apothic_range           : project.apothic_range,
+            waystones_range         : project.waystones_range,
     ]
     inputs.properties props
 

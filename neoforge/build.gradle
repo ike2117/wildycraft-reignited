@@ -51,6 +51,15 @@ dependencies {
     // Optional: only the classes in the compat package use it, which it loads itself. Its jars have Mojang's names already.
     compileOnly("maven.modrinth:every-compat:${project.everycompat_version}")
     compileOnly("maven.modrinth:moonlight:${project.moonlight_version}")
+    // Optional too: only WaystonesHook uses it.
+    compileOnly("maven.modrinth:waystones:${project.waystones_version}")
+    compileOnly("maven.modrinth:balm:${project.balm_version}")
+    if (project.hasProperty('shogi_version')) {
+        // Its API, which that of Waystones extends, is a jar inside of its jar.
+        def shogi = configurations.detachedConfiguration(dependencies.create("maven.modrinth:shogi:${project.shogi_version}"))
+        shogi.transitive = false
+        compileOnly(files({ zipTree(shogi.singleFile).matching { include 'META-INF/jarjar/*shogi-api*.jar' } }))
+    }
     compileOnly("maven.modrinth:yacl:${project.yacl_version}")
     compileOnly("maven.modrinth:cloth-config:${project.cloth_config_version}")
     compileOnly("maven.modrinth:jei:${project.jei_version}")
@@ -72,6 +81,7 @@ processResources {
             architectury_api_version: project.architectury_api_version,
             curios_range            : project.curios_range,
             apothic_range           : project.apothic_range,
+            waystones_range         : project.waystones_range,
     ]
     inputs.properties props
 

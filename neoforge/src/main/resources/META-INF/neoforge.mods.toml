@@ -65,3 +65,11 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Its warps may not cross Gielinor's border. Older versions lack the events for that.
+[[dependencies.${mod_id}]]
+modId = "waystones"
+type = "optional"
+versionRange = "${waystones_range}"
+ordering = "AFTER"
+side = "BOTH"

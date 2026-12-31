@@ -241,6 +241,12 @@ def _rules() -> tuple[_Rule, ...]:
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
         ),
         _Rule(
+            name="waystones",
+            # A normal run only checks that nothing depends on that mod. See qa/README.md for one with it.
+            match=lambda p: bool(re.search(r"/compat/Waystones(?:Rule|Hook)\.java$", f"/{p}")),
+            suites=("teleport", "waystones"),
+        ),
+        _Rule(
             name="footpaths",
             # Those from Lumbridge as well, which are not a part of the castle.
             match=lambda p: bool(re.search(r"/world/(?:Lumbridge)?Footpath", f"/{p}")),

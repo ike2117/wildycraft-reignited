@@ -244,15 +244,15 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
-        self.assertEqual(len(tests), 165)
+        self.assertEqual(len(tests), 180)
         self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 57)
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 6)
-        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 63)
-        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 57)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 64)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 69)
+        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 64)
 
     def test_unknown_selection(self):
         m = self.load(TESTS)
@@ -505,7 +505,7 @@ class LogScan(unittest.TestCase):
         self.assertEqual(self.scan_with("planks", self.SPAWNS), [])
         self.assertEqual(self.scan_with("compat", compat), [])
         self.assertEqual(len(self.scan_with("planks", compat)), 4)
-        for mods in ("none", "", "other"):
+        for mods in ("none", "", "other", "waystones"):
             self.assertEqual(len(self.scan_with(mods, compat)), 5, mods)
         self.assertEqual(len(self.scan(compat)), 5)
         for bad in (self.SPAWNS + "\t - wildycraft:green_dragon\n",
@@ -519,7 +519,7 @@ class LogScan(unittest.TestCase):
                                    "annotation is no longer present, which may lead to issues if that behaviour was relied upon",
                     "[1:0:0] [Render thread/ERROR] (biomesoplenty) Real failure\n",
                     "[1:0:0] [Render thread/ERROR] (Minecraft) Real failure\n"):
-            for mods in ("none", "planks", "compat"):
+            for mods in ("none", "planks", "compat", "waystones"):
                 self.assertTrue(self.scan_with(mods, bad), (mods, bad))
 
     def test_which_other_mods(self):
@@ -1478,6 +1478,9 @@ class ServerClosure(unittest.TestCase):
         for mode in ("planks", "compat"):
             sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods=mode)
             self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png"])
+        # Waystones brings no planks.
+        waystones = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="waystones")
+        self.assertEqual(waystones[0]["screenshots"], [])
         # Selecting by tag includes only_with_pictures tests carrying that tag.
         saplings = manifest.select_tests(m, [], [], tags=["saplings"])
         self.assertIn("gielinor.look_saplings", [t["id"] for t in saplings])

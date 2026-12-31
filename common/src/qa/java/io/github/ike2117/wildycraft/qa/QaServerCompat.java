@@ -122,6 +122,15 @@ final class QaServerCompat {
         *///?}
     }
 
+    /** What /tag has put on an entity. */
+    static java.util.Set<String> entityTags(Entity entity) {
+        //? if >=26.1 {
+        return entity.entityTags();
+        //?} else {
+        /*return entity.getTags();
+        *///?}
+    }
+
     /** The server's working directory across versions. */
     static File serverDirectory(MinecraftServer server) {
         //? if >=1.21 {

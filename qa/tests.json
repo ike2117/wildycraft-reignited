@@ -2008,6 +2008,64 @@
         "home_teleport-left-172.png"
       ],
       "only_with_pictures": true
+    },
+    {
+      "id": "waystones.optional",
+      "tags": [
+        "waystones",
+        "teleport"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.blocks",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.items",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.button",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.plates",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.portals",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.company",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.chronicle",
+      "tags": [
+        "waystones",
+        "teleport"
+      ],
+      "screenshots": []
     }
   ]
 }

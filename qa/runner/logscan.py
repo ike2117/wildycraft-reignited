@@ -91,6 +91,7 @@ _SPAWNS = (
 _ONLY_IN = "net.mehvahdjukaar.every_compat."
 OTHER_MODS_ERRORS = {
     "none": (),
+    "waystones": (),
     "planks": (_SPAWNS,),
     "compat": (
         _SPAWNS,

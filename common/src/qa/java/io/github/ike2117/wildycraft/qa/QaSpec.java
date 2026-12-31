@@ -80,7 +80,7 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
             }
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, List<String>> manifest = new LinkedHashMap<>();
-            boolean otherWoods = !"none".equals(System.getProperty("wildycraft.qa.other_woods", "none"));
+            boolean otherWoods = List.of("planks", "compat").contains(System.getProperty("wildycraft.qa.other_woods", "none"));
             for (JsonElement element : json.getAsJsonArray("tests")) {
                 JsonObject test = element.getAsJsonObject();
                 String id = test.get("id").getAsString();

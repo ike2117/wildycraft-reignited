@@ -138,7 +138,7 @@ def select_tests(manifest: list, suites: list, test_ids: list, pictures: bool = 
     With none of suites/tags/test_ids, everything except only_with_pictures tests unless --pictures
     is set or a test matches --pictures-for."""
     chosen, pic_for_set = _chosen(manifest, suites, test_ids, pictures, tags, exclude_tags, pictures_for)
-    extra_other = bool(other_woods and other_woods != "none")
+    extra_other = other_woods in ("planks", "compat")
     out = []
     for t in chosen:
         pic_on = bool(pictures or _matches_pictures_for(t, pic_for_set))

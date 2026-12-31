@@ -15,7 +15,8 @@
 //
 // always exports both client and dedicated server launch specs for qa/multiplayer.py and qa/chunkgen.py.
 //
-// -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well. See qa/README.md.
+// -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well.
+// -PqaOtherWoods=waystones adds Waystones instead. See qa/README.md.
 
 import groovy.json.JsonOutput
 
@@ -99,14 +100,19 @@ if (loader == 'common') {
     return
 }
 
-// Mods for the test woods.other_mods, only on request.
+// Mods for the test woods.other_mods or for the suite waystones, only on request.
 def otherWoods = findProperty('qaOtherWoods')
 if (otherWoods) {
     def mods = project.qa_other_woods.split(',').toList()
     if (otherWoods == 'compat') {
         mods += ["every-compat:${project.everycompat_version}", "moonlight:${project.moonlight_version}"]
+    } else if (otherWoods == 'waystones') {
+        mods = ["waystones:${project.waystones_version}", "balm:${project.balm_version}"]
+        if (project.hasProperty('shogi_version')) {
+            mods += "shogi:${project.shogi_version}"
+        }
     } else if (otherWoods != 'planks') {
-        throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks or compat")
+        throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks, compat or waystones")
     }
     // Every Compat's jar for 26.1.2 names an access widener that is not in it, and the build would stop there. NeoForge has its own file.
     if (unobfuscated) {

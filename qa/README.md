@@ -267,6 +267,19 @@ Do this after a change to the altars or to the version of Every Compat. These mo
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
 and with `planks` they all make the oak one. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
+The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
+blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.
+Run it with the real one, and link the release jars against it on production servers, after a change to `WaystonesRule`, a
+`WaystonesHook` or the version of Waystones:
+
+```sh
+ORG_GRADLE_PROJECT_qaOtherWoods=waystones ./qa/run --quick --suite waystones
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedWaystones=true --continue :forge:1.20.1:qaPackaged \
+    :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
+```
+
+`QaWaystones` reaches that mod by the names of its classes and blocks, so a new version of it may need new names there.
+
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano. Nobody is there: the server keeps
