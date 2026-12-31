@@ -49,7 +49,7 @@ public final class GielinorBiomeSource extends BiomeSource {
     /** In the order of {@link GielinorBiome}. */
     private final List<Holder<Biome>> biomes;
     /** Chunks generate on several threads at once. */
-    private final ThreadLocal<BiomeColumns> columns = ThreadLocal.withInitial(BiomeColumns::new);
+    private final OwnPerThread<BiomeColumns> columns = new OwnPerThread<>(BiomeColumns::new);
 
     private GielinorBiomeSource(List<Holder<Biome>> biomes) {
         this.biomes = biomes;
