@@ -130,6 +130,7 @@ final class GielinorLands {
         private final LandPlace[] columns = new LandPlace[SIDE * SIDE];
         private final LandPlace probe;
         private final LandNoises noises;
+        private final DryWay way;
         private final GielinorVolcanoes volcanoes;
         private final GielinorOases oases;
         private final FossilIslands islands;
@@ -140,6 +141,7 @@ final class GielinorLands {
             }
             probe = new LandPlace(lands);
             noises = PointMemo.remembering(lands.noises);
+            way = new DryWay(lands);
             volcanoes = new GielinorVolcanoes(lands);
             oases = new GielinorOases(lands);
             islands = new FossilIslands(lands);
@@ -343,7 +345,7 @@ final class GielinorLands {
     }
 
     /**
-     * The biome of the land at a place. Where lands touch, each has patches in the other, as many as it has of the ground there. With
+     * The biome of the land at a place. Where lands touch on dry ground, each has patches in the other, as many as it has of the ground there. With
      * {@code isBlended} false, borders are lines.
      */
     GielinorBiome land(LandPlace place, boolean isBlended) {
@@ -360,7 +362,9 @@ final class GielinorLands {
         double patch = 0.5;
         if (isBlended && (place.share(region) < WHOLE || isMixed(region))) {
             patch = patch(place, 0);
-            region = place.share(region) < WHOLE ? mixed(place, patch) : region;
+            GielinorRegion other = place.share(region) < WHOLE ? mixed(place, patch) : region;
+            // No patch on the far bank of a river, where that land is nowhere else.
+            region = other == region || known.get().way.leadsTo(place, other) ? other : region;
         }
         return part(place, region, patch);
     }
