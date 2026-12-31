@@ -177,6 +177,7 @@ final class QaTests {
         tests.put("gielinor.look_footpaths_in_lands", GielinorFootpathLook::lands);
         tests.put("gielinor.look_footpaths_ending", GielinorFootpathLook::ends);
         tests.put("gielinor.misthalin_village_look", MisthalinVillageLook::look);
+        tests.put("gielinor.misthalin_village_buildings", MisthalinVillageLook::buildings);
         // After the pictures, as it lights candles.
         tests.put("gielinor.misthalin_villages", MisthalinVillageServer::stands);
         tests.put("gielinor.look_north", GielinorLookTests::north);
@@ -227,7 +228,7 @@ final class QaTests {
             case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);
-            case "gielinor.misthalin_village_look" -> OptionalLong.of(MisthalinVillageLook.WORLD);
+            case "gielinor.misthalin_village_look", "gielinor.misthalin_village_buildings" -> OptionalLong.of(MisthalinVillageLook.WORLD);
             case "gielinor.misthalin_villages" -> OptionalLong.of(MisthalinVillageServer.WORLD);
             case "waystones.village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
             default -> OptionalLong.empty();

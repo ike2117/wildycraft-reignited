@@ -1807,7 +1807,16 @@
         "village-above.png",
         "village-behind.png",
         "village-square_back.png",
-        "village-street.png",
+        "village-street.png"
+      ]
+    },
+    {
+      "id": "gielinor.misthalin_village_buildings",
+      "tags": [
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
         "village-weaver.png",
         "village-forge.png",
         "village-drover.png",
@@ -1817,7 +1826,8 @@
         "village-granary.png",
         "village-church_ext.png",
         "village-church_int.png"
-      ]
+      ],
+      "only_with_pictures": true
     },
     {
       "id": "gielinor.misthalin_villages",

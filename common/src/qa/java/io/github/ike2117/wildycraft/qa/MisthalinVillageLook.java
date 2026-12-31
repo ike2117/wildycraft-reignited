@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** What a village of Misthalin looks like: from above, on its square, along a lane, its church, and each kind of house that it has. */
+/**
+ * What a village of Misthalin looks like: from above, on its square and along a lane, and in a second test its church and each kind of
+ * house that it has. One test for all of it runs out of time on 1.20.1.
+ */
 final class MisthalinVillageLook {
     /** A village close to the middle of this world has every kind of house. */
     static final long WORLD = 34;
@@ -36,6 +40,14 @@ final class MisthalinVillageLook {
     }
 
     static void look(QaContext q) {
+        visit(q, MisthalinVillageLook::views);
+    }
+
+    static void buildings(QaContext q) {
+        visit(q, MisthalinVillageLook::houses);
+    }
+
+    private static void visit(QaContext q, Consumer<MisthalinVillageLook> shots) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         MisthalinVillage village = q.server(() -> MisthalinVillage.closest(level, MisthalinVillageLook::hasAllHouses));
         q.note("the village is at " + village.spot());
@@ -43,7 +55,7 @@ final class MisthalinVillageLook {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 5000");
-            new MisthalinVillageLook(q, visit, level, village, "village-").shoot();
+            shots.accept(new MisthalinVillageLook(q, visit, level, village, "village-"));
         } finally {
             q.cmd("time set 1000");
         }
@@ -54,7 +66,7 @@ final class MisthalinVillageLook {
         return village.houses().stream().map(MisthalinVillage.House::name).distinct().count() == MisthalinVillage.KINDS;
     }
 
-    private void shoot() {
+    private void views() {
         MisthalinVillage.House square = village.square();
         BlockPos middle = square.at(0, 0, 0);
         Vec3 heart = Vec3.atCenterOf(middle);
@@ -64,6 +76,12 @@ final class MisthalinVillageLook {
         shot("square", square.point(-2.4, 5.6, 12.4), square.point(2.6, 4.4, -8));
         shot("square_back", square.point(11, 5, -10), square.point(-3, 2.5, 3));
         street();
+    }
+
+    private void houses() {
+        // From high above the square first, so that the chunks are there to look for a free view in.
+        BlockPos middle = village.square().at(0, 0, 0);
+        visit.go(middle.getX() + 0.5, middle.getY() + 105, middle.getZ() + 0.5, 0, 90);
         TreeSet<String> seen = new TreeSet<>();
         for (MisthalinVillage.House house : village.houses()) {
             String name = house.name().substring("houses/".length());
