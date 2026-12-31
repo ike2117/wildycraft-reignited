@@ -114,6 +114,12 @@ final class FootpathLand {
         return lava != null && lava.edge() < OFF_LAVA;
     }
 
+    /** Whether there is dry ground on which a path may be. */
+    boolean isWalkable(double x, double z) {
+        double height = height(x, z);
+        return height >= WET && !isBarred(x, z, height);
+    }
+
     /** Whether water there is a river's and takes a bridge, and not a pool in a bog. */
     boolean isRiver(double x, double z, double height) {
         if (height >= WET) {

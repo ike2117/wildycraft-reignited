@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -187,19 +189,30 @@ final class LumbridgeFootpaths {
         return null;
     }
 
-    /** Whether one can follow a line some way into another land before it fades. A corner of one that it only touches does not count. */
+    /**
+     * Whether one can follow a line some way into another land before it fades, on dry ground all that way: neither a corner that it only touches nor a river
+     * counts, though both have that land's climate.
+     */
     private boolean isOut(FootpathLine line) {
         double since = -1;
         for (int i = 0; i < line.count(); i++) {
             double position = line.along()[i];
-            GielinorRegion region = land.region(line.xs()[i], line.zs()[i]);
-            boolean isThere = region != GielinorRegion.MISTHALIN && FootpathPlanner.hasPaths(region) && line.strength(position) > PLAIN;
+            boolean isThere = line.strength(position) > PLAIN && isElsewhere(line.xs()[i], line.zs()[i]);
             since = !isThere ? -1 : since < 0 ? position : since;
             if (isThere && position - since >= DEEP) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether there is dry ground of another land that has paths, both at a place and where the game looks for the biome of the 4 x 4 blocks around it. */
+    private boolean isElsewhere(double x, double z) {
+        int biomeX = QuartPos.toBlock(QuartPos.fromBlock(Mth.floor(x)));
+        int biomeZ = QuartPos.toBlock(QuartPos.fromBlock(Mth.floor(z)));
+        GielinorRegion region = land.region(biomeX, biomeZ);
+        return region != GielinorRegion.MISTHALIN && region == land.region(x, z) && FootpathPlanner.hasPaths(region)
+                && land.isWalkable(x, z) && land.isWalkable(biomeX, biomeZ);
     }
 
     private void take(Goal goal) {
