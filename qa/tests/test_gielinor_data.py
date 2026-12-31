@@ -93,8 +93,13 @@ class GielinorData(unittest.TestCase):
             for template in made["templates"].values():
                 names = {state["Name"] for state in template["palette"]}
                 self.assertEqual({each for each in names if each.startswith("wildycraft:")} - blocks, set())
-                anchors = [each for each in template["blocks"] if each.get("nbt", {}).get("name") == structures.ANCHOR]
-                self.assertEqual(len(anchors), 1, name)
+                jigsaws = [each["nbt"]["name"] for each in template["blocks"] if each.get("nbt", {}).get("id") == "minecraft:jigsaw"]
+                # A village is joined from pieces. Everything else is one piece about its anchor.
+                if name == "misthalin_village":
+                    self.assertTrue(jigsaws)
+                    self.assertNotIn(structures.ANCHOR, jigsaws)
+                else:
+                    self.assertEqual(jigsaws.count(structures.ANCHOR), 1, name)
                 for table in {each["nbt"]["LootTable"] for each in template["blocks"] if "LootTable" in each.get("nbt", {})}:
                     self.assertIn(table.split(":")[1], made["loot"])
             for table in made["loot"].values():
@@ -280,6 +285,166 @@ class GielinorData(unittest.TestCase):
         for name, (painter, frames) in obelisk_textures.pictures().items():
             path = obelisk_textures.FOLDER / ("obelisk_%s.png" % name)
             self.assertEqual(pixels(path.read_bytes()), pixels(obelisk_textures.png(painter, frames)), name)
+
+    def test_village_blocks_are_complete(self):
+        """Each has its looks, a name, a recipe, a drop and its place among what axes or pickaxes break, in every version that has its wood."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import generate
+        import village_blocks
+
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        shared = ROOT / "common/src/main/resources"
+        names = load(shared / "assets/wildycraft/lang/en_us.json")
+        self.assertEqual(names["block_type.wildycraft.timbered_plaster"], "%s Timbered Plaster")
+        used = set()
+        for version, count in (("1.20.1", 18), ("1.21.1", 18), ("26.1.2", 19)):
+            own, s = ROOT / ("common/versions/%s/resources" % version), "s" if version == "1.20.1" else ""
+            plasters = ["%s_timbered_plaster" % wood for wood in village_blocks.plasters(version)]
+            self.assertEqual(len(set(plasters)), count)
+
+            def find(path):
+                (found,) = [root / path for root in (shared, own) if (root / path).is_file()]
+                return found
+
+            for kind in ("block", "item"):
+                tag = load(own / ("data/wildycraft/tags/%s%s/timbered_plasters.json" % (kind, s)))
+                self.assertEqual(tag["values"], ["wildycraft:" + name for name in plasters])
+            self.assertIn("#wildycraft:timbered_plasters", load(own / ("data/minecraft/tags/block%s/mineable/axe.json" % s))["values"])
+            dug = (own if s else shared) / ("data/minecraft/tags/block%s/mineable/pickaxe.json" % s)
+            self.assertIn("wildycraft:star_window", load(dug)["values"])
+            for name in ("star_window", *plasters):
+                self.assertIn("block.wildycraft." + name, names)
+                made = load(own / ("data/wildycraft/recipe%s/%s.json" % (s, name)))["result"]
+                self.assertEqual(made, {"item" if s else "id": "wildycraft:" + name, "count": 4})
+                self.assertTrue((own / ("data/wildycraft/advancement%s/recipes/building_blocks/%s.json" % (s, name))).is_file())
+                loot = load((own if s else find("data/wildycraft/loot_table/blocks/%s.json" % name).parents[4]) / (
+                    "data/wildycraft/loot_table%s/blocks/%s.json" % (s, name)))
+                self.assertEqual(loot["pools"][0]["entries"], [{"type": "minecraft:item", "name": "wildycraft:" + name}])
+                find("assets/wildycraft/items/%s.json" % name), find("assets/wildycraft/models/item/%s.json" % name)
+                for look in load(find("assets/wildycraft/blockstates/%s.json" % name))["variants"].values():
+                    model = load(find("assets/wildycraft/models/block/%s.json" % look["model"].split("/")[1]))
+                    for texture in model["textures"].values():
+                        texture = texture["sprite"] if isinstance(texture, dict) else texture
+                        used.add(find("assets/wildycraft/textures/%s.png" % texture.split(":")[1]))
+        import village_textures
+        painted = set(village_textures.pictures())
+        self.assertEqual(used, {path for path in painted if path.parent != village_textures.MASKS})
+        there = {path for root in (shared, *(ROOT / ("common/versions/%s/resources" % version) for version in generate.VERSIONS))
+                 for path in root.rglob("*timbered_plaster*.png")}
+        self.assertEqual(there - painted, set())
+
+    def test_village_textures_are_painted(self):
+        """As those of the obelisk. What Every Compat may recolor are exactly the pixels that differ from wood to wood."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import village_textures as textures
+
+        def pixels(data):
+            at = data.index(b"IDAT")
+            return zlib.decompress(data[at + 4:at + 4 + struct.unpack(">I", data[at - 4:at])[0]])
+
+        for path, painter in textures.pictures().items():
+            self.assertEqual(pixels(path.read_bytes()), pixels(textures.png(painter, 1)), path.name)
+        for pattern in textures.PATTERNS:
+            mask = textures.pictures()[textures.MASKS / ("timbered_plaster_%s.png" % pattern)]
+            oak, spruce = (textures.timbered(textures.WOODS[wood], textures.PLASTER, pattern) for wood in ("oak", "spruce"))
+            for u, v in ((u, v) for u in range(16) for v in range(16)):
+                self.assertEqual(mask(u, v, 0) is None, oak(u, v, 0) != spruce(u, v, 0), (pattern, u, v))
+
+    def village_templates(self):
+        """{path within the village: ({position: block with its properties}, its data by position)} as the files have them."""
+        folder = ROOT / "common/src/main/resources/data/wildycraft/structure/misthalin_village"
+        old = ROOT / "common/versions/1.20.1/resources/data/wildycraft/structures/misthalin_village"
+        paths = sorted(path.relative_to(folder) for path in folder.rglob("*.nbt"))
+        self.assertEqual(paths, sorted(path.relative_to(old) for path in old.rglob("*.nbt")))
+        found = {}
+        for path in paths:
+            self.assertEqual((folder / path).read_bytes(), (old / path).read_bytes(), path)
+            template = read_nbt(gzip.decompress((folder / path).read_bytes()))
+            self.assertEqual(template["DataVersion"], 3465, path)
+            self.assertEqual(template["entities"], [], "nothing but blocks")
+            names = []
+            for state in template["palette"]:
+                more = ",".join("%s=%s" % each for each in sorted(state.get("Properties", {}).items()))
+                names.append(state["Name"] + ("[%s]" % more if more else ""))
+            found[path.with_suffix("").as_posix()] = ({tuple(each["pos"]): names[each["state"]] for each in template["blocks"]},
+                                                      {tuple(each["pos"]): each["nbt"] for each in template["blocks"] if "nbt" in each})
+        return found
+
+    def test_misthalin_village_templates(self):
+        made = self.village_templates()
+        self.assertEqual(sorted(name for name in made if not name.startswith(("streets/", "terminators/"))),
+                         ["houses/" + name for name in ("church", "drover", "forge", "granary", "hearth", "low_cottage", "merchant", "weaver")]
+                         + ["town_centers/market_square"])
+        other = re.compile("(?<!dark_)(spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped|pale_oak|willow|yew|magic|maple|teak|mahogany)_"
+                           "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|button|pressure_plate)")
+        for name, (blocks, _) in made.items():
+            for block in set(blocks.values()):
+                self.assertNotRegex(block, r"short_grass|iron_chain|copper_(lantern|chain|bars|chest)|_shelf|_frame\b|minecraft:(tuff|crafter|trial)", name)
+                self.assertNotRegex(block, other, "%s has a second wood" % name)
+
+    def test_misthalin_village_buildings_can_be_walked(self):
+        """Nothing in them floats, and one gets to all that they offer, and out again."""
+        sys.path[:0] = [str(ROOT / "tools/gielinor"), str(ROOT / "qa/tests")]
+        sys.dont_write_bytecode = True
+        import village_drawing
+        import village_walk
+        for name, (blocks, data) in self.village_templates().items():
+            if name.startswith(("streets/", "terminators/")):
+                continue
+            # As the game leaves them: jigsaw blocks become what they stand for.
+            final = {pos: data[pos]["final_state"] if "jigsaw" in block else block for pos, block in blocks.items()}
+            solid = {pos: block.replace("minecraft:", "") for pos, block in final.items() if block not in ("minecraft:air", "minecraft:structure_void")}
+            self.assertEqual(village_drawing.loose(solid), [], "%s has blocks that hang on nothing" % name)
+            area = (0, 0, max(pos[0] for pos in blocks), max(pos[2] for pos in blocks))
+            self.assertEqual(village_walk.check_walk(solid, area), [], name)
+
+    def test_misthalin_village_church(self):
+        blocks, data = self.village_templates()["houses/church"]
+        altars = [pos for pos, block in blocks.items() if block.startswith("wildycraft:prayer_altar")]
+        self.assertEqual(len(altars), 1)
+        x, y, z = altars[0]
+        candles = {pos: block for pos, block in blocks.items() if "candle[" in block}
+        self.assertEqual(len(candles), 2)
+        for pos, block in candles.items():
+            self.assertIn("lit=false", block)
+            self.assertEqual(pos[1], y)
+            self.assertLessEqual(max(abs(pos[0] - x), abs(pos[2] - z)), 2)
+        pools = [each["pool"] for each in data.values() if each.get("id") == "minecraft:jigsaw"]
+        self.assertEqual(pools.count("minecraft:village/plains/villagers"), 1)
+
+    def test_misthalin_village_pools(self):
+        """The sum decides how often the mod Waystones has its one draw, and the church's share how many villages have one: see HOUSES_BY_NAME."""
+        pools = ROOT / "common/src/main/resources/data/wildycraft/worldgen/template_pool/village/misthalin"
+        houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
+        weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
+        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (166, 33, 19))
+        templates = self.village_templates()
+        named = {each["element"]["location"].split("misthalin_village/")[1] for path in pools.glob("*.json")
+                 for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
+        self.assertEqual(named, set(templates))
+
+    def test_misthalin_village_waystones(self):
+        """The pool that Waystones looks for by the name of ours, to put one in every village. It is that mod's own one of vanilla's plains, but for the houses."""
+        data = ROOT / "common/src/main/resources/data"
+        files = [str(path.relative_to(data / "waystones")) for path in (data / "waystones").rglob("*") if path.is_file()]
+        self.assertEqual(files, ["worldgen/template_pool/village/misthalin/waystones.json"])
+        pool = json.loads((data / "waystones" / files[0]).read_text(encoding="utf-8"))
+        self.assertEqual(pool["fallback"], "wildycraft:village/misthalin/houses")
+        self.assertEqual([(each["weight"], each["element"]["location"], each["element"]["projection"]) for each in pool["elements"]],
+                         [(1, "waystones:village/common/waystone", "rigid")])
+        self.assertNotIn("waystones:", (data / "wildycraft/worldgen/template_pool/village/misthalin/houses.json").read_text(encoding="utf-8"))
+
+    def test_misthalin_village_loot(self):
+        """Useful early, and nothing better than iron."""
+        tables = sorted((ROOT / "common/src/main/resources/data/wildycraft/loot_table/chests").glob("misthalin_village_*.json"))
+        self.assertEqual([path.stem.split("_")[-1] for path in tables], ["church", "granary", "house", "merchant", "smithy"])
+        for path in tables:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, "diamond|netherite|mithril|adamant|rune|dragon|enchant|set_damage", path.name)
 
     def test_lumbridge_castle_has_its_details(self):
         """As above, and what the owner chose: the star over the altar, and no bed."""

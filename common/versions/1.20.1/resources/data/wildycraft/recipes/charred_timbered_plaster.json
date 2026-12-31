@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "timbered_plaster",
+  "key": {
+    "P": {
+      "item": "wildycraft:charred_planks"
+    },
+    "/": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "minecraft:calcite"
+    }
+  },
+  "pattern": [
+    "P/P",
+    "/C/",
+    "P/P"
+  ],
+  "result": {
+    "item": "wildycraft:charred_timbered_plaster",
+    "count": 4
+  }
+}

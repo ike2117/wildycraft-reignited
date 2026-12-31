@@ -15,7 +15,8 @@
 //
 // always exports both client and dedicated server launch specs for qa/multiplayer.py and qa/chunkgen.py.
 //
-// -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well. See qa/README.md.
+// -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well.
+// -PqaOtherWoods=waystones adds Waystones instead, and with -PqaWaystonesFiles=<file ids> an older version of it. See qa/README.md.
 
 import groovy.json.JsonOutput
 
@@ -99,20 +100,29 @@ if (loader == 'common') {
     return
 }
 
-// Mods for the test woods.other_mods, only on request.
+// Mods for the test woods.other_mods or for the suite waystones, only on request.
 def otherWoods = findProperty('qaOtherWoods')
 if (otherWoods) {
     def mods = project.qa_other_woods.split(',').toList()
     if (otherWoods == 'compat') {
         mods += ["every-compat:${project.everycompat_version}", "moonlight:${project.moonlight_version}"]
+    } else if (otherWoods == 'waystones') {
+        mods = ["waystones:${project.waystones_version}", "balm:${project.balm_version}"]
+        if (project.hasProperty('shogi_version')) {
+            mods += "shogi:${project.shogi_version}"
+        }
+        // Another version of them than the one we compile against, for one target at a time.
+        mods = findProperty('qaWaystonesFiles')?.toString()?.tokenize(',') ?: mods
     } else if (otherWoods != 'planks') {
-        throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks or compat")
+        throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks, compat or waystones")
     }
-    // Every Compat's jar for 26.1.2 names an access widener that is not in it, and the build would stop there. NeoForge has its own file.
+    // Every Compat's jars for NeoForge name an access widener that is not in them, and the build would stop there. NeoForge has its own file.
     if (unobfuscated) {
         loom.enableTransitiveAccessWideners = false
     }
-    mods.each { dependencies.add(project.modRuntimeOnly, "maven.modrinth:${it}") }
+    // The one for 1.21.1 has Mojang's names already, so Loom does not have to open it.
+    def asItIs = { String mod -> mod.startsWith('every-compat:') && project.path.startsWith(':neoforge:') }
+    mods.each { dependencies.add(asItIs(it) ? 'runtimeOnly' : project.modRuntimeOnly, "maven.modrinth:${it}") }
     // Loom leaves out the libraries inside of the jars that it renames, so they are unpacked for the clients before 26.1.
     if (!unobfuscated) {
         def jars = configurations.detachedConfiguration(mods.collect { dependencies.create("maven.modrinth:${it}") } as Dependency[])
@@ -164,6 +174,7 @@ tasks.register(taskName) {
         command += ["-javaagent:${file(':', 'qaAgentJar')}".toString(),
                     "-Dwildycraft.qa.bridge=${file(':', 'qaBridgeJar')}".toString(),
                     "-Dwildycraft.qa.other_woods=${otherWoods ?: 'none'}".toString(),
+                    "-Dwildycraft.qa.waystones_files=${findProperty('qaWaystonesFiles') ?: ''}".toString(),
                     "-Dwildycraft.qa.jar=${file(commonNode, 'qaJar')}".toString(),
                     '-cp', run.internalClasspath.files*.absolutePath.join(File.pathSeparator),
                     run.mainClass.get()]

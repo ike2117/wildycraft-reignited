@@ -81,7 +81,7 @@ class Pictures:
 
 
 def other_mods(argv):
-    """Which mods -PqaOtherWoods has added to a client: none, planks or compat. The last property wins, as in Java."""
+    """Which mods -PqaOtherWoods has added to a client: none, planks, compat or waystones. The last property wins, as in Java."""
     return next((a[len(OTHER_WOODS):] for a in reversed(argv) if a.startswith(OTHER_WOODS)), "none")
 
 

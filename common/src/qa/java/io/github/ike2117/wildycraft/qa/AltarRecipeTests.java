@@ -1,7 +1,9 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.crafting.OtherPlanksRecipe;
 import io.github.ike2117.wildycraft.prayer.OtherPlanksAltarRecipe;
+import io.github.ike2117.wildycraft.world.block.OtherPlanksTimberedPlasterRecipe;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-/** The recipe that makes an oak altar of planks that nothing else makes an altar of, beside what other mods may do. */
+/** The recipes that make things of oak of planks that nothing else makes them of, beside what other mods may do. */
 final class AltarRecipeTests {
     private static final int SIDE = 3;
     private static final int MOST_ASKED = 50;
@@ -40,13 +42,12 @@ final class AltarRecipeTests {
     }
 
     //? if >=1.21 {
-    private static CraftingInput mixed(QaContext q) {
-        return CraftingInput.of(SIDE, SIDE, grid());
+    private static CraftingInput mixed(QaContext q, List<ItemStack> grid) {
+        return CraftingInput.of(SIDE, SIDE, grid);
     }
     //?} else {
-    /*private static TransientCraftingContainer mixed(QaContext q) {
+    /*private static TransientCraftingContainer mixed(QaContext q, List<ItemStack> grid) {
         TransientCraftingContainer input = new TransientCraftingContainer(q.player().inventoryMenu, SIDE, SIDE);
-        List<ItemStack> grid = grid();
         for (int slot = 0; slot < grid.size(); slot++) {
             input.setItem(slot, grid.get(slot));
         }
@@ -54,11 +55,18 @@ final class AltarRecipeTests {
     }
     *///?}
 
-    private static List<ItemStack> grid() {
+    private static List<ItemStack> altar() {
         ItemStack gold = new ItemStack(Items.GOLD_INGOT);
         ItemStack willow = QaItems.stack("willow_planks");
         ItemStack oak = new ItemStack(Items.OAK_PLANKS);
         return List.of(gold, QaItems.vanilla("white_wool"), gold, willow, new ItemStack(Items.BONE_BLOCK), oak, oak, willow, oak);
+    }
+
+    private static List<ItemStack> plaster() {
+        ItemStack stick = new ItemStack(Items.STICK);
+        ItemStack willow = QaItems.stack("willow_planks");
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS);
+        return List.of(willow, stick, oak, stick, new ItemStack(Items.CALCITE), stick, oak, stick, willow);
     }
 
     /** Every crafting recipe of the server. */
@@ -71,16 +79,21 @@ final class AltarRecipeTests {
         *///?}
     }
 
-    /** It says no where the recipes are not known, and never asks a recipe of another mod that asks all recipes itself. */
     static void other(QaContext q) {
+        other(q, OtherPlanksAltarRecipe.class, altar(), "1 wildycraft:oak_prayer_altar");
+        other(q, OtherPlanksTimberedPlasterRecipe.class, plaster(), "4 wildycraft:oak_timbered_plaster");
+    }
+
+    /** It says no where the recipes are not known, and never asks a recipe of another mod that asks all recipes itself. */
+    private static void other(QaContext q, Class<? extends OtherPlanksRecipe> kind, List<ItemStack> grid, String wanted) {
+        CraftingRecipe ours = q.server(() -> all(q).stream().filter(kind::isInstance).findFirst().orElseThrow());
         q.server(() -> {
-            CraftingRecipe recipe = all(q).stream().filter(OtherPlanksAltarRecipe.class::isInstance).findFirst().orElseThrow();
-            QaContext.check(recipe.matches(mixed(q), q.level()), "mixed planks make no altar");
-            QaContext.check(!recipe.matches(mixed(q), null), "mixed planks make an altar in no world");
+            QaContext.check(ours.matches(mixed(q, grid), q.level()), "mixed planks do not make " + wanted);
+            QaContext.check(!ours.matches(mixed(q, grid), null), "mixed planks make " + wanted + " in no world");
         });
         //? if >=26.1 {
         q.client(() -> {
-            QaContext.check(!OtherPlanksAltarRecipe.INSTANCE.matches(CraftingInput.of(SIDE, SIDE, grid()), q.mc.level), "a client makes up an altar");
+            QaContext.check(!ours.matches(CraftingInput.of(SIDE, SIDE, grid), q.mc.level), "a client makes up " + wanted);
             return null;
         });
         //?}
@@ -88,8 +101,8 @@ final class AltarRecipeTests {
             AtomicInteger asked = new AtomicInteger();
             Runnable restore = add(q, like(q, asked));
             try {
-                List<String> made = QaItems.craftAll(q, SIDE, SIDE, grid()).stream().map(QaItems::label).toList();
-                QaContext.equal(made, List.of("1 wildycraft:oak_prayer_altar"), "what mixed planks make beside a recipe that asks all others");
+                List<String> made = QaItems.craftAll(q, SIDE, SIDE, grid).stream().map(QaItems::label).toList();
+                QaContext.equal(made, List.of(wanted), "what mixed planks make beside a recipe that asks all others");
                 QaContext.check(asked.get() > 0, "the recipe that asks all others is not in use");
             } finally {
                 restore.run();

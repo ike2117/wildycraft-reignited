@@ -585,8 +585,26 @@
       ],
       "screenshots": [],
       "other_woods_screenshots": [
-        "woods-other_mods.png"
+        "woods-other_mods.png",
+        "woods-other_mods_plaster.png"
       ]
+    },
+    {
+      "id": "woods.village_blocks",
+      "tags": [
+        "woods",
+        "recipes",
+        "village"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "woods.plaster_patterns",
+      "tags": [
+        "woods",
+        "village"
+      ],
+      "screenshots": []
     },
     {
       "id": "woods.look_sets",
@@ -616,6 +634,19 @@
         "woods-altars.png",
         "woods-doors.png",
         "woods-items.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "woods.look_village",
+      "tags": [
+        "woods",
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
+        "village-blocks.png",
+        "village-blocks_alone.png"
       ],
       "only_with_pictures": true
     },
@@ -932,6 +963,24 @@
     {
       "id": "gielinor.sand_lies",
       "tags": [
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.misthalin_village_plans",
+      "tags": [
+        "village",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.misthalin_village_lanes",
+      "tags": [
+        "village",
         "worldgen-chunks"
       ],
       "side": "server",
@@ -1745,6 +1794,50 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.misthalin_village_look",
+      "tags": [
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
+        "village-overview.png",
+        "village-square.png"
+      ],
+      "pictures": [
+        "village-above.png",
+        "village-behind.png",
+        "village-square_back.png",
+        "village-street.png"
+      ]
+    },
+    {
+      "id": "gielinor.misthalin_village_buildings",
+      "tags": [
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
+        "village-weaver.png",
+        "village-forge.png",
+        "village-drover.png",
+        "village-hearth.png",
+        "village-low_cottage.png",
+        "village-merchant.png",
+        "village-granary.png",
+        "village-church_ext.png",
+        "village-church_int.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.misthalin_villages",
+      "tags": [
+        "village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "gielinor.look_north",
       "tags": [
         "look",
@@ -2008,6 +2101,98 @@
         "home_teleport-left-172.png"
       ],
       "only_with_pictures": true
+    },
+    {
+      "id": "waystones.optional",
+      "tags": [
+        "waystones",
+        "teleport"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.villages",
+      "tags": [
+        "waystones",
+        "village"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.village_stands",
+      "tags": [
+        "waystones",
+        "village"
+      ],
+      "screenshots": [],
+      "waystones_screenshots": [
+        "waystones-village.png",
+        "waystones-village_far.png"
+      ]
+    },
+    {
+      "id": "waystones.blocks",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.items",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.durability",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.other_mods",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.button",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.plates",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.portals",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.company",
+      "tags": [
+        "waystones"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.chronicle",
+      "tags": [
+        "waystones",
+        "teleport"
+      ],
+      "screenshots": []
     }
   ]
 }

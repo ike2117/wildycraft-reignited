@@ -36,7 +36,8 @@ public final class WoodenAltars {
     private WoodenAltars() {
     }
 
-    private static Map<String, RegistrySupplier<Block>> altars() {
+    /** The planks of every wood but oak, by its name, in the order of the creative tab: first vanilla's, then Gielinor's. */
+    public static Map<String, Supplier<Block>> planks() {
         Map<String, Supplier<Block>> planks = new LinkedHashMap<>();
         planks.put("spruce", () -> Blocks.SPRUCE_PLANKS);
         planks.put("birch", () -> Blocks.BIRCH_PLANKS);
@@ -51,8 +52,12 @@ public final class WoodenAltars {
         planks.put("crimson", () -> Blocks.CRIMSON_PLANKS);
         planks.put("warped", () -> Blocks.WARPED_PLANKS);
         GielinorWood.ALL.forEach(wood -> planks.put(wood.name(), wood.planks));
+        return planks;
+    }
+
+    private static Map<String, RegistrySupplier<Block>> altars() {
         Map<String, RegistrySupplier<Block>> altars = new LinkedHashMap<>();
-        planks.forEach((wood, of) -> altars.put(wood, add(wood, of)));
+        planks().forEach((wood, of) -> altars.put(wood, add(wood, of)));
         return Collections.unmodifiableMap(altars);
     }
 

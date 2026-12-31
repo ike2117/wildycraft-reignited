@@ -80,7 +80,8 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
             }
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, List<String>> manifest = new LinkedHashMap<>();
-            boolean otherWoods = !"none".equals(System.getProperty("wildycraft.qa.other_woods", "none"));
+            String mods = System.getProperty("wildycraft.qa.other_woods", "none");
+            boolean otherWoods = List.of("planks", "compat").contains(mods);
             for (JsonElement element : json.getAsJsonArray("tests")) {
                 JsonObject test = element.getAsJsonObject();
                 String id = test.get("id").getAsString();
@@ -88,6 +89,9 @@ record QaSpec(String target, String runToken, List<String> tests, File gameDir, 
                 (takePictures.test(id) ? shots : leftOut).addAll(names(test, "pictures"));
                 if (otherWoods) {
                     shots.addAll(names(test, "other_woods_screenshots"));
+                }
+                if (mods.equals("waystones")) {
+                    shots.addAll(names(test, "waystones_screenshots"));
                 }
                 if (manifest.put(id, List.copyOf(shots)) != null) {
                     throw new IOException("Duplicate test id " + id);

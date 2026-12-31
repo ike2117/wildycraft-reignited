@@ -52,7 +52,7 @@ only, on a free port.
 - Every method and field that the jar's common code uses from Minecraft, the
   loader and the other mods exists on this server under that name. This finds
   code that was not renamed for 1.20.1, even if nothing runs it here. Code
-  for Every Compat, which is optional, is only checked when that is installed:
+  for Every Compat and Waystones, which are optional, is only checked when those are installed:
   [how](../README.md#reading-a-run).
 - The server makes a world, answers `/wildycraft scythe inspect` from the
   jar's own data pack, logs no error about WildyCraft, and stops with exit

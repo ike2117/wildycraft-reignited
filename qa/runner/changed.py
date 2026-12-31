@@ -53,6 +53,10 @@ _WOOD_RE = re.compile(
 _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
 # The Wilderness's obelisks with their blocks, and the Cinder Keeps.
 _LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$|/world/wilderness(?:placement|sites)\.java$")
+# What the villages are built with. Their recipes and pictures are in the suite of the woods.
+_VILLAGE_BLOCK_RE = re.compile(r"timbered_plaster|star_window|star_glass|dressed_stone|/world/block/(?:villageblocks|starwindowblock)\.java$")
+# The villages themselves: their place, their pieces, their chests and the pools that they are drawn from.
+_VILLAGE_RE = re.compile(r"/mixin/singlepoolelementaccessor\.java$|/world/(?:gielinorvillagestructure|villageground|villagelanes)\.java$|misthalin_village|street_misthalin|/template_pool/village/")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")
@@ -217,8 +221,14 @@ def _rules() -> tuple[_Rule, ...]:
         ),
         _Rule(
             name="other-planks altar recipe",
-            match=lambda p: p.endswith("/OtherPlanksAltarRecipe.java"),
+            match=lambda p: p.endswith(("/OtherPlanksAltarRecipe.java", "/crafting/OtherPlanksRecipe.java")),
             suites=("prayer", "woods"),
+        ),
+        _Rule(
+            name="village blocks",
+            match=lambda p: bool(_VILLAGE_BLOCK_RE.search(f"/{_token_path(p)}") or _VILLAGE_BLOCK_RE.search(f"/{p.lower()}")),
+            suites=("creative", "woods"),
+            pictures_for=lambda p: ("woods",) if _is_under_assets(p.lower()) else (),
         ),
         _Rule(
             name="prayer",
@@ -239,6 +249,12 @@ def _rules() -> tuple[_Rule, ...]:
             ),
             suites=("teleport",),
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
+        ),
+        _Rule(
+            name="waystones",
+            # A normal run only checks that nothing depends on that mod. See qa/README.md for one with it.
+            match=lambda p: bool(re.search(r"/compat/(?:Waystones(?:Rule|Hook)|VillageWaystones)\.java$|/mixin/StructureTemplatePoolAccessor\.java$|/data/waystones/", f"/{p}")),
+            suites=("teleport", "waystones"),
         ),
         _Rule(
             name="footpaths",
@@ -277,6 +293,13 @@ def _rules() -> tuple[_Rule, ...]:
             match=lambda p: bool(_LANDMARK_RE.search(f"/{p.lower()}")),
             tags=("wilderness", "worldgen-chunks"),
             pictures_for=lambda p: ("wilderness",) if _is_under_assets(p.lower()) or p.lower().endswith(".nbt") else (),
+        ),
+        _Rule(
+            name="misthalin villages",
+            # Before the rule for worldgen, which would run the tests of all lands.
+            match=lambda p: bool(_VILLAGE_RE.search(f"/{p.lower()}")),
+            tags=("village",),
+            pictures_for=lambda _p: ("village",),
         ),
         _Rule(
             name="gielinor worldgen",

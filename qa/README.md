@@ -37,7 +37,7 @@ Add `--packaged` to include the packaged jars of the selected targets, or
 
 - `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
   as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
-  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `footpaths`, `tour`, `look`) and `equipment`
+  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `footpaths`, `village`, `tour`, `look`) and `equipment`
   (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
   `fast`.
 - `--changed [REF]`: inspects git changes (against the merge-base with `main`
@@ -248,6 +248,8 @@ pictures of ends should show it break up into patches and stop.
 The `woods` suite covers everything that Gielinor's woods are made into. `woods.like_vanilla` compares each part with vanilla's of spruce,
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
+`village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
+Windows, through which one should see the sky.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
@@ -263,9 +265,35 @@ ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
     :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 ```
 
-Do this after a change to the altars or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
-`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
-and with `planks` they all make the oak one. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+Do this after a change to the altars, to Timbered Plaster or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
+and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+
+`waystones.villages` counts how many planned villages of Misthalin and of vanilla's plains, on the same ground, have a waystone with each setting of that mod, and prints the
+shares. `waystones.village_stands` has the game build a village with the setting for all of them, and takes `waystones-village.png` and `waystones-village_far.png`: the
+waystone should stand level and open to a lane.
+
+The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
+blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.
+Run it with the real one, and link the release jars against it on production servers, after a change to `WaystonesRule`, `VillageWaystones`, a
+`WaystonesHook` or the version of Waystones:
+
+```sh
+ORG_GRADLE_PROJECT_qaOtherWoods=waystones ./qa/run --quick --suite waystones
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedWaystones=true --continue :forge:1.20.1:qaPackaged \
+    :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
+```
+
+`QaWaystones` reaches that mod by the names of its classes and blocks, so a new version of it may need new names there.
+
+To try an older version, which only has to keep the warps of Waystones itself on their side, name its file and those of its libraries by
+Modrinth's ids, for one target at a time. The probe then lists the events that this version lacks as missing, which the hook copes with:
+
+```sh
+export ORG_GRADLE_PROJECT_qaWaystonesFiles=waystones:HH6C048t,balm:QXfHYVcw
+ORG_GRADLE_PROJECT_qaOtherWoods=waystones ./qa/run --quick --target neoforge:1.21.1 --suite waystones
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedWaystones=true :neoforge:1.21.1:qaPackaged
+```
 
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
@@ -317,6 +345,12 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
+`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and about every other one has a church, but none has two. It
+notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
+villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
+of its own (`MisthalinVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
+place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
+without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
 `gielinor.monster_rooms` searches one land of each region for monster rooms, and checks that their spawners have the region's mobs and would work, and that
 the chests have their own loot and nothing damaged.
 `gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.

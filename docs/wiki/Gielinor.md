@@ -21,6 +21,12 @@ the exact spot you left, in whatever dimension that was.
   dying does not shorten that. In Creative mode there is no wait.
 - Teleporting within Gielinor keeps your way back. Dying, or leaving Gielinor
   without the book, loses it.
+- With the optional mod [Waystones](https://modrinth.com/mod/waystones), you can
+  warp freely within Gielinor, and this also keeps your way back. No waystone,
+  scroll, warp plate or portal leads into Gielinor or out of it: such a warp does
+  not start, costs nothing and tells you why. Warps between other dimensions
+  work as usual. Use Waystones 21.1.36 (for 1.21.1) or 26.1.2.9 (for 26.1.2) or
+  newer: older ones still keep you on your side, but can use up the scroll.
 - Without a way back, or if the spot is no longer safe, the book finds a safe
   place nearby, your bed or respawn anchor outside Gielinor, or the world's spawn.
   If none of these is safe, you stay where you are. That costs nothing, and the
@@ -108,10 +114,29 @@ fence gates, doors, trapdoors, signs, hanging signs, boats, boats with chests, s
 Minecraft 26.1.2 there are shelves, too. There are no buttons or pressure plates of them.
 
 The recipes are Minecraft's, starting with four planks from a log, and an axe strips the logs. The planks and logs also work in any
-recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) of its own.
+recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) and
+[Timbered Plaster](#timbered-plaster-and-star-window) of its own.
 
 Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
 woods.
+
+### Timbered Plaster and Star Window
+
+![Timbered Plaster of every wood in its three patterns, and Star Windows](images/village-blocks.png)
+
+| Block | How to make it |
+| --- | --- |
+| Timbered Plaster | 4 planks in the corners, 4 Sticks at the sides and Calcite in the middle make 4 |
+| Star Window | 4 Stone Bricks in the corners, 4 Blue Stained Glass Panes at the sides and a Yellow Stained Glass Pane in the middle make 4 |
+
+- **Woods.** There is Timbered Plaster of each of Minecraft's woods and each of Gielinor's. Planks of other mods and mixed planks
+  make that of oak. If [Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of other mods get their own,
+  too. You don't need it otherwise.
+- **Patterns.** Right-click placed Timbered Plaster with an axe to turn its brace: crossed, falling, rising, and crossed again.
+  Each turn wears the axe a little. With a shield in your other hand you raise that instead.
+- **Fire.** Timbered Plaster burns if its planks do, so that of crimson, warped and charred wood does not.
+- **Windows.** A Star Window lets light through and stands across your view when you place it. It drops when you break it, without
+  Silk Touch.
 
 ### Forinthry Stone
 
@@ -244,6 +269,27 @@ of the River Lum. The Chronicle takes you to its court, and
 - **The fishing rods.** Each place to fish has a barrel with three of them.
 - No monsters appear inside, on the bridge or on the dock. There are no beds.
 
+## Misthalin villages
+
+Villages of timber and plaster stand in Misthalin's plains, anywhere in the world but at least 320
+blocks from Lumbridge Castle. Each is put together at random, like Minecraft's: a market square with
+a bell, lanes with lamps, and at least six houses. `/locate structure wildycraft:misthalin_village`
+points to the closest. In about one world in ten there is none within 3,300 blocks of the middle of the map.
+
+- **The people.** Villagers, an iron golem and often a cat, as in any village of Minecraft. They
+  take up their trades at the workstations in the houses.
+- **The church.** A little more than half of all villages have one, and none has two. At its far end stands a [Gilded Prayer
+  Altar](Prayer.md#prayer-altars) with two Candles that you can light.
+- **The other houses.** A forge, a merchant's house, a granary, and the homes of weavers, drovers
+  and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,
+  coal, iron and plain tools in the forge, and bones, candles and now and then a prayer potion in the church.
+- **What they are built with** you can make yourself: see [Timbered Plaster and Star
+  Window](#timbered-plaster-and-star-window).
+- **Waystones.** With the optional mod [Waystones](https://modrinth.com/mod/waystones), these villages
+  get its waystones by the same rules as Minecraft's own, and its setting for villages counts here, too:
+  usually about half have one, and you can set it to nearly all or to none. They only take you to other places [within
+  Gielinor](#getting-there). There are no waystones in Gielinor's wilds.
+
 ## Chaos temples
 
 Ruined temples stand in the Wilderness, anywhere in the world. They are rare: most
@@ -293,5 +339,3 @@ Underground, beside caves, are the overworld's monster rooms: cobblestone, a spa
 
 The chests hold what they do in the overworld, and also big bones, arrows, now and then a weak prayer potion or Mithril Bars, and rarely an Adamant Bar,
 a Mithril Scimitar or a Mithril Med Helm. There are none under Lumbridge Castle.
-
-There are no villages or other structures yet.

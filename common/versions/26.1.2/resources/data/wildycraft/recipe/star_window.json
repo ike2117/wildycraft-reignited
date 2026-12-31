@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "star_window",
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "B": "minecraft:blue_stained_glass_pane",
+    "Y": "minecraft:yellow_stained_glass_pane"
+  },
+  "pattern": [
+    "SBS",
+    "BYB",
+    "SBS"
+  ],
+  "result": {
+    "id": "wildycraft:star_window",
+    "count": 4
+  }
+}

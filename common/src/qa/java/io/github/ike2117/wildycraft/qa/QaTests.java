@@ -57,9 +57,12 @@ final class QaTests {
         tests.put("woods.shelves", WoodUseTests::shelves);
         tests.put("woods.altars", WoodUseTests::altars);
         tests.put("woods.altar_recipe", AltarRecipeTests::other);
-        tests.put("woods.other_mods", OtherWoodTests::altars);
+        tests.put("woods.other_mods", OtherWoodTests::all);
+        tests.put("woods.village_blocks", VillageBlockTests::blocks);
+        tests.put("woods.plaster_patterns", VillageBlockTests::patterns);
         tests.put("woods.look_sets", WoodUseTests::sets);
         tests.put("woods.look_others", WoodUseTests::look);
+        tests.put("woods.look_village", VillageBlockTests::look);
         tests.put("stone.behavior", StoneTests::behavior);
         tests.put("stone.recipes", StoneTests::recipes);
         tests.put("stone.unlocks", StoneTests::unlocks);
@@ -97,6 +100,8 @@ final class QaTests {
         tests.put("gielinor.old_worlds", server.get("gielinor.old_worlds")::run);
         tests.put("gielinor.steady_seeds", server.get("gielinor.steady_seeds")::run);
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
+        tests.put("gielinor.misthalin_village_plans", server.get("gielinor.misthalin_village_plans")::run);
+        tests.put("gielinor.misthalin_village_lanes", server.get("gielinor.misthalin_village_lanes")::run);
         tests.put("gielinor.monster_rooms", server.get("gielinor.monster_rooms")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);
@@ -171,6 +176,10 @@ final class QaTests {
         tests.put("gielinor.look_footpaths", GielinorFootpathLook::ways);
         tests.put("gielinor.look_footpaths_in_lands", GielinorFootpathLook::lands);
         tests.put("gielinor.look_footpaths_ending", GielinorFootpathLook::ends);
+        tests.put("gielinor.misthalin_village_look", MisthalinVillageLook::look);
+        tests.put("gielinor.misthalin_village_buildings", MisthalinVillageLook::buildings);
+        // After the pictures, as it lights candles.
+        tests.put("gielinor.misthalin_villages", MisthalinVillageServer::stands);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -192,6 +201,18 @@ final class QaTests {
         tests.put("teleport.client_rules", HomeTeleportTests::clientRules);
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
+        tests.put("waystones.optional", WaystonesTests::optional);
+        tests.put("waystones.villages", WaystonesVillageTests::settings);
+        tests.put("waystones.village_stands", WaystonesVillageTests::stands);
+        tests.put("waystones.blocks", WaystonesTests::blocks);
+        tests.put("waystones.items", WaystonesTests::items);
+        tests.put("waystones.durability", WaystonesTests::durability);
+        tests.put("waystones.other_mods", WaystonesTests::otherMods);
+        tests.put("waystones.button", WaystonesTests::button);
+        tests.put("waystones.plates", WaystonesTests::plates);
+        tests.put("waystones.portals", WaystonesTests::portals);
+        tests.put("waystones.company", WaystonesTests::company);
+        tests.put("waystones.chronicle", WaystonesTests::chronicle);
         return tests;
     }
 
@@ -207,6 +228,9 @@ final class QaTests {
             case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);
+            case "gielinor.misthalin_village_look", "gielinor.misthalin_village_buildings" -> OptionalLong.of(MisthalinVillageLook.WORLD);
+            case "gielinor.misthalin_villages" -> OptionalLong.of(MisthalinVillageServer.WORLD);
+            case "waystones.village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
             default -> OptionalLong.empty();
         };
     }

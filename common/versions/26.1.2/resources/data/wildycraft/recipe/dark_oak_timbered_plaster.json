@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "timbered_plaster",
+  "key": {
+    "P": "minecraft:dark_oak_planks",
+    "/": "minecraft:stick",
+    "C": "minecraft:calcite"
+  },
+  "pattern": [
+    "P/P",
+    "/C/",
+    "P/P"
+  ],
+  "result": {
+    "id": "wildycraft:dark_oak_timbered_plaster",
+    "count": 4
+  }
+}

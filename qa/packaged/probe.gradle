@@ -2,7 +2,8 @@
 // published jars of its required mods. See qa/packaged/README.md.
 //
 //   ./gradlew -I qa/packaged/probe.gradle :forge:1.20.1:qaPackaged :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
-//       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>] [-PqaPackagedOtherWoods=true]
+//       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>] [-PqaPackagedOtherWoods=true] [-PqaPackagedWaystones=true]
+//       [-PqaWaystonesFiles=waystones:<file id>,balm:<file id>[,shogi:<file id>]]
 //
 // Only applied through -I: normal builds, check and collectJars never see these tasks or the probe sources.
 
@@ -61,11 +62,16 @@ gradle.afterProject { Project p ->
     boolean otherWoods = p.hasProperty('qaPackagedOtherWoods')
     List<String> otherMods = otherWoods ? (p.qa_other_woods.split(',') as List) + ["every-compat:${p.everycompat_version}",
             "moonlight:${p.moonlight_version}"] : []
+    // With -PqaPackagedWaystones: whether what our hook listens to exists in the mod that players download.
+    boolean waystones = p.hasProperty('qaPackagedWaystones')
+    List<String> waystonesIds = !waystones ? [] : ['waystones', 'balm'] + (p.hasProperty('shogi_version') ? ['shogi'] : [])
+    otherMods += (waystones ? p.findProperty('qaWaystonesFiles')?.toString()?.tokenize(',') : null)
+            ?: waystonesIds.collect { "${it}:${p.property(it + '_version')}".toString() }
     def requiredMods = published(*otherMods.collect { "maven.modrinth:${it}".toString() }, "dev.architectury:architectury-${loader}:${p.architectury_api_version}",
             "top.theillusivec4.curios:curios-${loader}:${p.curios_version}",
             "maven.modrinth:apothic-attributes:${p.apothic_version}", "maven.modrinth:placebo:${p.placebo_version}")
     def requiredIds = ['architectury', 'curios', forge ? 'attributeslib' : 'apothic_attributes', 'placebo'] +
-            (otherWoods ? ['biomesoplenty', 'terrablender', 'glitchcore', 'everycomp', 'moonlight'] : [])
+            (otherWoods ? ['biomesoplenty', 'terrablender', 'glitchcore', 'everycomp', 'moonlight'] : []) + waystonesIds
     def installer = published("${loaderModule}:${loaderVersion}:installer")
     def work = p.layout.buildDirectory.dir('qaPackaged')
     // Installing takes a while and downloads Minecraft, so checkouts share it like Loom shares its game jars.

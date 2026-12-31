@@ -114,6 +114,7 @@ public final class GielinorWorld {
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);
         STRUCTURES.register("gielinor", () -> GielinorStructure.TYPE);
+        STRUCTURES.register("village", () -> GielinorVillageStructure.TYPE);
         STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
         STRUCTURES.register("lumbridge_bridge", () -> LumbridgeBridgeStructure.TYPE);
         STRUCTURE_PIECES.register("lumbridge_bridge", () -> LumbridgeBridgePiece.TYPE);

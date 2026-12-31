@@ -1,10 +1,12 @@
 """Gielinor's own woods, saplings, mushrooms and burnt ground: block states, models, loot, recipes and tags. Other ground is vanilla's.
 
 The Java class GielinorBlocks registers the same blocks. Textures are not made here.
-What the woods are made into, such as planks, is in woods.py, and what cinder is made into in stones.py. The obelisk's blocks are in obelisk_blocks.py.
+What the woods are made into, such as planks, is in woods.py, and what cinder is made into in stones.py. The obelisk's blocks are in obelisk_blocks.py,
+and those of the villages in village_blocks.py.
 """
 import obelisk_blocks
 import stones
+import village_blocks
 import woods
 
 # How a block looks. "column" has ends of its own and lies any way, and its ends have bark where it grew,
@@ -75,11 +77,11 @@ SAPLINGS = of("sapling", "starry_sapling")
 def item_tags(version):
     """The same as for blocks. Furnaces, recipes for charcoal, smokers and campfires go by these."""
     return merged({name: values for name, values in tags().items() if "mineable/" not in name and not name.endswith("flower_pots")},
-                  woods.tags(version, "item"), stones.tags())
+                  woods.tags(version, "item"), village_blocks.tags(version, "item"), stones.tags())
 
 
 def block_tags(version):
-    return merged(tags(), woods.tags(version, "block"), stones.tags())
+    return merged(tags(), woods.tags(version, "block"), village_blocks.tags(version, "block"), stones.tags())
 
 
 def merged(*parts):
@@ -93,7 +95,7 @@ def merged(*parts):
 def tags():
     """Block tags. The one for axes also holds the mod's other blocks, as a tag has one file."""
     return {
-        "minecraft:mineable/axe": ["#wildycraft:wooden_prayer_altars"] + CAPS,
+        "minecraft:mineable/axe": ["#wildycraft:wooden_prayer_altars", "#wildycraft:timbered_plasters"] + CAPS,
         "minecraft:mineable/hoe": LEAVES,
         "minecraft:leaves": LEAVES,
         # Fuel for furnaces goes by this one.
@@ -325,6 +327,7 @@ def files(shared, versioned):
     result.update(woods.files(shared, versioned))
     result.update(stones.files(shared, versioned, glowing))
     result.update(obelisk_blocks.files(shared, versioned, UNLIT))
+    result.update(village_blocks.files(shared, versioned))
     # Bark all around, which looks different from block to block for some woods.
     for wood in woods.WOODS:
         result[shared + "/assets/wildycraft/blockstates/%s_wood.json" % wood] = {"variants": {

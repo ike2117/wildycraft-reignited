@@ -13,6 +13,8 @@
     "LivingEntityMixin",
     "MinecraftServerMixin",
     "PlayerMixin",${common_mixins}
+    "SinglePoolElementAccessor",
+    "StructureTemplatePoolAccessor",
     "TemptGoalMixin",
     "TemptingSensorMixin"
   ],

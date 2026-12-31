@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.forge.compat;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.prayer.WoodenAltars;
+import io.github.ike2117.wildycraft.world.block.VillageBlocks;
 import java.util.function.Supplier;
 import net.mehvahdjukaar.every_compat.api.PaletteStrategies;
 import net.mehvahdjukaar.every_compat.api.PaletteStrategy;
@@ -17,11 +18,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * An altar of the planks of each wood that another mod adds, if Every Compat is there, which finds the woods and draws, names
- * and registers what is made of them. Only that mod loads this class. Without it, or for planks that it does not know as a wood,
- * the recipe {@code OtherPlanksAltarRecipe} makes an oak altar.
+ * An altar and Timbered Plaster of the planks of each wood that another mod adds, if Every Compat is there, which finds the woods
+ * and draws, names and registers what is made of them. Only that mod loads this class. Without it, or for planks that it does not
+ * know as a wood, the recipes {@code OtherPlanksAltarRecipe} and {@code OtherPlanksTimberedPlasterRecipe} make those of oak.
  *
- * <p>The spruce altar is the pattern, as its picture and recipe are files of its own.
+ * <p>Those of spruce are the pattern, as their pictures and recipes are files of their own.
  */
 public final class EveryCompatAltars extends SimpleModule {
     /** How bright the frame of an altar is, against its planks. {@code tools} draw our own altars the same. */
@@ -31,6 +32,11 @@ public final class EveryCompatAltars extends SimpleModule {
 
     public EveryCompatAltars() {
         super(WildycraftMod.MOD_ID, "ec", WildycraftMod.MOD_ID);
+        addAltars();
+        addTimberedPlaster();
+    }
+
+    private void addAltars() {
         Supplier<Block> spruce = WoodenAltars.all().get("spruce");
         addEntry(SimpleEntrySet.builder(WoodType.class, "prayer_altar", spruce, () -> VanillaWoodTypes.SPRUCE, wood ->
                         WoodenAltars.of(wood.planks, BlockBehaviour.Properties.of()))
@@ -38,6 +44,24 @@ public final class EveryCompatAltars extends SimpleModule {
                 .addTexture(WildycraftMod.id("block/spruce_prayer_altar"), DARK_PLANKS)
                 .addTag(WildycraftMod.id("wooden_prayer_altars"), Registries.BLOCK, Registries.ITEM)
                 .setTabKey(CreativeModeTabs.FUNCTIONAL_BLOCKS)
+                .defaultRecipe()
+                .build());
+    }
+
+    /** It only gives a wood's colors to what a mask leaves empty: here, all but the plaster. */
+    private void addTimberedPlaster() {
+        Supplier<Block> spruce = VillageBlocks.timberedPlasters().get("spruce");
+        addEntry(SimpleEntrySet.builder(WoodType.class, "timbered_plaster", spruce, () -> VanillaWoodTypes.SPRUCE, wood ->
+                        VillageBlocks.plaster(wood.planks, BlockBehaviour.Properties.of()))
+                .requiresChildren("stripped_log")
+                .addTextureM(WildycraftMod.id("block/spruce_timbered_plaster_cross"),
+                        WildycraftMod.id("every_compat/timbered_plaster_cross"), PaletteStrategies.STRIPPED_LOG_SIDE_STANDARD)
+                .addTextureM(WildycraftMod.id("block/spruce_timbered_plaster_left"),
+                        WildycraftMod.id("every_compat/timbered_plaster_left"), PaletteStrategies.STRIPPED_LOG_SIDE_STANDARD)
+                .addTextureM(WildycraftMod.id("block/spruce_timbered_plaster_right"),
+                        WildycraftMod.id("every_compat/timbered_plaster_right"), PaletteStrategies.STRIPPED_LOG_SIDE_STANDARD)
+                .addTag(WildycraftMod.id("timbered_plasters"), Registries.BLOCK, Registries.ITEM)
+                .setTabKey(CreativeModeTabs.BUILDING_BLOCKS)
                 .defaultRecipe()
                 .build());
     }

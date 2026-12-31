@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "wildycraft:block/dark_oak_timbered_plaster_cross"
+  }
+}

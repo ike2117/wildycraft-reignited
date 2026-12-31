@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "timbered_plaster",
+  "key": {
+    "P": "minecraft:acacia_planks",
+    "/": "minecraft:stick",
+    "C": "minecraft:calcite"
+  },
+  "pattern": [
+    "P/P",
+    "/C/",
+    "P/P"
+  ],
+  "result": {
+    "id": "wildycraft:acacia_timbered_plaster",
+    "count": 4
+  }
+}

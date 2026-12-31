@@ -7,6 +7,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,6 +19,8 @@ final class FootpathSpurs {
     private static final int FARTHEST = 80;
     /** How far from a chunk a path may be that has a way off it into that. */
     static final int REACH = FARTHEST + SectionPos.SECTION_SIZE;
+    /** From the middle of the chunk where a village starts, places in chunks that know of it, with the width of a path to spare. */
+    private static final int KNOWN = 124;
     private static final int CLOSEST = 8;
     /** Structures count with 12 blocks around them, and a way ends this far inside of that. */
     private static final int INSIDE = 9;
@@ -39,15 +42,34 @@ final class FootpathSpurs {
 
     static List<Stretch> around(WorldGenLevel level, Footpaths paths, NearbyStructures structures) {
         List<Stretch> found = new ArrayList<>();
-        for (BoundingBox box : structures.everyStart()) {
+        for (StructureStart structure : structures.wholeStarts()) {
+            BoundingBox box = structure.getBoundingBox();
             int x = (box.minX() + box.maxX()) / 2;
             int z = (box.minZ() + box.maxZ()) / 2;
             FootpathLine line = Math.max(Math.abs(x), Math.abs(z)) < LUMBRIDGE ? null : spur(level, paths, box, x, z);
-            if (line != null) {
+            if (line != null && isKnown(structure, line)) {
                 found.add(new Stretch(line, 0, line.count() - 1));
             }
         }
         return found;
+    }
+
+    /**
+     * Whether all chunks that a way to a village goes through know of that, also where it bends aside. A village may end far from where it starts, unlike all
+     * other structures.
+     */
+    private static boolean isKnown(StructureStart structure, FootpathLine line) {
+        if (!(structure.getStructure() instanceof GielinorVillageStructure)) {
+            return true;
+        }
+        int x = structure.getChunkPos().getMiddleBlockX();
+        int z = structure.getChunkPos().getMiddleBlockZ();
+        for (int i = 0; i < line.count(); i++) {
+            if (Math.max(Math.abs(line.xs()[i] - x), Math.abs(line.zs()[i] - z)) >= KNOWN) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static @Nullable FootpathLine spur(WorldGenLevel level, Footpaths paths, BoundingBox box, int middleX, int middleZ) {

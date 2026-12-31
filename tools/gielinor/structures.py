@@ -7,6 +7,7 @@ it up to date by itself, as it does with its own. So blocks have the names of 1.
 import chaos_temple
 import cinder_keep
 import lumbridge_castle
+import misthalin_village
 import nbt
 import wilderness_obelisk
 
@@ -70,20 +71,22 @@ def ours():
 OURS = ours()
 
 
-def template(cells, inside, data, anchor):
+def template(cells, inside, data, anchor=None, jigsaws=None, corners=None):
     """A template from {(x, y, z): block}. Columns that are inside are cleared up to the top, and others keep the land's blocks.
 
     Returns the template and the corner that the positions count from. The anchor's column is the one that the place picked for
-    a structure is about, however it is turned."""
-    low = [min(p[i] for p in cells) for i in range(3)]
-    high = [max(p[i] for p in cells) for i in range(3)]
+    a structure is about, however it is turned. Pieces that others join have jigsaws instead: {position: (block, data)}. The corners say how
+    large a piece is that has more room than blocks."""
+    jigsaws = jigsaws or {}
+    cells = {**cells, **{pos: block for pos, (block, _) in jigsaws.items()}}
+    low, high = corners or ([min(p[i] for p in cells) for i in range(3)], [max(p[i] for p in cells) for i in range(3)])
     full = {(x, y, z): "minecraft:air" for x in range(low[0], high[0] + 1) for z in range(low[2], high[2] + 1) if inside(x, z)
             for y in range(1, high[1] + 1)}
     full.update(cells)
     palette, written = {}, []
     for (x, y, z), block in sorted(full.items(), key=lambda e: (e[0][1], e[0][0], e[0][2])):
         entry = {"pos": [x - low[0], y - low[1], z - low[2]]}
-        more = data.get(block)
+        more = jigsaws[(x, y, z)][1] if (x, y, z) in jigsaws else data.get(block)
         if (x, y, z) == anchor:
             more = {"id": "minecraft:jigsaw", "name": ANCHOR, "target": EMPTY, "pool": EMPTY, "joint": "aligned", "final_state": split(block)["Name"]}
             block = "minecraft:jigsaw[orientation=up_south]"
@@ -182,6 +185,34 @@ CHAPEL_LOOT = chest(
           item("minecraft:emerald", 6, 1, 2), item("prayer_potion_1", 10), item("prayer_potion_2", 4)))
 
 
+# Villages have a little more to give than the castle, as one has to find them first, but nothing that skips a step: iron at the most, all of it new.
+VILLAGE_HOUSE_LOOT = chest(
+    rolls(3, 5, item("minecraft:bread", 16, 1, 4), item("minecraft:apple", 14, 1, 4), item("minecraft:wheat", 12, 3, 8), item("minecraft:potato", 10, 2, 5),
+          item("minecraft:carrot", 10, 2, 5), item("minecraft:oak_log", 8, 2, 5), item("minecraft:oak_planks", 8, 4, 10), item("minecraft:blue_wool", 6, 1, 3),
+          item("minecraft:white_wool", 8, 1, 4), item("minecraft:yellow_wool", 6, 1, 3), item("minecraft:leather", 8, 1, 3), item("minecraft:string", 8, 2, 4),
+          item("minecraft:feather", 8, 2, 5), item("minecraft:coal", 8, 2, 5)),
+    rolls(1, 1, item("minecraft:emerald", 14, 1, 2), item("minecraft:oak_sapling", 12, 1, 2), item("willow_sapling", 10), item("minecraft:cornflower", 8, 1, 3),
+          item("minecraft:oxeye_daisy", 8, 1, 3), nothing=48))
+VILLAGE_GRANARY_LOOT = chest(
+    rolls(3, 5, item("minecraft:wheat", 22, 4, 12), item("minecraft:hay_block", 12, 1, 3), item("minecraft:bread", 14, 2, 5), item("minecraft:carrot", 12, 3, 7),
+          item("minecraft:potato", 12, 3, 7), item("minecraft:beetroot_seeds", 8, 2, 5), item("minecraft:pumpkin", 8, 1, 3), item("minecraft:melon_slice", 8, 3, 8),
+          item("minecraft:bone_meal", 10, 3, 8)),
+    rolls(1, 1, item("minecraft:emerald", 12, 1, 2), item("minecraft:pumpkin_seeds", 14, 2, 4), item("minecraft:melon_seeds", 14, 2, 4), nothing=60))
+VILLAGE_MERCHANT_LOOT = chest(
+    rolls(3, 4, item("minecraft:paper", 16, 3, 8), item("minecraft:book", 12, 1, 3), item("minecraft:map", 10, 1, 2), item("minecraft:gold_nugget", 12, 3, 9),
+          item("minecraft:bread", 12, 1, 3), item("minecraft:white_candle", 10, 2, 5), item("minecraft:blue_candle", 8, 1, 3), item("minecraft:ink_sac", 10, 1, 4),
+          item("minecraft:leather", 10, 2, 4)),
+    rolls(1, 1, item("minecraft:emerald", 40, 1, 3), item("minecraft:compass", 20), nothing=40))
+VILLAGE_SMITHY_LOOT = chest(
+    rolls(2, 4, item("minecraft:coal", 20, 3, 8), item("minecraft:iron_ingot", 16, 1, 4), item("minecraft:iron_nugget", 14, 3, 9),
+          item("minecraft:copper_ingot", 12, 2, 6), item("minecraft:oak_planks", 10, 4, 8), item("minecraft:bread", 12, 1, 3), item("minecraft:apple", 12, 1, 3)),
+    rolls(1, 1, item("minecraft:iron_sword", 8), item("minecraft:iron_pickaxe", 8), item("minecraft:iron_axe", 8), item("minecraft:iron_shovel", 8),
+          item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
+VILLAGE_CHURCH_LOOT = chest(
+    rolls(3, 4, item("minecraft:bone", 18, 3, 8), item("big_bones", 14, 1, 2), item("minecraft:white_candle", 14, 2, 5), item("minecraft:yellow_candle", 12, 1, 4),
+          item("minecraft:paper", 12, 2, 6), item("minecraft:book", 10, 1, 2), item("minecraft:gold_nugget", 12, 3, 9), item("minecraft:bread", 12, 1, 4)),
+    rolls(1, 1, item("prayer_potion_1", 20), item("minecraft:emerald", 20, 1, 2), item("prayer_potion_2", 7), nothing=53))
+
 
 def monster_room_loot(old):
     """For Gielinor's monster rooms: vanilla's dungeon chest with the region's bones, potions and metals. The temple, which is guarded, has the better things."""
@@ -276,7 +307,33 @@ def keep():
                     {"chests/cinder_keep": KEEP_LOOT})
 
 
-STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep}
+def village():
+    # Its place is up to GielinorVillageStructure in Java. Its mobs are those of any village, so it has no spawn_overrides.
+    made = {}
+    for name, (cells, jigsaws, corners, loot) in misthalin_village.pieces().items():
+        data = {"%s_wall_banner[facing=%s]" % ("minecraft:blue", side): CASTLE_CLOTH for side in ("north", "south", "west", "east")}
+        if loot:
+            data.update({"minecraft:chest[facing=%s]" % side: chest_of(loot) for side in ("north", "south", "west", "east")})
+        made["misthalin_village/" + name], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners)
+    return {
+        "templates": made,
+        "pools": misthalin_village.pools(),
+        "processors": {"street_misthalin": misthalin_village.PROCESSORS},
+        "structure": {
+            "type": "wildycraft:village", "biomes": "#wildycraft:has_structure/misthalin_village", "step": "surface_structures",
+            "terrain_adaptation": "beard_thin", "spawn_overrides": {}, "start_pool": "wildycraft:village/misthalin/town_centers", "size": 6,
+            "max_distance_from_center": 96},
+        # As often as vanilla's villages, and so far apart that no two can meet.
+        "set": structure_set(["misthalin_village"], 28, 12, 1_847_293_519),
+        "biomes": ["wildycraft:misthalin_plains"],
+        "loot": {"chests/misthalin_village_" + name: table for name, table in (
+            ("house", VILLAGE_HOUSE_LOOT), ("granary", VILLAGE_GRANARY_LOOT), ("merchant", VILLAGE_MERCHANT_LOOT), ("smithy", VILLAGE_SMITHY_LOOT),
+            ("church", VILLAGE_CHURCH_LOOT))},
+    }
+
+
+STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep,
+              "misthalin_village": village}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
 # Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
@@ -301,12 +358,15 @@ def files(shared, versioned):
             result[data + "structure/%s.nbt" % path] = result[old + "structures/%s.nbt" % path] = nbt.file(value)
         for path, value in made["pools"].items():
             result[data + "worldgen/template_pool/%s.json" % path] = value
+        for path, value in made.get("processors", {}).items():
+            result[data + "worldgen/processor_list/%s.json" % path] = value
         result[data + "worldgen/structure/%s.json" % name] = made["structure"]
         if "set" in made:
             result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
         result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
+    result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % misthalin_village.FOLDER] = misthalin_village.WAYSTONES
     # Not a structure's: the Java class MonsterRoomFeature names it.
     result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)
     result[old + "loot_tables/chests/monster_room.json"] = monster_room_loot(True)

@@ -1,0 +1,83 @@
+{
+  "fallback": "wildycraft:village/misthalin/terminators",
+  "elements": [
+    {
+      "weight": 33,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/church",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 11,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/forge",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 9,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/merchant",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 16,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/granary",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/weaver",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 18,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/hearth",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 18,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/drover",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 23,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:misthalin_village/houses/low_cottage",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

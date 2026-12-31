@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins, Lumbridge Castle, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
 
 ## Approach
 
@@ -121,6 +121,39 @@ wider than 80 blocks or has no other bank, a dock stands in its place. About one
 - **Furnishings.** `LumbridgeFurnishing` places boats, decorates banners and stocks each fishing spot's barrel with three fishing rods
   (`chests/lumbridge_fishing`). The barrels and stall stay clear of item frames. All furnishings can be taken or broken.
 
+## The villages of Misthalin
+
+The structure type `wildycraft:village` (`GielinorVillageStructure`) joins pieces at random as vanilla's villages do. `tools/gielinor/misthalin_village.py`
+has the square, the lanes and the pools, and `village_buildings.py` the houses. All is in oak, with its bark on every log: another land's villages would have another wood.
+
+- **Where.** In `misthalin_plains`, 320 blocks or more from the middle of Lumbridge and 100 from any Wilderness, where the land is dry and even enough for
+  the square and most of what is around it. The structure set tries one place in every 28 x 28 chunks, more than
+  vanilla's 34, as few places pass all of that. In 44 of 48 worlds there is a village within 3,300 blocks of the middle, and in 22 within 2,000.
+- **Which houses.** The pool `village/misthalin/houses` has 166 draws, with 33 for the church and 19 for nothing. That puts a church in
+  about 55% of villages (616 plans, 26.1.2), about as many as have a temple in vanilla's plains. A house whose ground is too steep
+  or too wet is left out afterwards, and a village with fewer than six houses is none.
+- **One church at most.** If two churches would stand, all pieces of the village are drawn again, up to 12 times, so that no plot is left bare for it.
+  Two villages may each have one, however close they are.
+- **Room between them.** The game may set houses wall to wall, which can shut a player in between them, so where two would touch, the smaller one is left
+  out as well. That costs one house in ten. A margin in the templates would do it too, but the church would then fit in fewer places.
+- **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
+  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
+  out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
+- **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
+- **The church** has open floor and a place for a villager, for a monk who is still to come.
+- **Loot.** Five tables, `chests/misthalin_village_*`, with nothing better than iron.
+
+**Waystones.** That mod adds its building `waystones:village/common/waystone` to vanilla's pools of houses when a server starts, once among 88 draws,
+unless its settings turn that off. `VillageWaystones` copies whatever it added for the plains to our pool right after that, so all settings and versions
+count here as well. No Waystones class is needed for it but its settings, which only decide whether to log a warning if nothing was added. Set to put one in every village, that
+mod looks for the pool `waystones:village/<name>/waystones` when it draws from a pool `village/<name>/houses`, so there is one in our data. The mod's own
+code also sees to it that no two of its village waystones are within 100 blocks. A waystone is never left out for its ground, and does not count as a house.
+
+That mod always adds one draw, whatever the pool's others add up to, so the size of our pool decides how much that is. Where a house has no room, the game tries
+the next piece that it drew, and that small building nearly always fits. Our houses are larger, so that comes up more often, and with 87 draws like vanilla's
+76% of our villages had a waystone. With 166 it is 55%, against 54% of vanilla's plains (some 300 plans each on the same ground, 26.1.2). Nothing in the code
+thins them out: off is still 0%, and set to put one in every village it is nearly all of them. Change the weights of all houses together to move that share.
+
 ## Monster rooms
 
 As in 1.6.4, each chunk tries 8 times between Y 0 and 127 to place a dungeon, in decoration step 3. `MonsterRoomFeature` lets vanilla's
@@ -141,11 +174,12 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `misthalin_plains` | Lumbridge Castle, on the bank of the Lum | Large | A safe landmark near the middle, and where the Chronicle arrives. Oak Prayer Altar, furnaces, anvil, starter chests. A bridge or a dock beside it |
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
+| Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |
 | P1 | `fremennik_icelands` | Longhall outpost | Medium | Spruce hall with a jetty, and the Helm of Neitiznot's home |
-| P2 | `kandarin_woodlands` | Guildhall and windmill | Medium | Enchanting and brewing, a candidate for the Gilded Prayer Altar |
+| P2 | `kandarin_woodlands` | Guildhall and windmill | Medium | Enchanting and brewing |
 | P2 | `karamja_jungle`, `karamja_volcano` | Jungle shrine and obsidian cavern | Medium | The way down to a future TzHaar city, below the crater |
 | P2 | `tirannwn_forest` | Crystal clearing and elven pavilion | Medium | Amethyst, quartz and calcite, enchanting loot |
 | P2 | `troll_country` | Stronghold gate | Large | War camp ruins, and later the God Wars Dungeon with Bandos armor |

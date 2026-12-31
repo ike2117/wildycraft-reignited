@@ -222,7 +222,7 @@ final class WoodSetTests {
             Map.entry('o', Items.COAL), Map.entry('t', Items.STONE_SLAB), Map.entry('f', Items.FLINT), Map.entry('q', Items.QUARTZ),
             Map.entry('g', Items.GLASS), Map.entry('C', Items.CHEST), Map.entry('H', Items.TRIPWIRE_HOOK), Map.entry('e', Items.SOUL_SAND),
             Map.entry('n', QaItems.chain()), Map.entry('F', Items.FURNACE), Map.entry('k', Items.BOOKSHELF), Map.entry('x', Items.COPPER_INGOT),
-            Map.entry('G', Items.GOLD_INGOT), Map.entry('y', Items.BONE_BLOCK));
+            Map.entry('G', Items.GOLD_INGOT), Map.entry('y', Items.BONE_BLOCK), Map.entry('a', Items.CALCITE));
     /** What only one wood makes, and what comes of it. */
     private static final Map<List<String>, String> OWN = own();
     /** What any wood makes, also several mixed. */
@@ -248,6 +248,7 @@ final class WoodSetTests {
         //? if >=26.1
         own.put(List.of("TTT", "   ", "TTT"), "6 S_shelf");
         own.put(List.of("GwG", "PyP", "PPP"), "1 S_prayer_altar");
+        own.put(List.of("P/P", "/a/", "P/P"), "4 S_timbered_plaster");
         return own;
     }
 
@@ -357,6 +358,7 @@ final class WoodSetTests {
                 List.of(wood + "_log", wood + "_planks", "stripped_" + wood + "_log").forEach(item -> q.player().getInventory().add(QaItems.stack(item)));
             }
             q.player().getInventory().add(new ItemStack(Items.BONE_BLOCK));
+            q.player().getInventory().add(new ItemStack(Items.CALCITE));
         });
         q.waitServer("the recipes of all woods", 60, () -> wanted.stream().allMatch(recipe -> QaItems.knows(q, recipe)));
         q.note(wanted.size() + " recipes");
@@ -375,7 +377,7 @@ final class WoodSetTests {
                         BuiltInRegistries.ENTITY_TYPE.stream().map(type -> type.getDescriptionId()).filter(id -> id.contains(WildycraftMod.MOD_ID))))
                 .filter(key -> !Language.getInstance().has(key)).distinct().toList());
         QaContext.equal(nameless, List.of(), "things without a name");
-        Map<String, List<String>> tabs = Map.of("building_blocks", ITEMS.stream().filter(name -> !name.matches(".*(sign|boat|shelf)")).toList(),
+        Map<String, List<String>> tabs = Map.of("building_blocks", Stream.concat(ITEMS.stream().filter(name -> !name.matches(".*(sign|boat|shelf)")), Stream.of("S_timbered_plaster")).toList(),
                 "functional_blocks", Stream.concat(ITEMS.stream().filter(name -> name.matches(".*(sign|shelf)")), Stream.of("S_prayer_altar")).toList(),
                 "tools_and_utilities", ITEMS.stream().filter(name -> name.endsWith("boat")).toList());
         q.input.openInventory();

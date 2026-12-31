@@ -2,7 +2,9 @@ package io.github.ike2117.wildycraft.forge;
 
 import dev.architectury.platform.forge.EventBuses;
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.WaystonesRule;
 import io.github.ike2117.wildycraft.forge.compat.EveryCompatHook;
+import io.github.ike2117.wildycraft.forge.compat.WaystonesHook;
 import io.github.ike2117.wildycraft.forge.client.WildycraftForgeClient; // checkstyle:allow r6clientimport: only loaded when FMLEnvironment.dist is CLIENT
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier;
@@ -30,6 +32,10 @@ public final class WildycraftForge {
         if (ModList.get().isLoaded("everycomp")) {
             // The class cannot be loaded without that mod.
             EveryCompatHook.register();
+        }
+        if (ModList.get().isLoaded(WaystonesRule.MOD_ID)) {
+            // The same goes for this one.
+            modEventBus.addListener(WaystonesHook::onSetup);
         }
         // Architectury makes the blocks at the same event, and the lists of woods come before them.
         modEventBus.addListener(EventPriority.HIGHEST, ForgeWoods::onRegister);
