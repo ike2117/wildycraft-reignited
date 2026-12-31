@@ -324,7 +324,7 @@ def village():
             "terrain_adaptation": "beard_thin", "spawn_overrides": {}, "start_pool": "wildycraft:village/misthalin/town_centers", "size": 6,
             "max_distance_from_center": 96},
         # As often as vanilla's villages, and so far apart that no two can meet.
-        "set": structure_set(["misthalin_village"], 34, 12, 1_847_293_519),
+        "set": structure_set(["misthalin_village"], 28, 12, 1_847_293_519),
         "biomes": ["wildycraft:misthalin_plains"],
         "loot": {"chests/misthalin_village_" + name: table for name, table in (
             ("house", VILLAGE_HOUSE_LOOT), ("granary", VILLAGE_GRANARY_LOOT), ("merchant", VILLAGE_MERCHANT_LOOT), ("smithy", VILLAGE_SMITHY_LOOT),

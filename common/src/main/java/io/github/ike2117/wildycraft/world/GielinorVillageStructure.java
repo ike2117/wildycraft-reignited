@@ -60,6 +60,8 @@ public final class GielinorVillageStructure extends Structure {
 
     /** So far from the middle of Lumbridge's ground. The castle, its bridge and its paths reach up to 170 blocks, and a village 108. */
     private static final int OFF_LUMBRIDGE = 320;
+    /** The square begins at the place that chance picked, so its middle may be this much closer. */
+    private static final int SQUARE_ASIDE = 13;
     /** The ground of the square: a grid of 5 x 5 places so many blocks apart, which differ by no more than this. */
     private static final int SQUARE_APART = 4;
     private static final int SQUARE_UNEVEN = 5;
@@ -75,6 +77,10 @@ public final class GielinorVillageStructure extends Structure {
     private static final int ABOVE = 5;
     private static final int SAMPLES = 5;
     private static final int FEWEST_HOUSES = 6;
+    /** In the name that a piece prints, which is all that every version of the game tells about where it is from. */
+    private static final String CHURCH = "misthalin_village/houses/church";
+    /** How often the pieces are drawn at most until no more than one church is among them. About one draw in three has more. */
+    private static final int DRAWS = 12;
     /** Pieces that are not wider are villagers and animals. */
     private static final int SMALL = 3;
 
@@ -94,7 +100,7 @@ public final class GielinorVillageStructure extends Structure {
         int x = context.chunkPos().getMiddleBlockX();
         int z = context.chunkPos().getMiddleBlockZ();
         LumbridgeSite lumbridge = LumbridgeSite.of(context.randomState().sampler());
-        if (lumbridge != null && Math.hypot(x - lumbridge.x(), z - lumbridge.z()) < OFF_LUMBRIDGE || !isInBiome(context, x, z)) {
+        if (lumbridge != null && Math.hypot(x - lumbridge.x(), z - lumbridge.z()) < OFF_LUMBRIDGE + SQUARE_ASIDE || !isInBiome(context, x, z)) {
             return Optional.empty();
         }
         GroundCells land = new GroundCells(context.chunkGenerator(), context.randomState(), context.heightAccessor());
@@ -102,7 +108,27 @@ public final class GielinorVillageStructure extends Structure {
         if (!isGood(land, sea, x, z)) {
             return Optional.empty();
         }
-        return pieces(context, new BlockPos(x, 0, z)).map(stub -> new GenerationStub(stub.position(), builder -> keep(land, sea, stub, builder)));
+        BlockPos middle = new BlockPos(x, 0, z);
+        return pieces(context, middle).map(stub -> new GenerationStub(stub.position(), builder -> build(context, middle, land, sea, stub, builder)));
+    }
+
+    /**
+     * A village has one church at most. Leaving out a second one would leave a gap, so all pieces are drawn again instead. The game draws them from
+     * the same row of random numbers, which goes on, so a world always gets the same villages. Only after the very last draw are churches left out.
+     */
+    private void build(GenerationContext context, BlockPos middle, GroundCells land, int sea, GenerationStub first, StructurePiecesBuilder builder) {
+        Optional<GenerationStub> stub = Optional.of(first);
+        for (int draw = 1; draw <= DRAWS && stub.isPresent(); draw++) {
+            List<StructurePiece> pieces = stub.get().getPiecesBuilder().build().pieces();
+            List<StructurePiece> houses = houses(land, sea, pieces);
+            List<StructurePiece> churches = houses.stream().filter(GielinorVillageStructure::isChurch).toList();
+            if (churches.size() <= 1 || draw == DRAWS) {
+                churches.stream().skip(1).forEach(houses::remove);
+                keep(pieces, houses, builder);
+                return;
+            }
+            stub = pieces(context, middle);
+        }
     }
 
     private Optional<GenerationStub> pieces(GenerationContext context, BlockPos middle) {
@@ -176,9 +202,7 @@ public final class GielinorVillageStructure extends Structure {
      * Takes over the pieces of a village but for the houses that have no good ground or no room, and whoever would have appeared in those. None if few are
      * left. The building of the Waystones mod is always kept, as in vanilla's villages, and is not one of the houses.
      */
-    private static void keep(GroundCells land, int sea, GenerationStub stub, StructurePiecesBuilder builder) {
-        List<StructurePiece> pieces = stub.getPiecesBuilder().build().pieces();
-        List<StructurePiece> houses = houses(land, sea, pieces);
+    private static void keep(List<StructurePiece> pieces, List<StructurePiece> houses, StructurePiecesBuilder builder) {
         if (houses.size() < FEWEST_HOUSES) {
             return;
         }
@@ -251,6 +275,10 @@ public final class GielinorVillageStructure extends Structure {
     /** Whether a piece stands level, like houses do. Lanes take the height of the ground in every column. */
     static boolean isRigid(StructurePiece piece) {
         return piece instanceof PoolElementStructurePiece part && part.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
+    }
+
+    private static boolean isChurch(StructurePiece piece) {
+        return piece instanceof PoolElementStructurePiece part && part.getElement().toString().contains(CHURCH);
     }
 
     private static boolean isWaystone(StructurePiece piece) {

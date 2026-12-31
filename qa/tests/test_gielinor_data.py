@@ -421,7 +421,7 @@ class GielinorData(unittest.TestCase):
         pools = ROOT / "common/src/main/resources/data/wildycraft/worldgen/template_pool/village/misthalin"
         houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
         weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (166, 23, 19))
+        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (166, 33, 19))
         templates = self.village_templates()
         named = {each["element"]["location"].split("misthalin_village/")[1] for path in pools.glob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}

@@ -28,7 +28,7 @@ import net.minecraft.world.phys.AABB;
 
 /** A village of Misthalin as the game builds it: its houses, its people, its chests and its church. */
 final class MisthalinVillageServer {
-    /** The village that is closest to the middle of this world has a church, with the mod Waystones and without it, which draws other houses. */
+    /** This world has villages with a church, with the mod Waystones and without it, which draws other houses. The closest of those to the middle is taken. */
     static final long WORLD = 7;
     /** From the middle to its farthest house. */
     private static final int REACH = 100;

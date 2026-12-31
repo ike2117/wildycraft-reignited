@@ -274,11 +274,11 @@ of the River Lum. The Chronicle takes you to its court, and
 Villages of timber and plaster stand in Misthalin's plains, anywhere in the world but at least 320
 blocks from Lumbridge Castle. Each is put together at random, like Minecraft's: a market square with
 a bell, lanes with lamps, and at least six houses. `/locate structure wildycraft:misthalin_village`
-points to the closest. In about one world in four there is none within 3,000 blocks of the castle.
+points to the closest. In about one world in ten there is none within 3,300 blocks of the middle of the map.
 
 - **The people.** Villagers, an iron golem and often a cat, as in any village of Minecraft. They
   take up their trades at the workstations in the houses.
-- **The church.** A little more than half of all villages have one. At its far end stands a [Gilded Prayer
+- **The church.** A little more than half of all villages have one, and none has two. At its far end stands a [Gilded Prayer
   Altar](Prayer.md#prayer-altars) with two Candles that you can light.
 - **The other houses.** A forge, a merchant's house, a granary, and the homes of weavers, drovers
   and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,

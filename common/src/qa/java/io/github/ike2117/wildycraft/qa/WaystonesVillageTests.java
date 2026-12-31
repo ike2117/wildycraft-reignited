@@ -39,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
  * run has no such mod, so there these only check that no village has any.
  */
 final class WaystonesVillageTests {
+    /** One that no other test uses: the village must not be there already, built with another setting of that mod. */
+    static final long WORLD = 39;
     private static final String PLAINS = "minecraft:village/plains/houses";
     private static final String MISTHALIN = WildycraftMod.MOD_ID + ":village/misthalin/houses";
     private static final String REGULAR = "REGULAR";
@@ -50,7 +52,7 @@ final class WaystonesVillageTests {
     private static final int DRAWS = 12;
     private static final int QUICK_DRAWS = 6;
     /**
-     * How far the two shares may be apart. Of some 800 villages each, 53% of ours had one and 56% of vanilla's. That mod has one draw in either pool, so ours
+     * How far the two shares may be apart. Of some 300 villages each, 55% of ours had one and 54% of vanilla's. That mod has one draw in either pool, so ours
      * is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. A normal run plans far fewer villages.
      */
     private static final double APART = 0.2;

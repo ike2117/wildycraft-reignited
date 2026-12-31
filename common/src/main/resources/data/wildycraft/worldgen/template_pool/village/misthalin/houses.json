@@ -2,7 +2,7 @@
   "fallback": "wildycraft:village/misthalin/terminators",
   "elements": [
     {
-      "weight": 23,
+      "weight": 33,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/church",
@@ -11,7 +11,7 @@
       }
     },
     {
-      "weight": 12,
+      "weight": 11,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/forge",
@@ -20,7 +20,7 @@
       }
     },
     {
-      "weight": 10,
+      "weight": 9,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/merchant",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "weight": 17,
+      "weight": 16,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/granary",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "weight": 20,
+      "weight": 19,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/weaver",
@@ -47,7 +47,7 @@
       }
     },
     {
-      "weight": 20,
+      "weight": 18,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/hearth",
@@ -56,7 +56,7 @@
       }
     },
     {
-      "weight": 20,
+      "weight": 18,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/drover",
@@ -65,7 +65,7 @@
       }
     },
     {
-      "weight": 25,
+      "weight": 23,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:misthalin_village/houses/low_cottage",

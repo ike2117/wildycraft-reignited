@@ -227,7 +227,8 @@ final class QaTests {
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);
             case "gielinor.misthalin_village_look" -> OptionalLong.of(MisthalinVillageLook.WORLD);
-            case "gielinor.misthalin_villages", "waystones.village_stands" -> OptionalLong.of(MisthalinVillageServer.WORLD);
+            case "gielinor.misthalin_villages" -> OptionalLong.of(MisthalinVillageServer.WORLD);
+            case "waystones.village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
             default -> OptionalLong.empty();
         };
     }

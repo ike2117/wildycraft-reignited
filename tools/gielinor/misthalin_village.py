@@ -25,20 +25,21 @@ LANE_HIGH = 10
 LAMP = "stone_brick_wall"
 
 # Each house: how it is drawn, its ground from corner to corner, the X of the way to its door, where its villagers appear, its loot, and how many of the
-# pool's draws are for it. With 23 for the church, about 55% of all villages have one, like a temple in vanilla's plains.
+# pool's draws are for it. With 33 for the church, about 55% of all villages have one, like a temple in vanilla's plains. None has two: the Java class draws
+# all pieces of such a village again. So a change of this weight moves that share less than one would expect.
 #
 # The pool has 166 draws in all and vanilla's plains have 87. Only the shares matter for the houses, but the mod Waystones adds its building as one more draw,
 # whatever the others add up to. Our villages use up more draws than vanilla's, as larger houses more often have no room, so one among 88 would put a waystone
 # in 76% of them. One among 167 does in about 54%, as in vanilla's plains. Measure both again after a change here: the test waystones.villages prints them.
 HOUSES_BY_NAME = {
-    "church": (buildings.church, (-11, -13, 11, 11), 0, [(0, 0, 1)], "church", 23),
-    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 12),
-    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 10),
-    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 17),
-    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 20),
-    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 20),
-    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 20),
-    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 25),
+    "church": (buildings.church, (-11, -13, 11, 11), 0, [(0, 0, 1)], "church", 33),
+    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 11),
+    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 9),
+    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 16),
+    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 19),
+    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 18),
+    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 18),
+    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 23),
 }
 NO_HOUSE = 19
 

@@ -18,14 +18,17 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
 /** Where Misthalin's villages are and what they consist of, by the game's plans for them in many worlds. No chunk is made. */
 final class MisthalinVillageTests {
     private static final int SEEDS = 48;
     private static final int QUICK_SEEDS = 16;
-    /** Squares of their grid to each side of the origin: some 3,300 blocks. */
-    private static final int SQUARES = 6;
+    /** Squares of their grid to each side of the origin: with 28 chunks each, some 3,600 blocks. */
+    private static final int SQUARES = 8;
+    /** From the middle of the map, in blocks: how many worlds have a village within these is counted. */
+    private static final int[] AWAY = {2000, 3300};
     private static final int OFF_LUMBRIDGE = 320;
     private static final String CHURCH_NAME = "church";
     private static final int FEWEST_HOUSES = 6;
@@ -44,23 +47,26 @@ final class MisthalinVillageTests {
         List<MisthalinVillage> villages = new ArrayList<>();
         List<MisthalinVillage> vanilla = new ArrayList<>();
         double[] land = new double[2];
-        int[] none = new int[1];
+        int[] worldsWith = new int[AWAY.length];
         QaWork.inOrder(q, seeds, seed -> look(level, worlds.apply(seed), seed), world -> {
             QaServerContext.check(world.flaws().isEmpty(), "with seed " + world.seed() + ": " + world.flaws());
             villages.addAll(world.villages());
             vanilla.addAll(world.vanilla());
-            none[0] += world.villages().isEmpty() ? 1 : 0;
+            for (int i = 0; i < AWAY.length; i++) {
+                worldsWith[i] += closest(world.villages()) <= AWAY[i] ? 1 : 0;
+            }
             land[0] += world.land();
             land[1] += world.places();
         });
         q.note(String.format(Locale.ROOT, "%d villages at %.0f places in Misthalin's plains in %d worlds, %.2f for each square kilometer of the plains", villages.size(), land[1],
                 seeds.size(), villages.size() / land[0]));
-        q.note(none[0] + " of the worlds have none within " + SQUARES * 34 * 16 + " blocks of the middle");
+        q.note(worldsWith[0] + " of the worlds have one within " + AWAY[0] + " blocks of the middle, and " + worldsWith[1] + " within " + AWAY[1]);
         q.note("ours: " + sizes(villages, CHURCH_NAME));
         q.note("vanilla's of the plains on the same ground: " + sizes(vanilla, "temple"));
         Map<String, Integer> kinds = kinds(villages);
         q.note("houses: " + kinds);
         QaServerContext.check(villages.size() >= seeds.size() / 2, "only " + villages.size() + " villages in " + seeds.size() + " worlds");
+        QaServerContext.check(villages.stream().allMatch(village -> count(village, CHURCH_NAME) <= 1), "a village has more than one church");
         long churches = villages.stream().filter(village -> village.church().isPresent()).count();
         QaServerContext.check(churches > villages.size() / 4 && churches < villages.size() * 4 / 5, churches + " of " + villages.size() + " villages have a church");
         QaServerContext.equal(kinds.size(), MisthalinVillage.KINDS, "kinds of houses");
@@ -89,18 +95,29 @@ final class MisthalinVillageTests {
             if (village.houses().size() < FEWEST_HOUSES) {
                 flaws.add("a village at " + village.spot() + " has only " + village.houses().size() + " houses");
             }
+            villages.stream().filter(before -> before != village && overlap(before, village))
+                    .forEach(before -> flaws.add("the villages at " + before.spot() + " and " + village.spot() + " are in each other"));
             village.touching().forEach(pair -> flaws.add("in the village at " + village.spot() + ", " + pair));
             MisthalinVillage other = MisthalinVillage.plan(level, state, seed, chunk, plains, any -> true);
             if (other != null) {
                 vanilla.add(other);
             }
         }
-        return new World(seed, villages, vanilla, flaws, plainsLand(state), places);
+        return new World(seed, villages, vanilla, flaws, plainsLand(state, SQUARES * placement.spacing() * 16), places);
+    }
+
+    /** From the middle of the map to the closest village. */
+    private static double closest(List<MisthalinVillage> villages) {
+        return villages.stream().mapToDouble(village -> Math.hypot(village.spot().x(), village.spot().z())).min().orElse(Double.MAX_VALUE);
+    }
+
+    /** Whether a piece of one village is where the other has one. */
+    private static boolean overlap(MisthalinVillage one, MisthalinVillage other) {
+        return one.pieces().stream().map(StructurePiece::getBoundingBox).anyMatch(box -> other.pieces().stream().anyMatch(piece -> box.intersects(piece.getBoundingBox())));
     }
 
     /** In square kilometers, all over the squares that are searched. */
-    private static double plainsLand(RandomState state) {
-        int reach = SQUARES * 34 * 16;
+    private static double plainsLand(RandomState state, int reach) {
         int step = 48;
         int inside = 0;
         for (int x = -reach; x < reach; x += step) {
@@ -126,7 +143,8 @@ final class MisthalinVillageTests {
         List<Integer> reach = villages.stream().map(MisthalinVillage::reach).sorted().toList();
         long with = villages.stream().filter(village -> count(village, church) > 0).count();
         long all = villages.stream().mapToLong(village -> count(village, church)).sum();
-        return String.format(Locale.ROOT, "houses %s, lanes %s, reach %s, %d of %d have a %s, %d in all", spread(houses), spread(lanes), spread(reach), with, villages.size(), church, all);
+        return String.format(Locale.ROOT, "houses %s (%.1f on average), lanes %s, reach %s, %d of %d have a %s, %d in all", spread(houses),
+                houses.stream().mapToInt(Integer::intValue).average().orElse(0), spread(lanes), spread(reach), with, villages.size(), church, all);
     }
 
     private static long count(MisthalinVillage village, String kind) {
