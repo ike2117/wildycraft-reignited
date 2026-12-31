@@ -184,8 +184,8 @@ final class GielinorFootpathTests {
         for (int i = 0; i < COLLECTIONS && ended.stream().anyMatch(thing -> thing.get() != null); i++) {
             System.gc();
             q.ticks(1);
-            // Whoever comes next clears out what is left.
-            elsewhere(owner);
+            // Only a thread that was there all along asks again, as no new ones come once a burst of work is over.
+            QaServerContext.check(QaReflect.call(owner, "get") == own, "a thread that still runs has lost what it had");
         }
         QaServerContext.check(ended.stream().allMatch(thing -> thing.get() == null), "what ended threads had is still in memory");
         QaServerContext.check(QaReflect.call(owner, "get") == own, "a thread that still runs has lost what it had");
