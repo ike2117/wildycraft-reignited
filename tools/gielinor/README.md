@@ -76,7 +76,7 @@ both go over into each other. `GielinorGround` has the heights.
 - `gielinor_beach`, `gielinor_river` and `gielinor_ocean` have a plain look and no sound. On the client, `GielinorAir` in Java gives them the fog, the sky,
   the light, the particles and the sounds of the lands around, less and less from 48 to 128 blocks out. So a land needs nothing in these files for
   its rivers and coasts. They have to stay the last three in the enum `GielinorBiome`. The tests `gielinor.every_shore` and `gielinor.river_air` check it.
-- The Fremennik Peaks are the driest part of the Icelands. `GielinorGround` makes them high, `GlacialCliff` has the rock and ice
+- The Fremennik Peaks are where the noise's erosion is low, away from the sea (`GielinorLands.peaks`). `GielinorGround` makes them high, `GlacialCliff` has the rock and ice
   of their walls, and `ice` in `surface.py` the ice on the ground, which `SnowCover` keeps free of snow.
 - Footpaths are not noise. `FootpathPlanner` in Java gives most cells of 900 blocks one path that begins where two lands meet, `LumbridgeFootpaths` those from
   the castle, and `Footpaths` ends one that would come close to another. The feature `footpath` lays each chunk's part of them as the very last step, so that

@@ -287,7 +287,7 @@ no hole in it or just beside it, and no rock above it. `gielinor.lumbridge_finis
 checks that other dimensions have no such place. In the pictures `look-lumbridge_….png` it should
 look like a meadow by the river around the castle and not like a square plate.
 `gielinor.lumbridge_places` checks that a world has one place for the castle, that `/locate` finds it, and for many worlds how the castle would stand there:
-turned to the river, with water below its landing and before its quay. It notes a seed for each of the four ways that it can be turned.
+turned to the river, with water below its landing and before its quay. The river has to be to the east in every world.
 `gielinor.lumbridge_castle` compares the castle of the test world with its template, block by block, and checks its foundations, details and
 chests, that one can walk from the gate to the altar, the smithy, the wall walk and the landing, and that no monsters appear in it by night. In the pictures
 `lumbridge_castle-….png` nothing should float, the quay and the posts of the landing should stand in the water, and the top point of the star should be clear of
@@ -312,7 +312,7 @@ The headless servers have structures as well, but none in their Overworld.
 roof of leaves inside.
 
 `gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
-Karamja and Fossil Island are far from other land and that Fossil Island has three large parts, which mix where they meet. `gielinor.fossil_parts` checks what grows in
+Fossil Islands are joined to no other land and have three large parts, which mix where they meet. `gielinor.fossil_parts` checks what grows in
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
