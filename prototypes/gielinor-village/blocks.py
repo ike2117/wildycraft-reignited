@@ -11,8 +11,12 @@ ID = "wildycraft:block/village/"
 SIDES = ("east", "west", "south", "north", "up", "down")
 
 IRON = [(0x1c, 0x1d, 0x22), (0x26, 0x28, 0x2f), (0x31, 0x34, 0x3c), (0x3e, 0x42, 0x4c), (0x50, 0x55, 0x61), (0x6d, 0x73, 0x80)]
-# The bark of the yew, somewhat calmer.
-YEW = [(0x33, 0x1d, 0x19), (0x45, 0x28, 0x21), (0x55, 0x33, 0x29), (0x66, 0x3e, 0x31), (0x7a, 0x4c, 0x3b)]
+# The candidates for the wood of the village, in the order of the sheets, with our own tones to go with each stripped log.
+FRAMES = {
+    "oak": [(0x86, 0x69, 0x39), (0x9c, 0x7c, 0x46), (0xa9, 0x88, 0x50), (0xb5, 0x94, 0x59), (0xc1, 0xa1, 0x66)],
+    "spruce": [(0x4a, 0x38, 0x1f), (0x5e, 0x48, 0x2a), (0x6b, 0x53, 0x30), (0x77, 0x5d, 0x37), (0x86, 0x6a, 0x42)],
+    "yew": [(0x74, 0x3c, 0x28), (0x8d, 0x4c, 0x33), (0x9c, 0x57, 0x3b), (0xa9, 0x62, 0x42), (0xb9, 0x71, 0x4f)],
+}
 PLASTER = [(0xc6, 0xbe, 0xae), (0xd6, 0xcf, 0xc0), (0xe1, 0xdb, 0xcd), (0xe9, 0xe4, 0xd8), (0xf1, 0xed, 0xe4)]
 STONE = [(0x55, 0x55, 0x58), (0x6b, 0x6b, 0x6e), (0x80, 0x80, 0x82), (0x95, 0x95, 0x96), (0xab, 0xab, 0xaa)]
 BLUE = [(0x16, 0x2a, 0x72), (0x1f, 0x3f, 0x9e), (0x2d, 0x5a, 0xc8), (0x55, 0x86, 0xe4)]
@@ -61,24 +65,24 @@ def box(low, high, key, sides=SIDES):
 
 # ---- Timbered plaster ----
 
-def timber(u, v, along):
-    """Old yew: grain along the beam."""
+def timber(tones, u, v, along):
+    """Grain along the beam."""
     tone = grain(u if along == "v" else u // 4, v // 4 if along == "v" else v, 23, 1, 3)
-    return YEW[tone]
+    return tones[tone]
 
 
-def timbered(pattern):
+def timbered(tones, pattern):
     def paint(u, v):
         a, b = min(u, 15 - u), min(v, 15 - v)
         if a < 2 or b < 2:
             if a == 0 or b == 0:
-                return YEW[1 if (u + v) % 5 else 0]
-            return YEW[4] if a >= 1 and b >= 1 and (u == 1 or v == 1) else timber(u, v, "v" if a < 2 else "u")
+                return tones[1 if (u + v) % 5 else 0]
+            return tones[4] if a >= 1 and b >= 1 and (u == 1 or v == 1) else timber(tones, u, v, "v" if a < 2 else "u")
         rise, fall = u - (15 - v), u - v
         hits = [d for d, on in ((rise, pattern != "left"), (fall, pattern != "right")) if on]
         near = min(hits, key=abs)
         if abs(near) <= 1:
-            return YEW[4 if near == -1 else 2 if near == 0 else 1] if grain(u, v, 5, 0, 5) else YEW[2]
+            return tones[4 if near == -1 else 2 if near == 0 else 1] if grain(u, v, 5, 0, 5) else tones[2]
         if min(a, b) == 2 and (u == 2 or v == 2) or near == 2:
             return PLASTER[0]
         return PLASTER[grain(u, v, 41, 2, 4)]
@@ -86,10 +90,14 @@ def timbered(pattern):
 
 
 def plaster(m):
-    for pattern in ("cross", "left", "right"):
-        picture = m.texture("timbered_plaster_" + pattern, timbered(pattern))
-        m.model("timbered_plaster_" + pattern, {"all": picture}, None, "cube_all")
-    m.states("timbered_plaster", {"pattern=" + p: ("timbered_plaster_" + p, 0) for p in ("cross", "left", "right")})
+    """The state `frame` is only here to compare the candidates: the block of the mod has one fixed frame."""
+    states = {}
+    for frame, tones in FRAMES.items():
+        for pattern in ("cross", "left", "right"):
+            name = "timbered_plaster_%s_%s" % (frame, pattern)
+            m.model(name, {"all": m.texture(name, timbered(tones, pattern))}, None, "cube_all")
+            states["frame=%s,pattern=%s" % (frame, pattern)] = (name, 0)
+    m.states("timbered_plaster", states)
 
 
 # ---- Star window ----

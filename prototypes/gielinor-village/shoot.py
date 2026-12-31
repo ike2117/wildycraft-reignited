@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from blocks import FRAMES
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 QA = ROOT / "common/src/qa/java/io/github/ike2117/wildycraft/qa"
@@ -24,7 +26,7 @@ ASSETS = ROOT / "common/src/main/resources/assets/wildycraft"
 # Everything in LENT is new to the mod, and goes away again after the run.
 LENT = [CODE, PROTOTYPE, ASSETS / "models/block/village", ASSETS / "textures/block/village"]
 OUT = ROOT / "build/look-test/gielinor-village"
-CHOICES = ("m", "c", "blocks", "scout")
+CHOICES = tuple(FRAMES) + ("blocks", "scout")
 JAVA = str(Path(os.environ["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in os.environ else "java"
 
 
@@ -44,13 +46,31 @@ def take_back(kept):
         f.write_text(text)
 
 
+def sheets(taken):
+    """Puts the candidates side by side, and round 1 beside each of them."""
+    for wood in FRAMES:
+        for f in sorted(OUT.glob(wood + "_*.png")) if wood in taken else ():
+            number = f.name[len(wood) + 1:]
+            old = OUT / "round1" / ("c_" + number)
+            if old.exists():
+                sheet("before_after_%s_%s" % (wood, number), {"Round 1": old, "Round 2, " + wood: f})
+            row = {w.capitalize(): OUT / ("%s_%s" % (w, number)) for w in FRAMES}
+            if all(each.exists() for each in row.values()):
+                sheet("woods_" + number, row)
+
+
+def sheet(name, pictures):
+    subprocess.run([JAVA, str(HERE / "code/Compare.java"), str(OUT / name)] + [str(a) for pair in pictures.items() for a in pair], check=True)
+
+
 def main():
-    # "m4" is only the fourth picture of M.
+    # "oak4" is only the fourth picture of oak.
     only = {}
-    for each in sys.argv[1:] or ["blocks", "m", "c"]:
-        name, number = (each, "") if each in CHOICES else (each[:-1], each[-1:])
-        if name not in CHOICES or not (number == "" or number.isdigit()):
-            sys.exit("choose from " + " ".join(CHOICES) + ", or one picture such as m4")
+    for each in sys.argv[1:] or list(CHOICES[:-1]):
+        name = each.rstrip("0123456789")
+        number = each[len(name):]
+        if name not in CHOICES:
+            sys.exit("choose from " + " ".join(CHOICES) + ", or one picture such as oak4")
         only.setdefault(name, []).append(number)
     builds = OUT / "builds"
     if set(only) != {"scout"}:
@@ -101,10 +121,7 @@ def main():
         code = code or 1
     for f in (last / "screenshots").glob("*.png"):
         shutil.copy(f, OUT / f.name)
-    pairs = [(OUT / ("m_%s" % f.name[2:]), f) for f in sorted(OUT.glob("c_*.png"))]
-    pairs = [(m, c) for m, c in pairs if m.exists()]
-    if pairs and set(only) & {"m", "c"}:
-        subprocess.run([JAVA, str(HERE / "code/Compare.java"), str(OUT)] + [str(f) for pair in pairs for f in pair], check=True)
+    sheets(set(only))
     return code
 
 

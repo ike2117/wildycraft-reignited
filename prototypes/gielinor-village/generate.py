@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes both villages and the sheet of new blocks as lists of blocks and cameras: generate.py folder. See README.md.
+"""Writes the village in each wood, and the sheet of new blocks, as lists of blocks and cameras: generate.py folder. See README.md.
 
-It stops at a block that 26.1.2 or 1.20.1 does not have, at blocks that hang on nothing, at a building that is larger than its ground,
+It counts the wooden blocks by wood, and stops at a second wood in a village, at a block that 26.1.2 or 1.20.1 does not have, at blocks that hang on nothing, at a building that is larger than its ground,
 and at places in one that a player does not get to or out of.
 """
 import math
@@ -12,8 +12,10 @@ from pathlib import Path
 
 import blocks
 import custom
-import mixed
+from blocks import FRAMES
 from common import DAY, PADS, SHOTS, Blocks, Village, known_blocks, star, timber
+
+WOODS = tuple(FRAMES)
 
 VILLAGERS = (
     # type, x, z, height, pad whose floor it stands on or "-" for the ground, yaw, profession
@@ -32,8 +34,11 @@ VILLAGERS = (
 )
 
 
-def lane(v, points, wide, blocks_):
-    """Lays a trodden way through points, on the ground as it is and around what is built."""
+def lane(v, name, points, wide, blocks_):
+    """Lays a trodden way through points and around what is built. The preview grades it: all of its cells with the same place along it get
+    one height, and where that changes it lays a step across."""
+    ax, az, bx, bz = points[0] + points[-1]
+    axis = "x" if abs(bx - ax) > abs(bz - az) else "z"
     r = random.Random(7)
     built = [PADS[p][0] for p in v.pads]
     for (ax, az), (bx, bz) in zip(points, points[1:]):
@@ -45,33 +50,31 @@ def lane(v, points, wide, blocks_):
                     away = math.hypot(x - cx, z - cz)
                     if (x, z) in v.trail or any(p[0] <= x <= p[2] and p[1] <= z <= p[3] for p in built):
                         continue
-                    if away <= wide or away <= wide + 0.9 and r.random() < 0.12:
-                        v.trail[(x, z)] = blocks_.track(x, 0, z)
+                    if away <= wide :
+                        v.trail[(x, z)] = (blocks_.track(x, 0, z), (name, axis, x if axis == "x" else z))
 
 
-def lamp(style):
+def lamp():
     """A post with a lantern beside the lane."""
-    if style == "m":
-        return {(0, 1, 0): "cobblestone_wall", (0, 2, 0): "willow_fence", (0, 3, 0): "willow_fence", (0, 4, 0): "lantern[hanging=false]"}
-    return {(0, 1, 0): "stone_brick_wall", (0, 2, 0): "yew_fence", (0, 3, 0): "yew_fence", (0, 4, 0): "yew_fence", (1, 4, 0): "yew_fence",
+    return {(0, 1, 0): "stone_brick_wall", (0, 2, 0): "wood_fence", (0, 3, 0): "wood_fence", (0, 4, 0): "wood_fence", (1, 4, 0): "wood_fence",
             (1, 3, 0): "lantern[hanging=true]"}
 
 
-def village(name, buildings):
-    v = Village(name)
-    for pad, make in buildings.items():
+def village(wood):
+    v = Village(wood, wood)
+    for pad, make in custom.BUILDINGS.items():
         v.place(pad, make())
     b = Blocks(3)
-    lane(v, [(0, 9), (0.4, 18), (-0.6, 27), (0.6, 36), (-0.5, 46), (1, 60)], 1.7, b)
-    lane(v, [(9, 0), (18, -0.8), (27, 0.6), (38, -1), (50, 2)], 1.6, b)
-    lane(v, [(-9, 0), (-18, 0.6), (-28, -0.8), (-40, 1), (-52, 0)], 1.6, b)
+    lane(v, "south", [(0, 9), (0.4, 18), (-0.6, 27), (0.6, 36), (-0.5, 46), (1, 60)], 1.7, b)
+    lane(v, "east", [(9, 0), (18, -0.8), (27, 0.6), (38, -1), (50, 2)], 1.6, b)
+    lane(v, "west", [(-9, 0), (-18, 0.6), (-28, -0.8), (-40, 1), (-52, 0)], 1.6, b)
     # What joins the doors that lie further from the lanes.
-    lane(v, [(27, 1), (27, 5)], 0.8, b)
-    lane(v, [(20, -1), (20, -5)], 1.0, b)
-    lane(v, [(-20, 1), (-20 - (2 if name == "c" else 0), -5)], 0.9, b)
-    for x, z in ((3, 10), (-4, 31), (4, 26), (11, 4), (-11, -3), (32, 3), (-29, 2), (-4, 38), (-3, 13)):
+    lane(v, "drover", [(27, 1), (27, 5)], 0.8, b)
+    lane(v, "forge", [(22, -1), (22, -5)], 4.4, b)
+    lane(v, "merchant", [(-20, 1), (-22, -5)], 0.9, b)
+    for x, z in ((3, 10), (-4, 31), (4, 26), (11, 4), (-11, -3), (32, 3), (-16, 3), (-4, 38), (-3, 13)):
         if (x, z) not in v.trail:
-            v.props.append(((x, z), lamp(name)))
+            v.props.append(((x, z), lamp()))
     v.props.append(((-9, 11), {(0, 1, 0): "hay_block[axis=y]", (1, 1, 0): "hay_block[axis=x]", (0, 2, 0): "hay_block[axis=x]"}))
     v.props.append(((12, -3), {(0, 1, 0): "barrel[facing=up]", (0, 1, -1): "barrel[facing=south]", (0, 2, -1): "barrel[facing=up]"}))
     for kind, x, z, up, pad, yaw, job in VILLAGERS:
@@ -86,18 +89,19 @@ def village(name, buildings):
 
 def alone():
     """The new blocks one at a time in front, and what else they can make behind."""
-    v = Village("blocks")
+    v = Village("blocks", "spruce")
     b = Blocks(9)
     b.fill((-7, 7), 0, (-4, 5), "polished_andesite")
     for x, block in zip((-4, -2, 0, 3), (timber(), timber("left"), timber("right"), star())):
         b.set(x, 1, 3, block)
     b.set(5, 1, 3, star("z"))
-    # A wall of panels, and a round window of nine.
+    # A wall of panels in the frames of the three candidates, and a round window of nine.
     for x in range(-6, 0):
+        frame = "frame=" + WOODS[(x + 6) // 2]
         b.set(x, 1, -2, "stone_bricks")
-        b.set(x, 2, -2, timber("left" if x % 2 else "right"))
-        b.set(x, 3, -2, timber("right" if x % 2 else "left"))
-        b.set(x, 4, -2, timber())
+        b.set(x, 2, -2, timber("left" if x % 2 else "right").replace("frame=wood", frame))
+        b.set(x, 3, -2, timber("right" if x % 2 else "left").replace("frame=wood", frame))
+        b.set(x, 4, -2, timber().replace("frame=wood", frame))
     b.fill((1, 5), (1, 5), -2, "stone_bricks")
     b.fill((2, 4), (2, 4), -2, star())
     v.pads["square"] = b.blocks
@@ -112,7 +116,7 @@ def main():
     shutil.rmtree(out / "assets", ignore_errors=True)
     blocks.make(out / "assets")
     known, wrong = known_blocks(), []
-    for v in (village("m", mixed.BUILDINGS), village("c", custom.BUILDINGS), alone()):
+    for v in [village(wood) for wood in WOODS] + [alone()]:
         wrong += v.write(out / (v.name + ".txt"), known)
     if wrong:
         sys.exit("\n".join(wrong))

@@ -1,7 +1,10 @@
-"""What both villages have in common: the ground plan, cameras, materials, walls, roofs, props, checks, and writing the lists of blocks.
+"""What the buildings have in common: the ground plan, cameras, materials, walls, roofs, props, checks, and writing the lists of blocks.
 
 A building is drawn with its front to the south (+z) around its own middle, and turned towards its lane when it is placed.
 y 0 is the ground's top block, so one stands at y 1.
+
+Everything wooden is drawn as "wood_planks", "stripped_wood_log" and so on: a village has one wood, whose name is filled in as its list is
+written. That is also where a block of any other wood is an error.
 """
 import math
 import random
@@ -21,7 +24,7 @@ RIGHT = {"south": "west", "west": "north", "north": "east", "east": "south"}
 TURNS = {"south": 0, "west": 1, "north": 2, "east": 3}
 DAY, DUSK = 4000, 12700
 
-# The ground plan, the same for both: the level ground of each building, its middle, and where its front looks.
+# The ground plan: the level ground of each building, its middle, and where its front looks.
 PADS = {
     "square": ((-9, -9, 9, 9), (0, 0), "south"),
     "church": ((-11, -36, 11, -10), (0, -23), "south"),
@@ -34,6 +37,9 @@ PADS = {
     "house4": ((21, 5, 33, 17), (27, 11), "north"),
 }
 
+# Kept free on the square, beside the lane to the east: 3x3 where the optional mod Waystones could later put its village waystone.
+WAYSTONE = [(x, z) for x in (6, 7, 8) for z in (-4, -3, -2)]
+
 # name, pad whose floor heights count from, eye, target, field of view, time of day
 SHOTS = (
     ("1_overview", "square", (37, 33, 51), (0, 2, -2), 52, DAY),
@@ -45,6 +51,9 @@ SHOTS = (
     ("7_houses", "house1", (-2.4, 4.6, 27.2), (11, 4.8, 15.5), 72, DAY),
     ("8_dusk", "square", (-13, 6.4, 2.6), (1.5, 7.8, -13), 74, DUSK),
     ("9_farm", "square", (3.4, 6.2, 23.5), (-14, 2.6, 33), 70, DAY),
+    ("10_forge", "smithy", (22.6, 2.7, 1.5), (22.4, 3.6, -14), 70, DAY),
+    ("11_low_cottage", "house3", (-0.5, 3.0, 28.5), (11, 4.2, 34), 70, DAY),
+    ("12_behind", "square", (-37, 27, -47), (0, 2, 0), 56, DAY),
 )
 
 
@@ -60,19 +69,27 @@ def slab(kind, half="bottom"):
     return "%s_slab[type=%s]" % (kind, half)
 
 
-def log(axis="y", kind="yew_log"):
+def log(axis="y", kind="stripped_wood_log"):
+    """A beam or post. They are all stripped, which is paler and calmer than bark."""
     return "%s[axis=%s]" % (kind, axis)
 
 
 def full(kind):
     """The whole block of a kind of stairs."""
-    if kind in ("willow", "yew", "spruce", "oak", "dark_oak", "birch"):
-        return kind + "_planks"
+    if kind == "wood":
+        return "wood_planks"
     return kind if kind in ("cobblestone", "mossy_cobblestone") else kind + "s"
 
 
 def timber(pattern="cross"):
-    return "village_timbered_plaster[pattern=%s]" % pattern
+    return "village_timbered_plaster[frame=wood,pattern=%s]" % pattern
+
+
+def mirrored(block):
+    """The same panel for the other end of a house, where left and right change places."""
+    if not isinstance(block, str) or "pattern=" not in block:
+        return block
+    return block.replace("=left", "=r").replace("=right", "=left").replace("=r]", "=right]")
 
 
 def star(axis="x"):
@@ -173,9 +190,6 @@ class Blocks:
             return self.pick(("mossy_cobblestone", 4), ("cobblestone", 2))
         return self.pick(("cobblestone", 8), ("stone_bricks", 3), ("andesite", 1))
 
-    def cob(self, x, y, z):
-        return self.pick(("packed_mud", 5), ("mud_bricks", 2)) if self.noise(x, y, z, 3.0, 4) > 0.5 else "packed_mud"
-
     def paving(self, x, y, z):
         n = self.noise(x, y, z, 3.0, 9)
         if n > 0.62:
@@ -186,7 +200,7 @@ class Blocks:
 
     def track(self, x, y, z):
         n = self.noise(x, y, z, 3.5, 13)
-        return self.pick(("gravel", 4), ("coarse_dirt", 2), ("cobblestone", 1)) if n > 0.64 else self.pick(("dirt_path", 14), ("coarse_dirt", 1))
+        return self.pick(("gravel", 3), ("coarse_dirt", 1)) if n > 0.8 else "dirt_path"
 
     # ---- Things ----
 
@@ -200,14 +214,14 @@ class Blocks:
             self.set(x, y - i, z, "iron_chain[axis=y]")
         self.set(x, y - links, z, what)
 
-    def chandelier(self, x, y, z, links=1, wood="yew"):
+    def chandelier(self, x, y, z, links=1, wood="wood"):
         """A cross of wood on a chain, with a lantern at each of its ends. y is where the chain begins."""
         self.lantern(x, y, z, links, wood + "_fence")
         for dx, dz in WAYS.values():
             self.set(x + dx, y - links, z + dz, wood + "_fence")
             self.set(x + dx, y - links - 1, z + dz, HUNG)
 
-    def door(self, x, y, z, inwards, kind="yew", hinge="left"):
+    def door(self, x, y, z, inwards, kind="wood", hinge="left"):
         for half, up in (("lower", 0), ("upper", 1)):
             self.set(x, y + up, z, "%s_door[facing=%s,half=%s,hinge=%s]" % (kind, inwards, half, hinge))
 
@@ -217,7 +231,7 @@ class Blocks:
         self.set(x, y, z, "%s_bed[facing=%s,part=foot]" % (color, facing))
         self.set(x + dx, y, z + dz, "%s_bed[facing=%s,part=head]" % (color, facing))
 
-    def window(self, x, ys, z, side, glass="glass_pane", shutters=None, flowers=None, sill="spruce"):
+    def window(self, x, ys, z, side, glass="glass_pane", shutters=None, flowers=None, sill="wood"):
         """Glass in a wall whose outer side is `side`, with shutters and a box of flowers outside."""
         dx, dz = WAYS[side]
         for y in span(ys):
@@ -230,12 +244,6 @@ class Blocks:
             self.set(x + dx, low - 1, z + dz, "%s_trapdoor[facing=%s,half=top,open=false]" % (sill, side))
             self.set(x + dx, low, z + dz, "potted_" + flowers)
 
-    def smoke(self, x, y, z, side=("spruce",)):
-        """The top of a chimney: a fire behind shutters, which only shows by its smoke."""
-        self.set(x, y, z, "campfire[facing=south,lit=true]")
-        for way, (dx, dz) in WAYS.items():
-            self.put(x + dx, y, z + dz, "%s_trapdoor[facing=%s,half=bottom,open=true]" % (side[0], way))
-
     def lawn(self, xs, zs, flowers=0.12, kinds=("cornflower", "oxeye_daisy", "dandelion", "azure_bluet", "poppy")):
         """Flowers and grass on what is still free of the level ground."""
         for x in span(xs):
@@ -247,22 +255,22 @@ class Blocks:
                 elif self.r.random() < 0.2:
                     self.set(x, 1, z, "short_grass")
 
-    def hedge(self, cells, kind="oak", y=1):
+    def hedge(self, cells, y=1):
         for x, z in cells:
-            self.put(x, y, z, kind + "_leaves[persistent=true]")
+            self.put(x, y, z, "wood_leaves[persistent=true]")
 
-    def tree(self, x, z, high=5, kind="oak"):
+    def tree(self, x, z, high=5):
         """A small round tree in a garden."""
-        self.fill(x, (1, high), z, kind + "_log[axis=y]")
+        self.fill(x, (1, high), z, "wood_log[axis=y]")
         for dx in range(-2, 3):
             for dy in range(-1, 3):
                 for dz in range(-2, 3):
                     if math.hypot(dx, dy * 1.15, dz) < 2.45 + self.r.uniform(-0.25, 0.2):
-                        self.put(x + dx, high + dy, z + dz, kind + "_leaves[persistent=true]")
+                        self.put(x + dx, high + dy, z + dz, "wood_leaves[persistent=true]")
 
     # ---- Roofs ----
 
-    def roof(self, along, across, y, axis, kind, rises=(), lining="spruce", barge=None, gable=None, base=None, walls=(1, 1), parapet=None):
+    def roof(self, along, across, y, axis, kind, rises=(), lining="wood", barge=None, gable=None, base=None, walls=(1, 1), parapet=None):
         """A roof whose ridge runs along an axis. Its lowest tiles lie at y above both ends of `across`, and each next course is one of
         `rises` higher (1 without). gable(s, y): what fills its ends from `base` up, `walls` blocks from the ends of `along`. barge: the tiles
         of the outermost slices. parapet: stone that covers the ends instead."""
@@ -299,7 +307,7 @@ class Blocks:
                     if not outer and gable is not None and t in ends or k == 0 or stone:
                         continue
                     if left == right:
-                        cell(t, s, h - rise, log(axis, "stripped_spruce_log" if lining == "spruce" else lining + "_log"), self.put)
+                        cell(t, s, h - rise, log(axis), self.put)
                     else:
                         cell(t, s, h - rise, stairs(lining, off, "top"), self.put)
                 if left + 1 == right:
@@ -310,7 +318,7 @@ class Blocks:
                     for s in {left, right}:
                         if k:
                             for yy in range(base if base is not None else y, h - rise + 1):
-                                cell(t, s, yy, gable(s, yy), self.set)
+                                cell(t, s, yy, mirrored(gable(s, yy)) if t == (ends[1] if axis == "x" else ends[0]) else gable(s, yy))
         return heights[-1][0]
 
     def spire(self, cx, cz, r, y, kind="deepslate_tile", steep=3, foot=1):
@@ -330,7 +338,7 @@ class Blocks:
 
     # ---- Walls ----
 
-    def frame(self, xs, zs, ys, panel, posts=(), post="yew_log"):
+    def frame(self, xs, zs, ys, panel, posts=(), post="stripped_wood_log"):
         """The four walls of a half-timbered storey: beams below and above, posts, and what panel(side, t, y) says between them.
         posts: places along each wall where one stands, as (side, t)."""
         for side, face in (("south", zs[1]), ("north", zs[0]), ("east", xs[1]), ("west", xs[0])):
@@ -356,8 +364,8 @@ class Blocks:
 
 
 class Village:
-    def __init__(self, name):
-        self.name, self.pads, self.props, self.trail, self.mobs, self.views, self.shots = name, {}, [], {}, [], [], []
+    def __init__(self, name, wood):
+        self.name, self.wood, self.pads, self.props, self.trail, self.mobs, self.views, self.shots = name, wood, {}, [], {}, [], [], []
         self.wrong = []
 
     def place(self, pad, building, check=True):
@@ -375,6 +383,8 @@ class Village:
         if check:
             from walk import check_walk
             self.wrong += ["%s: %s" % (pad, w) for w in check_walk(placed, (x0, z0, x1, z1))]
+        if pad == "square":
+            self.wrong += ["%s stands on the waystone's place at %s" % (b, p) for p, b in placed.items() if p[1] > 0 and (p[0], p[2]) in WAYSTONE]
         self.pads[pad] = placed
 
     def write(self, path, known):
@@ -385,12 +395,17 @@ class Village:
         for (x, z), blocks in self.props:
             lines.append("prop %d %d" % (x, z))
             lines += self.listed(blocks, known)
-        lines += ["trail %d %d %s" % (x, z, self.named(b, known)) for (x, z), b in sorted(self.trail.items())]
+        lines += ["trail %d %d %s %s %s %d" % ((x, z, self.named(b, known)) + way) for (x, z), (b, way) in sorted(self.trail.items())]
         lines += ["clear %d %d %d" % v for v in self.views]
         lines += ["mob %s %.2f %.2f %d %s %.0f %s" % m for m in self.mobs]
         for name, pad, eye, target, fov, time in self.shots:
             lines.append("shot %s_%s %s %.2f %.2f %.2f %.2f %.2f %.2f %d %d" % ((self.name, name, pad) + tuple(eye) + tuple(target) + (fov, time)))
         path.write_text("\n".join(l.rstrip() for l in lines) + "\n")
+        woods, furniture = audit(lines)
+        self.wrong += ["it also has the wood %s: %s" % each for each in woods.items() if self.wood == self.name != each[0]]
+        for wood, kinds in woods.items():
+            print("%s: %d blocks of %s: %s" % (self.name, sum(kinds.values()), wood, ", ".join("%s %d" % k for k in sorted(kinds.items()))))
+        print("%s: furniture without a choice of wood: %s" % (self.name, ", ".join("%s %d" % k for k in sorted(furniture.items()))))
         print("%s: %s" % (self.name, ", ".join("%s %d blocks, top %d" % (n, len(b), max(p[1] for p in b)) for n, b in self.pads.items())))
         return ["%s: %s" % (self.name, w) for w in sorted(set(self.wrong))]
 
@@ -399,6 +414,7 @@ class Village:
             yield "b %d %d %d %s" % (x, y, z, self.named(block, known))
 
     def named(self, block, known):
+        block = re.sub(r"\b(stripped_)?wood_", lambda m: (m[1] or "") + self.wood + "_", block).replace("frame=wood", "frame=" + self.wood)
         bare = name = re.split(r"[\[{]", block)[0]
         if re.search("item_frame|armor_stand|display", bare):
             self.wrong.append("decoration that is an entity: " + bare)
@@ -410,6 +426,31 @@ class Village:
             if name.replace("iron_chain", "chain").replace("short_grass", "grass") not in known["1.20.1"]:
                 self.wrong.append("1.20.1 has no block " + name)
         return name + block[len(bare):].replace(" ", "")
+
+
+WOODS = ("dark_oak", "pale_oak", "oak", "spruce", "birch", "jungle", "acacia", "mangrove", "cherry", "bamboo", "crimson", "warped",
+         "yew", "willow", "maple", "magic", "palm", "bleached", "charred")
+# Furniture that only exists in one look, whatever wood it is made of.
+FURNITURE = ("barrel", "bookshelf", "cartography_table", "chest", "composter", "crafting_table", "fletching_table", "ladder", "lectern", "loom",
+             "smithing_table", "campfire", "smoker", "bell", "grindstone")
+
+
+def audit(lines):
+    """Counts the wooden blocks of a list by wood and kind, and the furniture that has no choice of wood."""
+    woods, furniture = {}, {}
+    for line in lines:
+        name = next((w for w in line.split() if ":" in w), "").split("[")[0].split("{")[0].split(":")[-1]
+        bare = name.removeprefix("stripped_").removeprefix("potted_")
+        wood = next((w for w in WOODS if bare.startswith(w + "_")), None)
+        kind = bare[len(wood) + 1:] if wood else name
+        if name == "village_timbered_plaster":
+            wood, kind = re.search(r"frame=(\w+)", line)[1], "timbered_plaster"
+        if wood:
+            kinds = woods.setdefault(wood, {})
+            kinds[kind] = kinds.get(kind, 0) + 1
+        elif name in FURNITURE or name.endswith("_bed"):
+            furniture[name] = furniture.get(name, 0) + 1
+    return woods, furniture
 
 
 def known_blocks():

@@ -13,13 +13,16 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import net.minecraft.client.CameraType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +34,7 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -47,6 +51,10 @@ final class GielinorVillagePreview {
     /** Within how many blocks of a building the ground goes over into the land, as with beard_thin. */
     private static final int BLEND = 6;
     private static final int WATER = 62;
+    /** A lane has at most one step within so many blocks. */
+    private static final int STRIDE = 3;
+    /** How far along a lane its height is evened out. */
+    private static final int EVEN = 6;
     private static final int LEAFY = 6;
     private static final int WOODS = 12;
     private static final int MOST = 80_000;
@@ -68,6 +76,10 @@ final class GielinorVillagePreview {
     private record Mob(String type, double x, double z, int up, String pad, float yaw, String data) {
     }
 
+    /** One cell of a lane. All cells of a lane with the same place along it, counted on its axis, get one height. */
+    private record Tread(String block, String lane, Direction.Axis axis, int along) {
+    }
+
     /** Small things that stand on the ground as it is. */
     private record Prop(int x, int z, Map<BlockPos, String> blocks) {
     }
@@ -76,7 +88,7 @@ final class GielinorVillagePreview {
         private BlockPos site = BlockPos.ZERO;
         private final List<Pad> pads = new ArrayList<>();
         private final List<Prop> props = new ArrayList<>();
-        private final Map<BlockPos, String> trail = new LinkedHashMap<>();
+        private final Map<BlockPos, Tread> trail = new LinkedHashMap<>();
         private final List<int[]> views = new ArrayList<>();
         private final List<Shot> shots = new ArrayList<>();
         private final List<Mob> mobs = new ArrayList<>();
@@ -186,6 +198,8 @@ final class GielinorVillagePreview {
                 q.screenshot(shot.name() + ".png");
             }
             q.client(() -> q.mc.options.fov().set(fov));
+            // While the player is still there, as entities are not loaded afterwards.
+            q.server(() -> discard(GielinorMap.level(q)));
         } finally {
             q.server(() -> {
                 discard(GielinorMap.level(q));
@@ -212,7 +226,8 @@ final class GielinorVillagePreview {
                     plan.props.add(new Prop(number(part, 1), number(part, 2), blocks));
                 }
                 case "b" -> blocks.put(new BlockPos(number(part, 1), number(part, 2), number(part, 3)), part[4]);
-                case "trail" -> plan.trail.put(new BlockPos(number(part, 1), 0, number(part, 2)), part[3]);
+                case "trail" -> plan.trail.put(new BlockPos(number(part, 1), 0, number(part, 2)),
+                        new Tread(part[3], part[4], "x".equals(part[5]) ? Direction.Axis.X : Direction.Axis.Z, number(part, 6)));
                 case "clear" -> plan.views.add(new int[]{number(part, 1), number(part, 2), number(part, 3)});
                 case "shot" -> plan.shots.add(new Shot(part[1], part[2], point(part, 3), point(part, 6), number(part, 9), number(part, 10)));
                 case "mob" -> plan.mobs.add(new Mob(part[1], Double.parseDouble(part[2]), Double.parseDouble(part[3]), number(part, 4), part[5],
@@ -284,13 +299,10 @@ final class GielinorVillagePreview {
             q.note(pad.name() + ": floor at " + heights.get(heights.size() / 2) + ", ground " + heights.get(0) + " to " + heights.get(heights.size() - 1));
         }
         level(level, plan, before);
-        for (Map.Entry<BlockPos, String> each : plan.trail.entrySet()) {
-            int x = plan.site.getX() + each.getKey().getX();
-            int z = plan.site.getZ() + each.getKey().getZ();
-            BlockPos ground = new BlockPos(x, top(level, x, z), z);
-            put(level, ground.above(2), Blocks.AIR.defaultBlockState(), before);
-            put(level, ground.above(), Blocks.AIR.defaultBlockState(), before);
-            put(level, ground, parse(level, each.getValue()).blockState(), before);
+        Set<String> lanes = new LinkedHashSet<>();
+        plan.trail.values().forEach(tread -> lanes.add(tread.lane()));
+        for (String lane : lanes) {
+            pave(level, plan, lane, before);
         }
         Map<BlockPos, String> all = new LinkedHashMap<>();
         for (Pad pad : plan.pads) {
@@ -398,6 +410,104 @@ final class GielinorVillagePreview {
         entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         entity.setChanged();
         level.sendBlockUpdated(pos, entity.getBlockState(), entity.getBlockState(), QUIET);
+    }
+
+    // ---- Lanes ----
+
+    /** Lays one lane at a height that changes gently along it, with a step of stone across it wherever it rises. */
+    private static void pave(ServerLevel level, Plan plan, String lane, Map<BlockPos, BlockState> before) throws CommandSyntaxException {
+        Map<BlockPos, Tread> cells = new LinkedHashMap<>();
+        plan.trail.forEach((pos, tread) -> {
+            if (tread.lane().equals(lane)) {
+                cells.put(pos, tread);
+            }
+        });
+        TreeMap<Integer, Integer> heights = grade(level, plan, cells);
+        for (Map.Entry<BlockPos, Tread> each : cells.entrySet()) {
+            Tread tread = each.getValue();
+            int x = plan.site.getX() + each.getKey().getX();
+            int z = plan.site.getZ() + each.getKey().getZ();
+            int height = heights.get(tread.along());
+            reshape(level, x, z, height, parse(level, tread.block()).blockState(), before);
+            for (int way = -1; way <= 1; way += 2) {
+                if (heights.getOrDefault(tread.along() + way, height) > height) {
+                    Direction up = Direction.fromAxisAndDirection(tread.axis(), way > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
+                    put(level, new BlockPos(x, height, z), Blocks.COBBLESTONE.defaultBlockState(), before);
+                    put(level, new BlockPos(x, height + 1, z), Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, up), before);
+                }
+            }
+        }
+        verge(level, plan, cells, heights, before);
+    }
+
+    /** The middle height of the ground at each place along the lane, smoothed, and never more than one step within three blocks. */
+    private static TreeMap<Integer, Integer> grade(ServerLevel level, Plan plan, Map<BlockPos, Tread> cells) {
+        TreeMap<Integer, List<Integer>> found = new TreeMap<>();
+        cells.forEach((pos, tread) -> found.computeIfAbsent(tread.along(), key -> new ArrayList<>())
+                .add(top(level, plan.site.getX() + pos.getX(), plan.site.getZ() + pos.getZ())));
+        TreeMap<Integer, Integer> middle = new TreeMap<>();
+        found.forEach((along, tops) -> {
+            tops.sort(Comparator.naturalOrder());
+            middle.put(along, tops.get(tops.size() / 2));
+        });
+        // It begins at the end nearest to the square, whose height it has to meet.
+        List<Integer> order = new ArrayList<>(middle.keySet());
+        order.sort(Comparator.comparingInt(Math::abs));
+        TreeMap<Integer, Integer> smooth = new TreeMap<>();
+        int height = middle.get(order.get(0));
+        int since = STRIDE;
+        for (int along : order) {
+            double sum = 0;
+            int count = 0;
+            for (int near : middle.subMap(along - EVEN, true, along + EVEN, true).values()) {
+                sum += near;
+                count++;
+            }
+            double wish = sum / count;
+            since++;
+            if (since >= STRIDE && Math.abs(wish - height) > 0.6) {
+                height += wish > height ? 1 : -1;
+                since = 0;
+            }
+            smooth.put(along, height);
+        }
+        return smooth;
+    }
+
+    /** Brings the grass on both sides of a lane to its height, or to within a block of that further out. */
+    private static void verge(ServerLevel level, Plan plan, Map<BlockPos, Tread> cells, Map<Integer, Integer> heights, Map<BlockPos, BlockState> before) {
+        for (int away = 1; away <= 3; away++) {
+            Map<BlockPos, Integer> beside = new LinkedHashMap<>();
+            for (Map.Entry<BlockPos, Tread> each : cells.entrySet()) {
+                for (int side = -away; side <= away; side += 2 * away) {
+                    BlockPos pos = each.getValue().axis() == Direction.Axis.X ? each.getKey().south(side) : each.getKey().east(side);
+                    if (!plan.trail.containsKey(pos) && plan.nearest(pos.getX(), pos.getZ()).away(pos.getX(), pos.getZ()) > 0) {
+                        beside.put(pos, heights.get(each.getValue().along()));
+                    }
+                }
+            }
+            for (Map.Entry<BlockPos, Integer> each : beside.entrySet()) {
+                int x = plan.site.getX() + each.getKey().getX();
+                int z = plan.site.getZ() + each.getKey().getZ();
+                int top = top(level, x, z);
+                int slack = away - 1;
+                int target = Math.clamp(top, each.getValue() - slack, each.getValue() + slack);
+                if (top != target) {
+                    reshape(level, x, z, target, Blocks.GRASS_BLOCK.defaultBlockState(), before);
+                }
+            }
+        }
+    }
+
+    private static void reshape(ServerLevel level, int x, int z, int height, BlockState surface, Map<BlockPos, BlockState> before) {
+        int top = top(level, x, z);
+        for (int y = Math.max(top, height) + 2; y > height; y--) {
+            put(level, new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), before);
+        }
+        for (int y = height - 1; y >= Math.min(top, height - 1); y--) {
+            put(level, new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), before);
+        }
+        put(level, new BlockPos(x, height, z), surface, before);
     }
 
     // ---- The ground ----

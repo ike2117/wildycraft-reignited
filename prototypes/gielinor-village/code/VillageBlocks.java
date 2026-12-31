@@ -50,17 +50,34 @@ public final class VillageBlocks {
         }
     }
 
+    /** Only for the pictures, to compare the candidates: the block of the mod is to have one fixed frame. */
+    private enum Frame implements StringRepresentable {
+        OAK("oak"), SPRUCE("spruce"), YEW("yew");
+
+        private final String name;
+
+        Frame(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
     private static final class Timbered extends Block {
+        private static final EnumProperty<Frame> FRAME = EnumProperty.create("frame", Frame.class);
         private static final EnumProperty<Pattern> PATTERN = EnumProperty.create("pattern", Pattern.class);
 
         private Timbered(BlockBehaviour.Properties properties) {
             super(properties);
-            registerDefaultState(defaultBlockState().setValue(PATTERN, Pattern.CROSS));
+            registerDefaultState(defaultBlockState().setValue(PATTERN, Pattern.CROSS).setValue(FRAME, Frame.OAK));
         }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(PATTERN);
+            builder.add(PATTERN, FRAME);
         }
     }
 
