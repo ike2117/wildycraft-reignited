@@ -46,13 +46,26 @@ public final class FootpathChart {
         return new FootpathChart(GielinorLands.of(state.sampler()).footpaths(generator, state, world));
     }
 
+    /** The Y of the first free block above the ground of a column before there are caves, as the paths know it. */
+    public int ground(int x, int z) {
+        return paths.land().ground(x, z) + 1;
+    }
+
     /** The lines of all paths that begin in the cells up to some way from the origin. They may go on beyond that. */
     public List<Way> around(int reach) {
+        return around(reach, false);
+    }
+
+    /** The same, and with {@code isBackwards} from the last cell to the first, for a check that this makes no difference. */
+    public List<Way> around(int reach, boolean isBackwards) {
         int cells = Footpaths.cell(reach);
+        int side = isBackwards ? -1 : 1;
         List<Way> ways = new ArrayList<>();
         int number = 0;
-        for (int cellX = -cells; cellX <= cells; cellX++) {
-            for (int cellZ = -cells; cellZ <= cells; cellZ++) {
+        for (int x = -cells; x <= cells; x++) {
+            for (int z = -cells; z <= cells; z++) {
+                int cellX = side * x;
+                int cellZ = side * z;
                 Footpath path = paths.at(cellX, cellZ);
                 if (path != null) {
                     boolean isCastle = cellX == 0 && cellZ == 0;

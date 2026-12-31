@@ -5,17 +5,27 @@ import io.github.ike2117.wildycraft.world.FootpathChart.Bridge;
 import io.github.ike2117.wildycraft.world.FootpathChart.Point;
 import io.github.ike2117.wildycraft.world.FootpathChart.Way;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntBinaryOperator;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -55,6 +65,15 @@ final class GielinorFootpathTests {
     private static final int LANDING = 4;
     private static final int RAIL = 2;
 
+    private static final int ASKING = 4;
+    /** Of so many paths the ground is compared at one, in so many columns. */
+    private static final int SPARSE = 5;
+    private static final int GROUNDS = 12;
+    private static final int COLLECTIONS = 60;
+    /** For so many blocks a path from the castle goes over dry ground of another land, which is planned at this height at the least. */
+    private static final double DEEP = 12;
+    private static final double DRY = 61.8;
+
     private GielinorFootpathTests() {
     }
 
@@ -66,19 +85,107 @@ final class GielinorFootpathTests {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> {
             RandomState state = worlds.apply(seed);
-            List<Way> ways = FootpathChart.of(generator, state, level).around(REACH);
-            // From the middle outwards this time.
-            FootpathChart again = FootpathChart.of(generator, worlds.apply(seed), level);
-            QaServerContext.check(ways.containsAll(again.around(0).stream().map(way -> renumbered(way, ways)).toList()), "other paths when asked in another order");
+            FootpathChart chart = FootpathChart.of(generator, state, level);
+            List<Way> ways = chart.around(REACH);
+            inAnyOrder(ways, () -> FootpathChart.of(generator, worlds.apply(seed), level));
+            grounds(chart, ways, (x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state));
             return "seed " + seed + ": " + look(ways, state);
         }, q::note);
     }
 
-    /** Paths are numbered in the order in which they are found. */
-    private static Way renumbered(Way way, List<Way> all) {
-        int number = all.stream().filter(other -> other.points().equals(way.points())).mapToInt(Way::path).findFirst().orElse(-1);
-        return new Way(number, way.isCastle(), way.isBranch(), way.points(), way.bridges());
+    /** A new world has all of the same paths, to the last point and bridge, when the cells are asked for backwards and when several threads ask at once. */
+    private static void inAnyOrder(List<Way> ways, Supplier<FootpathChart> world) {
+        Set<Way> wanted = unnumbered(ways);
+        QaServerContext.check(unnumbered(world.get().around(REACH, true)).equals(wanted), "other footpaths when asked for backwards");
+        FootpathChart shared = world.get();
+        List<CompletableFuture<List<Way>>> found = new ArrayList<>();
+        try (Threads threads = new Threads(ASKING)) {
+            for (int i = 0; i < ASKING; i++) {
+                boolean isBackwards = i % 2 == 1;
+                found.add(CompletableFuture.supplyAsync(() -> shared.around(REACH, isBackwards), threads.pool()));
+            }
+            found.forEach(each -> QaServerContext.check(unnumbered(each.join()).equals(wanted), "other footpaths when several threads ask at once"));
+        }
     }
+
+    /** Paths are numbered in the order in which they are found. */
+    private static Set<Way> unnumbered(List<Way> ways) {
+        Set<Way> found = new HashSet<>();
+        ways.forEach(way -> found.add(new Way(0, way.isCastle(), way.isBranch(), way.points(), way.bridges())));
+        QaServerContext.equal(found.size(), ways.size(), "different footpaths");
+        return found;
+    }
+
+    /** The paths take the ground from the game's noise in a quicker way than the game. It has to be the same. */
+    private static void grounds(FootpathChart chart, List<Way> ways, IntBinaryOperator game) {
+        for (int i = 0; i < ways.size(); i += SPARSE) {
+            Point point = ways.get(i).points().get(0);
+            for (int away = 0; away < GROUNDS; away++) {
+                int x = (int) Math.floor(point.x()) + 3 * away;
+                int z = (int) Math.floor(point.z()) - away;
+                QaServerContext.equal(chart.ground(x, z), game.applyAsInt(x, z), "the height of the ground at " + x + ", " + z);
+            }
+        }
+    }
+
+    // ---- When a world is closed ----
+
+    /** The game's threads go on after a world is closed, and none of them may keep it in memory. */
+    static void closed(QaServerContext q) {
+        LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
+        ServerLevel level = GielinorMap.level(q);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        try (Threads threads = new Threads(ASKING)) {
+            WeakReference<RandomState> world = visited(generator, worlds.apply(SEEDS[0]), threads);
+            for (int i = 0; i < COLLECTIONS && world.get() != null; i++) {
+                System.gc();
+                q.ticks(1);
+            }
+            QaServerContext.check(world.get() == null, "a thread keeps a closed world in memory");
+        }
+    }
+
+    /** Has every thread ask a world for its paths and biomes, and then forgets it. In a method of its own, so that nothing here holds on to it either. */
+    private static WeakReference<RandomState> visited(ChunkGenerator generator, RandomState state, Threads threads) {
+        LevelHeightAccessor heights = LevelHeightAccessor.create(0, 384);
+        CountDownLatch all = new CountDownLatch(ASKING);
+        List<CompletableFuture<Void>> visits = new ArrayList<>();
+        for (int i = 0; i < ASKING; i++) {
+            visits.add(CompletableFuture.runAsync(() -> {
+                all.countDown();
+                // Each has to be there, or one thread would do the work of all.
+                await(all);
+                FootpathChart chart = FootpathChart.of(generator, state, heights);
+                chart.around(0);
+                chart.ground(0, 0);
+                GielinorMap.biome(0, 0, state.sampler());
+            }, threads.pool()));
+        }
+        visits.forEach(CompletableFuture::join);
+        return new WeakReference<>(state);
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            QaServerContext.check(latch.await(1, TimeUnit.MINUTES), "the threads do not start");
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Threads that end with a test. */
+    private record Threads(ExecutorService pool) implements AutoCloseable {
+        Threads(int count) {
+            this(Executors.newFixedThreadPool(count));
+        }
+
+        @Override
+        public void close() {
+            pool.shutdownNow();
+        }
+    }
+
+    // ---- What they are like ----
 
     private static String look(List<Way> ways, RandomState state) {
         List<Way> mains = ways.stream().filter(way -> !way.isBranch() && !way.isCastle()).toList();
@@ -173,8 +280,24 @@ final class GielinorFootpathTests {
         QaServerContext.check(none <= MOST_CUT_OFF * ways.size(), none + " of " + ways.size() + " castles have no footpath");
     }
 
+    /** Whether one can walk along it on dry ground of another land for a while. A river there has that land's climate too, but does not count. */
     private static boolean isOut(Way way, RandomState state) {
-        return way.points().stream().anyMatch(point -> point.strength() >= 0.5 && isElsewhere(land(point, state)));
+        double since = -1;
+        for (Point point : way.points()) {
+            boolean isThere = point.strength() >= 0.5 && isElsewhere(land(point, state)) && isDry(point, state.sampler());
+            since = !isThere ? -1 : since < 0 ? point.along() : since;
+            if (isThere && point.along() - since >= DEEP) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isDry(Point point, Climate.Sampler sampler) {
+        int x = (int) Math.floor(point.x());
+        int z = (int) Math.floor(point.z());
+        GielinorBiome biome = GielinorMap.biome(x, z, sampler);
+        return biome != GielinorBiome.GIELINOR_RIVER && biome != GielinorBiome.GIELINOR_OCEAN && GielinorMap.height(x, z, sampler) >= DRY;
     }
 
     private static boolean isElsewhere(GielinorBiome land) {

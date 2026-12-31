@@ -703,7 +703,24 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.banks",
+      "tags": [
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.footpaths",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.closed_worlds",
       "tags": [
         "footpaths",
         "worldgen-map"
