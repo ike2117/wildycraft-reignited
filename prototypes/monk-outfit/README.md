@@ -1,7 +1,7 @@
 # Monk outfit prototypes
 
-Four outfits for the Monk villager (`wildycraft:monk`), each with a zombie villager to match. The owner has not chosen yet. Nothing here is
-shipped: the mod still has its placeholder texture.
+Four outfits that were tried for the Monk villager (`wildycraft:monk`), each with a zombie villager to match. The owner chose **A**, which the
+mod ships.
 
 | | Outfit | Taken from Old School RuneScape | Hat of the biome |
 | --- | --- | --- | --- |
@@ -10,10 +10,9 @@ shipped: the mod still has its placeholder texture.
 | C | Blue cape and cream stole, trimmed in gold, over the clothes of the biome | Saradomin's colours only | kept |
 | D | Undyed wool habit with the hood up, a brown scapular, and the mod's Prayer Book on the left hip | Our own | hidden |
 
-Each folder in `options/` is a resource pack for all three Minecraft versions. To try one in the game, copy it to `resourcepacks/`. To ship one,
-copy its four files over `common/src/main/resources/assets/wildycraft/textures/entity/{villager,zombie_villager}/profession/monk.png` and
-`monk.png.mcmeta`, and add the textures to **Textures derived from Minecraft** in the main README: the folds of the habits (A, B, D) and of the
-cape and scapular come from vanilla's plains villager. Everything else is drawn in `generate.py`. No image of Jagex's was used.
+Each folder in `options/` is a resource pack for all three Minecraft versions. To try one in the game, copy it to `resourcepacks/`. The mod's
+textures are copies of A's. The folds of the habits (A, B, D) and of the cape and scapular come from vanilla's plains villager. Everything else
+is drawn in `generate.py`. No image of Jagex's was used.
 
 ## What a texture cannot do
 
