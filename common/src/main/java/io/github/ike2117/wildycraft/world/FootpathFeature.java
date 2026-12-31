@@ -42,8 +42,11 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     private static final int CUT = 3;
     private static final int FILL = 2;
     private static final int HEADROOM = 3;
-    /** Before a bridge, the path comes to its height over so many blocks. */
-    private static final double RAMP = 7;
+    /**
+     * Before a bridge, the path comes to its height over so many blocks. With the {@link #SAMPLES} around its other end, this is as far as a chunk may look:
+     * 16 blocks, into the one beside it.
+     */
+    private static final double RAMP = 9;
     /** Structures count with 12 blocks around them, of which these are left to a path. */
     private static final int APRON = -11;
     private static final int LUMBRIDGE = 260;
@@ -182,7 +185,9 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         double away = near.away[place];
         int x = chunk.minX + column % FootpathChunk.SIDE;
         int z = chunk.minZ + column / FootpathChunk.SIDE;
-        double strength = isRamp(line, along) ? 1 : line.strength(along);
+        double toBridge = toBridge(line, along);
+        // The path is whole right before and behind a bridge even where it fades, or one could not get off the boards.
+        double strength = toBridge < RAMP ? 1 : line.strength(along);
         double half = (NARROW + WIDER * wave(line, along)) * (0.5 + 0.5 * strength);
         boolean isEdge = away > half;
         // Patches first, so that a path breaks up instead of turning into dust.
@@ -205,19 +210,20 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
                 bridgeMud(chunk, blocks, x, top, z, away);
                 return;
             }
-            lay(chunk, blocks, x, z, top, height, isEdge);
+            // A steep bank is cut deeper the closer the bridge is, or there would be a cliff between the two.
+            boolean isTooDeep = top - height > CUT + RAMP - toBridge;
+            lay(chunk, blocks, x, z, top, isTooDeep ? top : height, isEdge);
         }
     }
 
-    /** Whether a place is right before or behind a bridge. The path is whole there even where it fades, or one could not get off the boards. */
-    private static boolean isRamp(FootpathLine line, double along) {
+    /** How many blocks a place is before or behind the closest crossing, but {@link #RAMP} at the most. */
+    private static double toBridge(FootpathLine line, double along) {
+        double least = RAMP;
         for (int i = 0; i < line.spans().size(); i++) {
             Span span = line.spans().get(i);
-            if (along > span.start() - RAMP && along < span.end() + RAMP) {
-                return true;
-            }
+            least = Math.min(least, Math.max(0, Math.max(span.start() - along, along - span.end())));
         }
-        return false;
+        return least;
     }
 
     private static boolean hasPath(GielinorBiome biome) {
@@ -235,7 +241,7 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     /** The path on dry ground, whose highest block is at {@code top}, at about the height that it has around there. */
     private static void lay(FootpathChunk chunk, FootpathBlocks blocks, int x, int z, int top, int height, boolean isEdge) {
         int y = top;
-        if (top > height && top - height <= CUT) {
+        if (top > height) {
             chunk.cut(x, top, height, z);
             y = height;
         } else if (top < height && height - top <= FILL && !isEdge) {
@@ -302,30 +308,34 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         return wet >= WET_AROUND;
     }
 
-    /** The Y of the ground around a place on a line, evened out. It is that of the bare terrain, which is known in the chunks beside this one, too. */
+    /** The Y that the path has at a place on a line: that of the ground, but in an even slope to the height of a bridge close to it. */
     private static double grade(FootpathChunk chunk, FootpathLine line, double along) {
+        for (int i = 0; i < line.spans().size(); i++) {
+            Span span = line.spans().get(i);
+            double before = span.start() - along;
+            double after = along - span.end();
+            if (before > -1 && before < RAMP) {
+                return Mth.lerp(Math.max(0, before) / RAMP, span.crossing().near(), ground(chunk, line, span.start() - RAMP));
+            }
+            if (after > -1 && after < RAMP) {
+                return Mth.lerp(Math.max(0, after) / RAMP, span.crossing().far(), ground(chunk, line, span.end() + RAMP));
+            }
+        }
+        return ground(chunk, line, Math.round(along / APART) * APART);
+    }
+
+    /** The Y of the ground around a place on a line, evened out. It is that of the bare terrain, which is known in the chunks beside this one, too. */
+    private static double ground(FootpathChunk chunk, FootpathLine line, double along) {
         double sum = 0;
         double lowest = Double.MAX_VALUE;
         double highest = -Double.MAX_VALUE;
-        double middle = Math.round(along / APART) * APART;
         for (int i = -SAMPLES; i <= SAMPLES; i++) {
-            double height = bare(chunk, line, middle + i * APART);
+            double height = bare(chunk, line, along + i * APART);
             sum += height;
             lowest = Math.min(lowest, height);
             highest = Math.max(highest, height);
         }
-        double mean = (sum - lowest - highest) / (2 * SAMPLES - 1);
-        for (Span span : line.spans()) {
-            double before = span.start() - along;
-            double after = along - span.end();
-            if (before > -1 && before < RAMP) {
-                return Mth.lerp(Math.max(0, before) / RAMP, span.crossing().near(), mean);
-            }
-            if (after > -1 && after < RAMP) {
-                return Mth.lerp(Math.max(0, after) / RAMP, span.crossing().far(), mean);
-            }
-        }
-        return mean;
+        return (sum - lowest - highest) / (2 * SAMPLES - 1);
     }
 
     private static double bare(FootpathChunk chunk, FootpathLine line, double along) {

@@ -39,7 +39,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The footpaths of Gielinor: separate ones of very different lengths, which soon end in lands that nobody has explored, and on which one can walk. */
 final class GielinorFootpathTests {
@@ -70,6 +69,12 @@ final class GielinorFootpathTests {
     private static final int WOODS = 3;
     private static final int LANDING = 4;
     private static final int RAIL = 2;
+    /** Trees have no more logs than this on top of each other. */
+    private static final int TALLEST = 40;
+    /** So many blocks before and behind a bridge, the path is made to fit its height. */
+    private static final int RAMP = 9;
+    /** Less than a jump, but more than a block, as a trodden one is a bit lower than others. */
+    private static final double JUMP = 1.2;
 
     private static final int ASKING = 4;
     /** Of so many paths the ground is compared at one, in so many columns. */
@@ -497,6 +502,8 @@ final class GielinorFootpathTests {
 
     /** The boards are half a block higher or lower from one column to the next at the most, with a rail on both sides. */
     private static String deck(ServerLevel level, Bridge bridge) {
+        ramp(level, bridge, -RAMP, 0);
+        ramp(level, bridge, bridge.length() + 1, bridge.length() + 1 + RAMP);
         double last = standing(level, at(bridge, 0, 0));
         for (int on = 1; on <= bridge.length() + 1; on++) {
             BlockPos at = at(bridge, on, 0);
@@ -515,6 +522,15 @@ final class GielinorFootpathTests {
         return "a bridge of " + bridge.length() + " blocks at " + bridge.from().toShortString();
     }
 
+    /** However steep the bank, one can walk down to the bridge and up again. */
+    private static void ramp(ServerLevel level, Bridge bridge, int from, int to) {
+        for (int on = from; on < to; on++) {
+            double height = standing(level, at(bridge, on, 0));
+            double next = standing(level, at(bridge, on + 1, 0));
+            QaServerContext.check(Math.abs(next - height) <= JUMP, "a step from " + height + " to " + next + " beside the bridge, at " + at(bridge, on + 1, 0));
+        }
+    }
+
     /** No gap between two stones is too wide for a jump. */
     private static String stones(ServerLevel level, Bridge bridge) {
         int gap = 0;
@@ -530,17 +546,30 @@ final class GielinorFootpathTests {
         return "stones over " + bridge.length() + " blocks at " + bridge.from().toShortString();
     }
 
-    /** The height on which one stands in a column, leaves and what lies above them aside. */
+    /** The height on which one stands in a column, leaves and branches overhead aside. */
     private static double standing(ServerLevel level, BlockPos column) {
         for (int y = 90; y > 40; y--) {
             BlockPos at = column.atY(y);
             BlockState state = level.getBlockState(at);
-            VoxelShape shape = state.is(BlockTags.LEAVES) ? null : state.getCollisionShape(level, at);
-            if (shape != null && !shape.isEmpty()) {
+            if (isInTheWay(level, at) && !(state.is(BlockTags.LOGS) && isOverhead(level, at))) {
                 // A fence is one and a half blocks high.
-                return y + shape.max(Direction.Axis.Y);
+                return y + state.getCollisionShape(level, at).max(Direction.Axis.Y);
             }
         }
         return 0;
+    }
+
+    /** Whether there is room for somebody below a log and those that it stands on. */
+    private static boolean isOverhead(ServerLevel level, BlockPos log) {
+        BlockPos below = log.below();
+        for (int i = 0; i < TALLEST && level.getBlockState(below).is(BlockTags.LOGS); i++) {
+            below = below.below();
+        }
+        return !isInTheWay(level, below) && !isInTheWay(level, below.below());
+    }
+
+    private static boolean isInTheWay(ServerLevel level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        return !state.is(BlockTags.LEAVES) && !state.getCollisionShape(level, at).isEmpty();
     }
 }

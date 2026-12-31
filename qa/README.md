@@ -237,7 +237,8 @@ missing plants. The two pictures of cliffs should show level bands of rock. The 
 by day and by night, except for slimes. The server does that for itself, with nobody there.
 
 `gielinor.footpaths` prints how many footpaths four worlds have and how long they are, `gielinor.footpaths_from_castle` checks
-that those from Lumbridge Castle come out of Misthalin in many worlds (more with `--exhaustive`), and `gielinor.footpaths_walked` goes along one and over bridges. In
+that those from Lumbridge Castle come out of Misthalin in many worlds (more with `--exhaustive`), and `gielinor.footpaths_walked` goes along one and over bridges,
+with the banks before and behind them. In
 `look-footpaths_….png` a path should be easy to follow but not look built: soft bends, ragged edges, the ground of its land, and no tree on it. The two
 pictures of ends should show it break up into patches and stop.
 
