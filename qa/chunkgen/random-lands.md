@@ -473,7 +473,19 @@ Work per finished chunk across all lands, dd9cb1cb → e6468755 → a4942bdf. Pl
 | NeoForge 1.21.1 | 0.10 → 4.81 → 0.22 | 1.70 → 5.07 → 1.75 | 8.10 → 16.62 → 8.76 | 15.7 → 18.5 → 16.8 |
 | Forge 1.20.1 | 0.11 → 6.67 → 0.23 | 1.71 → 5.01 → 2.14 | 8.91 → 19.12 → 9.95 | 17.3 → 20.2 → 18.3 |
 
-The whole first request was not measured again. In a probe that asks for footpaths directly on NeoForge 26.1.2, with nothing worked out ahead, the first lookup of seed 42 went from 832 to 526 ms, and distant ones from 51–451 to 26–209 ms. The probe is not the agent used above, so its times do not compare with that table.
+In a probe that asks for footpaths directly on NeoForge 26.1.2, with nothing worked out ahead, the first lookup of seed 42 went from 832 to 526 ms, and distant ones from 51–451 to 26–209 ms. The probe is not the agent used above, so its times do not compare with that table.
+
+### First request after the fixes on NeoForge 26.1.2
+
+At 107ed46b, each fresh server first generated one finished Gielinor chunk at (0, 0) and its required neighbours. The chunkgen plan used `generate` with size 1 and order `together`, before any warmups or structure surveys. Each run reported one finished chunk. The normal QA timers were on, without the earlier extra agent for footpath timing. These are single cold measurements, so the comparison with the earlier diagnostic runs is approximate.
+
+| Seed | Whole request (ms) | Allocation across JVM threads (MiB) |
+|---|---:|---:|
+| 42 | 1,421 | 775 |
+| 1337 | 1,379 | 789 |
+| −7006652 | 1,327 | 768 |
+
+Allocation here covers the whole request, including concurrent work. The earlier table measured allocation on just the worker doing the first lookup. Neither measures retained heap.
 
 ## a4942bdf, neoforge:26.1.2, one run
 
