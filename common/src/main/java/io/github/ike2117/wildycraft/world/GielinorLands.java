@@ -542,6 +542,14 @@ final class GielinorLands {
         }
     }
 
+    /** Stops planning paths for chunks to come, when the level is closed. */
+    void closeFootpaths() {
+        Footpaths known = footpaths;
+        if (known != null) {
+            known.close();
+        }
+    }
+
     Footpaths footpaths(ChunkGenerator generator, RandomState state, LevelHeightAccessor heights) {
         Footpaths found = footpaths;
         if (found == null) {

@@ -729,6 +729,15 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.planning_ends",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.footpaths_from_castle",
       "tags": [
         "footpaths",

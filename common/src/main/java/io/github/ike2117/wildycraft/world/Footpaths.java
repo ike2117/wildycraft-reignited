@@ -5,6 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
+//? if >=26.1 {
+import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+*///?}
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -38,7 +43,7 @@ public final class Footpaths {
     /** What each cell would have if it were alone, and what it has. */
     private final SharedCells<Footpath> planned = new SharedCells<>(CELLS, this::draft);
     private final SharedCells<Footpath> settled = new SharedCells<>(CELLS, this::settle);
-    private final WorkAhead ahead = new WorkAhead(this::workOut);
+    private final WorkAhead ahead = new WorkAhead(Util.backgroundExecutor(), this::workOut);
     private final ThreadLocal<Near> last = new ThreadLocal<>();
 
     /** Points of a line that are close to a chunk. */
@@ -73,6 +78,11 @@ public final class Footpaths {
     /** For a chunk that has only just begun to generate, so that its paths are known by the time its features are laid. Returns at once. */
     void prepare(int chunkX, int chunkZ) {
         ahead.ask(Math.floorDiv(chunkX, AHEAD), Math.floorDiv(chunkZ, AHEAD));
+    }
+
+    /** Plans no more ahead of time, as the level is closed. */
+    void close() {
+        ahead.close();
     }
 
     private void workOut(int squareX, int squareZ) {

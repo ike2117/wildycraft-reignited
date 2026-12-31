@@ -6,6 +6,8 @@ import io.github.ike2117.wildycraft.world.FootpathChart.Point;
 import io.github.ike2117.wildycraft.world.FootpathChart.Way;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -13,8 +15,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntBinaryOperator;
 import java.util.function.LongFunction;
@@ -168,6 +172,48 @@ final class GielinorFootpathTests {
         }
         visits.forEach(CompletableFuture::join);
         return new WeakReference<>(state);
+    }
+
+    private static Object make(String name, Class<?>[] takes, Object... with) throws ReflectiveOperationException {
+        Constructor<?> constructor = Class.forName("io.github.ike2117.wildycraft.world." + name).getDeclaredConstructor(takes);
+        constructor.setAccessible(true);
+        return constructor.newInstance(with);
+    }
+
+    /** Closing a world drops the squares whose paths nobody needs any more. Nothing breaks if the game's threads are gone by then. */
+    static void planningEnds(QaServerContext q) throws ReflectiveOperationException {
+        List<Runnable> handed = new ArrayList<>();
+        List<Integer> done = new ArrayList<>();
+        Object ahead = ahead(handed::add, done);
+        for (int i = 0; i < 3; i++) {
+            QaReflect.call(ahead, "ask", i, 0);
+        }
+        QaServerContext.equal(handed.size(), 1, "squares handed to a thread at once");
+        handed.get(0).run();
+        QaServerContext.equal(done, List.of(0), "squares worked out");
+        QaServerContext.equal(handed.size(), 2, "squares handed to a thread");
+        QaReflect.call(ahead, "close");
+        handed.get(1).run();
+        QaReflect.call(ahead, "ask", 9, 0);
+        QaServerContext.equal(done, List.of(0), "squares worked out before the world was closed");
+        QaServerContext.equal(handed.size(), 2, "squares handed to a thread before the world was closed");
+        int[] refused = new int[1];
+        Object late = ahead(task -> {
+            refused[0]++;
+            throw new RejectedExecutionException("as when the game ends");
+        }, done);
+        QaReflect.call(late, "ask", 1, 0);
+        QaReflect.call(late, "ask", 2, 0);
+        QaServerContext.equal(refused[0], 1, "squares that a thread was asked for after the first was refused, and that one");
+    }
+
+    private static Object ahead(Executor threads, List<Integer> done) throws ReflectiveOperationException {
+        Class<?> work = Class.forName("io.github.ike2117.wildycraft.world.WorkAhead$Work");
+        Object noting = Proxy.newProxyInstance(work.getClassLoader(), new Class<?>[] {work}, (proxy, method, args) -> {
+            done.add((Integer) args[0]);
+            return null;
+        });
+        return make("WorkAhead", new Class<?>[] {Executor.class, work}, threads, noting);
     }
 
     private static void await(CountDownLatch latch) {

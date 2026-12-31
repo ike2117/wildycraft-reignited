@@ -134,6 +134,7 @@ public final class GielinorWorld {
         SOUNDS.register();
         StructureGuards.register();
         LifecycleEvent.SERVER_LEVEL_LOAD.register(GielinorWorld::check);
+        LifecycleEvent.SERVER_LEVEL_UNLOAD.register(GielinorWorld::close);
     }
 
     /** Says at the start what every chunk would fail with later, and has Gielinor's footpaths ready to be worked out. */
@@ -146,6 +147,14 @@ public final class GielinorWorld {
         GielinorLands lands = GielinorLands.find(level);
         if (lands != null) {
             lands.footpaths(level);
+        }
+    }
+
+    /** Leaves out the footpaths that were still to be planned ahead of time, so that closing a world does not have to wait for them. */
+    private static void close(ServerLevel level) {
+        GielinorLands lands = GielinorLands.ofTerrain(level.getChunkSource().randomState().sampler());
+        if (lands != null) {
+            lands.closeFootpaths();
         }
     }
 }
