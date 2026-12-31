@@ -29,7 +29,6 @@ final class MisthalinVillageTests {
     private static final int OFF_LUMBRIDGE = 320;
     private static final String CHURCH_NAME = "church";
     private static final int FEWEST_HOUSES = 6;
-    private static final int KINDS = 8;
 
     private record World(long seed, List<MisthalinVillage> villages, List<MisthalinVillage> vanilla, List<String> flaws, double land, int places) {
     }
@@ -63,8 +62,8 @@ final class MisthalinVillageTests {
         q.note("houses: " + kinds);
         QaServerContext.check(villages.size() >= seeds.size() / 2, "only " + villages.size() + " villages in " + seeds.size() + " worlds");
         long churches = villages.stream().filter(village -> village.church().isPresent()).count();
-        QaServerContext.check(churches > 0 && churches < villages.size() / 2, churches + " of " + villages.size() + " villages have a church");
-        QaServerContext.equal(kinds.size(), KINDS, "kinds of houses");
+        QaServerContext.check(churches > villages.size() / 4 && churches < villages.size() * 4 / 5, churches + " of " + villages.size() + " villages have a church");
+        QaServerContext.equal(kinds.size(), MisthalinVillage.KINDS, "kinds of houses");
     }
 
     private static World look(ServerLevel level, RandomState state, long seed) {

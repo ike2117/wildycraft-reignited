@@ -41,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
  */
 record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces) {
     static final String CHURCH = "houses/church";
+    /** How many kinds of houses there are. */
+    static final int KINDS = 8;
     /** What the Waystones mod adds, which is no house. */
     static final String WAYSTONE = "waystone";
     /** Squares of their grid to each side of the middle in which one is looked for. */

@@ -17,15 +17,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
 /** A village of Misthalin as the game builds it: its houses, its people, its chests and its church. */
 final class MisthalinVillageServer {
+    /** The village that is closest to the middle of this world has a church, with the mod Waystones and without it, which draws other houses. */
+    static final long WORLD = 7;
     /** From the middle to its farthest house. */
     private static final int REACH = 100;
     private static final BlockPos ALTAR = new BlockPos(0, 2, -10);
@@ -70,7 +74,17 @@ final class MisthalinVillageServer {
 
     /** How many villagers there should be. As in vanilla's villages, nobody appears in a house that was joined as the very last piece that a lane can have. */
     private static long planned(MisthalinVillage village) {
-        return village.pieces().stream().filter(piece -> MisthalinVillage.name(piece).startsWith("villagers/")).count();
+        return village.pieces().stream().filter(piece -> MisthalinVillage.name(piece).startsWith("villagers/")).filter(MisthalinVillageServer::appears).count();
+    }
+
+    /** The baby in vanilla's template stands one block beside the piece. The game leaves it out, in its own villages too, if another chunk begins there. */
+    private static boolean appears(PoolElementStructurePiece piece) {
+        if (!MisthalinVillage.name(piece).equals("villagers/baby")) {
+            return true;
+        }
+        BlockPos from = piece.getPosition();
+        BlockPos baby = StructureTemplate.transform(new BlockPos(0, 0, 1), Mirror.NONE, piece.getRotation(), BlockPos.ZERO).offset(from);
+        return baby.getX() >> 4 == from.getX() >> 4 && baby.getZ() >> 4 == from.getZ() >> 4;
     }
 
     private static void people(QaServerContext q, ServerLevel level, MisthalinVillage village) {

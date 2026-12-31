@@ -345,9 +345,9 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
-`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and now and then a church. It
+`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and a church in about every other one. It
 notes how many there are, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_villages` looks at one with a church in a world
-of its own (`MisthalinVillageLook.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
+of its own (`MisthalinVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
 `gielinor.monster_rooms` searches one land of each region for monster rooms, and checks that their spawners have the region's mobs and would work, and that

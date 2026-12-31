@@ -50,10 +50,10 @@ final class WaystonesVillageTests {
     private static final int DRAWS = 12;
     private static final int QUICK_DRAWS = 6;
     /**
-     * How far the two shares may be apart. Of 4,000 villages each, 76% of ours had one and 54% of vanilla's, although the draws are the same: where a house
-     * has no room, the game takes the next piece it draws, and the building of that mod is so small that it fits where our larger houses do not.
+     * How far the two shares may be apart. Of some 800 villages each, 53% of ours had one and 56% of vanilla's. That mod has one draw in either pool, so ours
+     * is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. A normal run plans far fewer villages.
      */
-    private static final double APART = 0.4;
+    private static final double APART = 0.2;
     private static final double NEARLY_ALL = 0.95;
     private static final int REACH = 100;
     private static final int APART_BLOCKS = 100;
@@ -135,10 +135,9 @@ final class WaystonesVillageTests {
 
     static void settings(QaContext q) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        String expected = QaWaystones.present() ? "1 of 88" : "0 of 87";
-        for (String id : List.of(PLAINS, MISTHALIN)) {
-            QaContext.equal(q.server(() -> draws(level, id)), expected, "the draws for a waystone in " + id + " of a server that has started");
-        }
+        String expected = QaWaystones.present() ? "1 of 167" : "0 of 166";
+        QaContext.equal(q.server(() -> draws(level, PLAINS)), QaWaystones.present() ? "1 of 88" : "0 of 87", "the draws for a waystone in vanilla's plains");
+        QaContext.equal(q.server(() -> draws(level, MISTHALIN)), expected, "the draws for a waystone in Misthalin of a server that has started");
         q.server(() -> MisthalinVillage.prepare(level));
         List<Place> places = places(q, level);
         q.note(places.size() + " places in " + WORLDS + " worlds");

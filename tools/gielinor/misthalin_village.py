@@ -11,7 +11,7 @@ from village_drawing import AIR, Blocks, barked, named
 
 WOOD = "oak"
 # The logs of all buildings: "stripped", "posts" (bark on the upright ones) or "bark". Changing this one word and running generate.py is all it takes.
-LOGS = "stripped"
+LOGS = "bark"
 FOLDER = "village/misthalin/"
 STREET, ENTRANCE, INSIDE, NOTHING = "minecraft:street", "minecraft:building_entrance", "minecraft:bottom", "minecraft:empty"
 VILLAGERS, GOLEM, CATS = "minecraft:village/plains/villagers", "minecraft:village/common/iron_golem", "minecraft:village/common/cats"
@@ -25,18 +25,22 @@ LANE_HIGH = 10
 LAMP = "stone_brick_wall"
 
 # Each house: how it is drawn, its ground from corner to corner, the X of the way to its door, where its villagers appear, its loot, and how many of the
-# pool's 87 draws are for it. Vanilla's plains have 87 too, of which 4 are temples and 10 are nothing.
+# pool's draws are for it. With 23 for the church, about 55% of all villages have one, like a temple in vanilla's plains.
+#
+# The pool has 166 draws in all and vanilla's plains have 87. Only the shares matter for the houses, but the mod Waystones adds its building as one more draw,
+# whatever the others add up to. Our villages use up more draws than vanilla's, as larger houses more often have no room, so one among 88 would put a waystone
+# in 76% of them. One among 167 does in about 54%, as in vanilla's plains. Measure both again after a change here: the test waystones.villages prints them.
 HOUSES_BY_NAME = {
-    "church": (buildings.church, (-11, -13, 11, 11), 0, [(0, 0, 1)], "church", 4),
-    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 7),
-    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 6),
-    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 10),
-    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 12),
-    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 12),
-    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 12),
-    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 14),
+    "church": (buildings.church, (-11, -13, 11, 11), 0, [(0, 0, 1)], "church", 23),
+    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 12),
+    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 10),
+    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 17),
+    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 20),
+    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 20),
+    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 20),
+    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 25),
 }
-NO_HOUSE = 10
+NO_HOUSE = 19
 
 
 def jigsaw(name, target, pool, front, final, joint="aligned"):

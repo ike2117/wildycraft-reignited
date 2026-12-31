@@ -124,12 +124,13 @@ wider than 80 blocks or has no other bank, a dock stands in its place. About one
 ## The villages of Misthalin
 
 The structure type `wildycraft:village` (`GielinorVillageStructure`) joins pieces at random as vanilla's villages do. `tools/gielinor/misthalin_village.py`
-has the square, the lanes and the pools, and `village_buildings.py` the houses. All is in oak: another land's villages would have another wood.
+has the square, the lanes and the pools, and `village_buildings.py` the houses. All is in oak, with its bark on every log: another land's villages would have another wood.
 
 - **Where.** In `misthalin_plains`, 320 blocks or more from the middle of Lumbridge and 100 from any Wilderness, where the land is dry and even enough for
   the square and most of what is around it. The structure set has the spacing of vanilla's villages, but few places pass all of that.
-- **Which houses.** The pool `village/misthalin/houses` has 87 draws, as that of vanilla's plains, with 4 for the church and 10 for nothing. A house whose
-  ground is too steep or too wet is left out afterwards, and a village with fewer than six houses is none.
+- **Which houses.** The pool `village/misthalin/houses` has 166 draws, with 23 for the church and 19 for nothing. That puts a church in
+  55% of villages (811 plans, 26.1.2), about as many as have a temple in vanilla's plains. A house whose ground is too steep
+  or too wet is left out afterwards, and a village with fewer than six houses is none.
 - **Room between them.** The game may set houses wall to wall, which can shut a player in between them, so where two would touch, the smaller one is left
   out as well. That costs one house in ten. A margin in the templates would do it too, but the church would then fit in fewer places.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground.
@@ -143,8 +144,10 @@ count here as well. No Waystones class is needed for it but its settings, which 
 mod looks for the pool `waystones:village/<name>/waystones` when it draws from a pool `village/<name>/houses`, so there is one in our data. The mod's own
 code also sees to it that no two of its village waystones are within 100 blocks. A waystone is never left out for its ground, and does not count as a house.
 
-As ours is the same draw but not the same village, more of ours have one: 76% against 54% of vanilla's plains (4,000 plans each on the same ground, 26.1.2).
-Where a house has no room, the game tries the next piece that it drew, and that small building nearly always fits. Our houses are larger, so that comes up more often.
+That mod always adds one draw, whatever the pool's others add up to, so the size of our pool decides how much that is. Where a house has no room, the game tries
+the next piece that it drew, and that small building nearly always fits. Our houses are larger, so that comes up more often, and with 87 draws like vanilla's
+76% of our villages had a waystone. With 166 it is 53%, against 56% of vanilla's plains (some 800 plans each on the same ground, 26.1.2). Nothing in the code
+thins them out: off is still 0%, and set to put one in every village it is 99.5% (vanilla's plains 90%). Change the weights of all houses together to move that share.
 
 ## Monster rooms
 

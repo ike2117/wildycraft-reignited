@@ -278,7 +278,7 @@ points to the closest. In about one world in four there is none within 3,000 blo
 
 - **The people.** Villagers, an iron golem and often a cat, as in any village of Minecraft. They
   take up their trades at the workstations in the houses.
-- **The church.** About one village in four has one. At its far end stands a [Gilded Prayer
+- **The church.** A little more than half of all villages have one. At its far end stands a [Gilded Prayer
   Altar](Prayer.md#prayer-altars) with two Candles that you can light.
 - **The other houses.** A forge, a merchant's house, a granary, and the homes of weavers, drovers
   and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,
@@ -287,7 +287,7 @@ points to the closest. In about one world in four there is none within 3,000 blo
   Window](#timbered-plaster-and-star-window).
 - **Waystones.** With the optional mod [Waystones](https://modrinth.com/mod/waystones), these villages
   get its waystones by the same rules as Minecraft's own, and its setting for villages counts here, too:
-  usually some have one, and you can set it to nearly all or to none. They only take you to other places [within
+  usually about half have one, and you can set it to nearly all or to none. They only take you to other places [within
   Gielinor](#getting-there). There are no waystones in Gielinor's wilds.
 
 ## Chaos temples

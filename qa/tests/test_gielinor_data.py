@@ -417,11 +417,11 @@ class GielinorData(unittest.TestCase):
         self.assertEqual(pools.count("minecraft:village/plains/villagers"), 1)
 
     def test_misthalin_village_pools(self):
-        """As many draws as vanilla's plains have, with as many for a church as those have for a temple."""
+        """The sum decides how often the mod Waystones has its one draw, and the church's share how many villages have one: see HOUSES_BY_NAME."""
         pools = ROOT / "common/src/main/resources/data/wildycraft/worldgen/template_pool/village/misthalin"
         houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
         weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (87, 4, 10))
+        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (166, 23, 19))
         templates = self.village_templates()
         named = {each["element"]["location"].split("misthalin_village/")[1] for path in pools.glob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}

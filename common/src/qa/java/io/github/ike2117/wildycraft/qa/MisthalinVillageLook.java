@@ -14,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** What a village of Misthalin looks like: from above, on its square, along a lane, its church, and each kind of house that it has. */
 final class MisthalinVillageLook {
-    /** The village that is closest to the middle of this world has a church, and lies above a lake. */
-    static final long WORLD = 7;
+    /** The village that is closest to the middle of this world has every kind of house. */
+    static final long WORLD = 24;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;
     /** From where a house is looked at: how far to the side and in front of its door, and how high. The first with a free view is taken. */
@@ -37,7 +37,7 @@ final class MisthalinVillageLook {
 
     static void look(QaContext q) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        MisthalinVillage village = q.server(() -> MisthalinVillage.closest(level, found -> found.church().isPresent()));
+        MisthalinVillage village = q.server(() -> MisthalinVillage.closest(level, MisthalinVillageLook::hasAllHouses));
         q.note("the village is at " + village.spot());
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
@@ -47,6 +47,11 @@ final class MisthalinVillageLook {
         } finally {
             q.cmd("time set 1000");
         }
+    }
+
+    /** Every kind of house gets a picture. */
+    private static boolean hasAllHouses(MisthalinVillage village) {
+        return village.houses().stream().map(MisthalinVillage.House::name).distinct().count() == MisthalinVillage.KINDS;
     }
 
     private void shoot() {
