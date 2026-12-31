@@ -112,7 +112,7 @@ if (otherWoods) {
             mods += "shogi:${project.shogi_version}"
         }
         // Another version of them than the one we compile against, for one target at a time.
-        mods = findProperty('qaWaystonesFiles')?.toString()?.split(',')?.toList() ?: mods
+        mods = findProperty('qaWaystonesFiles')?.toString()?.tokenize(',') ?: mods
     } else if (otherWoods != 'planks') {
         throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks, compat or waystones")
     }

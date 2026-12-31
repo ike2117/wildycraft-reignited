@@ -594,6 +594,11 @@ final class WaystonesTests {
             return;
         }
         //? if >=1.21 {
+        if (!QaWaystones.hasMenuEvent()) {
+            // Old versions: a scroll has no list to shorten, or there is no scroll. The portal tests need both.
+            q.note("this version of Waystones cannot shorten a portal scroll's list");
+            return;
+        }
         test.portalScroll();
         test.openAcross();
         test.oldPortal();

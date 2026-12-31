@@ -384,6 +384,16 @@ final class QaWaystones {
         }
     }
 
+    /** Whether this version lets the list of a portal scroll be shortened. */
+    static boolean hasMenuEvent() {
+        try {
+            Class.forName(ROOT + "api.event.BuildWaystoneSelectionMenuEvent", false, QaWaystones.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
     /** A warp that asks nobody and costs nothing, which only other mods can start. */
     static void force(Entity traveller, Object stone, boolean async) throws ReflectiveOperationException {
         Object warp = invoke(ROOT + "api.WaystonesAPI", "createUnboundTeleportContext", traveller, stone);
