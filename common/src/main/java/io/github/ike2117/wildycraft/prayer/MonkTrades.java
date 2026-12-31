@@ -1,14 +1,15 @@
 package io.github.ike2117.wildycraft.prayer;
 
 //? if >=1.21 && <26.1 {
-/*import io.github.ike2117.wildycraft.WildycraftMod;
-import java.util.Optional;
+/*import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.trading.ItemCost;
 *///?}
 //? if <26.1 {
-/*import java.util.List;
+/*import io.github.ike2117.wildycraft.WildycraftMod;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.List;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
@@ -30,15 +31,28 @@ public final class MonkTrades {
     }
     //? if <26.1 {
 
-    /*/^* By how much demand and reputation move a price. ^/
+    /*private static final int LEVELS = 5;
+    /^* By how much demand and reputation move a price. ^/
     private static final float STEADY = 0.05F;
     private static final float LIVELY = 0.2F;
     private static final int BOOK_PRICE = 28;
     private static final int BOOK_USES = 12;
     private static final int BOOK_XP = 30;
 
+    /^* Adds the Monk's trades to those of its five levels. Levels that other mods add stay as they are. ^/
+    public static void addTo(Int2ObjectMap<List<ItemListing>> trades) {
+        for (int level = 1; level <= LEVELS; level++) {
+            List<ItemListing> listings = trades.get(level);
+            if (listings == null) {
+                WildycraftMod.LOGGER.error("A Monk has no trades at level {}, as there is no such level", level);
+                continue;
+            }
+            listings.addAll(ofLevel(level));
+        }
+    }
+
     /^* The two trades of a level from 1 to 5. A villager always offers both. ^/
-    public static List<ItemListing> ofLevel(int level) {
+    private static List<ItemListing> ofLevel(int level) {
         return switch (level) {
             case 1 -> List.of(buys(Items.CHARCOAL, 16, 16, 2), sells(potion(PrayerPotions.Kind.PRAYER), 2, 12, 1));
             case 2 -> List.of(buys(Items.HONEYCOMB, 8, 12, 10), sells(PrayerContent.BIG_BONES.get(), 3, 12, 5));

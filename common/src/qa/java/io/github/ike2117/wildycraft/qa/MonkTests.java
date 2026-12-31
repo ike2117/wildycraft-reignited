@@ -72,19 +72,20 @@ final class MonkTests {
     static void workplace(QaContext q) {
         q.server(MonkTests::jobSites);
         q.cmd("time set 2000");
-        q.setblock(3, GROUND, 9, "wildycraft:dark_prayer_altar");
-        Villager villager = q.server(() -> summon(q, 3, 5));
-        q.ticks(IDLE);
-        QaContext.equal(q.server(() -> ChurchMonkServer.profession(villager)), NONE, "trade of a villager with a Dark altar only");
-        q.server(() -> blocked(q));
-        q.setblock(-4, GROUND, 9, "wildycraft:spruce_prayer_altar[facing=east]");
         try {
+            q.setblock(3, GROUND, 9, "wildycraft:dark_prayer_altar");
+            Villager villager = q.server(() -> summon(q, 3, 5));
+            q.ticks(IDLE);
+            QaContext.equal(q.server(() -> ChurchMonkServer.profession(villager)), NONE, "trade of a villager with a Dark altar only");
+            q.server(() -> blocked(q));
+            q.setblock(-4, GROUND, 9, "wildycraft:spruce_prayer_altar[facing=east]");
             q.waitServer("the villager to become a Monk", PATIENCE, () -> ChurchMonkServer.profession(villager).equals(MONK));
             q.server(() -> QaContext.check(ChurchMonkServer.isTaken(q.level(), new BlockPos(-4, GROUND, 9)), "the altar would take another Monk"));
             q.waitClient("its name", 40, () -> {
                 Entity seen = q.mc.level.getEntity(villager.getId());
                 return seen != null && seen.getDisplayName().getString().equals("Monk");
             });
+            q.server(() -> QaContext.check(!villager.getOffers().isEmpty(), "a Monk without trades"));
             q.server(() -> villager.getOffers().forEach(MerchantOffer::increaseUses));
             q.waitServer("the Monk to restock at its altar", 2 * PATIENCE, () -> villager.getOffers().stream().noneMatch(offer -> offer.getUses() > 0));
         } finally {
@@ -285,6 +286,8 @@ final class MonkTests {
             q.resetView();
             q.discardMobs();
             EquipmentTests.difficulty(q, original);
+            q.cmd("fill -4 " + (GROUND + 6) + " 1 4 " + (GROUND + 6) + " 7 minecraft:air");
+            q.setblock(0, GROUND, 5, "minecraft:air");
         }
     }
 

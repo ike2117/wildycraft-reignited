@@ -88,7 +88,7 @@ public final class NeoForgePrayer {
 
     private static void onVillagerTrades(VillagerTradesEvent event) {
         if (event.getType() == MonkVillager.profession()) {
-            event.getTrades().forEach((level, trades) -> trades.addAll(MonkTrades.ofLevel(level)));
+            MonkTrades.addTo(event.getTrades());
         }
     }
     *///?}

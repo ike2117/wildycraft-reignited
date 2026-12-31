@@ -35,9 +35,9 @@ Prayer follows the RuneScape XP curve. You need 83 XP for level 2 and about
 | Offering | Base XP | How to get it |
 | --- | --- | --- |
 | Bone | 25 | Skeletons and other sources |
-| Big Bones | 100 | Hoglins, Ravagers |
+| Big Bones | 100 | Hoglins, Ravagers, Monks |
 | Charred Bones | 250 | Wither Skeletons, Piglin Brutes, Ghasts |
-| Ender Bones | 250 | Endermen, Endermites, Shulkers |
+| Ender Bones | 250 | Endermen, Endermites, Shulkers, Monks |
 | Dragon Bones | 600 | Elder Guardians |
 | Superior Bones | 1,200 | No survival source yet |
 | Boss Remains | 15,000 | Ender Dragon, Wither, Warden |
@@ -134,7 +134,7 @@ or not. The prayer doesn't help arrows, thrown Tridents or spells.
 **Prayer Bonus** on gear slows the drain on your points. At +30, prayers
 use half as many points. Vanilla gear has no bonus.
 You can get **Devotion** (I–III) at the Enchanting Table for +1 Prayer Bonus
-per enchantment level.
+per enchantment level. A master [Monk](#monk) sells a Devotion III book.
 
 Each potion has four doses. A [Monk](#monk) sells Prayer Potions and Prayer Regeneration Potions, and some
 chests in [Gielinor](Gielinor.md) hold potions too. They can't be brewed yet.

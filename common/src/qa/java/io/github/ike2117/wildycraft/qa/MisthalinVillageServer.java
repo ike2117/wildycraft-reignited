@@ -74,7 +74,9 @@ final class MisthalinVillageServer {
 
     /** How many villagers there should be. As in vanilla's villages, nobody appears in a house that was joined as the very last piece that a lane can have. */
     private static long planned(MisthalinVillage village) {
-        return village.pieces().stream().filter(piece -> MisthalinVillage.name(piece).startsWith("villagers/")).filter(MisthalinVillageServer::appears).count();
+        return village.pieces().stream().filter(piece -> MisthalinVillage.name(piece).startsWith("villagers/")).filter(MisthalinVillageServer::appears).count()
+                // The one in the church is stored with the church itself.
+                + (village.church().isPresent() ? 1 : 0);
     }
 
     /** The baby in vanilla's template stands one block beside the piece. The game leaves it out, in its own villages too, if another chunk begins there. */
