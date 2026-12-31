@@ -46,7 +46,7 @@ final class WildernessDensityTests {
      */
     private static final double[] OBELISKS = {2, 3.1};
     private static final double[] KEEPS = {5, 7};
-    private static final double[] TEMPLES = {0.2, 0.5};
+    private static final double[] TEMPLES = {0.3, 0.5};
     /** So many obelisks on a single Wilderness are a crowd, which one in so many may have. */
     private static final int CROWD = 5;
     private static final int RARE = 10;

@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.util.Mth;
@@ -102,6 +103,10 @@ final class FossilIslands {
         }
     }
 
+    /** Which of two places too close to each other gets the island: the first one. The sea alone would let both have one if it were the same. */
+    private static final Comparator<Island> ROOMIEST =
+            Comparator.comparingDouble(Island::sea).thenComparingDouble(Island::x).thenComparingDouble(Island::z);
+
     private final GielinorLands lands;
     private final LandCells<Island> places = new LandCells<>(KNOWN, this::seek);
     private final LandCells<Island> islands = new LandCells<>(this::settle);
@@ -150,7 +155,7 @@ final class FossilIslands {
             int stepZ = i / ACROSS - BESIDE;
             boolean isAsked = (stepX != 0 || stepZ != 0) && Mth.square(gap(stepX)) + Mth.square(gap(stepZ)) < APART * APART;
             Island other = isAsked ? places.at(cellX + stepX, cellZ + stepZ) : null;
-            if (other != null && other.sea() < own.sea() && other.distanceTo(own.x(), own.z()) < APART) {
+            if (other != null && ROOMIEST.compare(other, own) < 0 && other.distanceTo(own.x(), own.z()) < APART) {
                 return null;
             }
         }

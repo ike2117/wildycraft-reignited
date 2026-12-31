@@ -144,13 +144,15 @@ final class ChaosTempleTests {
         for (int i = 0; i < 9; i++) {
             int x = box.minX() + i % 3 * (box.getXSpan() - 1) / 2;
             int z = box.minZ() + i / 3 * (box.getZSpan() - 1) / 2;
-            outside += ChaosTemple.isWilderness(level, x, z) ? 0 : 1;
+            boolean isInside = ChaosTemple.isWilderness(level, x, z);
+            QaContext.check(isInside || i != 4, "the middle of the temple at " + temple.spot() + " is outside the Wilderness");
+            outside += isInside ? 0 : 1;
             int height = level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level,
                     level.getChunkSource().randomState());
             lowest = Math.min(lowest, height);
             highest = Math.max(highest, height);
         }
-        // Its place is looked at every 8 blocks, so a small patch of the next land may be in between.
+        // Its place is looked at every 8 blocks, so a small patch of the next land may be in between, but only at its rim.
         QaContext.check(outside <= 1, "the temple at " + temple.spot() + " is not all in the Wilderness");
         QaContext.check(highest - lowest <= UNEVEN && box.minY() >= lowest - 1 && box.minY() <= highest + 1 && lowest > level.getSeaLevel(),
                 "the temple at " + temple.spot() + " has its floor at " + box.minY() + ", on ground from " + lowest + " to " + highest);
