@@ -34,7 +34,8 @@ final class GielinorLavaTests {
     /** Rivers and cracks hold lava, and none of it runs out even when every block of it is told to look for a way. */
     static void wildernessLava(QaServerContext q) {
         List<GielinorMap.Spot> spots = new ArrayList<>(river(q));
-        GielinorMap.Spot cracks = q.server(() -> cracks(GielinorMap.level(q), GielinorMap.known(q)));
+        GielinorMap map = GielinorMap.known(q);
+        GielinorMap.Spot cracks = q.server(() -> cracks(GielinorMap.level(q), map));
         spots.add(cracks);
         q.note("a river falls from its volcano, bends and ends in a pool, and the ground is cracked, at " + spots);
         for (GielinorMap.Spot spot : spots) {
