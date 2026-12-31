@@ -113,7 +113,7 @@ final class GielinorGroundTests {
             troll_rock
             crater_lava lava_river lake_water lake_lava lake_lava_high lake_lava_volcanic lake_lava_wilderness lava_crack
             minecraft:amethyst_geode
-            minecraft:fossil_upper
+            minecraft:fossil_upper monster_room
             war_craters basalt_columns warzone
             ore_emerald
             ore_dirt ore_gravel ore_coal ore_iron ore_gold ore_redstone ore_diamond ore_lapis ore_copper ore_gold_rich \

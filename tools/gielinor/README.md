@@ -45,6 +45,7 @@ both go over into each other. `GielinorGround` has the heights.
 - A feature's place within its step is part of its seed in every biome. A new one in the middle of a step changes the plants and
   ruins of all lands that use a later one. Give it a step that is empty, or put it at the end if the biomes' own orders allow
   that. The test `gielinor.steady_seeds` has the places of all features.
+- Chests never hold damaged equipment. The test `test_no_damaged_loot` checks it.
 - Troll Country has no `ore_dirt` and `ore_gravel`, which would leave holes in its bands of rock.
 - Vanilla's features in `STEPS` follow the order of vanilla's own biomes, which `place()` adjusts for 26.1.2. Otherwise a
   data pack that mixes biomes of both could not be loaded. The test `gielinor.mixed_biomes` checks this in the game.

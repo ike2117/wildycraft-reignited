@@ -1,0 +1,96 @@
+{
+  "type": "wildycraft:monster_room",
+  "config": {
+    "regions": [
+      {
+        "biomes": "#wildycraft:is_morytania",
+        "mobs": [
+          {
+            "entity": "minecraft:zombie",
+            "weight": 75
+          },
+          {
+            "entity": "minecraft:skeleton",
+            "weight": 15
+          },
+          {
+            "entity": "minecraft:spider",
+            "weight": 10
+          }
+        ]
+      },
+      {
+        "biomes": "#wildycraft:is_kharidian",
+        "mobs": [
+          {
+            "entity": "minecraft:husk",
+            "weight": 75
+          },
+          {
+            "entity": "minecraft:skeleton",
+            "weight": 15
+          },
+          {
+            "entity": "minecraft:spider",
+            "weight": 10
+          }
+        ]
+      },
+      {
+        "biomes": [
+          "wildycraft:troll_country",
+          "wildycraft:fremennik_icelands",
+          "wildycraft:fremennik_peaks"
+        ],
+        "mobs": [
+          {
+            "entity": "minecraft:stray",
+            "weight": 75
+          },
+          {
+            "entity": "minecraft:zombie",
+            "weight": 15
+          },
+          {
+            "entity": "minecraft:spider",
+            "weight": 10
+          }
+        ]
+      },
+      {
+        "biomes": "#wildycraft:is_karamja",
+        "mobs": [
+          {
+            "entity": "minecraft:cave_spider",
+            "weight": 75
+          },
+          {
+            "entity": "minecraft:spider",
+            "weight": 15
+          },
+          {
+            "entity": "minecraft:skeleton",
+            "weight": 10
+          }
+        ]
+      },
+      {
+        "biomes": "#wildycraft:is_wilderness",
+        "mobs": [
+          {
+            "entity": "minecraft:skeleton",
+            "weight": 75
+          },
+          {
+            "entity": "minecraft:zombie",
+            "weight": 15
+          },
+          {
+            "entity": "minecraft:spider",
+            "weight": 10
+          }
+        ]
+      }
+    ]
+  }
+}

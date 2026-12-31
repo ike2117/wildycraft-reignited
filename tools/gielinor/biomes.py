@@ -220,7 +220,7 @@ def spawners(data, modern):
 
 
 def placed_features(name, data, modern):
-    names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "minecraft:freeze_top_layer"}
+    names = set(features.UNDERGROUND) | {"spring_water", "spring_lava", "monster_room", "minecraft:freeze_top_layer"}
     names |= {"ore_emerald"} if name in MOUNTAINS else set()
     names |= {"footpath"} if name not in PATHLESS else set()
     if name in ("troll_country", "fremennik_peaks"):

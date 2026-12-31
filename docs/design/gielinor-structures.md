@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins, Lumbridge Castle, and the Wilderness's obelisks and Cinder Keeps exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
 
 ## Approach
 
@@ -10,6 +10,7 @@ A plan. The chaos temple ruins, Lumbridge Castle, and the Wilderness's obelisks 
 - Each has a biome tag, `#wildycraft:has_structure/<name>`. Vanilla's own `has_structure` and `is_*` tags leave out
   Gielinor's biomes on purpose, so that villages and the like stay away. Adding a biome to one of those brings them back.
 - Each has its own loot table, and a test in the `gielinor` QA suite that locates it, visits it and takes a picture.
+- No damaged equipment in loot: what a chest holds is new. Rarity and tier keep a chest in its place, not wear.
 - Templates and loot tables of 1.20.1 lie in other folders, but have the same content. Templates say that they are from 1.20.1, and newer versions of the
   game convert them by themselves. So blocks have the names of 1.20.1 in them, such as `chain`.
 - Caves are dug before features are placed but after structures are chosen. The classic carvers know nothing of
@@ -120,12 +121,18 @@ wider than 80 blocks or has no other bank, a dock stands in its place. About one
 - **Furnishings.** `LumbridgeFurnishing` places boats, decorates banners and stocks each fishing spot's barrel with three fishing rods
   (`chests/lumbridge_fishing`). The barrels and stall stay clear of item frames. All furnishings can be taken or broken.
 
-## Quick follow-up: monster rooms
+## Monster rooms
 
-1.6.4 tried 8 times per chunk between Y 0 and 127 to place a dungeon. Vanilla's `minecraft:monster_room` feature still
-makes the same room. It needs one placed feature with count 8 and uniform heights 0 to 127, listed in decoration step 3
-in `tools/gielinor/features.py`. It is left out for now because it is a structure to a player, with loot. The old
-extreme hills extras, single emeralds and infested stone, would suit Troll Country in the same change.
+As in 1.6.4, each chunk tries 8 times between Y 0 and 127 to place a dungeon, in decoration step 3. `MonsterRoomFeature` lets vanilla's
+`minecraft:monster_room` build it, and then changes the spawner's mob and the chests' loot table. They keep off Lumbridge and all structures, and do not
+have sand for a ceiling.
+
+- **Mobs.** `monster_room` in `tools/gielinor/features.py` lists the mobs of each region with their weights: 75 for the usual one, 15 and 10 for two
+  others. A mob of the mod's own only has to be added there. Lands without an entry keep the mob that vanilla picks.
+- **Loot.** All regions share `chests/monster_room`: vanilla's dungeon chest with big bones, arrows, weak prayer potions, mithril and a rare adamant bar.
+  It has to stay below the chaos temple's.
+
+The old extreme hills extras, single emeralds and infested stone, would still suit Troll Country.
 
 ## Roadmap
 

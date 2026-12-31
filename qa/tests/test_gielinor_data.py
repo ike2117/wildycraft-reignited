@@ -142,6 +142,29 @@ class GielinorData(unittest.TestCase):
                               r"boss_remains|kraken_|chronicle|altar|netherite|diamond|elytra|enchanted_golden_apple|totem_of_undying|spawner|_spawn_egg")
             self.assertEqual({name for name in chance if name and best.search(name)}, {"wildycraft:rune_bar", "wildycraft:dragon_bones"})
 
+    def test_no_damaged_loot(self):
+        """Owner's rule: what a chest holds is new."""
+        for path in ("common/src/main/resources/data/wildycraft/loot_table", "common/versions/1.20.1/resources/data/wildycraft/loot_tables"):
+            tables = list((ROOT / path / "chests").glob("*.json"))
+            self.assertGreaterEqual(len(tables), 6)
+            for table in tables:
+                self.assertNotIn("set_damage", table.read_text(encoding="utf-8"), table.name)
+
+    def test_monster_room_loot(self):
+        """Vanilla's dungeon chest and a little of the mod's: up to adamant bars, and mithril gear."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import structures
+        items = {"wildycraft:" + path.stem for path in (ROOT / "common/src/main/resources/assets/wildycraft/items").glob("*.json")}
+        best = re.compile(r"rune_|runite|dragon|adamant_(?!bar)|netherite|diamond|totem|elytra")
+        for old in (False, True):
+            names = {entry["name"] for pool in structures.monster_room_loot(old)["pools"] for entry in pool["entries"] if "name" in entry}
+            ours = {name for name in names if name.startswith("wildycraft:")}
+            self.assertEqual(ours, {"wildycraft:" + name for name in (
+                "big_bones", "prayer_potion_1", "prayer_potion_2", "mithril_bar", "adamant_bar", "mithril_scimitar", "mithril_med_helm")})
+            self.assertEqual(ours - items, set())
+            self.assertEqual({name for name in names if best.search(name)}, {"minecraft:diamond_horse_armor"})
+
     def templates(self, name):
         """The blocks of a template as (state, data, position), once for each of its two copies."""
         for path in ("common/src/main/resources/data/wildycraft/structure", "common/versions/1.20.1/resources/data/wildycraft/structures"):

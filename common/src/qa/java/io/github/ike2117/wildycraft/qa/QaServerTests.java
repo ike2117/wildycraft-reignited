@@ -50,6 +50,7 @@ final class QaServerTests {
         tests.put("gielinor.old_worlds", GielinorGroundTests::oldWorlds);
         tests.put("gielinor.steady_seeds", GielinorGroundTests::steadySeeds);
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
+        tests.put("gielinor.monster_rooms", MonsterRoomTests::rooms);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
         tests.put("gielinor.wilderness_density", WildernessDensityTests::density);

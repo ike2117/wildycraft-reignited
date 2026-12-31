@@ -45,7 +45,9 @@
       "wildycraft:lava_crack"
     ],
     [],
-    [],
+    [
+      "wildycraft:monster_room"
+    ],
     [
       "wildycraft:war_craters",
       "wildycraft:basalt_columns",

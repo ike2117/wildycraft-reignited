@@ -108,6 +108,13 @@ def scatter(tries, spread, *plants):
         "tries": tries, "spread": spread}}
 
 
+def monster_room(*regions):
+    """Vanilla's monster room with a spawner of the region's: (biomes, (mob, weight), ...). Any other land keeps the mob that vanilla picks."""
+    return {"type": "wildycraft:monster_room", "config": {"regions": [
+        {"biomes": biomes, "mobs": [{"entity": mob if ":" in mob else "minecraft:" + mob, "weight": weight} for mob, weight in mobs]}
+        for biomes, *mobs in regions]}}
+
+
 def grove(biome, cell, chance, trees, rocks=(), **more):
     """All trees of a biome, and the rocks between them: see the Java class GroveFeature.
 
@@ -232,6 +239,13 @@ def configured():
         "snow_drift": {"type": "wildycraft:snow_drift", "config": {}},
         "footpath": {"type": "wildycraft:footpath", "config": {}},
         "troll_rock": {"type": "wildycraft:troll_rock", "config": {}},
+        "monster_room": monster_room(
+            ("#wildycraft:is_morytania", ("zombie", 75), ("skeleton", 15), ("spider", 10)),
+            ("#wildycraft:is_kharidian", ("husk", 75), ("skeleton", 15), ("spider", 10)),
+            (["wildycraft:troll_country", "wildycraft:fremennik_icelands", "wildycraft:fremennik_peaks"],
+             ("stray", 75), ("zombie", 15), ("spider", 10)),
+            ("#wildycraft:is_karamja", ("cave_spider", 75), ("spider", 15), ("skeleton", 10)),
+            ("#wildycraft:is_wilderness", ("skeleton", 75), ("zombie", 15), ("spider", 10))),
         **GROVES,
     }
     return features
@@ -299,6 +313,8 @@ def placed():
         "snow_drift": feature("snow_drift"),
         "footpath": feature("footpath"),
         "troll_rock": feature("troll_rock"),
+        # 1.6.4's tries per chunk and heights. Most find no cave to open into.
+        "monster_room": vein("monster_room", 8, heights("uniform", 0, HILLTOP), {"type": "wildycraft:away_from_arrival"}, BESIDE_STRUCTURES),
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
         # where nine of ten above the sea were dropped.
         "lake_water": classic_lake("lake_water", 4, heights("uniform", 0, HILLTOP)),
@@ -380,7 +396,7 @@ STEPS = (
     ("crater_lava", "lava_river", "lake_water", "lake_lava", "lake_lava_high", "lake_lava_wilderness", "lake_lava_volcanic",
      "lava_crack"),
     ("minecraft:amethyst_geode", "minecraft:forest_rock"),
-    ("minecraft:fossil_upper",),
+    ("minecraft:fossil_upper", "monster_room"),
     ("war_craters", "basalt_columns", "warzone", "minecraft:ice_patch"),
     # Not with the other ores, where it would move those that come later in other lands.
     ("ore_emerald",),

@@ -39,7 +39,9 @@
     [
       "minecraft:amethyst_geode"
     ],
-    [],
+    [
+      "wildycraft:monster_room"
+    ],
     [],
     [],
     [

@@ -317,6 +317,8 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
+`gielinor.monster_rooms` searches one land of each region for monster rooms, and checks that their spawners have the region's mobs and would work, and that
+the chests have their own loot and nothing damaged.
 `gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.
 `gielinor.height` checks the bounds of the dimension and its clouds, `gielinor.peaks` that the mountains of several seeds are high and fit
 below the top, and `gielinor.summit` one real peak, and that the lowlands kept the heights they had before the mountains grew.

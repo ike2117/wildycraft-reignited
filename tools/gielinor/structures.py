@@ -120,14 +120,12 @@ def structure_set(names, spacing, separation, salt, **more):
 # ---- Loot ----
 
 
-def item(name, weight, low=1, high=1, damage=None):
+# Never damaged gear: what a chest holds is new.
+def item(name, weight, low=1, high=1):
     entry = {"type": "minecraft:item", "name": name if ":" in name else "wildycraft:" + name, "weight": weight}
     functions = []
     if high > 1:
         functions.append({"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}})
-    if damage:
-        # What is left of it, from 0 to 1.
-        functions.append({"function": "minecraft:set_damage", "damage": {"type": "minecraft:uniform", "min": damage[0], "max": damage[1]}})
     return {**entry, "functions": functions} if functions else entry
 
 
@@ -150,9 +148,9 @@ TEMPLE_LOOT = chest(
           item("minecraft:arrow", 12, 4, 12), item("mithril_bar", 12, 1, 3), item("minecraft:obsidian", 10, 1, 3),
           item("forinthry_bricks", 10, 4, 12), item("adamant_bar", 7, 1, 2), item("smouldering_forinthry_bricks", 6, 2, 6),
           item("rune_bar", 2)),
-    rolls(1, 1, item("mithril_scimitar", 12, damage=(0.3, 0.8)), item("mithril_med_helm", 8, damage=(0.3, 0.8)),
-          item("adamant_scimitar", 6, damage=(0.25, 0.7)), item("minecraft:golden_apple", 6),
-          item("adamant_med_helm", 4, damage=(0.25, 0.7)), item("dragon_bones", 4), item("prayer_regeneration_potion_2", 3), nothing=55))
+    rolls(1, 1, item("mithril_scimitar", 12), item("mithril_med_helm", 8),
+          item("adamant_scimitar", 6), item("minecraft:golden_apple", 6),
+          item("adamant_med_helm", 4), item("dragon_bones", 4), item("prayer_regeneration_potion_2", 3), nothing=55))
 
 
 # What a lonely watch left behind. The temple, which is guarded, has the better things: here are neither metal nor gear.
@@ -173,15 +171,34 @@ SMITHY_LOOT = chest(
           item("minecraft:copper_ingot", 12, 2, 4), item("minecraft:oak_planks", 12, 4, 8), item("minecraft:stick", 10, 3, 6),
           item("minecraft:torch", 14, 4, 8)),
     rolls(1, 2, item("minecraft:bread", 20, 2, 4), item("minecraft:cooked_beef", 12, 1, 3), item("minecraft:apple", 16, 2, 4),
-          item("minecraft:leather_boots", 8, damage=(0.5, 0.9)), item("minecraft:iron_pickaxe", 6, damage=(0.4, 0.8)),
-          item("minecraft:iron_sword", 6, damage=(0.4, 0.8)), item("minecraft:iron_axe", 6, damage=(0.4, 0.8)),
-          item("minecraft:iron_helmet", 6, damage=(0.5, 0.9)), item("minecraft:bucket", 6)),
+          item("minecraft:leather_boots", 8), item("minecraft:iron_pickaxe", 6),
+          item("minecraft:iron_sword", 6), item("minecraft:iron_axe", 6),
+          item("minecraft:iron_helmet", 6), item("minecraft:bucket", 6)),
     rolls(1, 1, item("willow_sapling", 15, 1, 2), item("minecraft:oak_boat", 10), item("minecraft:compass", 10), nothing=65))
 CHAPEL_LOOT = chest(
     rolls(2, 3, item("minecraft:bone", 22, 3, 7), item("big_bones", 12, 1, 2), item("minecraft:white_candle", 16, 2, 4),
           item("minecraft:yellow_candle", 14, 1, 3), item("minecraft:paper", 14, 2, 5), item("minecraft:book", 10, 1, 2)),
     rolls(1, 2, item("minecraft:bread", 20, 2, 4), item("minecraft:apple", 16, 1, 3), item("minecraft:gold_nugget", 14, 3, 7),
           item("minecraft:emerald", 6, 1, 2), item("prayer_potion_1", 10), item("prayer_potion_2", 4)))
+
+
+
+def monster_room_loot(old):
+    """For Gielinor's monster rooms: vanilla's dungeon chest with the region's bones, potions and metals. The temple, which is guarded, has the better things."""
+    book = {"function": "minecraft:enchant_randomly", **({} if old else {"options": "#minecraft:on_random_loot"})}
+    return chest(
+        rolls(1, 3, item("minecraft:saddle", 20), item("minecraft:golden_apple", 15), item("minecraft:enchanted_golden_apple", 2),
+              item("minecraft:music_disc_otherside", 2), item("minecraft:music_disc_13", 15), item("minecraft:music_disc_cat", 15),
+              item("minecraft:name_tag", 20), item("minecraft:golden_horse_armor", 10), item("minecraft:iron_horse_armor", 15),
+              item("minecraft:diamond_horse_armor", 5), {**item("minecraft:book", 10), "functions": [book]}),
+        rolls(1, 4, item("minecraft:iron_ingot", 10, 1, 4), item("minecraft:gold_ingot", 5, 1, 4), item("minecraft:bread", 20),
+              item("minecraft:wheat", 20, 1, 4), item("minecraft:bucket", 10), item("minecraft:redstone", 15, 1, 4),
+              item("minecraft:coal", 15, 1, 4), item("minecraft:melon_seeds", 10, 2, 4), item("minecraft:pumpkin_seeds", 10, 2, 4),
+              item("minecraft:beetroot_seeds", 10, 2, 4), item("prayer_potion_1", 8), item("prayer_potion_2", 5),
+              item("mithril_bar", 7, 1, 2), item("adamant_bar", 2)),
+        rolls(3, 3, item("minecraft:bone", 10, 1, 8), item("minecraft:gunpowder", 10, 1, 8), item("minecraft:rotten_flesh", 10, 1, 8),
+              item("minecraft:string", 10, 1, 8), item("big_bones", 10, 1, 2), item("minecraft:arrow", 10, 4, 10)),
+        rolls(1, 1, item("mithril_scimitar", 4), item("mithril_med_helm", 4), nothing=92))
 
 
 # ---- All of them ----
@@ -290,6 +307,9 @@ def files(shared, versioned):
         result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
+    # Not a structure's: the Java class MonsterRoomFeature names it.
+    result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)
+    result[old + "loot_tables/chests/monster_room.json"] = monster_room_loot(True)
     for name, value in SHARED_SETS.items():
         result[data + "worldgen/structure_set/%s.json" % name] = value
     return result
