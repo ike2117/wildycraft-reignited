@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 6
+  },
+  "gives": {
+    "id": "wildycraft:prayer_regeneration_potion_4"
+  },
+  "max_uses": 6,
+  "xp": 30,
+  "reputation_discount": 0.05
+}

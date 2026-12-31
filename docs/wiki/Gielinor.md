@@ -280,6 +280,7 @@ points to the closest. In about one world in ten there is none within 3,300 bloc
   take up their trades at the workstations in the houses.
 - **The church.** A little more than half of all villages have one, and none has two. At its far end stands a [Gilded Prayer
   Altar](Prayer.md#prayer-altars) with two Candles that you can light.
+  The villager beside it usually becomes a [Monk](Prayer.md#monk), who sells Prayer Potions and bones.
 - **The other houses.** A forge, a merchant's house, a granary, and the homes of weavers, drovers
   and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,
   coal, iron and plain tools in the forge, and bones, candles and now and then a prayer potion in the church.

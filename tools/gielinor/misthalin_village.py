@@ -16,6 +16,12 @@ FOLDER = "village/misthalin/"
 STREET, ENTRANCE, INSIDE, NOTHING = "minecraft:street", "minecraft:building_entrance", "minecraft:bottom", "minecraft:empty"
 VILLAGERS, GOLEM, CATS = "minecraft:village/plains/villagers", "minecraft:village/common/iron_golem", "minecraft:village/common/cats"
 STREETS, HOUSES = "wildycraft:" + FOLDER + "streets", "wildycraft:" + FOLDER + "houses"
+# Who stands in a house from the start, by where. In front of the church's altar it is a grown villager without a trade, who becomes the Monk. A jigsaw block
+# with VILLAGERS would now and then make that a baby or a nitwit, and nobody at all in every fifth church: the game joins nothing to the last piece of a lane.
+# It stands on the ground and is pulled down from its first tick, as in vanilla's templates. A villager that is in the air when it first looks for work finds no
+# way to any, forgets the five closest places for a while, the altar among them, and walks off to another.
+RESIDENTS = {"church": {(0, 2, -9): {"id": "minecraft:villager", "OnGround": 1, "Motion": [0.0, -0.0784000015258789, 0.0],
+                                     "VillagerData": {"type": "minecraft:plains", "profession": "minecraft:none", "level": 1}}}}
 VOID = "minecraft:structure_void"
 # Columns of a building's ground with nothing over them are cleared this far up, and roofs have so much air over them.
 OPEN, OVER = 5, 2
@@ -32,7 +38,7 @@ LAMP = "stone_brick_wall"
 # whatever the others add up to. Our villages use up more draws than vanilla's, as larger houses more often have no room, so one among 88 would put a waystone
 # in 76% of them. One among 167 does in about 54%, as in vanilla's plains. Measure both again after a change here: the test waystones.villages prints them.
 HOUSES_BY_NAME = {
-    "church": (buildings.church, (-11, -13, 11, 11), 0, [(0, 0, 1)], "church", 33),
+    "church": (buildings.church, (-11, -13, 11, 11), 0, [], "church", 33),
     "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 11),
     "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 9),
     "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 16),
@@ -224,13 +230,13 @@ WAYSTONES = {"fallback": HOUSES, "elements": [{"weight": 1, "element": {
 
 
 def pieces():
-    """{name: (blocks, jigsaw blocks, corners or None, the loot of its chests or None)}"""
-    made = {"town_centers/market_square": (*square(), None, None)}
+    """{name: (blocks, jigsaw blocks, corners or None, the loot of its chests or None, who stands in it)}"""
+    made = {"town_centers/market_square": (*square(), None, None, {})}
     for name, about in HOUSES_BY_NAME.items():
-        made["houses/" + name] = (*house(name), None, "misthalin_village_" + about[4])
+        made["houses/" + name] = (*house(name), None, "misthalin_village_" + about[4], RESIDENTS.get(name, {}))
     for folder, all_ in (("streets", lanes()), ("terminators", ends())):
         for name, (lane, _) in all_.items():
-            made["%s/%s" % (folder, name)] = (*lane.made(), None)
+            made["%s/%s" % (folder, name)] = (*lane.made(), None, {})
     return made
 
 

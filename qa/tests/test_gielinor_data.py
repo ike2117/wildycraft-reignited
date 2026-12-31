@@ -32,6 +32,8 @@ def read_nbt(data):
     def value(kind):
         if kind == 3:
             return take("i")
+        if kind == 6:
+            return take("d")
         if kind == 8:
             return text()
         if kind == 9:
@@ -365,7 +367,14 @@ class GielinorData(unittest.TestCase):
             self.assertEqual((folder / path).read_bytes(), (old / path).read_bytes(), path)
             template = read_nbt(gzip.decompress((folder / path).read_bytes()))
             self.assertEqual(template["DataVersion"], 3465, path)
-            self.assertEqual(template["entities"], [], "nothing but blocks")
+            if path.as_posix() == "houses/church.nbt":
+                # Who becomes the Monk, right in front of the altar.
+                (monk,), altar = template["entities"], next(i for i, each in enumerate(template["palette"]) if each["Name"] == "wildycraft:prayer_altar")
+                x, y, z = next(each["pos"] for each in template["blocks"] if each["state"] == altar)
+                self.assertEqual((monk["blockPos"], monk["pos"]), ([x, y, z + 1], [x + 0.5, y, z + 1.5]))
+                self.assertEqual((monk["nbt"]["id"], monk["nbt"]["VillagerData"]["profession"]), ("minecraft:villager", "minecraft:none"))
+            else:
+                self.assertEqual(template["entities"], [], "nothing but blocks")
             names = []
             for state in template["palette"]:
                 more = ",".join("%s=%s" % each for each in sorted(state.get("Properties", {}).items()))
@@ -414,7 +423,8 @@ class GielinorData(unittest.TestCase):
             self.assertEqual(pos[1], y)
             self.assertLessEqual(max(abs(pos[0] - x), abs(pos[2] - z)), 2)
         pools = [each["pool"] for each in data.values() if each.get("id") == "minecraft:jigsaw"]
-        self.assertEqual(pools.count("minecraft:village/plains/villagers"), 1)
+        # The one for the altar is in the template itself: the game may join nothing to the last piece of a lane.
+        self.assertEqual(pools.count("minecraft:village/plains/villagers"), 0)
 
     def test_misthalin_village_pools(self):
         """The sum decides how often the mod Waystones has its one draw, and the church's share how many villages have one: see HOUSES_BY_NAME."""

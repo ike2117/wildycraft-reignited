@@ -191,7 +191,8 @@ def church():
     for x in range(-4, 5):
         for z in range(-5, 7):
             b.set(x, 0, z, "polished_andesite" if (x + z) % 2 else "stone_bricks")
-    b.fill((-1, 1), 1, (-5, 6), "blue_carpet")
+    # Not up to the door: on a carpet, a villager is too tall to go below what is above that.
+    b.fill((-1, 1), 1, (-5, 5), "blue_carpet")
     for z in (-5, -2, 1, 4):
         for s in (-1, 1):
             b.set(4 * s, 6, z, stairs("wood", "east" if s > 0 else "west", "top"))

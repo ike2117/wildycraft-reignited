@@ -140,7 +140,11 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
   rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
   out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
 - **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
-- **The church** has open floor and a place for a villager, for a monk who is still to come.
+- **The church** has a villager without work beside its Gilded altar, who usually becomes its Monk. The villager is in the template itself, not drawn from a
+  pool: the game joins nothing to the last piece of a lane, which left about one church in five empty. The template also says that the villager stands on
+  the ground (`OnGround`, `Motion`). Otherwise the first look for work is made in the air, finds no way to any job site, and the altar is forgotten for a while.
+  Up to one in seven still misses the altar, as a villager's first steps are random, and may take up another trade. The altar stays free for any other.
+- **Its carpet ends before the door.** On a carpet a villager is too high for the door, and got stuck in it.
 - **Loot.** Five tables, `chests/misthalin_village_*`, with nothing better than iron.
 
 **Waystones.** That mod adds its building `waystones:village/common/waystone` to vanilla's pools of houses when a server starts, once among 88 draws,

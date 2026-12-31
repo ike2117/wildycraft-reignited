@@ -351,6 +351,8 @@ villages built, and checks that one can walk every step of their lanes both ways
 of its own (`MisthalinVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
+`gielinor.misthalin_church_monk` lets everybody in a village look for work at once, and checks that the church's altar gets its Monk, who can walk out of the door. About one
+church in ten misses its Monk by chance, so up to three villages are tried. The notes say `NO MONK` for each that missed: if that becomes common, something is wrong.
 `gielinor.monster_rooms` searches one land of each region for monster rooms, and checks that their spawners have the region's mobs and would work, and that
 the chests have their own loot and nothing damaged.
 `gielinor.emeralds` digs through whole chunks and checks that emeralds lie in the mountain lands only, and more of them higher up.

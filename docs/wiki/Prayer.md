@@ -136,10 +136,26 @@ use half as many points. Vanilla gear has no bonus.
 You can get **Devotion** (I–III) at the Enchanting Table for +1 Prayer Bonus
 per enchantment level.
 
-Each potion has four doses. For now, they're only available in Creative.
+Each potion has four doses. A [Monk](#monk) sells Prayer Potions and Prayer Regeneration Potions, and some
+chests in [Gielinor](Gielinor.md) hold potions too. They can't be brewed yet.
 
 | Potion | Effect per dose |
 | --- | --- |
 | Prayer Potion | Restores 7 Prayer points plus 1 per 4 Prayer levels |
 | Super Restore | Restores 8 Prayer points plus 1 per 4 Prayer levels and cures all harmful effects |
 | Prayer Regeneration Potion | Restores 1 Prayer point every 3 seconds for a minute |
+
+## Monk
+
+A villager without a job becomes a **Monk** at a free Prayer Altar: any wooden one or a Gilded one, but never
+a Dark one. The church of a [Misthalin village](Gielinor.md#misthalin-villages) usually has a Monk already.
+
+| Level | Buys | Sells |
+| --- | --- | --- |
+| Novice | 16 Charcoal for 1 Emerald | Prayer Potion (4 doses) for 2 Emeralds |
+| Apprentice | 8 Honeycomb for 1 Emerald | 1 Big Bones for 3 Emeralds |
+| Journeyman | 8 Amethyst Shards for 1 Emerald | Prayer Potion (4 doses) for 2 Emeralds |
+| Expert | 4 Glow Ink Sacs for 1 Emerald | 1 Ender Bones for 8 Emeralds |
+| Master | | Prayer Regeneration Potion (4 doses) for 6 Emeralds, and an Enchanted Book of Devotion III for 28 Emeralds and a Book |
+
+As with any villager, prices change with demand and with how the village likes you.

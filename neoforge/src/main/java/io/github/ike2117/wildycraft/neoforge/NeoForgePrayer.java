@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.neoforge;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.equipment.MeleeCrit;
+import io.github.ike2117.wildycraft.prayer.MonkVillager;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -13,12 +14,15 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.poi.ExtendPoiTypesEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 //? if <26.1 {
-/*import io.github.ike2117.wildycraft.prayer.PrayerEvents;
+/*import io.github.ike2117.wildycraft.prayer.MonkTrades;
+import io.github.ike2117.wildycraft.prayer.PrayerEvents;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 *///?}
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -58,10 +62,17 @@ public final class NeoForgePrayer {
         NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, true, NeoForgePrayer::afterCritRoll);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onCurioChange);
         modEventBus.addListener(NeoForgePrayer::onAttributeModification);
+        modEventBus.addListener(NeoForgePrayer::onExtendPoiTypes);
         //? if <26.1 {
         /*NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onDamagePost);
         NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(NeoForgePrayer::onVillagerTrades);
         *///?}
+    }
+
+    /** Monks also work at altars that were registered after the job sites, as those of Every Compat may be. */
+    private static void onExtendPoiTypes(ExtendPoiTypesEvent event) {
+        event.addStatesToPoi(MonkVillager.JOB_SITE, MonkVillager.unclaimedAltars());
     }
     //? if <26.1 {
 
@@ -72,6 +83,12 @@ public final class NeoForgePrayer {
     private static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PrayerEvents.onStartTracking(event.getTarget(), player);
+        }
+    }
+
+    private static void onVillagerTrades(VillagerTradesEvent event) {
+        if (event.getType() == MonkVillager.profession()) {
+            event.getTrades().forEach((level, trades) -> trades.addAll(MonkTrades.ofLevel(level)));
         }
     }
     *///?}

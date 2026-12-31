@@ -124,6 +124,20 @@ class PathSelectionTests(unittest.TestCase):
         self.assertEqual(client_sel["pictures_for"], ["prayer"])
         self.assertEqual(client_sel["unmatched_paths"], [])
 
+    def test_monk_selects_the_church_test_too(self):
+        sel = self.select([
+            "common/src/main/java/io/github/ike2117/wildycraft/prayer/MonkVillager.java",
+            "common/src/main/resources/data/minecraft/tags/point_of_interest_type/acquirable_job_site.json",
+            "common/versions/1.21.1/resources/data/c/tags/block/villager_job_sites.json",
+            "common/versions/26.1.2/resources/data/wildycraft/villager_trade/monk/1/charcoal.json",
+            "common/versions/26.1.2/resources/data/wildycraft/tags/villager_trade/monk/level_1.json",
+            "common/versions/26.1.2/resources/data/wildycraft/trade_set/monk/level_1.json",
+            "common/src/main/resources/assets/wildycraft/textures/entity/villager/profession/monk.png",
+        ])
+        self.assertEqual(sel["suites"], ["prayer"])
+        self.assertEqual(sel["tags"], ["prayer"])
+        self.assertEqual(sel["unmatched_paths"], [])
+
     def test_waystones_rule_and_hooks(self):
         sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/compat/WaystonesRule.java",

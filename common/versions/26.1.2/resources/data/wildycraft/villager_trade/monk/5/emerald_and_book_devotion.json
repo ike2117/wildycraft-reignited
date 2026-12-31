@@ -1,0 +1,23 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 28
+  },
+  "additional_wants": {
+    "id": "minecraft:book"
+  },
+  "gives": {
+    "id": "minecraft:enchanted_book"
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_enchantments",
+      "enchantments": {
+        "wildycraft:devotion": 3
+      }
+    }
+  ],
+  "max_uses": 12,
+  "xp": 30,
+  "reputation_discount": 0.2
+}

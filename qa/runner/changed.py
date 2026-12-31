@@ -31,7 +31,7 @@ _CAMEL_BOUNDARY_2_RE = re.compile(r"([A-Z]+)([A-Z][a-z])")
 
 _PRAYER_RE = re.compile(
     r"(?:^|[_/])("
-    r"prayer|altar|bones|boss_remains|devotion|super_restore|potion_decanting|empty_tome_slot|tome"
+    r"prayer|altar|bones|boss_remains|devotion|super_restore|potion_decanting|empty_tome_slot|tome|monk|acquirable_job_site|villager_job_sites"
     r")(?:[_./]|$)"
 )
 _EQUIPMENT_RE = re.compile(
@@ -238,6 +238,7 @@ def _rules() -> tuple[_Rule, ...]:
                 or (_is_asset_or_data(p.lower()) and bool(_PRAYER_RE.search(_token_path(p))))
             ),
             suites=("prayer",),
+            tags=("prayer",),  # The Monk of a village's church is in another suite.
             pictures_for=lambda p: ("prayer",) if _is_prayer_picture(p) else (),
         ),
         _Rule(
