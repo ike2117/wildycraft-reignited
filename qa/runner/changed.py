@@ -292,7 +292,7 @@ def _rules() -> tuple[_Rule, ...]:
         ),
         _Rule(
             name="gielinor structures",
-            match=lambda p: "chaos_temple" in p.lower() and _is_asset_or_data(p.lower()),
+            match=lambda p: bool(re.search("chaos_temple|monster_room", p.lower())) and _is_asset_or_data(p.lower()),
             tags=("wilderness", "worldgen-chunks"),
         ),
         _Rule(

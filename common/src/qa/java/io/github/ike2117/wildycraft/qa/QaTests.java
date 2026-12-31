@@ -97,6 +97,7 @@ final class QaTests {
         tests.put("gielinor.old_worlds", server.get("gielinor.old_worlds")::run);
         tests.put("gielinor.steady_seeds", server.get("gielinor.steady_seeds")::run);
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
+        tests.put("gielinor.monster_rooms", server.get("gielinor.monster_rooms")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);
         tests.put("gielinor.wilderness_density", server.get("gielinor.wilderness_density")::run);

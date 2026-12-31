@@ -18,6 +18,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -98,6 +99,26 @@ final class QaServerCompat {
         return SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, place, random);
         //?} else {
         /*return SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, place, random);
+        *///?}
+    }
+
+    /** The same for a spawner. */
+    static boolean maySpawnerSpawn(EntityType<?> type, ServerLevel level, BlockPos place, RandomSource random) {
+        //? if >=26.1 {
+        return SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.SPAWNER, place, random);
+        //?} else {
+        /*return SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.SPAWNER, place, random);
+        *///?}
+    }
+
+    /** The id of the mob that a spawner makes, or an empty text. */
+    static String spawnerMob(ServerLevel level, SpawnerBlockEntity spawner) {
+        //? if >=26.1 {
+        return spawner.getUpdateTag(level.registryAccess()).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", "");
+        //?} elif >=1.21 {
+        /*return spawner.getUpdateTag(level.registryAccess()).getCompound("SpawnData").getCompound("entity").getString("id");
+        *///?} else {
+        /*return spawner.getUpdateTag().getCompound("SpawnData").getCompound("entity").getString("id");
         *///?}
     }
 

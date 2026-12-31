@@ -277,6 +277,11 @@ class PathSelectionTests(unittest.TestCase):
                 self.assertEqual((sel["suites"], sel["tags"]), ([], ["wilderness", "worldgen-chunks"]))
                 self.assertEqual(sel["pictures_for"], ["wilderness"] if path in shown else [])
 
+    def test_monster_room_loot(self):
+        sel = self.select(["common/src/main/resources/data/wildycraft/loot_table/chests/monster_room.json"])
+        self.assertEqual(sel["tags"], ["wilderness", "worldgen-chunks"])
+        self.assertEqual(sel["unmatched_paths"], [])
+
     def test_creative_tab(self):
         sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/WildycraftTab.java",

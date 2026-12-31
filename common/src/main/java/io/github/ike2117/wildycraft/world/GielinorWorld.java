@@ -14,6 +14,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.ike2117.wildycraft.world.feature.FossilIslandFeature;
 import io.github.ike2117.wildycraft.world.feature.GielinorTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.GroveFeature;
+import io.github.ike2117.wildycraft.world.feature.MonsterRoomFeature;
 import io.github.ike2117.wildycraft.world.feature.PlantedTreeFeature;
 import io.github.ike2117.wildycraft.world.feature.ScatterFeature;
 import io.github.ike2117.wildycraft.world.feature.SnowDriftFeature;
@@ -108,6 +109,7 @@ public final class GielinorWorld {
         FEATURES.register("grove", GroveFeature::new);
         FEATURES.register("snow_drift", SnowDriftFeature::new);
         FEATURES.register("troll_rock", TrollRockFeature::new);
+        FEATURES.register("monster_room", MonsterRoomFeature::new);
         PLACEMENTS.register("away_from_arrival", () -> AwayFromArrivalFilter.TYPE);
         PLACEMENTS.register("away_from_lava_rivers", () -> AwayFromLavaRiversFilter.TYPE);
         PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);

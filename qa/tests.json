@@ -938,6 +938,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.monster_rooms",
+      "tags": [
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.cinder",
       "tags": [
         "worldgen-chunks",

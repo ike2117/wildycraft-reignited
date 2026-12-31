@@ -229,7 +229,7 @@ of the River Lum. The Chronicle takes you to its court, and
 - **The chapel.** It is on the ground floor of the keep, across the court from the gate.
   Below the golden star stands an [Oak Prayer Altar](Prayer.md#prayer-altars).
 - **The smithy.** In the court, with two furnaces, an anvil and a crafting table.
-- **The chests.** The one in the smithy holds coal, iron, torches, food and worn
+- **The chests.** The one in the smithy holds coal, iron, torches, food and plain
   tools. The one in the chapel holds bones, candles, books, food and now and
   then a prayer potion.
 - **The wall.** Stone steps lead up to it from the court, to the left of the keep.
@@ -278,4 +278,20 @@ blocks of one.
 - **The Cinder Keep.** A ruined watchtower. Go in through the gate in front and take the stairs: first to the watch room, with a brewing stand,
   and from there to the top. The chest there holds bones, prayer potions, super restores and brewing supplies. Nobody guards it.
 
-There are no monster rooms, villages or other structures yet.
+## Monster rooms
+
+Underground, beside caves, are the overworld's monster rooms: cobblestone, a spawner and up to two chests. Which mob the spawner makes depends on the land:
+
+| Land | Mostly | Sometimes |
+| --- | --- | --- |
+| Morytania | Zombies | Skeletons, spiders |
+| Kharidian Desert and its oases | Husks | Skeletons, spiders |
+| Troll Country and the Fremennik lands | Strays | Zombies, spiders |
+| Karamja | Cave spiders | Spiders, skeletons |
+| Wilderness | Skeletons | Zombies, spiders |
+| Anywhere else | Zombies | Skeletons, spiders |
+
+The chests hold what they do in the overworld, and also big bones, arrows, now and then a weak prayer potion or Mithril Bars, and rarely an Adamant Bar,
+a Mithril Scimitar or a Mithril Med Helm. There are none under Lumbridge Castle.
+
+There are no villages or other structures yet.
