@@ -444,3 +444,426 @@ A second probe on seed 42 timed `FootpathLand.ground` too. Its 1,243 calls to sa
 | minecraft:amethyst_geode | 0.023 | 0.54 in tirannwn_forest |
 | wildycraft:snow_drift | 0.023 | 0.18 in troll_country |
 | minecraft:seagrass_normal | 0.019 | 0.36 in gielinor_ocean |
+
+# After the review fixes (a4942bdf, 2026-12-30)
+
+Watchtower and footpath decisions are now shared between threads and mostly worked out ahead of time in the background, and the ground is looked up a noise cell at a time. The command and the spots were the same as above, but with `--runs 1`, so there is no spread to judge small differences by. A few biomes on far river banks also changed in between.
+
+Finished chunks per second:
+
+| Version | dd9cb1cb | e6468755 | a4942bdf | Against dd9cb1cb | Overworld now |
+|---|---:|---:|---:|---:|---:|
+| NeoForge 26.1.2 | 96.9 | 53.2 | 88.9 | −8% | 43.3 |
+| NeoForge 1.21.1 | 95.2 | 51.8 | 86.2 | −9% | 39.7 |
+| Forge 1.20.1 | 84.7 | 45.2 | 76.0 | −10% | 42.2 |
+
+The 20 × 20 area around (0, 0), which has Lumbridge Castle only in the last two:
+
+| Version | dd9cb1cb | e6468755 | a4942bdf |
+|---|---:|---:|---:|
+| NeoForge 26.1.2 | 171.3 | 95.7 | 148.3 |
+| NeoForge 1.21.1 | 166.2 | 94.8 | 148.1 |
+| Forge 1.20.1 | 150.9 | 96.0 | 135.3 |
+
+Work per finished chunk across all lands, dd9cb1cb → e6468755 → a4942bdf. Planning in the background is not part of any stage, only of the CPU time in the full results.
+
+| Version | Structures (ms) | Features (ms) | Serial work (ms) | Allocation (MB) |
+|---|---:|---:|---:|---:|
+| NeoForge 26.1.2 | 0.09 → 4.32 → 0.21 | 1.66 → 5.07 → 1.70 | 8.26 → 16.40 → 8.73 | 10.7 → 13.6 → 11.6 |
+| NeoForge 1.21.1 | 0.10 → 4.81 → 0.22 | 1.70 → 5.07 → 1.75 | 8.10 → 16.62 → 8.76 | 15.7 → 18.5 → 16.8 |
+| Forge 1.20.1 | 0.11 → 6.67 → 0.23 | 1.71 → 5.01 → 2.14 | 8.91 → 19.12 → 9.95 | 17.3 → 20.2 → 18.3 |
+
+The whole first request was not measured again. In a probe that asks for footpaths directly on NeoForge 26.1.2, with nothing worked out ahead, the first lookup of seed 42 went from 832 to 526 ms, and distant ones from 51–451 to 26–209 ms. The probe is not the agent used above, so its times do not compare with that table.
+
+## a4942bdf, neoforge:26.1.2, one run
+
+| | finished chunks per second | work, ms per finished chunk | CPU ms per finished chunk | serial work, ms per finished chunk | serial thread busy | serial limit, chunks per second | MB per finished chunk |
+|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 88.9 | 21.81 | 29.5 | 8.73 | 78% | 114 | 11.6 |
+| **Overworld** | 43.3 | 56.68 | 72.2 | 18.21 | 79% | 55 | 24.0 |
+| Gielinor, 20 x 20 chunks | 148.3 | 12.07 | 17.7 | 5.51 | 82% | 181 | 6.5 |
+| Overworld, 20 x 20 chunks | 94.6 | 27.12 | 29.4 | 7.92 | 75% | 126 | 10.7 |
+| fossil_mushroom_forest | 97.4 | 19.02 | 27.8 | 7.41 | 72% | 135 | 10.6 |
+| fossil_tar_swamp | 102.6 | 17.70 | 28.0 | 7.28 | 75% | 137 | 10.3 |
+| fossil_valley | 92.9 | 18.69 | 28.4 | 8.09 | 75% | 124 | 9.6 |
+| fremennik_icelands | 81.7 | 22.07 | 28.8 | 9.85 | 81% | 102 | 13.1 |
+| fremennik_peaks | 66.0 | 29.79 | 35.5 | 12.25 | 81% | 82 | 16.8 |
+| gielinor_beach | 124.8 | 16.19 | 21.7 | 5.90 | 74% | 170 | 9.1 |
+| gielinor_ocean | 167.5 | 19.29 | 19.5 | 3.70 | 62% | 270 | 3.5 |
+| gielinor_river | 107.6 | 16.92 | 24.5 | 6.48 | 70% | 154 | 9.0 |
+| kandarin_woodlands | 76.8 | 27.68 | 36.6 | 9.92 | 76% | 101 | 13.5 |
+| karamja_jungle | 83.2 | 23.20 | 31.4 | 9.62 | 80% | 104 | 13.8 |
+| karamja_volcano | 73.9 | 23.78 | 32.5 | 10.71 | 79% | 93 | 15.5 |
+| kharidian_desert | 98.5 | 22.07 | 28.0 | 7.80 | 77% | 128 | 10.2 |
+| kharidian_oasis | 87.9 | 20.13 | 28.8 | 8.63 | 76% | 116 | 10.1 |
+| misthalin_plains | 78.6 | 22.83 | 34.5 | 10.11 | 80% | 99 | 11.9 |
+| misthalin_woods | 82.1 | 20.41 | 29.7 | 9.30 | 76% | 108 | 11.2 |
+| morytania_forest | 86.3 | 22.39 | 30.8 | 9.27 | 80% | 108 | 12.9 |
+| morytania_swamp | 106.7 | 19.42 | 25.3 | 7.22 | 77% | 139 | 9.2 |
+| tirannwn_forest | 78.5 | 24.11 | 33.1 | 9.67 | 76% | 103 | 12.9 |
+| troll_country | 76.8 | 24.51 | 30.8 | 10.80 | 83% | 93 | 15.8 |
+| varlamore_savannah | 90.4 | 20.77 | 28.4 | 9.17 | 83% | 109 | 12.3 |
+| wild lands | 95.8 | 20.50 | 29.5 | 8.49 | 81% | 118 | 11.3 |
+| wilderness | 90.4 | 21.81 | 30.3 | 8.43 | 76% | 119 | 9.8 |
+| wilderness_volcanic | 76.1 | 28.34 | 34.8 | 10.82 | 82% | 92 | 14.6 |
+
+### Work by stage, ms per finished chunk
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.21 | 1.71 | 8.27 | 5.76 | 1.04 | 1.70 | 0.03 | 0.53 | 0.32 | 2.25 |
+| **Overworld** | 4.68 | 11.95 | 22.98 | 8.37 | 0.91 | 4.22 | 0.03 | 0.75 | 0.42 | 2.36 |
+| Gielinor, 20 x 20 chunks | 0.24 | 0.93 | 4.49 | 2.89 | 0.60 | 1.76 | 0.02 | 0.50 | 0.10 | 0.54 |
+| Overworld, 20 x 20 chunks | 0.57 | 5.15 | 12.09 | 4.61 | 0.52 | 2.22 | 0.00 | 0.79 | 0.21 | 0.96 |
+| fossil_mushroom_forest | 0.04 | 1.55 | 7.14 | 5.08 | 0.56 | 1.72 | 0.00 | 0.66 | 0.33 | 1.94 |
+| fossil_tar_swamp | 0.05 | 1.70 | 6.38 | 4.70 | 1.23 | 1.23 | 0.07 | 0.34 | 0.28 | 1.72 |
+| fossil_valley | 0.04 | 1.55 | 6.49 | 5.09 | 1.50 | 1.43 | 0.03 | 0.57 | 0.28 | 1.71 |
+| fremennik_icelands | 0.04 | 1.60 | 8.18 | 7.36 | 0.86 | 1.57 | 0.02 | 0.28 | 0.30 | 1.86 |
+| fremennik_peaks | 0.03 | 1.57 | 10.91 | 9.02 | 1.27 | 1.91 | 0.03 | 0.32 | 0.30 | 4.44 |
+| gielinor_beach | 0.04 | 1.59 | 6.37 | 4.13 | 0.44 | 1.27 | 0.02 | 0.43 | 0.28 | 1.62 |
+| gielinor_ocean | 0.25 | 1.77 | 7.47 | 1.52 | 0.79 | 1.14 | 0.00 | 0.70 | 0.66 | 4.99 |
+| gielinor_river | 0.05 | 1.50 | 6.39 | 3.98 | 1.31 | 1.14 | 0.00 | 0.56 | 0.29 | 1.69 |
+| kandarin_woodlands | 0.22 | 1.68 | 13.29 | 6.37 | 1.04 | 2.25 | 0.04 | 0.56 | 0.28 | 1.95 |
+| karamja_jungle | 0.03 | 1.71 | 8.97 | 6.06 | 0.98 | 2.52 | 0.02 | 0.87 | 0.30 | 1.74 |
+| karamja_volcano | 0.05 | 1.76 | 8.81 | 8.08 | 1.16 | 1.42 | 0.00 | 0.53 | 0.30 | 1.67 |
+| kharidian_desert | 0.11 | 2.23 | 8.16 | 5.57 | 1.12 | 0.97 | 0.02 | 0.24 | 0.29 | 3.36 |
+| kharidian_oasis | 0.10 | 2.10 | 6.79 | 5.23 | 1.98 | 1.29 | 0.03 | 0.52 | 0.30 | 1.79 |
+| misthalin_plains | 0.04 | 1.64 | 8.62 | 7.31 | 1.21 | 1.50 | 0.04 | 0.45 | 0.30 | 1.72 |
+| misthalin_woods | 0.51 | 1.66 | 6.63 | 5.46 | 0.87 | 2.42 | 0.03 | 0.87 | 0.28 | 1.66 |
+| morytania_forest | 0.04 | 1.57 | 9.08 | 6.32 | 1.31 | 1.56 | 0.04 | 0.47 | 0.30 | 1.69 |
+| morytania_swamp | 0.12 | 1.55 | 8.23 | 4.63 | 0.97 | 1.42 | 0.07 | 0.42 | 0.30 | 1.70 |
+| tirannwn_forest | 0.06 | 1.71 | 9.37 | 5.70 | 0.52 | 3.36 | 0.03 | 1.19 | 0.38 | 1.78 |
+| troll_country | 0.05 | 1.61 | 9.55 | 8.13 | 0.87 | 1.73 | 0.02 | 0.29 | 0.30 | 1.96 |
+| varlamore_savannah | 0.05 | 1.48 | 7.36 | 7.03 | 0.63 | 1.42 | 0.04 | 0.42 | 0.39 | 1.95 |
+| wild lands | 1.02 | 1.84 | 7.45 | 4.61 | 1.01 | 1.81 | 0.04 | 0.66 | 0.30 | 1.76 |
+| wilderness | 1.26 | 2.00 | 8.87 | 4.36 | 1.05 | 1.76 | 0.00 | 0.42 | 0.30 | 1.79 |
+| wilderness_volcanic | 0.63 | 1.86 | 9.65 | 6.76 | 1.27 | 2.17 | 0.00 | 0.42 | 0.32 | 5.25 |
+
+### Average of each stage, ms for one chunk, finished or not
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.01 | 0.56 | 3.67 | 2.56 | 0.46 | 1.09 | 0.03 | 0.26 | 0.02 | 0.16 |
+| **Overworld** | 0.27 | 3.90 | 10.22 | 3.72 | 0.41 | 2.70 | 0.03 | 0.39 | 0.03 | 0.17 |
+| Gielinor, 20 x 20 chunks | 0.04 | 0.55 | 3.12 | 2.01 | 0.42 | 1.46 | 0.02 | 0.29 | 0.02 | 0.12 |
+| Overworld, 20 x 20 chunks | 0.09 | 3.05 | 8.40 | 3.20 | 0.36 | 1.83 | 0.00 | 0.63 | 0.05 | 0.22 |
+| fossil_mushroom_forest | 0.00 | 0.50 | 3.17 | 2.26 | 0.25 | 1.10 | 0.00 | 0.28 | 0.02 | 0.14 |
+| fossil_tar_swamp | 0.00 | 0.55 | 2.84 | 2.09 | 0.55 | 0.79 | 0.07 | 0.24 | 0.02 | 0.12 |
+| fossil_valley | 0.00 | 0.51 | 2.88 | 2.26 | 0.67 | 0.92 | 0.03 | 0.29 | 0.02 | 0.12 |
+| fremennik_icelands | 0.00 | 0.52 | 3.64 | 3.27 | 0.38 | 1.01 | 0.02 | 0.16 | 0.02 | 0.13 |
+| fremennik_peaks | 0.00 | 0.51 | 4.85 | 4.01 | 0.56 | 1.22 | 0.03 | 0.19 | 0.02 | 0.32 |
+| gielinor_beach | 0.00 | 0.52 | 2.83 | 1.84 | 0.19 | 0.81 | 0.02 | 0.27 | 0.02 | 0.12 |
+| gielinor_ocean | 0.02 | 0.58 | 3.32 | 0.67 | 0.35 | 0.73 | 0.00 | 0.60 | 0.05 | 0.35 |
+| gielinor_river | 0.00 | 0.49 | 2.84 | 1.77 | 0.58 | 0.73 | 0.00 | 0.43 | 0.02 | 0.12 |
+| kandarin_woodlands | 0.01 | 0.55 | 5.91 | 2.83 | 0.46 | 1.44 | 0.04 | 0.25 | 0.02 | 0.14 |
+| karamja_jungle | 0.00 | 0.56 | 3.99 | 2.69 | 0.44 | 1.61 | 0.02 | 0.22 | 0.02 | 0.12 |
+| karamja_volcano | 0.00 | 0.58 | 3.92 | 3.59 | 0.52 | 0.91 | 0.00 | 0.42 | 0.02 | 0.12 |
+| kharidian_desert | 0.01 | 0.73 | 3.63 | 2.48 | 0.50 | 0.62 | 0.02 | 0.20 | 0.02 | 0.24 |
+| kharidian_oasis | 0.01 | 0.69 | 3.02 | 2.32 | 0.88 | 0.83 | 0.03 | 0.28 | 0.02 | 0.13 |
+| misthalin_plains | 0.00 | 0.53 | 3.83 | 3.25 | 0.54 | 0.96 | 0.04 | 0.23 | 0.02 | 0.12 |
+| misthalin_woods | 0.03 | 0.54 | 2.95 | 2.43 | 0.39 | 1.55 | 0.03 | 0.29 | 0.02 | 0.12 |
+| morytania_forest | 0.00 | 0.51 | 4.04 | 2.81 | 0.58 | 1.00 | 0.04 | 0.21 | 0.02 | 0.12 |
+| morytania_swamp | 0.01 | 0.51 | 3.66 | 2.06 | 0.43 | 0.91 | 0.07 | 0.18 | 0.02 | 0.12 |
+| tirannwn_forest | 0.00 | 0.56 | 4.17 | 2.53 | 0.23 | 2.15 | 0.03 | 0.23 | 0.03 | 0.13 |
+| troll_country | 0.00 | 0.53 | 4.25 | 3.61 | 0.39 | 1.11 | 0.02 | 0.19 | 0.02 | 0.14 |
+| varlamore_savannah | 0.00 | 0.48 | 3.27 | 3.12 | 0.28 | 0.91 | 0.04 | 0.24 | 0.03 | 0.14 |
+| wild lands | 0.06 | 0.60 | 3.31 | 2.05 | 0.45 | 1.16 | 0.04 | 0.24 | 0.02 | 0.13 |
+| wilderness | 0.07 | 0.65 | 3.94 | 1.94 | 0.46 | 1.13 | 0.00 | 0.32 | 0.02 | 0.13 |
+| wilderness_volcanic | 0.04 | 0.61 | 4.29 | 3.00 | 0.56 | 1.39 | 0.00 | 0.32 | 0.02 | 0.37 |
+
+### Features of all lands, average ms per finished chunk and highest in one land
+
+| feature | average | highest |
+|---|---|---|
+| wildycraft:ore_dirt | 0.240 | 0.33 in fremennik_icelands |
+| minecraft:freeze_top_layer | 0.134 | 0.28 in fremennik_icelands |
+| wildycraft:ore_gravel | 0.116 | 0.16 in fremennik_icelands |
+| wildycraft:ore_coal | 0.085 | 0.10 in fremennik_icelands |
+| wildycraft:grove_kandarin | 0.080 | 1.06 in kandarin_woodlands |
+| wildycraft:grove_tirannwn | 0.076 | 1.75 in tirannwn_forest |
+| wildycraft:trees_misthalin_woods | 0.058 | 1.34 in misthalin_woods |
+| wildycraft:fossil_island | 0.057 | 0.54 in fossil_mushroom_forest |
+| wildycraft:troll_rock | 0.055 | 0.71 in fremennik_peaks |
+| minecraft:patch_grass_jungle | 0.054 | 0.32 in fossil_valley |
+| wildycraft:spring_water | 0.043 | 0.05 in fremennik_icelands |
+| wildycraft:ore_iron | 0.043 | 0.05 in fremennik_icelands |
+| wildycraft:ore_emerald | 0.035 | 0.21 in wilderness_volcanic |
+| wildycraft:grove_karamja_jungle | 0.032 | 0.74 in karamja_jungle |
+| wildycraft:warzone | 0.031 | 0.39 in wilderness |
+| wildycraft:lake_water | 0.028 | 0.10 in fremennik_icelands |
+| wildycraft:lava_crack | 0.025 | 0.36 in wilderness |
+| wildycraft:snow_drift | 0.022 | 0.17 in troll_country |
+| wildycraft:grove_morytania_forest | 0.020 | 0.45 in morytania_forest |
+| minecraft:seagrass_normal | 0.019 | 0.34 in gielinor_ocean |
+| wildycraft:grove_karamja_undergrowth | 0.018 | 0.41 in karamja_jungle |
+| wildycraft:ore_copper | 0.017 | 0.02 in tirannwn_forest |
+| wildycraft:spring_lava | 0.017 | 0.02 in fremennik_icelands |
+| minecraft:amethyst_geode | 0.017 | 0.39 in tirannwn_forest |
+| wildycraft:lake_lava | 0.017 | 0.04 in kharidian_desert |
+| wildycraft:ore_redstone | 0.015 | 0.02 in morytania_swamp |
+| minecraft:patch_grass_normal | 0.014 | 0.11 in morytania_swamp |
+| minecraft:disk_sand | 0.014 | 0.16 in gielinor_river |
+| wildycraft:grove_morytania_swamp | 0.013 | 0.29 in morytania_swamp |
+| minecraft:patch_grass_savanna | 0.012 | 0.26 in varlamore_savannah |
+
+## a4942bdf, neoforge:1.21.1, one run
+
+| | finished chunks per second | work, ms per finished chunk | CPU ms per finished chunk | serial work, ms per finished chunk | serial thread busy | serial limit, chunks per second | MB per finished chunk |
+|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 86.2 | 23.30 | 30.0 | 8.76 | 76% | 114 | 16.8 |
+| **Overworld** | 39.7 | 79.03 | 90.8 | 18.16 | 72% | 55 | 30.4 |
+| Gielinor, 20 x 20 chunks | 148.1 | 13.37 | 17.8 | 5.39 | 80% | 185 | 10.0 |
+| Overworld, 20 x 20 chunks | 82.5 | 38.05 | 40.9 | 8.45 | 70% | 118 | 16.0 |
+| fossil_mushroom_forest | 97.9 | 19.70 | 25.0 | 7.33 | 72% | 136 | 16.0 |
+| fossil_tar_swamp | 100.3 | 23.63 | 31.7 | 6.98 | 70% | 143 | 15.6 |
+| fossil_valley | 93.4 | 21.00 | 26.1 | 7.78 | 73% | 129 | 15.0 |
+| fremennik_icelands | 80.1 | 27.19 | 31.1 | 9.51 | 76% | 105 | 17.8 |
+| fremennik_peaks | 66.3 | 26.40 | 32.5 | 12.30 | 82% | 81 | 21.3 |
+| gielinor_beach | 122.4 | 19.81 | 22.7 | 5.81 | 71% | 172 | 14.1 |
+| gielinor_ocean | 175.8 | 16.04 | 18.8 | 3.16 | 56% | 316 | 10.3 |
+| gielinor_river | 104.2 | 20.60 | 26.6 | 6.59 | 69% | 152 | 14.2 |
+| kandarin_woodlands | 74.4 | 24.04 | 37.5 | 10.22 | 76% | 98 | 18.7 |
+| karamja_jungle | 77.5 | 24.20 | 33.1 | 10.06 | 78% | 99 | 18.7 |
+| karamja_volcano | 72.2 | 26.68 | 31.6 | 10.72 | 77% | 93 | 20.4 |
+| kharidian_desert | 92.4 | 23.04 | 30.2 | 7.89 | 73% | 127 | 15.3 |
+| kharidian_oasis | 87.9 | 21.22 | 27.2 | 8.56 | 75% | 117 | 15.4 |
+| misthalin_plains | 72.7 | 23.94 | 34.8 | 10.84 | 79% | 92 | 17.1 |
+| misthalin_woods | 74.5 | 23.15 | 31.6 | 9.92 | 74% | 101 | 16.4 |
+| morytania_forest | 85.6 | 22.74 | 30.8 | 9.14 | 78% | 109 | 17.9 |
+| morytania_swamp | 103.6 | 20.86 | 27.3 | 7.23 | 75% | 138 | 14.4 |
+| tirannwn_forest | 75.7 | 24.74 | 32.7 | 9.83 | 74% | 102 | 18.0 |
+| troll_country | 72.6 | 29.76 | 33.8 | 10.82 | 79% | 92 | 20.3 |
+| varlamore_savannah | 89.0 | 25.60 | 28.6 | 8.91 | 79% | 112 | 17.7 |
+| wild lands | 89.6 | 22.42 | 33.0 | 8.82 | 79% | 113 | 16.8 |
+| wilderness | 89.1 | 22.65 | 30.2 | 8.42 | 75% | 119 | 14.8 |
+| wilderness_volcanic | 75.0 | 26.41 | 33.9 | 10.71 | 80% | 93 | 19.8 |
+
+### Work by stage, ms per finished chunk
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.22 | 1.86 | 10.42 | 5.79 | 0.98 | 1.75 | 0.02 | 0.58 | 1.67 | 0.00 |
+| **Overworld** | 4.18 | 10.22 | 47.94 | 8.47 | 1.15 | 4.33 | 0.03 | 0.88 | 1.83 | 0.00 |
+| Gielinor, 20 x 20 chunks | 0.23 | 0.93 | 5.98 | 2.87 | 0.56 | 1.71 | 0.02 | 0.59 | 0.47 | 0.00 |
+| Overworld, 20 x 20 chunks | 0.75 | 5.13 | 22.99 | 4.71 | 0.70 | 2.29 | 0.00 | 0.89 | 0.59 | 0.00 |
+| fossil_mushroom_forest | 0.05 | 1.71 | 8.38 | 5.00 | 0.52 | 1.75 | 0.00 | 0.70 | 1.58 | 0.00 |
+| fossil_tar_swamp | 0.05 | 1.80 | 12.95 | 4.66 | 1.11 | 1.09 | 0.06 | 0.35 | 1.56 | 0.00 |
+| fossil_valley | 0.06 | 1.83 | 9.07 | 4.78 | 1.42 | 1.49 | 0.03 | 0.72 | 1.60 | 0.00 |
+| fremennik_icelands | 0.05 | 1.70 | 13.92 | 7.19 | 0.74 | 1.50 | 0.02 | 0.31 | 1.75 | 0.00 |
+| fremennik_peaks | 0.04 | 1.48 | 10.62 | 9.03 | 1.23 | 1.98 | 0.03 | 0.36 | 1.63 | 0.00 |
+| gielinor_beach | 0.06 | 2.18 | 9.66 | 4.03 | 0.41 | 1.30 | 0.02 | 0.39 | 1.77 | 0.00 |
+| gielinor_ocean | 0.26 | 1.81 | 8.77 | 1.16 | 0.57 | 1.17 | 0.00 | 0.81 | 1.48 | 0.00 |
+| gielinor_river | 0.06 | 1.97 | 9.78 | 4.11 | 1.23 | 1.19 | 0.00 | 0.68 | 1.59 | 0.00 |
+| kandarin_woodlands | 0.20 | 1.77 | 9.74 | 6.69 | 1.05 | 2.24 | 0.03 | 0.71 | 1.61 | 0.00 |
+| karamja_jungle | 0.04 | 1.74 | 8.78 | 6.40 | 0.93 | 2.66 | 0.02 | 0.84 | 2.78 | 0.00 |
+| karamja_volcano | 0.06 | 1.86 | 11.96 | 7.91 | 1.15 | 1.60 | 0.00 | 0.58 | 1.55 | 0.00 |
+| kharidian_desert | 0.10 | 4.18 | 9.14 | 5.64 | 1.10 | 1.03 | 0.02 | 0.24 | 1.58 | 0.00 |
+| kharidian_oasis | 0.11 | 2.06 | 8.53 | 5.26 | 1.85 | 1.32 | 0.01 | 0.56 | 1.51 | 0.00 |
+| misthalin_plains | 0.05 | 1.58 | 9.30 | 7.83 | 1.27 | 1.66 | 0.03 | 0.47 | 1.75 | 0.00 |
+| misthalin_woods | 0.55 | 1.49 | 9.12 | 5.74 | 0.92 | 2.68 | 0.03 | 0.95 | 1.67 | 0.00 |
+| morytania_forest | 0.05 | 1.60 | 9.73 | 6.35 | 1.20 | 1.49 | 0.04 | 0.58 | 1.70 | 0.00 |
+| morytania_swamp | 0.14 | 1.78 | 9.90 | 4.72 | 0.88 | 1.43 | 0.06 | 0.48 | 1.47 | 0.00 |
+| tirannwn_forest | 0.06 | 1.48 | 10.61 | 5.75 | 0.49 | 3.51 | 0.02 | 1.16 | 1.66 | 0.00 |
+| troll_country | 0.05 | 1.40 | 15.61 | 8.17 | 0.80 | 1.77 | 0.02 | 0.32 | 1.61 | 0.00 |
+| varlamore_savannah | 0.05 | 1.57 | 13.08 | 6.77 | 0.58 | 1.47 | 0.04 | 0.41 | 1.62 | 0.00 |
+| wild lands | 1.00 | 1.86 | 9.49 | 4.98 | 0.97 | 1.83 | 0.03 | 0.79 | 1.46 | 0.00 |
+| wilderness | 1.25 | 1.98 | 10.20 | 4.36 | 0.98 | 1.83 | 0.00 | 0.48 | 1.57 | 0.00 |
+| wilderness_volcanic | 0.68 | 1.92 | 11.38 | 6.73 | 1.18 | 2.13 | 0.00 | 0.46 | 1.93 | 0.00 |
+
+### Average of each stage, ms for one chunk, finished or not
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.01 | 0.61 | 4.63 | 2.58 | 0.44 | 1.12 | 0.02 | 0.27 | 0.12 | 0.00 |
+| **Overworld** | 0.24 | 3.34 | 21.31 | 3.76 | 0.51 | 2.77 | 0.03 | 0.41 | 0.13 | 0.00 |
+| Gielinor, 20 x 20 chunks | 0.04 | 0.55 | 4.15 | 2.00 | 0.39 | 1.42 | 0.02 | 0.35 | 0.11 | 0.00 |
+| Overworld, 20 x 20 chunks | 0.12 | 3.04 | 15.96 | 3.27 | 0.49 | 1.89 | 0.00 | 0.58 | 0.13 | 0.00 |
+| fossil_mushroom_forest | 0.00 | 0.56 | 3.72 | 2.22 | 0.23 | 1.12 | 0.00 | 0.24 | 0.11 | 0.00 |
+| fossil_tar_swamp | 0.00 | 0.59 | 5.75 | 2.07 | 0.50 | 0.70 | 0.06 | 0.24 | 0.11 | 0.00 |
+| fossil_valley | 0.00 | 0.60 | 4.03 | 2.12 | 0.63 | 0.95 | 0.03 | 0.31 | 0.11 | 0.00 |
+| fremennik_icelands | 0.00 | 0.55 | 6.19 | 3.20 | 0.33 | 0.96 | 0.02 | 0.20 | 0.12 | 0.00 |
+| fremennik_peaks | 0.00 | 0.48 | 4.72 | 4.01 | 0.54 | 1.27 | 0.03 | 0.23 | 0.12 | 0.00 |
+| gielinor_beach | 0.00 | 0.71 | 4.29 | 1.79 | 0.18 | 0.83 | 0.02 | 0.25 | 0.13 | 0.00 |
+| gielinor_ocean | 0.02 | 0.59 | 3.90 | 0.51 | 0.25 | 0.75 | 0.00 | 0.57 | 0.11 | 0.00 |
+| gielinor_river | 0.00 | 0.64 | 4.35 | 1.82 | 0.55 | 0.76 | 0.00 | 0.43 | 0.11 | 0.00 |
+| kandarin_woodlands | 0.01 | 0.58 | 4.33 | 2.97 | 0.47 | 1.44 | 0.03 | 0.26 | 0.11 | 0.00 |
+| karamja_jungle | 0.00 | 0.57 | 3.90 | 2.84 | 0.41 | 1.71 | 0.02 | 0.20 | 0.13 | 0.00 |
+| karamja_volcano | 0.00 | 0.61 | 5.32 | 3.52 | 0.51 | 1.02 | 0.00 | 0.45 | 0.11 | 0.00 |
+| kharidian_desert | 0.01 | 1.37 | 4.06 | 2.51 | 0.49 | 0.66 | 0.02 | 0.19 | 0.11 | 0.00 |
+| kharidian_oasis | 0.01 | 0.67 | 3.79 | 2.34 | 0.82 | 0.84 | 0.01 | 0.28 | 0.11 | 0.00 |
+| misthalin_plains | 0.00 | 0.51 | 4.13 | 3.48 | 0.56 | 1.06 | 0.03 | 0.25 | 0.12 | 0.00 |
+| misthalin_woods | 0.03 | 0.49 | 4.05 | 2.55 | 0.41 | 1.72 | 0.03 | 0.33 | 0.12 | 0.00 |
+| morytania_forest | 0.00 | 0.52 | 4.32 | 2.82 | 0.53 | 0.96 | 0.04 | 0.27 | 0.12 | 0.00 |
+| morytania_swamp | 0.01 | 0.58 | 4.40 | 2.10 | 0.39 | 0.92 | 0.06 | 0.18 | 0.10 | 0.00 |
+| tirannwn_forest | 0.00 | 0.48 | 4.71 | 2.55 | 0.22 | 2.25 | 0.02 | 0.24 | 0.12 | 0.00 |
+| troll_country | 0.00 | 0.46 | 6.94 | 3.63 | 0.36 | 1.13 | 0.02 | 0.23 | 0.11 | 0.00 |
+| varlamore_savannah | 0.00 | 0.51 | 5.82 | 3.01 | 0.26 | 0.94 | 0.04 | 0.24 | 0.12 | 0.00 |
+| wild lands | 0.06 | 0.61 | 4.22 | 2.22 | 0.43 | 1.17 | 0.03 | 0.29 | 0.10 | 0.00 |
+| wilderness | 0.07 | 0.65 | 4.53 | 1.94 | 0.44 | 1.17 | 0.00 | 0.30 | 0.11 | 0.00 |
+| wilderness_volcanic | 0.04 | 0.63 | 5.06 | 2.99 | 0.52 | 1.36 | 0.00 | 0.28 | 0.14 | 0.00 |
+
+### Features of all lands, average ms per finished chunk and highest in one land
+
+| feature | average | highest |
+|---|---|---|
+| wildycraft:ore_dirt | 0.239 | 0.31 in fremennik_icelands |
+| minecraft:freeze_top_layer | 0.138 | 0.27 in fremennik_peaks |
+| wildycraft:ore_gravel | 0.115 | 0.15 in karamja_jungle |
+| wildycraft:ore_coal | 0.084 | 0.10 in fremennik_peaks |
+| wildycraft:grove_kandarin | 0.081 | 1.06 in kandarin_woodlands |
+| wildycraft:grove_tirannwn | 0.077 | 1.78 in tirannwn_forest |
+| wildycraft:trees_misthalin_woods | 0.063 | 1.44 in misthalin_woods |
+| minecraft:patch_grass_jungle | 0.061 | 0.35 in fossil_valley |
+| wildycraft:troll_rock | 0.056 | 0.74 in fremennik_peaks |
+| wildycraft:fossil_island | 0.052 | 0.54 in fossil_mushroom_forest |
+| wildycraft:spring_water | 0.046 | 0.05 in karamja_jungle |
+| wildycraft:ore_iron | 0.042 | 0.04 in misthalin_woods |
+| wildycraft:ore_emerald | 0.036 | 0.21 in wilderness_volcanic |
+| wildycraft:grove_karamja_jungle | 0.034 | 0.78 in karamja_jungle |
+| wildycraft:lake_water | 0.031 | 0.10 in fremennik_icelands |
+| wildycraft:warzone | 0.031 | 0.40 in wilderness |
+| wildycraft:lava_crack | 0.027 | 0.38 in wilderness |
+| minecraft:amethyst_geode | 0.024 | 0.54 in tirannwn_forest |
+| wildycraft:snow_drift | 0.023 | 0.18 in troll_country |
+| minecraft:seagrass_normal | 0.020 | 0.36 in gielinor_ocean |
+| wildycraft:grove_karamja_undergrowth | 0.019 | 0.44 in karamja_jungle |
+| wildycraft:lake_lava | 0.019 | 0.04 in kharidian_desert |
+| wildycraft:spring_lava | 0.018 | 0.02 in misthalin_woods |
+| wildycraft:ore_copper | 0.017 | 0.02 in misthalin_woods |
+| wildycraft:grove_morytania_forest | 0.017 | 0.40 in morytania_forest |
+| minecraft:disk_sand | 0.016 | 0.18 in gielinor_river |
+| wildycraft:ore_redstone | 0.015 | 0.02 in karamja_volcano |
+| minecraft:patch_grass_normal | 0.014 | 0.12 in morytania_swamp |
+| wildycraft:grove_morytania_swamp | 0.013 | 0.30 in morytania_swamp |
+| minecraft:patch_grass_savanna | 0.013 | 0.29 in varlamore_savannah |
+
+## a4942bdf, forge:1.20.1, one run
+
+| | finished chunks per second | work, ms per finished chunk | CPU ms per finished chunk | serial work, ms per finished chunk | serial thread busy | serial limit, chunks per second | MB per finished chunk |
+|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 76.0 | 24.44 | 34.8 | 9.95 | 76% | 101 | 18.3 |
+| **Overworld** | 42.2 | 70.91 | 89.7 | 17.93 | 76% | 56 | 29.9 |
+| Gielinor, 20 x 20 chunks | 135.3 | 14.71 | 22.6 | 5.86 | 79% | 171 | 10.7 |
+| Overworld, 20 x 20 chunks | 83.9 | 40.87 | 46.5 | 8.76 | 74% | 114 | 16.7 |
+| fossil_mushroom_forest | 87.8 | 22.34 | 29.8 | 8.10 | 71% | 123 | 17.5 |
+| fossil_tar_swamp | 74.8 | 22.48 | 33.4 | 9.98 | 75% | 100 | 17.0 |
+| fossil_valley | 87.2 | 20.42 | 28.9 | 8.19 | 71% | 122 | 16.2 |
+| fremennik_icelands | 69.5 | 24.58 | 38.1 | 10.64 | 74% | 94 | 19.4 |
+| fremennik_peaks | 56.7 | 31.28 | 43.3 | 14.06 | 80% | 71 | 22.7 |
+| gielinor_beach | 100.3 | 20.84 | 40.3 | 6.59 | 66% | 152 | 15.5 |
+| gielinor_ocean | 158.0 | 18.39 | 24.5 | 3.15 | 50% | 317 | 11.8 |
+| gielinor_river | 92.4 | 21.72 | 28.6 | 7.74 | 71% | 129 | 15.7 |
+| kandarin_woodlands | 63.3 | 27.15 | 37.2 | 12.46 | 79% | 80 | 20.3 |
+| karamja_jungle | 69.5 | 26.24 | 37.2 | 10.88 | 76% | 92 | 20.5 |
+| karamja_volcano | 66.2 | 28.31 | 36.2 | 11.87 | 79% | 84 | 22.1 |
+| kharidian_desert | 87.2 | 22.20 | 30.8 | 8.32 | 73% | 120 | 16.9 |
+| kharidian_oasis | 75.2 | 24.98 | 33.0 | 10.10 | 76% | 99 | 17.0 |
+| misthalin_plains | 69.1 | 24.42 | 37.0 | 10.92 | 76% | 92 | 18.2 |
+| misthalin_woods | 73.0 | 24.51 | 34.2 | 10.54 | 77% | 95 | 18.0 |
+| morytania_forest | 67.8 | 25.87 | 36.2 | 11.88 | 81% | 84 | 19.5 |
+| morytania_swamp | 94.7 | 21.28 | 30.9 | 7.75 | 73% | 129 | 16.0 |
+| tirannwn_forest | 70.6 | 26.40 | 35.9 | 10.93 | 77% | 92 | 19.9 |
+| troll_country | 65.1 | 28.01 | 38.6 | 12.20 | 79% | 82 | 22.0 |
+| varlamore_savannah | 79.8 | 23.58 | 30.3 | 9.84 | 79% | 102 | 19.3 |
+| wild lands | 77.8 | 24.26 | 34.4 | 10.22 | 79% | 98 | 18.4 |
+| wilderness | 75.3 | 22.79 | 41.7 | 9.82 | 74% | 102 | 16.4 |
+| wilderness_volcanic | 64.5 | 30.10 | 38.9 | 12.63 | 81% | 79 | 21.4 |
+
+### Work by stage, ms per finished chunk
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.23 | 1.88 | 10.13 | 6.57 | 0.97 | 2.14 | 0.04 | 0.69 | 1.79 | 0.00 |
+| **Overworld** | 2.85 | 9.74 | 40.29 | 9.93 | 1.20 | 3.91 | 0.04 | 1.08 | 1.86 | 0.00 |
+| Gielinor, 20 x 20 chunks | 0.14 | 1.03 | 6.63 | 3.29 | 0.56 | 1.84 | 0.03 | 0.70 | 0.50 | 0.00 |
+| Overworld, 20 x 20 chunks | 0.51 | 4.52 | 26.00 | 5.50 | 0.70 | 2.04 | 0.01 | 1.01 | 0.58 | 0.00 |
+| fossil_mushroom_forest | 0.05 | 1.89 | 9.59 | 5.72 | 0.51 | 1.80 | 0.01 | 0.84 | 1.92 | 0.00 |
+| fossil_tar_swamp | 0.05 | 1.79 | 8.60 | 5.27 | 1.08 | 3.48 | 0.10 | 0.45 | 1.67 | 0.00 |
+| fossil_valley | 0.06 | 1.84 | 8.05 | 5.21 | 1.39 | 1.48 | 0.04 | 0.81 | 1.54 | 0.00 |
+| fremennik_icelands | 0.06 | 1.62 | 10.34 | 8.37 | 0.73 | 1.47 | 0.02 | 0.31 | 1.67 | 0.00 |
+| fremennik_peaks | 0.04 | 1.68 | 13.42 | 10.93 | 1.17 | 1.87 | 0.04 | 0.37 | 1.75 | 0.00 |
+| gielinor_beach | 0.07 | 2.11 | 10.02 | 4.69 | 0.45 | 1.34 | 0.04 | 0.52 | 1.59 | 0.00 |
+| gielinor_ocean | 0.25 | 2.84 | 9.75 | 1.26 | 0.59 | 1.04 | 0.01 | 0.94 | 1.70 | 0.00 |
+| gielinor_river | 0.06 | 1.99 | 9.74 | 4.56 | 1.23 | 1.87 | 0.01 | 0.75 | 1.51 | 0.00 |
+| kandarin_woodlands | 0.21 | 1.82 | 9.85 | 7.46 | 1.12 | 3.60 | 0.06 | 0.86 | 2.15 | 0.00 |
+| karamja_jungle | 0.04 | 1.79 | 10.94 | 7.19 | 0.91 | 2.70 | 0.04 | 1.06 | 1.56 | 0.00 |
+| karamja_volcano | 0.05 | 1.77 | 12.17 | 9.19 | 1.08 | 1.53 | 0.01 | 0.64 | 1.85 | 0.00 |
+| kharidian_desert | 0.06 | 2.37 | 9.71 | 6.20 | 1.03 | 0.99 | 0.04 | 0.30 | 1.50 | 0.00 |
+| kharidian_oasis | 0.08 | 2.50 | 9.87 | 5.84 | 1.83 | 2.32 | 0.03 | 0.68 | 1.83 | 0.00 |
+| misthalin_plains | 0.06 | 1.59 | 9.82 | 8.13 | 1.14 | 1.55 | 0.05 | 0.55 | 1.53 | 0.00 |
+| misthalin_woods | 0.54 | 1.69 | 9.55 | 6.10 | 0.81 | 3.05 | 0.04 | 1.19 | 1.54 | 0.00 |
+| morytania_forest | 0.06 | 1.67 | 10.00 | 7.62 | 1.22 | 2.95 | 0.03 | 0.69 | 1.63 | 0.00 |
+| morytania_swamp | 0.15 | 1.67 | 9.70 | 5.19 | 0.89 | 1.41 | 0.10 | 0.56 | 1.61 | 0.00 |
+| tirannwn_forest | 0.06 | 1.66 | 10.67 | 6.67 | 0.51 | 3.65 | 0.04 | 1.52 | 1.62 | 0.00 |
+| troll_country | 0.06 | 1.66 | 12.27 | 9.59 | 0.82 | 1.69 | 0.03 | 0.33 | 1.54 | 0.00 |
+| varlamore_savannah | 0.06 | 1.65 | 9.98 | 7.67 | 0.60 | 1.46 | 0.06 | 0.50 | 1.60 | 0.00 |
+| wild lands | 1.02 | 1.94 | 9.59 | 5.17 | 1.00 | 2.99 | 0.04 | 0.98 | 1.54 | 0.00 |
+| wilderness | 1.41 | 1.87 | 8.88 | 5.13 | 1.08 | 2.20 | 0.02 | 0.56 | 1.65 | 0.00 |
+| wilderness_volcanic | 0.69 | 1.86 | 10.44 | 7.94 | 1.19 | 2.80 | 0.01 | 0.50 | 4.67 | 0.00 |
+
+### Average of each stage, ms for one chunk, finished or not
+
+| | structures | biomes | noise | surface | carvers | features | mobs | light | save | write |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Gielinor, all lands** | 0.01 | 0.61 | 4.50 | 2.92 | 0.43 | 1.37 | 0.04 | 0.25 | 0.12 | 0.00 |
+| **Overworld** | 0.17 | 3.18 | 17.91 | 4.41 | 0.53 | 2.50 | 0.04 | 0.37 | 0.13 | 0.00 |
+| Gielinor, 20 x 20 chunks | 0.02 | 0.61 | 4.60 | 2.28 | 0.39 | 1.52 | 0.03 | 0.37 | 0.12 | 0.00 |
+| Overworld, 20 x 20 chunks | 0.08 | 2.67 | 18.06 | 3.82 | 0.49 | 1.69 | 0.01 | 0.71 | 0.14 | 0.00 |
+| fossil_mushroom_forest | 0.00 | 0.62 | 4.26 | 2.54 | 0.23 | 1.15 | 0.01 | 0.29 | 0.14 | 0.00 |
+| fossil_tar_swamp | 0.00 | 0.58 | 3.82 | 2.34 | 0.48 | 2.23 | 0.10 | 0.22 | 0.12 | 0.00 |
+| fossil_valley | 0.00 | 0.60 | 3.58 | 2.32 | 0.62 | 0.94 | 0.04 | 0.28 | 0.11 | 0.00 |
+| fremennik_icelands | 0.00 | 0.53 | 4.60 | 3.72 | 0.32 | 0.94 | 0.02 | 0.15 | 0.12 | 0.00 |
+| fremennik_peaks | 0.00 | 0.55 | 5.97 | 4.86 | 0.52 | 1.20 | 0.04 | 0.16 | 0.12 | 0.00 |
+| gielinor_beach | 0.00 | 0.69 | 4.45 | 2.08 | 0.20 | 0.86 | 0.04 | 0.22 | 0.11 | 0.00 |
+| gielinor_ocean | 0.02 | 0.93 | 4.33 | 0.56 | 0.26 | 0.66 | 0.01 | 0.52 | 0.12 | 0.00 |
+| gielinor_river | 0.00 | 0.65 | 4.33 | 2.03 | 0.55 | 1.20 | 0.01 | 0.44 | 0.11 | 0.00 |
+| kandarin_woodlands | 0.01 | 0.60 | 4.38 | 3.32 | 0.50 | 2.30 | 0.06 | 0.23 | 0.15 | 0.00 |
+| karamja_jungle | 0.00 | 0.59 | 4.86 | 3.20 | 0.41 | 1.73 | 0.04 | 0.22 | 0.11 | 0.00 |
+| karamja_volcano | 0.00 | 0.58 | 5.41 | 4.09 | 0.48 | 0.98 | 0.01 | 0.35 | 0.13 | 0.00 |
+| kharidian_desert | 0.00 | 0.77 | 4.32 | 2.75 | 0.46 | 0.63 | 0.04 | 0.15 | 0.11 | 0.00 |
+| kharidian_oasis | 0.00 | 0.82 | 4.39 | 2.60 | 0.81 | 1.49 | 0.03 | 0.27 | 0.13 | 0.00 |
+| misthalin_plains | 0.00 | 0.52 | 4.36 | 3.62 | 0.50 | 0.99 | 0.05 | 0.21 | 0.11 | 0.00 |
+| misthalin_woods | 0.03 | 0.55 | 4.24 | 2.71 | 0.36 | 1.95 | 0.04 | 0.30 | 0.11 | 0.00 |
+| morytania_forest | 0.00 | 0.55 | 4.45 | 3.39 | 0.54 | 1.89 | 0.03 | 0.23 | 0.12 | 0.00 |
+| morytania_swamp | 0.01 | 0.55 | 4.31 | 2.31 | 0.40 | 0.90 | 0.10 | 0.18 | 0.11 | 0.00 |
+| tirannwn_forest | 0.00 | 0.54 | 4.74 | 2.96 | 0.23 | 2.34 | 0.04 | 0.22 | 0.12 | 0.00 |
+| troll_country | 0.00 | 0.54 | 5.46 | 4.26 | 0.37 | 1.08 | 0.03 | 0.16 | 0.11 | 0.00 |
+| varlamore_savannah | 0.00 | 0.54 | 4.44 | 3.41 | 0.27 | 0.93 | 0.06 | 0.23 | 0.11 | 0.00 |
+| wild lands | 0.06 | 0.63 | 4.26 | 2.30 | 0.44 | 1.91 | 0.04 | 0.28 | 0.11 | 0.00 |
+| wilderness | 0.08 | 0.61 | 3.95 | 2.28 | 0.48 | 1.41 | 0.02 | 0.25 | 0.12 | 0.00 |
+| wilderness_volcanic | 0.04 | 0.61 | 4.64 | 3.53 | 0.53 | 1.79 | 0.01 | 0.25 | 0.16 | 0.00 |
+
+### Features of all lands, average ms per finished chunk and highest in one land
+
+| feature | average | highest |
+|---|---|---|
+| wildycraft:ore_dirt | 0.234 | 0.33 in kandarin_woodlands |
+| wildycraft:grove_kandarin | 0.189 | 2.37 in kandarin_woodlands |
+| wildycraft:fossil_island | 0.161 | 2.56 in fossil_tar_swamp |
+| minecraft:freeze_top_layer | 0.144 | 0.27 in fremennik_peaks |
+| wildycraft:ore_gravel | 0.111 | 0.16 in karamja_jungle |
+| wildycraft:trees_misthalin_woods | 0.085 | 1.97 in misthalin_woods |
+| wildycraft:grove_tirannwn | 0.081 | 1.87 in tirannwn_forest |
+| wildycraft:ore_coal | 0.080 | 0.10 in troll_country |
+| wildycraft:grove_morytania_forest | 0.077 | 1.76 in morytania_forest |
+| wildycraft:footpath | 0.064 | 0.75 in gielinor_river |
+| minecraft:patch_grass_jungle | 0.062 | 0.36 in fossil_valley |
+| wildycraft:grove_kharidian_oasis | 0.055 | 1.26 in kharidian_oasis |
+| wildycraft:troll_rock | 0.051 | 0.68 in fremennik_peaks |
+| wildycraft:ore_iron | 0.042 | 0.04 in troll_country |
+| wildycraft:spring_water | 0.041 | 0.05 in karamja_jungle |
+| wildycraft:grove_karamja_jungle | 0.034 | 0.79 in karamja_jungle |
+| wildycraft:warzone | 0.031 | 0.42 in wilderness |
+| wildycraft:lake_water | 0.030 | 0.09 in fremennik_icelands |
+| wildycraft:ore_emerald | 0.030 | 0.17 in wilderness_volcanic |
+| wildycraft:lava_crack | 0.028 | 0.41 in wilderness |
+| minecraft:amethyst_geode | 0.023 | 0.54 in tirannwn_forest |
+| wildycraft:snow_drift | 0.022 | 0.18 in troll_country |
+| wildycraft:grove_karamja_undergrowth | 0.020 | 0.46 in karamja_jungle |
+| minecraft:seagrass_normal | 0.019 | 0.35 in gielinor_ocean |
+| wildycraft:lake_lava | 0.018 | 0.04 in misthalin_woods |
+| wildycraft:spring_lava | 0.016 | 0.02 in kandarin_woodlands |
+| wildycraft:ore_copper | 0.016 | 0.02 in tirannwn_forest |
+| minecraft:patch_grass_normal | 0.016 | 0.12 in morytania_swamp |
+| wildycraft:ore_redstone | 0.015 | 0.02 in wilderness |
+| minecraft:disk_sand | 0.014 | 0.17 in gielinor_river |
