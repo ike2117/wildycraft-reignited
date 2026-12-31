@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -24,6 +25,7 @@ import java.util.function.IntBinaryOperator;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -172,6 +174,40 @@ final class GielinorFootpathTests {
         }
         visits.forEach(CompletableFuture::join);
         return new WeakReference<>(state);
+    }
+
+    /** A world that stays open lets go of what belonged to threads that have ended, and still gives those that run what they had. */
+    static void threadsEnd(QaServerContext q) throws ReflectiveOperationException {
+        Object owner = make("OwnPerThread", new Class<?>[] {Supplier.class}, (Supplier<Object>) Object::new);
+        Object own = QaReflect.call(owner, "get");
+        List<WeakReference<Object>> ended = IntStream.range(0, ASKING).mapToObj(i -> new WeakReference<>(elsewhere(owner))).toList();
+        for (int i = 0; i < COLLECTIONS && ended.stream().anyMatch(thing -> thing.get() != null); i++) {
+            System.gc();
+            q.ticks(1);
+            // Whoever comes next clears out what is left.
+            elsewhere(owner);
+        }
+        QaServerContext.check(ended.stream().allMatch(thing -> thing.get() == null), "what ended threads had is still in memory");
+        QaServerContext.check(QaReflect.call(owner, "get") == own, "a thread that still runs has lost what it had");
+    }
+
+    /** What a thread that ends right after it is given by an {@code OwnPerThread}. */
+    private static Object elsewhere(Object owner) {
+        Object[] given = new Object[1];
+        Thread thread = new Thread(() -> {
+            try {
+                given[0] = QaReflect.call(owner, "get");
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        return Objects.requireNonNull(given[0]);
     }
 
     private static Object make(String name, Class<?>[] takes, Object... with) throws ReflectiveOperationException {

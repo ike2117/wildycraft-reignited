@@ -73,6 +73,7 @@ final class QaTests {
         tests.put("gielinor.banks", server.get("gielinor.banks")::run);
         tests.put("gielinor.footpaths", server.get("gielinor.footpaths")::run);
         tests.put("gielinor.closed_worlds", server.get("gielinor.closed_worlds")::run);
+        tests.put("gielinor.threads_end", server.get("gielinor.threads_end")::run);
         tests.put("gielinor.planning_ends", server.get("gielinor.planning_ends")::run);
         tests.put("gielinor.footpaths_from_castle", server.get("gielinor.footpaths_from_castle")::run);
         tests.put("gielinor.footpaths_walked", server.get("gielinor.footpaths_walked")::run);

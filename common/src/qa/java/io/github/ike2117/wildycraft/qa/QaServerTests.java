@@ -26,6 +26,7 @@ final class QaServerTests {
         tests.put("gielinor.banks", GielinorBankTests::banks);
         tests.put("gielinor.footpaths", GielinorFootpathTests::planned);
         tests.put("gielinor.closed_worlds", GielinorFootpathTests::closed);
+        tests.put("gielinor.threads_end", GielinorFootpathTests::threadsEnd);
         tests.put("gielinor.planning_ends", GielinorFootpathTests::planningEnds);
         tests.put("gielinor.footpaths_from_castle", GielinorFootpathTests::fromCastle);
         tests.put("gielinor.footpaths_walked", GielinorFootpathTests::walked);

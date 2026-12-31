@@ -729,6 +729,15 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.threads_end",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.planning_ends",
       "tags": [
         "footpaths",
