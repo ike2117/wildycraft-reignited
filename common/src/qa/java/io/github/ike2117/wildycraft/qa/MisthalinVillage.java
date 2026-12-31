@@ -199,6 +199,10 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
 
     /** The closest one to the middle of a world's map that is as asked for. */
     static MisthalinVillage closest(ServerLevel level, Predicate<MisthalinVillage> asked) {
+        return closest(level, 1, asked).get(0);
+    }
+
+    static List<MisthalinVillage> closest(ServerLevel level, int number, Predicate<MisthalinVillage> asked) {
         RandomSpreadStructurePlacement placement = placement(level);
         RandomState state = level.getChunkSource().randomState();
         List<ChunkPos> chunks = new ArrayList<>();
@@ -206,13 +210,17 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
             chunks.add(placement.getPotentialStructureChunk(level.getSeed(), (i % (2 * SQUARES) - SQUARES) * placement.spacing(), (i / (2 * SQUARES) - SQUARES) * placement.spacing()));
         }
         chunks.sort(Comparator.comparingDouble(chunk -> Math.hypot(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())));
+        List<MisthalinVillage> found = new ArrayList<>();
         for (ChunkPos chunk : chunks) {
             boolean isPlains = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == GielinorBiome.MISTHALIN_PLAINS;
             MisthalinVillage village = isPlains ? plan(level, state, level.getSeed(), chunk) : null;
             if (village != null && asked.test(village)) {
-                return village;
+                found.add(village);
+            }
+            if (found.size() == number) {
+                return found;
             }
         }
-        throw new AssertionError("no such village near the middle");
+        throw new AssertionError("only " + found.size() + " such villages near the middle");
     }
 }

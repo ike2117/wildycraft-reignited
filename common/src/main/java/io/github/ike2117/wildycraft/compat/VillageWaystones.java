@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.compat;
 import com.mojang.datafixers.util.Pair;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.mixin.StructureTemplatePoolAccessor;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Registry;
@@ -47,8 +48,8 @@ public final class VillageWaystones {
         }
         List<StructurePoolElement> theirs = waystones(plains);
         int had = waystones(misthalin).size();
-        for (int i = had; i < theirs.size(); i++) {
-            add((StructureTemplatePoolAccessor) misthalin, theirs.get(i));
+        if (had < theirs.size()) {
+            add((StructureTemplatePoolAccessor) misthalin, theirs.subList(had, theirs.size()));
         }
         return !theirs.isEmpty();
     }
@@ -58,11 +59,13 @@ public final class VillageWaystones {
         return ((StructureTemplatePoolAccessor) pool).wildycraft$getTemplates().stream().filter(VillageWaystones::isWaystone).toList();
     }
 
-    private static void add(StructureTemplatePoolAccessor pool, StructurePoolElement piece) {
-        pool.wildycraft$getTemplates().add(piece);
-        // The list that the game read cannot always be added to.
+    /** Puts new lists in place of the old ones, as other threads may be drawing pieces for villages from those. */
+    private static void add(StructureTemplatePoolAccessor pool, List<StructurePoolElement> added) {
+        ObjectArrayList<StructurePoolElement> drawn = new ObjectArrayList<>(pool.wildycraft$getTemplates());
+        drawn.addAll(added);
         List<Pair<StructurePoolElement, Integer>> weighed = new ArrayList<>(pool.wildycraft$getRawTemplates());
-        weighed.add(Pair.of(piece, 1));
+        added.forEach(piece -> weighed.add(Pair.of(piece, 1)));
+        pool.wildycraft$setTemplates(drawn);
         pool.wildycraft$setRawTemplates(weighed);
     }
 

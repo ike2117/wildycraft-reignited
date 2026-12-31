@@ -136,7 +136,9 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
   Two villages may each have one, however close they are.
 - **Room between them.** The game may set houses wall to wall, which can shut a player in between them, so where two would touch, the smaller one is left
   out as well. That costs one house in ten. A margin in the templates would do it too, but the church would then fit in fewer places.
-- **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground.
+- **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
+  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
+  out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
 - **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
 - **The church** has open floor and a place for a villager, for a monk who is still to come.
 - **Loot.** Five tables, `chests/misthalin_village_*`, with nothing better than iron.

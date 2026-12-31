@@ -54,14 +54,22 @@ final class FootpathSpurs {
         return found;
     }
 
-    /** Whether all chunks that a way to a village goes through know of that. It may end far from where it starts, unlike all other structures. */
+    /**
+     * Whether all chunks that a way to a village goes through know of that, also where it bends aside. A village may end far from where it starts, unlike all
+     * other structures.
+     */
     private static boolean isKnown(StructureStart structure, FootpathLine line) {
         if (!(structure.getStructure() instanceof GielinorVillageStructure)) {
             return true;
         }
         int x = structure.getChunkPos().getMiddleBlockX();
         int z = structure.getChunkPos().getMiddleBlockZ();
-        return Math.max(Math.abs(line.xs()[0] - x), Math.abs(line.zs()[0] - z)) < KNOWN;
+        for (int i = 0; i < line.count(); i++) {
+            if (Math.max(Math.abs(line.xs()[i] - x), Math.abs(line.zs()[i] - z)) >= KNOWN) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static @Nullable FootpathLine spur(WorldGenLevel level, Footpaths paths, BoundingBox box, int middleX, int middleZ) {

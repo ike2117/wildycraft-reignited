@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -25,18 +24,19 @@ final class VillageGround {
     /** How deep a hollow below a house is filled up. */
     private static final int FOUNDATION = 12;
     private static final int POST = 3;
-    private static final Direction[] WAYS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     private static final int CLEARED = 3;
 
     private final WorldGenLevel level;
     private final ChunkAccess chunk;
     private final BoundingBox area;
+    private final VillageLanes lanes;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area) {
+    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes) {
         this.level = level;
         this.chunk = chunk;
         this.area = area;
+        this.lanes = lanes;
     }
 
     void finish(BoundingBox piece, boolean isHouse) {
@@ -58,11 +58,6 @@ final class VillageGround {
 
     private void put(int x, int y, int z, BlockState state) {
         level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS);
-    }
-
-    /** The first free block over the bare terrain. */
-    private int free(int x, int z) {
-        return level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
     }
 
     // ---- Houses ----
@@ -92,14 +87,14 @@ final class VillageGround {
     // ---- Lanes ----
 
     private void lane(BoundingBox piece, int x, int z) {
-        int free = free(x, z);
+        int free = lanes.land(x, z);
         BlockState ground = at(x, free - 1, z);
         if (!ground.getFluidState().isEmpty()) {
             clear(x, free, z);
         } else if (at(x, free, z).is(Blocks.STONE_BRICK_WALL)) {
             lamp(x, free, z, towards(piece, x, z));
-        } else if (isTrack(ground) && at(x, free, z).isAir()) {
-            step(piece, x, free, z);
+        } else if (lanes.isLane(x, z)) {
+            step(x, free, z);
         }
     }
 
@@ -136,7 +131,7 @@ final class VillageGround {
         int armX = x + arm.getStepX();
         int armZ = z + arm.getStepZ();
         BlockState lantern = Blocks.LANTERN.defaultBlockState();
-        if (free(armX, armZ) >= y + POST - 1) {
+        if (lanes.top(armX, armZ) >= y + POST - 1) {
             put(x, y + POST + 1, z, lantern);
             return;
         }
@@ -145,36 +140,19 @@ final class VillageGround {
         put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
     }
 
-    private static boolean isTrack(BlockState state) {
-        return state.is(Blocks.DIRT_PATH) || state.is(Blocks.GRAVEL) || state.is(Blocks.COARSE_DIRT);
-    }
-
-    /** Where the lane goes on one block higher, a stair of stone lies before that, and where it is two, a block to get up on. */
-    private void step(BoundingBox piece, int x, int free, int z) {
-        for (Direction way : WAYS) {
-            int rise = isLane(piece, x + way.getStepX(), z + way.getStepZ()) ? free(x + way.getStepX(), z + way.getStepZ()) - free : 0;
-            if (rise <= 0 || free(x - way.getStepX(), z - way.getStepZ()) > free) {
-                continue;
-            }
-            put(x, free, z, rise == 1 ? Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, way) : Blocks.COBBLESTONE.defaultBlockState());
-            // A path does not stay one below a block.
+    /** Where the lane goes on higher, it is raised with stone if it has to be, and a stair lies on that. See {@link VillageLanes}. */
+    private void step(int x, int free, int z) {
+        int raised = lanes.raised(x, z);
+        for (int y = free; y < raised; y++) {
+            put(x, y, z, Blocks.COBBLESTONE.defaultBlockState());
+        }
+        Direction way = lanes.stair(x, z);
+        if (way != null) {
+            put(x, raised, z, Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, way));
+        }
+        // A path does not stay one below a block. Boards over water do.
+        if (lanes.top(x, z) > free && !at(x, free - 1, z).is(Blocks.OAK_PLANKS)) {
             put(x, free - 1, z, Blocks.DIRT.defaultBlockState());
-            return;
         }
-    }
-
-    /** Whether the lane goes on there. In the chunk beside this one it may not have been laid yet, so there it does if the piece is as long that way. */
-    private boolean isLane(BoundingBox piece, int x, int z) {
-        if (x < piece.minX() || x > piece.maxX() || z < piece.minZ() || z > piece.maxZ()) {
-            return false;
-        }
-        if (x < area.minX() || x > area.maxX()) {
-            return piece.getXSpan() >= piece.getZSpan();
-        }
-        if (z < area.minZ() || z > area.maxZ()) {
-            return piece.getZSpan() >= piece.getXSpan();
-        }
-        BlockState ground = at(x, free(x, z) - 1, z);
-        return isTrack(ground) || ground.is(Blocks.DIRT) && at(x, free(x, z), z).is(Blocks.COBBLESTONE_STAIRS);
     }
 }

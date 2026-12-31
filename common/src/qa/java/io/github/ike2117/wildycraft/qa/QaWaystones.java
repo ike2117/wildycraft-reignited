@@ -255,8 +255,8 @@ final class QaWaystones {
         }
     }
 
-    /** One of the settings of that mod, as "group.name". An enum's value goes by its name. */
-    static void config(String path, Object value) throws ReflectiveOperationException {
+    /** One of the settings of that mod, as "group.name". An enum's value goes by its name. Returns what it was before. */
+    static Object config(String path, Object value) throws ReflectiveOperationException {
         String[] parts = path.split("\\.");
         Object group = QaReflect.get(invoke(ROOT + "config.WaystonesConfig", "getActive"), parts[0]);
         Object old = QaReflect.get(group, parts[1]);
@@ -267,6 +267,7 @@ final class QaWaystones {
             }
         }
         QaReflect.set(group, parts[1], wanted);
+        return old;
     }
 
     /** Whether villages get waystones: "DISABLED", "REGULAR" or "FREQUENT". 1.20.1 has two settings for that. */

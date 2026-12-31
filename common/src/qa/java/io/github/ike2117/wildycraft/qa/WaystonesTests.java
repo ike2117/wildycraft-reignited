@@ -303,33 +303,48 @@ final class WaystonesTests {
         if (test == null) {
             return;
         }
-        //? if >=26.1 {
-        q.server(() -> QaWaystones.config("rules.enableDurability", true));
-        //?} elif >=1.21 {
-        /*q.server(() -> QaWaystones.config("teleports.enableDurability", true));
-        *///?}
-        for (Place from : List.of(OVERWORLD, GIELINOR)) {
-            Place shut = from == OVERWORLD ? GIELINOR : OVERWORLD;
-            Place open = from == OVERWORLD ? NETHER : GIELINOR;
-            test.refill();
-            test.stand(from, 5.5, 5.5, 180);
-            q.input.hold("waystones:warp_stone");
-            test.blocked("a warp stone in " + from.name(), () -> {
-                test.openWithItem();
-                test.mod.choose(test.mod.stone(shut, WAYSTONE, 1));
-            });
-            QaContext.equal(test.wear(), 0, "the wear of a warp stone after a blocked warp in " + from.name());
-            test.allowed("a warp stone from " + from.name(), open, QaWaystones.position(open, WAYSTONE, 2), () -> {
-                test.openWithItem();
-                test.mod.choose(test.mod.stone(open, WAYSTONE, 2));
-            });
-            //? if >=1.21 {
-            QaContext.check(test.wear() > 0, "a warp from " + from.name() + " did not wear down the warp stone");
-            //?} else {
-            /*QaContext.equal(test.wear(), 0, "the wear of a warp stone, which has none in this version");
-            *///?}
-            q.note("wear after a warp from " + from.name() + ": " + test.wear());
+        boolean before = setDurability(q, true);
+        try {
+            for (Place from : List.of(OVERWORLD, GIELINOR)) {
+                test.wearsFrom(from);
+            }
+        } finally {
+            setDurability(q, before);
         }
+    }
+
+    private void wearsFrom(Place from) {
+        Place shut = from == OVERWORLD ? GIELINOR : OVERWORLD;
+        Place open = from == OVERWORLD ? NETHER : GIELINOR;
+        refill();
+        stand(from, 5.5, 5.5, 180);
+        q.input.hold("waystones:warp_stone");
+        blocked("a warp stone in " + from.name(), () -> {
+            openWithItem();
+            mod.choose(mod.stone(shut, WAYSTONE, 1));
+        });
+        QaContext.equal(wear(), 0, "the wear of a warp stone after a blocked warp in " + from.name());
+        allowed("a warp stone from " + from.name(), open, QaWaystones.position(open, WAYSTONE, 2), () -> {
+            openWithItem();
+            mod.choose(mod.stone(open, WAYSTONE, 2));
+        });
+        //? if >=1.21 {
+        QaContext.check(wear() > 0, "a warp from " + from.name() + " did not wear down the warp stone");
+        //?} else {
+        /*QaContext.equal(wear(), 0, "the wear of a warp stone, which has none in this version");
+        *///?}
+        q.note("wear after a warp from " + from.name() + ": " + wear());
+    }
+
+    /** Returns how that was set before. */
+    private static boolean setDurability(QaContext q, boolean isOn) {
+        //? if >=26.1 {
+        return (boolean) q.server(() -> QaWaystones.config("rules.enableDurability", isOn));
+        //?} elif >=1.21 {
+        /*return (boolean) q.server(() -> QaWaystones.config("teleports.enableDurability", isOn));
+        *///?} else {
+        /*return isOn;
+        *///?}
     }
 
     private int wear() {
@@ -501,38 +516,54 @@ final class WaystonesTests {
         if (test == null) {
             return;
         }
+        Object before = setPets(q, "ENABLED");
+        try {
+            test.companyStays();
+        } finally {
+            setPets(q, before);
+        }
+    }
+
+    /** What the setting for pets was before. 1.20.1 has none, and there they never come along. */
+    private static Object setPets(QaContext q, Object setting) {
         //? if >=26.1 {
-        boolean pets = true;
-        q.server(() -> QaWaystones.config("rules.transportPets", "ENABLED"));
+        return q.server(() -> QaWaystones.config("rules.transportPets", setting));
         //?} elif >=1.21 {
-        /*boolean pets = true;
-        q.server(() -> QaWaystones.config("teleports.transportPets", "ENABLED"));
+        /*return q.server(() -> QaWaystones.config("teleports.transportPets", setting));
         *///?} else {
+        /*return setting;
+        *///?}
+    }
+
+    private void companyStays() {
+        //? if >=1.21 {
+        boolean pets = true;
+        //?} else {
         /*boolean pets = false;
         *///?}
         for (Place from : List.of(OVERWORLD, GIELINOR)) {
             Place to = from == OVERWORLD ? GIELINOR : OVERWORLD;
-            test.together(from);
-            String before = q.server(() -> test.company(from));
+            together(from);
+            String before = q.server(() -> company(from));
             QaContext.check(before.contains("on the lead") && before.contains("with the player on it"), "the company is " + before);
-            test.blocked("riding a pig with a cow and a wolf from " + from.name(), () -> {
-                test.openWithItem();
-                test.mod.choose(test.mod.stone(to, WAYSTONE, 1));
+            blocked("riding a pig with a cow and a wolf from " + from.name(), () -> {
+                openWithItem();
+                mod.choose(mod.stone(to, WAYSTONE, 1));
             });
-            QaContext.equal(q.server(() -> test.company(from)), before, "the company in " + from.name());
-            test.ridingOnto(from, to);
+            QaContext.equal(q.server(() -> company(from)), before, "the company in " + from.name());
+            ridingOnto(from, to);
         }
         // Between other dimensions they still come along.
-        test.together(OVERWORLD);
-        test.allowed("a warp with company", NETHER, QaWaystones.position(NETHER, WAYSTONE, 1), () -> {
-            test.openWithItem();
-            test.mod.choose(test.mod.stone(NETHER, WAYSTONE, 1));
+        together(OVERWORLD);
+        allowed("a warp with company", NETHER, QaWaystones.position(NETHER, WAYSTONE, 1), () -> {
+            openWithItem();
+            mod.choose(mod.stone(NETHER, WAYSTONE, 1));
         });
-        q.waitServer("the cow in the Nether", 100, () -> !test.found(NETHER, "cow").isEmpty());
-        QaContext.equal(q.server(() -> test.found(NETHER, "wolf").size()), pets ? 1 : 0, "wolves in the Nether");
-        q.note("in the Nether: " + q.server(() -> test.company(NETHER)));
-        test.discard(NETHER);
-        test.discard(OVERWORLD);
+        q.waitServer("the cow in the Nether", 100, () -> !found(NETHER, "cow").isEmpty());
+        QaContext.equal(q.server(() -> found(NETHER, "wolf").size()), pets ? 1 : 0, "wolves in the Nether");
+        q.note("in the Nether: " + q.server(() -> company(NETHER)));
+        discard(NETHER);
+        discard(OVERWORLD);
         q.server(() -> q.player().stopRiding());
     }
 

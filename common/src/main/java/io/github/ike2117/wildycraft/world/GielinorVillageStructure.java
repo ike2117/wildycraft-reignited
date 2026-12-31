@@ -288,7 +288,8 @@ public final class GielinorVillageStructure extends Structure {
     @Override
     public void afterPlace(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
             BoundingBox chunkBox, ChunkPos chunkPos, PiecesContainer pieces) {
-        VillageGround ground = new VillageGround(level, level.getChunk(chunkPos.getWorldPosition()), chunkBox);
+        VillageGround ground = new VillageGround(level, level.getChunk(chunkPos.getWorldPosition()), chunkBox,
+                new VillageLanes(level, pieces.pieces(), chunkBox));
         for (StructurePiece piece : pieces.pieces()) {
             BoundingBox box = piece.getBoundingBox();
             if (box.intersects(chunkBox) && box.getXSpan() > SMALL) {
