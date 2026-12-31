@@ -50,6 +50,21 @@ In a separate diagnostic run per seed, the first request was one finished chunk 
 
 A second probe on seed 42 timed `FootpathLand.ground` too. Its 1,243 calls to sample actual ground accounted for 573 ms and 408 MB of a 1,269 ms, 602 MB first lookup. These are allocations on that worker, not retained heap. The worker can also incur long delays after warming up. At chunk (3600, 0) on seed 1337 one lookup took 750 ms.
 
+## New land sizes, and a faster ground for footpaths that did not pay off
+
+Measured at eca9043a with new [spots](spots.json), as the lands have moved, so the areas are other ones than above. NeoForge 26.1.2, three runs, median (lowest to highest).
+
+| | New sizes | With the ground of 2 x 2 noise cells at once |
+|---|---:|---:|
+| Gielinor, all lands, chunks per second | 90.7 (90.6 to 90.7) | 89.6 (89.5 to 90.9) |
+| Gielinor, 20 x 20 chunks | 143.8 (143.0 to 147.5) | 143.7 (143.3 to 147.2) |
+| Overworld | 43.6 (42.7 to 44.4) | 44.3 (44.0 to 44.4) |
+| Serial work, ms per finished chunk | 8.40 (8.36 to 8.49) | 8.46 (8.43 to 8.51) |
+
+`GroundCells` sets up the game's noise anew for every cell of 4 x 4 columns. Doing that once for 2 x 2 cells left every chunk of `identity` on 26.1.2 as it was
+and made the tests that plan footpaths some 13 to 20% faster (7.0 instead of 8.1 seconds and 4.7 instead of 5.9). But paths are planned ahead on a thread of their
+own, so finished chunks came no faster than chance allows. It was taken out again.
+
 ## Full benchmark results for e6468755
 
 ## neoforge:26.1.2, 3 runs, median (lowest to highest)
