@@ -248,6 +248,8 @@ pictures of ends should show it break up into patches and stop.
 The `woods` suite covers everything that Gielinor's woods are made into. `woods.like_vanilla` compares each part with vanilla's of spruce,
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
+`village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
+Windows, through which one should see the sky.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
@@ -263,9 +265,9 @@ ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
     :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 ```
 
-Do this after a change to the altars or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
-`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`,
-and with `planks` they all make the oak one. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+Do this after a change to the altars, to Timbered Plaster or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+`qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
+and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
 blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.

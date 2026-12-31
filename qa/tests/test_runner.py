@@ -244,7 +244,7 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
-        self.assertEqual(len(tests), 182)
+        self.assertEqual(len(tests), 185)
         self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
@@ -1474,10 +1474,10 @@ class ServerClosure(unittest.TestCase):
         # Default (none): woods.other_mods expects no screenshots.
         none_sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="none")
         self.assertEqual(none_sel[0]["screenshots"], [])
-        # With planks or compat: woods.other_mods expects woods-other_mods.png.
+        # With planks or compat: woods.other_mods expects a picture of the altars and one of the plaster.
         for mode in ("planks", "compat"):
             sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods=mode)
-            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png"])
+            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png", "woods-other_mods_plaster.png"])
         # Waystones brings no planks.
         waystones = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="waystones")
         self.assertEqual(waystones[0]["screenshots"], [])

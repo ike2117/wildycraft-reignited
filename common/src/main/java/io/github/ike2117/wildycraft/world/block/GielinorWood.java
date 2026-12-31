@@ -186,6 +186,7 @@ public final class GielinorWood {
                 //?}
             }
         }
+        VillageBlocks.letFireBurn(fire);
     }
 
     /** What it is called in the names of its blocks. */

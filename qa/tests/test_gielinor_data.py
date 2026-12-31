@@ -281,6 +281,74 @@ class GielinorData(unittest.TestCase):
             path = obelisk_textures.FOLDER / ("obelisk_%s.png" % name)
             self.assertEqual(pixels(path.read_bytes()), pixels(obelisk_textures.png(painter, frames)), name)
 
+    def test_village_blocks_are_complete(self):
+        """Each has its looks, a name, a recipe, a drop and its place among what axes or pickaxes break, in every version that has its wood."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import generate
+        import village_blocks
+
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        shared = ROOT / "common/src/main/resources"
+        names = load(shared / "assets/wildycraft/lang/en_us.json")
+        self.assertEqual(names["block_type.wildycraft.timbered_plaster"], "%s Timbered Plaster")
+        used = set()
+        for version, count in (("1.20.1", 18), ("1.21.1", 18), ("26.1.2", 19)):
+            own, s = ROOT / ("common/versions/%s/resources" % version), "s" if version == "1.20.1" else ""
+            plasters = ["%s_timbered_plaster" % wood for wood in village_blocks.plasters(version)]
+            self.assertEqual(len(set(plasters)), count)
+
+            def find(path):
+                (found,) = [root / path for root in (shared, own) if (root / path).is_file()]
+                return found
+
+            for kind in ("block", "item"):
+                tag = load(own / ("data/wildycraft/tags/%s%s/timbered_plasters.json" % (kind, s)))
+                self.assertEqual(tag["values"], ["wildycraft:" + name for name in plasters])
+            self.assertIn("#wildycraft:timbered_plasters", load(own / ("data/minecraft/tags/block%s/mineable/axe.json" % s))["values"])
+            dug = (own if s else shared) / ("data/minecraft/tags/block%s/mineable/pickaxe.json" % s)
+            self.assertIn("wildycraft:star_window", load(dug)["values"])
+            for name in ("star_window", *plasters):
+                self.assertIn("block.wildycraft." + name, names)
+                made = load(own / ("data/wildycraft/recipe%s/%s.json" % (s, name)))["result"]
+                self.assertEqual(made, {"item" if s else "id": "wildycraft:" + name, "count": 4})
+                self.assertTrue((own / ("data/wildycraft/advancement%s/recipes/building_blocks/%s.json" % (s, name))).is_file())
+                loot = load((own if s else find("data/wildycraft/loot_table/blocks/%s.json" % name).parents[4]) / (
+                    "data/wildycraft/loot_table%s/blocks/%s.json" % (s, name)))
+                self.assertEqual(loot["pools"][0]["entries"], [{"type": "minecraft:item", "name": "wildycraft:" + name}])
+                find("assets/wildycraft/items/%s.json" % name), find("assets/wildycraft/models/item/%s.json" % name)
+                for look in load(find("assets/wildycraft/blockstates/%s.json" % name))["variants"].values():
+                    model = load(find("assets/wildycraft/models/block/%s.json" % look["model"].split("/")[1]))
+                    for texture in model["textures"].values():
+                        texture = texture["sprite"] if isinstance(texture, dict) else texture
+                        used.add(find("assets/wildycraft/textures/%s.png" % texture.split(":")[1]))
+        import village_textures
+        painted = set(village_textures.pictures())
+        self.assertEqual(used, {path for path in painted if path.parent != village_textures.MASKS})
+        there = {path for root in (shared, *(ROOT / ("common/versions/%s/resources" % version) for version in generate.VERSIONS))
+                 for path in root.rglob("*timbered_plaster*.png")}
+        self.assertEqual(there - painted, set())
+
+    def test_village_textures_are_painted(self):
+        """As those of the obelisk. What Every Compat may recolor are exactly the pixels that differ from wood to wood."""
+        sys.path.insert(0, str(ROOT / "tools/gielinor"))
+        sys.dont_write_bytecode = True
+        import village_textures as textures
+
+        def pixels(data):
+            at = data.index(b"IDAT")
+            return zlib.decompress(data[at + 4:at + 4 + struct.unpack(">I", data[at - 4:at])[0]])
+
+        for path, painter in textures.pictures().items():
+            self.assertEqual(pixels(path.read_bytes()), pixels(textures.png(painter, 1)), path.name)
+        for pattern in textures.PATTERNS:
+            mask = textures.pictures()[textures.MASKS / ("timbered_plaster_%s.png" % pattern)]
+            oak, spruce = (textures.timbered(textures.WOODS[wood], textures.PLASTER, pattern) for wood in ("oak", "spruce"))
+            for u, v in ((u, v) for u in range(16) for v in range(16)):
+                self.assertEqual(mask(u, v, 0) is None, oak(u, v, 0) != spruce(u, v, 0), (pattern, u, v))
+
     def test_lumbridge_castle_has_its_details(self):
         """As above, and what the owner chose: the star over the altar, and no bed."""
         for path in ("common/src/main/resources/data/wildycraft/structure", "common/versions/1.20.1/resources/data/wildycraft/structures"):

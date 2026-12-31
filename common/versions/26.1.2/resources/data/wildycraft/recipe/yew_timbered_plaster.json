@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "timbered_plaster",
+  "key": {
+    "P": "wildycraft:yew_planks",
+    "/": "minecraft:stick",
+    "C": "minecraft:calcite"
+  },
+  "pattern": [
+    "P/P",
+    "/C/",
+    "P/P"
+  ],
+  "result": {
+    "id": "wildycraft:yew_timbered_plaster",
+    "count": 4
+  }
+}

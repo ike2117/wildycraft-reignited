@@ -57,9 +57,12 @@ final class QaTests {
         tests.put("woods.shelves", WoodUseTests::shelves);
         tests.put("woods.altars", WoodUseTests::altars);
         tests.put("woods.altar_recipe", AltarRecipeTests::other);
-        tests.put("woods.other_mods", OtherWoodTests::altars);
+        tests.put("woods.other_mods", OtherWoodTests::all);
+        tests.put("woods.village_blocks", VillageBlockTests::blocks);
+        tests.put("woods.plaster_patterns", VillageBlockTests::patterns);
         tests.put("woods.look_sets", WoodUseTests::sets);
         tests.put("woods.look_others", WoodUseTests::look);
+        tests.put("woods.look_village", VillageBlockTests::look);
         tests.put("stone.behavior", StoneTests::behavior);
         tests.put("stone.recipes", StoneTests::recipes);
         tests.put("stone.unlocks", StoneTests::unlocks);

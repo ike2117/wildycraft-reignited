@@ -114,10 +114,29 @@ fence gates, doors, trapdoors, signs, hanging signs, boats, boats with chests, s
 Minecraft 26.1.2 there are shelves, too. There are no buttons or pressure plates of them.
 
 The recipes are Minecraft's, starting with four planks from a log, and an axe strips the logs. The planks and logs also work in any
-recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) of its own.
+recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) and
+[Timbered Plaster](#timbered-plaster-and-star-window) of its own.
 
 Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
 woods.
+
+### Timbered Plaster and Star Window
+
+![Timbered Plaster of every wood in its three patterns, and Star Windows](images/village-blocks.png)
+
+| Block | How to make it |
+| --- | --- |
+| Timbered Plaster | 4 planks in the corners, 4 Sticks at the sides and Calcite in the middle make 4 |
+| Star Window | 4 Stone Bricks in the corners, 4 Blue Stained Glass Panes at the sides and a Yellow Stained Glass Pane in the middle make 4 |
+
+- **Woods.** There is Timbered Plaster of each of Minecraft's woods and each of Gielinor's. Planks of other mods and mixed planks
+  make that of oak. If [Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of other mods get their own,
+  too. You don't need it otherwise.
+- **Patterns.** Right-click placed Timbered Plaster with an axe to turn its brace: crossed, falling, rising, and crossed again.
+  Each turn wears the axe a little. With a shield in your other hand you raise that instead.
+- **Fire.** Timbered Plaster burns if its planks do, so that of crimson, warped and charred wood does not.
+- **Windows.** A Star Window lets light through and stands across your view when you place it. It drops when you break it, without
+  Silk Touch.
 
 ### Forinthry Stone
 

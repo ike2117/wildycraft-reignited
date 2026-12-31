@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "pattern=cross": {
+      "model": "wildycraft:block/maple_timbered_plaster_cross"
+    },
+    "pattern=left": {
+      "model": "wildycraft:block/maple_timbered_plaster_left"
+    },
+    "pattern=right": {
+      "model": "wildycraft:block/maple_timbered_plaster_right"
+    }
+  }
+}

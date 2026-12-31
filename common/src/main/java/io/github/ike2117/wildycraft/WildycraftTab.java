@@ -9,6 +9,8 @@ import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.WoodenAltars;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
+import io.github.ike2117.wildycraft.world.block.TimberedPlasterBlock;
+import io.github.ike2117.wildycraft.world.block.VillageBlocks;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +23,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 /**
  * The mod's own creative tab, with all of its items by kind. They are in vanilla's tabs as well. A new item has to be put into a group
@@ -80,9 +83,13 @@ public final class WildycraftTab {
             }
         }
         // Those that Every Compat makes of other mods' woods, if it is there.
-        BuiltInRegistries.ITEM.stream().filter(item -> item instanceof BlockItem block && block.getBlock() instanceof PrayerAltarBlock)
+        BuiltInRegistries.ITEM.stream().filter(item -> item instanceof BlockItem block && isOfAnyWood(block.getBlock()))
                 .forEach(items::add);
         items.forEach(item -> output.accept(new ItemStack(item)));
+    }
+
+    private static boolean isOfAnyWood(Block block) {
+        return block instanceof PrayerAltarBlock || block instanceof TimberedPlasterBlock;
     }
 
     private static Set<String> names() {
@@ -113,6 +120,8 @@ public final class WildycraftTab {
         names.addAll(NATURE);
         names.addAll(STONE);
         names.addAll(OBELISK);
+        names.add("star_window");
+        VillageBlocks.timberedPlasters().keySet().forEach(wood -> names.add(wood + "_timbered_plaster"));
         return names;
     }
 

@@ -585,8 +585,26 @@
       ],
       "screenshots": [],
       "other_woods_screenshots": [
-        "woods-other_mods.png"
+        "woods-other_mods.png",
+        "woods-other_mods_plaster.png"
       ]
+    },
+    {
+      "id": "woods.village_blocks",
+      "tags": [
+        "woods",
+        "recipes",
+        "village"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "woods.plaster_patterns",
+      "tags": [
+        "woods",
+        "village"
+      ],
+      "screenshots": []
     },
     {
       "id": "woods.look_sets",
@@ -616,6 +634,19 @@
         "woods-altars.png",
         "woods-doors.png",
         "woods-items.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "woods.look_village",
+      "tags": [
+        "woods",
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
+        "village-blocks.png",
+        "village-blocks_alone.png"
       ],
       "only_with_pictures": true
     },

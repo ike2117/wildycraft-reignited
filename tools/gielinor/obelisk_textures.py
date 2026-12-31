@@ -30,7 +30,7 @@ STAR += STAR[::-1]
 # The capstone's steps: from and to which height, and how far they are from the sides.
 STEPS = ((0, 6, 0), (6, 11, 3), (11, 16, 5))
 
-# A painter takes (u, v, frame), with v downwards, and gives a color, or None where nothing is.
+# A painter takes (u, v, frame), with v downwards, and gives a color, with how opaque it is if it is glass, or None where nothing is.
 
 
 def chance(*key):
@@ -159,7 +159,7 @@ def png(painter, frames):
     for frame in range(frames):
         for v in range(SIZE):
             colors = (painter(u, v, frame) for u in range(SIZE))
-            rows += b"\0" + b"".join(bytes((*color, 255)) if color else b"\0\0\0\0" for color in colors)
+            rows += b"\0" + b"".join(bytes((*color, 255)[:4]) if color else b"\0\0\0\0" for color in colors)
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))

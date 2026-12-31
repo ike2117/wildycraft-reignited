@@ -18,6 +18,8 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `stones.py` | What Forinthry Cinder is smelted into, and the stairs, walls and so on of that. `ForinthryStone` in Java registers them |
 | `obelisk_blocks.py` | The five blocks of the Wilderness's obelisk, which drop nothing and have no recipes. `ObeliskBlocks` in Java registers them |
 | `obelisk_textures.py` | A script of its own that paints their textures. Run it after changing it: `generate.py` does not |
+| `village_blocks.py` | What villages are built with and players craft: Timbered Plaster of all woods, and the Star Window. `VillageBlocks` in Java registers them |
+| `village_textures.py` | A script of its own that paints their textures, and the masks with which Every Compat recolors them. Run it after changing it |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |
 | `chaos_temple.py` | The blocks of the Wilderness's chaos temple |
@@ -100,8 +102,8 @@ both go over into each other. `GielinorGround` has the heights.
   very first feature, and also does the edges of the chunks beside its own, or veins of ore would depend on their order.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
   `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
-- A new wood goes into `WOODS` in `woods.py` and `GielinorWood.ALL`, which gives it its whole set and an altar. It needs its textures and
-  names. New leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
+- A new wood goes into `WOODS` in `woods.py` and `GielinorWood.ALL`, which gives it its whole set, an altar and Timbered Plaster. It needs its
+  textures and names, and its tones in `village_textures.py`. New leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
 - `woods.py` can write vanilla's own files, with `minecraft` as the namespace. Compare them with those in Minecraft's jar after a change.
 - The blocks of `stones.py` are for builders and structures. They are not in `BLOCKS` in `blocks.py`, whose `ground` grows plants. A recipe is named after
   what it makes, and those for a stonecutter after what they take as well, so that none overwrites another.
@@ -109,7 +111,8 @@ both go over into each other. `GielinorGround` has the heights.
 - The obelisk and the chaos temple share the structure set `wilderness_sites`, so that they never meet. The Cinder Keep has a set of its own, as there are more of
   them. Its placement `wildycraft:wilderness` spreads them by the land and keeps off one other set, so a new landmark of the Wilderness should go into one of the two.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
-- A new wood of vanilla's needs an altar in `woods.py` and `WoodenAltars`. Until then its planks make the oak one.
+- A new wood of vanilla's goes into `VANILLA` in `woods.py` and `WoodenAltars.planks`, which gives it an altar and Timbered Plaster. It needs its
+  tones in `village_textures.py`. Until then its planks make those of oak.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
   a biome more than 12 blocks outside its chunk.
 - Magic leaves and smouldering stone have a second layer that is drawn at full brightness. Each version has its own word for that, so their model

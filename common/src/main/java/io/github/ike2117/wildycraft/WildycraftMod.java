@@ -20,6 +20,7 @@ import io.github.ike2117.wildycraft.world.block.ForinthryStone;
 import io.github.ike2117.wildycraft.world.block.GielinorBlocks;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
 import io.github.ike2117.wildycraft.world.block.ObeliskBlocks;
+import io.github.ike2117.wildycraft.world.block.VillageBlocks;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportContent;
 import io.github.ike2117.wildycraft.world.teleport.HomeTeleportService;
 import io.github.ike2117.wildycraft.world.teleport.net.HomeTeleportNetwork;
@@ -87,6 +88,7 @@ public final class WildycraftMod {
         WoodenAltars.register();
         ForinthryStone.register();
         ObeliskBlocks.register();
+        VillageBlocks.register();
         GielinorWorld.register();
         HomeTeleportContent.register();
         HomeTeleportNetwork.register();

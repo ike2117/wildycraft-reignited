@@ -53,6 +53,8 @@ _WOOD_RE = re.compile(
 _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
 # The Wilderness's obelisks with their blocks, and the Cinder Keeps.
 _LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$|/world/wilderness(?:placement|sites)\.java$")
+# What the villages are built with. Their recipes and pictures are in the suite of the woods.
+_VILLAGE_BLOCK_RE = re.compile(r"timbered_plaster|star_window|star_glass|dressed_stone|/world/block/(?:villageblocks|starwindowblock)\.java$")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")
@@ -217,8 +219,14 @@ def _rules() -> tuple[_Rule, ...]:
         ),
         _Rule(
             name="other-planks altar recipe",
-            match=lambda p: p.endswith("/OtherPlanksAltarRecipe.java"),
+            match=lambda p: p.endswith(("/OtherPlanksAltarRecipe.java", "/crafting/OtherPlanksRecipe.java")),
             suites=("prayer", "woods"),
+        ),
+        _Rule(
+            name="village blocks",
+            match=lambda p: bool(_VILLAGE_BLOCK_RE.search(f"/{_token_path(p)}") or _VILLAGE_BLOCK_RE.search(f"/{p.lower()}")),
+            suites=("creative", "woods"),
+            pictures_for=lambda p: ("woods",) if _is_under_assets(p.lower()) else (),
         ),
         _Rule(
             name="prayer",
