@@ -59,6 +59,7 @@ TAGS = {
     "saplings",
     "lumbridge",
     "footpaths",
+    "village",
     "tour",
     "look",
     "teleport",
@@ -206,6 +207,20 @@ class PathSelectionTests(unittest.TestCase):
         for name, pictures in (("FootpathPlanner", []), ("LumbridgeFootpaths", []), ("Footpaths", []), ("FootpathBridge", ["footpaths"])):
             sel = self.select(["common/src/main/java/io/github/ike2117/wildycraft/world/%s.java" % name])
             self.assertEqual((sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), (["footpaths"], pictures, []), name)
+
+    def test_misthalin_villages(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/GielinorVillageStructure.java",
+                     "common/src/main/java/io/github/ike2117/wildycraft/world/VillageGround.java",
+                     data + "structure/misthalin_village/houses/church.nbt",
+                     data + "loot_table/chests/misthalin_village_smithy.json",
+                     data + "worldgen/template_pool/village/misthalin/houses.json",
+                     data + "worldgen/processor_list/street_misthalin.json",
+                     data + "worldgen/structure_set/misthalin_village.json",
+                     data + "tags/worldgen/biome/has_structure/misthalin_village.json",
+                     "common/versions/1.20.1/resources/data/wildycraft/structures/misthalin_village/streets/tee_01.nbt"):
+            sel = self.select([path])
+            self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
 
     def test_worldgen_carvers_features_and_dimension(self):
         carver_sel = self.select([

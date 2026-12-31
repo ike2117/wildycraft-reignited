@@ -969,6 +969,15 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.misthalin_village_plans",
+      "tags": [
+        "village",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.monster_rooms",
       "tags": [
         "worldgen-chunks"
@@ -1774,6 +1783,38 @@
         "look-footpaths_wilderness_end.png"
       ],
       "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.misthalin_village_look",
+      "tags": [
+        "village",
+        "visuals"
+      ],
+      "screenshots": [
+        "village-overview.png",
+        "village-square.png"
+      ],
+      "pictures": [
+        "village-above.png",
+        "village-behind.png",
+        "village-square_back.png",
+        "village-street.png",
+        "village-weaver.png",
+        "village-hearth.png",
+        "village-low_cottage.png",
+        "village-merchant.png",
+        "village-granary.png",
+        "village-church_ext.png",
+        "village-church_int.png"
+      ]
+    },
+    {
+      "id": "gielinor.misthalin_villages",
+      "tags": [
+        "village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
     },
     {
       "id": "gielinor.look_north",

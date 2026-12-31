@@ -130,6 +130,22 @@ public final class NearbyStructures {
         return all;
     }
 
+    /** The same structures as {@link #everyStart}, but each as a whole, also those that count piece by piece. */
+    List<StructureStart> wholeStarts() {
+        List<StructureStart> found = new ArrayList<>();
+        if (region == null) {
+            return found;
+        }
+        for (int x = chunkX - CHUNKS; x <= chunkX + CHUNKS; x++) {
+            for (int z = chunkZ - CHUNKS; z <= chunkZ + CHUNKS; z++) {
+                if (region.hasChunk(x, z)) {
+                    region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream().filter(StructureStart::isValid).forEach(found::add);
+                }
+            }
+        }
+        return found;
+    }
+
     private static List<BoundingBox> starting(WorldGenRegion region, int chunkX, int chunkZ) {
         List<BoundingBox> found = new ArrayList<>();
         for (int x = chunkX - CHUNKS; x <= chunkX + CHUNKS; x++) {
@@ -151,17 +167,21 @@ public final class NearbyStructures {
     }
 
     /**
-     * One box for a whole structure. Only the bridge beside Lumbridge Castle counts piece by piece, as one box around all of it would keep much land bare
-     * that is not at it. Its pieces never move. Many of the game's do so while they are built, such as pyramids, huts and igloos, so what their boxes say
+     * One box for a whole structure. Only villages and the bridge beside Lumbridge Castle count piece by piece, as one box around all of it would keep much
+     * land bare that is not at it. Their pieces never move. Many of the game's do so while they are built, such as pyramids, huts and igloos, so what their boxes say
      * depends on which chunks are finished.
      */
     private static void add(StructureStart start, List<BoundingBox> found) {
-        if (!(start.getStructure() instanceof LumbridgeBridgeStructure bridge)) {
+        Structure structure = start.getStructure();
+        if (!(structure instanceof LumbridgeBridgeStructure || structure instanceof GielinorVillageStructure)) {
             addOnce(start.getBoundingBox(), found);
             return;
         }
         for (StructurePiece piece : start.getPieces()) {
-            addOnce(bridge.adjustBoundingBox(piece.getBoundingBox()), found);
+            // Not those of villagers, which are within that of a house.
+            if (piece.getBoundingBox().getXSpan() > 1) {
+                addOnce(structure.adjustBoundingBox(piece.getBoundingBox()), found);
+            }
         }
     }
 
