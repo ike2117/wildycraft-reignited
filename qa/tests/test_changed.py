@@ -127,6 +127,9 @@ class PathSelectionTests(unittest.TestCase):
     def test_waystones_rule_and_hooks(self):
         sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/compat/WaystonesRule.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/compat/VillageWaystones.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/mixin/StructureTemplatePoolAccessor.java",
+            "common/src/main/resources/data/waystones/worldgen/template_pool/village/misthalin/waystones.json",
             "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
             "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
         ])

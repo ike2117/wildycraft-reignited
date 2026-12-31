@@ -366,6 +366,7 @@ def files(shared, versioned):
         result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
+    result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % misthalin_village.FOLDER] = misthalin_village.WAYSTONES
     # Not a structure's: the Java class MonsterRoomFeature names it.
     result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)
     result[old + "loot_tables/chests/monster_room.json"] = monster_room_loot(True)

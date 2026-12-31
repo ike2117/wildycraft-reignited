@@ -86,12 +86,14 @@ def load_manifest(path: Path) -> list:
         shots = entry.get("screenshots", [])
         more = entry.get("pictures", [])
         other_woods_shots = entry.get("other_woods_screenshots", [])
+        waystones_shots = entry.get("waystones_screenshots", [])
         only = entry.get("only_with_pictures", False)
-        if not isinstance(shots, list) or not isinstance(more, list) or not isinstance(other_woods_shots, list):
-            raise ManifestError("%s screenshots, pictures and other_woods_screenshots must be lists" % where)
+        if not isinstance(shots, list) or not isinstance(more, list) or not isinstance(other_woods_shots, list) \
+                or not isinstance(waystones_shots, list):
+            raise ManifestError("%s screenshots, pictures, other_woods_screenshots and waystones_screenshots must be lists" % where)
         if not isinstance(only, bool) or only and more:
             raise ManifestError("%s: only_with_pictures must be true or false, and leaves no use for pictures" % where)
-        for name in shots + more + other_woods_shots:
+        for name in shots + more + other_woods_shots + waystones_shots:
             if not isinstance(name, str) or not _PNG.match(name):
                 raise ManifestError("%s has invalid screenshot name %r (plain *.png basename)"
                                     % (where, name))
@@ -117,6 +119,7 @@ def load_manifest(path: Path) -> list:
             "screenshots": list(shots),
             "pictures": list(more),
             "other_woods_screenshots": list(other_woods_shots),
+            "waystones_screenshots": list(waystones_shots),
             "only_with_pictures": only,
             "tags": list(tags),
             "side": side,
@@ -145,6 +148,8 @@ def select_tests(manifest: list, suites: list, test_ids: list, pictures: bool = 
         shots = list(t["screenshots"]) + (list(t["pictures"]) if pic_on else [])
         if extra_other:
             shots += list(t.get("other_woods_screenshots", ()))
+        if other_woods == "waystones":
+            shots += list(t.get("waystones_screenshots", ()))
         out.append({
             "id": t["id"],
             "screenshots": shots,

@@ -200,6 +200,8 @@ final class QaTests {
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
         tests.put("waystones.optional", WaystonesTests::optional);
+        tests.put("waystones.villages", WaystonesVillageTests::settings);
+        tests.put("waystones.village_stands", WaystonesVillageTests::stands);
         tests.put("waystones.blocks", WaystonesTests::blocks);
         tests.put("waystones.items", WaystonesTests::items);
         tests.put("waystones.durability", WaystonesTests::durability);
@@ -224,7 +226,7 @@ final class QaTests {
             case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);
-            case "gielinor.misthalin_village_look", "gielinor.misthalin_villages" -> OptionalLong.of(MisthalinVillageLook.WORLD);
+            case "gielinor.misthalin_village_look", "gielinor.misthalin_villages", "waystones.village_stands" -> OptionalLong.of(MisthalinVillageLook.WORLD);
             default -> OptionalLong.empty();
         };
     }

@@ -427,6 +427,17 @@ class GielinorData(unittest.TestCase):
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
         self.assertEqual(named, set(templates))
 
+    def test_misthalin_village_waystones(self):
+        """The pool that Waystones looks for by the name of ours, to put one in every village. It is that mod's own one of vanilla's plains, but for the houses."""
+        data = ROOT / "common/src/main/resources/data"
+        files = [str(path.relative_to(data / "waystones")) for path in (data / "waystones").rglob("*") if path.is_file()]
+        self.assertEqual(files, ["worldgen/template_pool/village/misthalin/waystones.json"])
+        pool = json.loads((data / "waystones" / files[0]).read_text(encoding="utf-8"))
+        self.assertEqual(pool["fallback"], "wildycraft:village/misthalin/houses")
+        self.assertEqual([(each["weight"], each["element"]["location"], each["element"]["projection"]) for each in pool["elements"]],
+                         [(1, "waystones:village/common/waystone", "rigid")])
+        self.assertNotIn("waystones:", (data / "wildycraft/worldgen/template_pool/village/misthalin/houses.json").read_text(encoding="utf-8"))
+
     def test_misthalin_village_loot(self):
         """Useful early, and nothing better than iron."""
         tables = sorted((ROOT / "common/src/main/resources/data/wildycraft/loot_table/chests").glob("misthalin_village_*.json"))

@@ -40,7 +40,7 @@ final class MisthalinVillageServer {
         q.note("the village is at " + village.spot());
         q.server(() -> isFound(level, village));
         try (GielinorChunks chunks = GielinorChunks.ticking(q, village.spot(), REACH)) {
-            q.waitServer("the people of the village", 400, () -> entities(level, village).containsKey("villager"));
+            q.waitServer("the people of the village", 400, () -> entities(level, village).getOrDefault("villager", 0) >= planned(village));
             q.server(() -> {
                 houses(level, village);
                 people(q, level, village);
@@ -68,10 +68,18 @@ final class MisthalinVillageServer {
         return found;
     }
 
+    /** How many villagers there should be. As in vanilla's villages, nobody appears in a house that was joined as the very last piece that a lane can have. */
+    private static long planned(MisthalinVillage village) {
+        return village.pieces().stream().filter(piece -> MisthalinVillage.name(piece).startsWith("villagers/")).count();
+    }
+
     private static void people(QaServerContext q, ServerLevel level, MisthalinVillage village) {
         Map<String, Integer> found = entities(level, village);
         q.note(village.houses().size() + " houses, and " + found);
-        QaServerContext.check(found.getOrDefault("villager", 0) >= village.houses().size(), "too few villagers");
+        long planned = planned(village);
+        q.note(planned + " villagers are planned");
+        QaServerContext.check(planned >= village.houses().size() * 3L / 4, "only " + planned + " villagers are planned");
+        QaServerContext.check(found.getOrDefault("villager", 0) >= planned, "too few villagers");
         // Whether a cat comes is up to chance, as in vanilla's villages.
         QaServerContext.check(found.containsKey("iron_golem"), "no golem");
         for (String kind : List.of("zombie_villager", "item_frame", "block_display", "item_display", "armor_stand", "painting")) {

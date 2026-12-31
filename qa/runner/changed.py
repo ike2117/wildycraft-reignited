@@ -253,7 +253,7 @@ def _rules() -> tuple[_Rule, ...]:
         _Rule(
             name="waystones",
             # A normal run only checks that nothing depends on that mod. See qa/README.md for one with it.
-            match=lambda p: bool(re.search(r"/compat/Waystones(?:Rule|Hook)\.java$", f"/{p}")),
+            match=lambda p: bool(re.search(r"/compat/(?:Waystones(?:Rule|Hook)|VillageWaystones)\.java$|/mixin/StructureTemplatePoolAccessor\.java$|/data/waystones/", f"/{p}")),
             suites=("teleport", "waystones"),
         ),
         _Rule(

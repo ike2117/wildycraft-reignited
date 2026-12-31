@@ -40,6 +40,7 @@ final class MisthalinVillageTests {
     static void plans(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         ServerLevel level = q.server(() -> GielinorMap.level(q));
+        q.server(() -> MisthalinVillage.prepare(level));
         List<Long> seeds = LongStream.range(0, q.spec.exhaustive() ? SEEDS : QUICK_SEEDS).boxed().toList();
         List<MisthalinVillage> villages = new ArrayList<>();
         List<MisthalinVillage> vanilla = new ArrayList<>();
@@ -110,7 +111,7 @@ final class MisthalinVillageTests {
         return inside * (double) step * step / 1_000_000;
     }
 
-    private static Holder<Structure> vanillaPlains(ServerLevel level) {
+    static Holder<Structure> vanillaPlains(ServerLevel level) {
         ResourceKey<Structure> key = BuiltinStructures.VILLAGE_PLAINS;
         //? if >=26.1 {
         return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(key);

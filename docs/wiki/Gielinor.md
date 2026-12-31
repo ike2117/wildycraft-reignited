@@ -269,6 +269,27 @@ of the River Lum. The Chronicle takes you to its court, and
 - **The fishing rods.** Each place to fish has a barrel with three of them.
 - No monsters appear inside, on the bridge or on the dock. There are no beds.
 
+## Misthalin villages
+
+Villages of timber and plaster stand in Misthalin's plains, anywhere in the world but at least 320
+blocks from Lumbridge Castle. Each is put together at random, like Minecraft's: a market square with
+a bell, lanes with lamps, and at least six houses. `/locate structure wildycraft:misthalin_village`
+points to the closest. In about one world in four there is none within 3,000 blocks of the castle.
+
+- **The people.** Villagers, an iron golem and often a cat, as in any village of Minecraft. They
+  take up their trades at the workstations in the houses.
+- **The church.** About one village in four has one. At its far end stands a [Gilded Prayer
+  Altar](Prayer.md#prayer-altars) with two Candles that you can light.
+- **The other houses.** A forge, a merchant's house, a granary, and the homes of weavers, drovers
+  and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,
+  coal, iron and plain tools in the forge, and bones, candles and now and then a prayer potion in the church.
+- **What they are built with** you can make yourself: see [Timbered Plaster and Star
+  Window](#timbered-plaster-and-star-window).
+- **Waystones.** With the optional mod [Waystones](https://modrinth.com/mod/waystones), these villages
+  get its waystones by the same rules as Minecraft's own, and its setting for villages counts here, too:
+  usually some have one, and you can set it to nearly all or to none. They only take you to other places [within
+  Gielinor](#getting-there). There are no waystones in Gielinor's wilds.
+
 ## Chaos temples
 
 Ruined temples stand in the Wilderness, anywhere in the world. They are rare: most
@@ -318,5 +339,3 @@ Underground, beside caves, are the overworld's monster rooms: cobblestone, a spa
 
 The chests hold what they do in the overworld, and also big bones, arrows, now and then a weak prayer potion or Mithril Bars, and rarely an Adamant Bar,
 a Mithril Scimitar or a Mithril Med Helm. There are none under Lumbridge Castle.
-
-There are no villages or other structures yet.

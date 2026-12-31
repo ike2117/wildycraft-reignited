@@ -26,6 +26,8 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `wilderness_obelisk.py` | The blocks of the Wilderness's obelisk |
 | `cinder_keep.py` | The blocks of the Cinder Keep, the Wilderness's watchtower |
 | `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
+| `misthalin_village.py` | The villages of Misthalin: the square, the lanes, the pools and how often each house is drawn. `GielinorVillageStructure` and `VillageGround` in Java place and finish them |
+| `village_buildings.py`, `village_drawing.py` | The blocks of their houses, and what those are drawn with |
 | `nbt.py` | A small writer for the binary format of templates |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |
@@ -110,6 +112,8 @@ both go over into each other. `GielinorGround` has the heights.
 - The chaos temple, the obelisk and the Cinder Keep draw random numbers for their wear. One draw more or less changes every stone after it.
 - The obelisk and the chaos temple share the structure set `wilderness_sites`, so that they never meet. The Cinder Keep has a set of its own, as there are more of
   them. Its placement `wildycraft:wilderness` spreads them by the land and keeps off one other set, so a new landmark of the Wilderness should go into one of the two.
+- `data/waystones/` holds one pool, for the optional mod Waystones, which finds it by its name: `village/misthalin/houses` with `waystones` for the last word.
+  Villages of another land need one like it, and `VillageWaystones` in Java has to know their houses. Nothing uses it without that mod.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
 - A new wood of vanilla's goes into `VANILLA` in `woods.py` and `WoodenAltars.planks`, which gives it an altar and Timbered Plaster. It needs its
   tones in `village_textures.py`. Until then its planks make those of oak.

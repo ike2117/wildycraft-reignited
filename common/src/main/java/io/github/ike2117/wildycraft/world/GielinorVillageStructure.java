@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.world;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.ike2117.wildycraft.compat.VillageWaystones;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -170,7 +171,10 @@ public final class GielinorVillageStructure extends Structure {
         return good >= GOOD_AROUND;
     }
 
-    /** Takes over the pieces of a village but for the houses that have no good ground, and whoever would have appeared in those. None if few are left. */
+    /**
+     * Takes over the pieces of a village but for the houses that have no good ground, and whoever would have appeared in those. None if few are left.
+     * The building of the Waystones mod is always kept, as in vanilla's villages, and is not one of the houses.
+     */
     private static void keep(GroundCells land, int sea, GenerationStub stub, StructurePiecesBuilder builder) {
         List<StructurePiece> pieces = stub.getPiecesBuilder().build().pieces();
         List<StructurePiece> kept = new ArrayList<>();
@@ -179,7 +183,7 @@ public final class GielinorVillageStructure extends Structure {
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
             BoundingBox box = piece.getBoundingBox();
-            boolean isHouse = i > 0 && isRigid(piece) && box.getXSpan() > SMALL;
+            boolean isHouse = i > 0 && isRigid(piece) && box.getXSpan() > SMALL && !isWaystone(piece);
             if (isHouse && !fits(land, sea, box)) {
                 left.add(box);
             } else if (left.stream().noneMatch(house -> house.isInside(box.minX(), box.minY(), box.minZ()))) {
@@ -207,6 +211,10 @@ public final class GielinorVillageStructure extends Structure {
     /** Whether a piece stands level, like houses do. Lanes take the height of the ground in every column. */
     static boolean isRigid(StructurePiece piece) {
         return piece instanceof PoolElementStructurePiece part && part.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
+    }
+
+    private static boolean isWaystone(StructurePiece piece) {
+        return piece instanceof PoolElementStructurePiece part && VillageWaystones.isWaystone(part.getElement());
     }
 
     @Override

@@ -2090,6 +2090,26 @@
       "screenshots": []
     },
     {
+      "id": "waystones.villages",
+      "tags": [
+        "waystones",
+        "village"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "waystones.village_stands",
+      "tags": [
+        "waystones",
+        "village"
+      ],
+      "screenshots": [],
+      "waystones_screenshots": [
+        "waystones-village.png",
+        "waystones-village_far.png"
+      ]
+    },
+    {
       "id": "waystones.blocks",
       "tags": [
         "waystones"

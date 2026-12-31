@@ -269,9 +269,13 @@ Do this after a change to the altars, to Timbered Plaster or to the version of E
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
 and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
+`waystones.villages` counts how many planned villages of Misthalin and of vanilla's plains, on the same ground, have a waystone with each setting of that mod, and prints the
+shares. `waystones.village_stands` has the game build a village with the setting for all of them, and takes `waystones-village.png` and `waystones-village_far.png`: the
+waystone should stand level and open to a lane.
+
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
 blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.
-Run it with the real one, and link the release jars against it on production servers, after a change to `WaystonesRule`, a
+Run it with the real one, and link the release jars against it on production servers, after a change to `WaystonesRule`, `VillageWaystones`, a
 `WaystonesHook` or the version of Waystones:
 
 ```sh

@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.neoforge.compat;
 
 import io.github.ike2117.wildycraft.WildycraftMod;
+import io.github.ike2117.wildycraft.compat.VillageWaystones;
 import io.github.ike2117.wildycraft.compat.WaystonesRule;
 import java.util.List;
 //? if >=26.1 {
@@ -11,28 +12,33 @@ import net.blay09.mods.waystones.api.WaystoneTeleportContext;
 import net.blay09.mods.waystones.api.event.BuildWaystoneSelectionMenuEvent;
 import net.blay09.mods.waystones.api.event.WaystoneTeleportEntityEvent;
 import net.blay09.mods.waystones.api.event.WaystoneTeleportEvent;
+import net.blay09.mods.waystones.config.WaystonesConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-//? if <26.1 {
-/*import net.neoforged.bus.api.EventPriority;
-*///?}
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-//? if <26.1 {
-/*import net.neoforged.neoforge.common.NeoForge;
-*///?}
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** Keeps the warps of Waystones on their side of Gielinor's border. Use it only if that mod is there. */
+/**
+ * Keeps the warps of Waystones on their side of Gielinor's border, and gives Gielinor's villages waystones as that mod does vanilla's. Use it only
+ * if that mod is there.
+ */
 public final class WaystonesHook {
     private WaystonesHook() {
     }
 
     public static void onSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(WaystonesHook::register);
+        // Waystones itself adds to vanilla's villages at the first of these, or in older versions at the second. Its listeners do not come last.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, WaystonesHook::onStarting);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, WaystonesHook::onStarted);
     }
 
     /**
@@ -70,6 +76,27 @@ public final class WaystonesHook {
         } catch (LinkageError e) {
             WildycraftMod.LOGGER.warn("This version of Waystones is too old to keep waystones across Gielinor's border off the list of a "
                     + "portal scroll, if it has those. Such a portal uses up the scroll, but takes nobody across ({})", e.toString());
+        }
+    }
+
+    private static void onStarting(ServerStartingEvent event) {
+        VillageWaystones.follow(event.getServer());
+    }
+
+    private static void onStarted(ServerStartedEvent event) {
+        if (!VillageWaystones.follow(event.getServer()) && isForVillages()) {
+            WildycraftMod.LOGGER.warn("This version of Waystones has not added waystones to vanilla's plains villages in a way that WildyCraft knows, "
+                    + "so the villages of Gielinor have none either");
+        }
+    }
+
+    /** Whether its settings allow waystones in villages. */
+    private static boolean isForVillages() {
+        try {
+            return !"DISABLED".equals(WaystonesConfig.getActive().worldGen.spawnInVillages.name());
+        } catch (LinkageError e) {
+            // Another version may have other settings. Then it should at least be known that there are none.
+            return true;
         }
     }
 

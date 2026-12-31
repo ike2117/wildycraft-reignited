@@ -269,6 +269,21 @@ final class QaWaystones {
         QaReflect.set(group, parts[1], wanted);
     }
 
+    /** Whether villages get waystones: "DISABLED", "REGULAR" or "FREQUENT". 1.20.1 has two settings for that. */
+    static void villages(String setting) throws ReflectiveOperationException {
+        //? if >=1.21 {
+        config("worldGen.spawnInVillages", setting);
+        //?} else {
+        /*config("worldGen.spawnInVillages", !setting.equals("DISABLED"));
+        config("worldGen.forceSpawnInVillages", setting.equals("FREQUENT"));
+        *///?}
+    }
+
+    /** What that mod does to vanilla's villages when a server starts. */
+    static void setUpVillages(ServerLevel level) throws ReflectiveOperationException {
+        invoke(ROOT + "worldgen.ModWorldGen", "setupDynamicRegistries", level.registryAccess());
+    }
+
     /** With the usual settings, 1.20.1 has no cost for most warps. */
     static void costs() throws ReflectiveOperationException {
         //? if <1.21 {
