@@ -89,7 +89,7 @@ final class MonsterRoomTests {
 
     private static void search(ServerLevel level, int chunkX, int chunkZ, GielinorBiome biome, Found found) throws ReflectiveOperationException {
         LevelChunk chunk = level.getChunk(chunkX, chunkZ);
-        for (BlockPos pos : List.copyOf(chunk.getBlockEntities().keySet())) {
+        for (BlockPos pos : List.copyOf(chunk.getBlockEntitiesPos())) {
             if (level.getBiome(pos).is(biome.key()) && level.getBlockEntity(pos) instanceof SpawnerBlockEntity spawner) {
                 inspect(level, pos, spawner, found);
             }
