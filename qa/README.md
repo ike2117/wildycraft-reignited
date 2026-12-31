@@ -364,6 +364,10 @@ ordinary logs and not of those with bark on their ends.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
 
+> **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
+> in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure
+> as a fault in the game, and do not take a pass as strong evidence.
+
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new
 chunk".

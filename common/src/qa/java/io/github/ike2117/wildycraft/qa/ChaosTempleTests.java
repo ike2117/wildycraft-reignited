@@ -385,6 +385,9 @@ final class ChaosTempleTests {
     /**
      * Guards that are saved in chunks which are not loaded, or not yet, are not replaced: there are never more than there should be. Some have strayed
      * to the north. A player who sees little of the land opens the world in the south, where the nave is alive but those are not loaded.
+     *
+     * <p><b>Warning: of doubtful worth, as it is unreliable.</b> Now and then more guards are loaded than the setup expects, so it fails before it has
+     * tested anything. A failure here does not by itself show a fault in the game, and a pass is weak evidence: run it again on its own.
      */
     static void guardsReturn(QaContext q) {
         withGuards(q, (visit, temple) -> {
@@ -432,7 +435,8 @@ final class ChaosTempleTests {
                     temple.box().maxZ() - NAVE)), "the nave is too far away for new guards");
             QaContext.check(level.getChunkSource().getChunkNow(strayed.getX() >> 4, strayed.getZ() >> 4) == null, "the guards who strayed are loaded");
         });
-        QaContext.check(loaded > 0 && loaded <= StructureGuards.ALIVE - STRAYS, loaded + " guards are loaded from the south");
+        QaContext.check(loaded > 0 && loaded <= StructureGuards.ALIVE - STRAYS,
+                loaded + " guards are loaded from the south (setup check of an unreliable test: run it again on its own)");
     }
 
     /** Runs a test at the temple closest to the origin and puts everything back. */
