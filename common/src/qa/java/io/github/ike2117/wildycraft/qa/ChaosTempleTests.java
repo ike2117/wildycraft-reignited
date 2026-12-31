@@ -400,7 +400,7 @@ final class ChaosTempleTests {
             GielinorVisit.see(q, VIEW);
             temple.look(visit, INSIDE, ALTAR_SIDE);
             onlyThose(q, temple, before);
-            QaContext.equal(ids(q, temple), before, "the guards once all of them are loaded");
+            QaContext.equal(guards(q, temple, before), before, "the guards once all of them are loaded");
             kill(q, temple);
             q.unattended(() -> q.waitServer("a new guard in the world that was opened again", 3 * RESPAWN, () -> !found(q, temple).isEmpty()));
         });
@@ -475,11 +475,17 @@ final class ChaosTempleTests {
         q.unattended(() -> {
             for (int i = 0; i < 3 * RESPAWN; i++) {
                 q.ticks(1);
-                Set<UUID> now = ids(q, temple);
+                Set<UUID> now = guards(q, temple, guards);
                 QaContext.check(guards.containsAll(now), "after " + i + " ticks, " + now.stream().filter(id -> !guards.contains(id)).count()
                         + " guards are new among " + now.size());
             }
         });
+    }
+
+    /** Those that are known already, and all others in the temple, where new ones appear. The Wilderness has some of its own in the caves around it. */
+    private static Set<UUID> guards(QaContext q, ChaosTemple temple, Set<UUID> known) {
+        return q.server(() -> found(q, temple).stream().filter(each -> known.contains(each.getUUID()) || temple.box().isInside(each.blockPosition()))
+                .map(Entity::getUUID).collect(Collectors.toSet()));
     }
 
     private static Set<UUID> ids(QaContext q, ChaosTemple temple) {
