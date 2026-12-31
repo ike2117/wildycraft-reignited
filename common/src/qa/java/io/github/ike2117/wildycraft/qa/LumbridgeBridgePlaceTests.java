@@ -36,7 +36,7 @@ final class LumbridgeBridgePlaceTests {
     private static final int SEEDS = 200;
     private static final int QUICK_SEEDS = 40;
     private static final long[] BRIDGES = {LumbridgeBridgeServer.USUAL};
-    private static final long[] DOCKS = {GielinorMap.SEED};
+    private static final long[] DOCKS = {LumbridgeBridgeServer.WIDE};
     private static final int MID = LumbridgeBridge.MID;
     private static final int HALF = 3;
     /** Chunks from the origin in which there may only be one. */

@@ -31,9 +31,9 @@ final class GielinorMap {
     private static final int LOWLANDS = 6;
     private static final double LOWLANDS_APART = 200;
     /**
-     * The seed of the tests' world. Its Lum is too wide for a bridge. Most worlds have not all of the biomes close to the origin, but this one does.
+     * The seed of the tests' world. Most worlds have not all of the biomes close to the origin, but this one does.
      */
-    static final long SEED = 2060;
+    static final long SEED = 2548;
     /** Within this distance of the origin, the tests' world has every biome. */
     static final double NEAR = 2800;
     /** Closer to it, Lumbridge Castle and what belongs to that may be in the way. */

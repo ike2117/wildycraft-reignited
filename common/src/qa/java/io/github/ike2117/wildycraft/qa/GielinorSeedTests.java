@@ -77,10 +77,14 @@ final class GielinorSeedTests {
     private static final int RAY_STEP = 8;
     private static final int BORDER = 3;
 
-    /** How large the worlds are whose lands are measured, and between how many blocks a sample is taken. */
+    /**
+     * The places whose lands are measured are up to so many blocks from the origin. The lands themselves are followed on to the second distance, or those at the
+     * edge would seem smaller than they are. A sample is taken every so many blocks.
+     */
     private static final int SIZE_REACH = 6000;
-    private static final int SIZE_STEP = 40;
-    private static final int SIZE_SEEDS = 24;
+    private static final int SIZE_EDGE = 10_000;
+    private static final int SIZE_STEP = 80;
+    private static final int SIZE_SEEDS = 48;
     private static final int QUICK_SIZE_SEEDS = 4;
     /** How wide each land is meant to be, in blocks, and the Misthalin around the origin in every world. */
     private static final Map<GielinorBiome, Integer> WIDTHS = Map.ofEntries(Map.entry(MISTHALIN_PLAINS, 1200), Map.entry(TIRANNWN_FOREST, 900),
@@ -89,8 +93,11 @@ final class GielinorSeedTests {
             Map.entry(VARLAMORE_SAVANNAH, 1300), Map.entry(KARAMJA_JUNGLE, 1100));
     private static final int SPAWN_WIDTH = 900;
     private static final int SPAWN_OFF = 160;
-    /** In percent. Chance makes the lands of a few worlds larger or smaller than those of others. */
-    private static final int WIDTH_OFF = 25;
+    /**
+     * In percent. The same worlds are measured each time, so chance has no part in whether this passes. In all of the 192 worlds that the numbers were chosen
+     * with, no land is off by more than 6, and in these 48 chance adds some 3 to that for one land or another.
+     */
+    private static final int WIDTH_OFF = 8;
 
     /**
      * What one seed gives in twelve directions around the origin, clockwise on a map from the east. On every version and with any other mods
@@ -98,8 +105,8 @@ final class GielinorSeedTests {
      */
     private static final long KNOWN_SEED = 5;
     private static final int KNOWN_FAR = 1500;
-    private static final List<GielinorBiome> KNOWN = List.of(MISTHALIN_PLAINS, MISTHALIN_PLAINS, MISTHALIN_PLAINS, VARLAMORE_SAVANNAH, KHARIDIAN_DESERT,
-            KANDARIN_WOODLANDS, WILDERNESS, VARLAMORE_SAVANNAH, KHARIDIAN_DESERT, KHARIDIAN_DESERT, KANDARIN_WOODLANDS, WILDERNESS);
+    private static final List<GielinorBiome> KNOWN = List.of(TROLL_COUNTRY, TROLL_COUNTRY, WILDERNESS, KANDARIN_WOODLANDS, KHARIDIAN_DESERT,
+            KANDARIN_WOODLANDS, WILDERNESS, KHARIDIAN_DESERT, KHARIDIAN_DESERT, KHARIDIAN_DESERT, KANDARIN_WOODLANDS, WILDERNESS_VOLCANIC);
     /** What the maps of some seeds follow from. If these change, see GielinorLands.seed. */
     private static final Map<Long, Long> FINGERPRINTS = Map.of(
             0L, 8683789832695586283L,
@@ -217,7 +224,7 @@ final class GielinorSeedTests {
 
     // ---- How large lands are ----
 
-    private record Size(GielinorBiome land, double nearest, double width) {
+    private record Size(GielinorBiome land, double nearest, double width, long places) {
     }
 
     /** Lands are about as wide as they are meant to be. {@code GielinorClimate} has the numbers that decide it. */
@@ -227,14 +234,15 @@ final class GielinorSeedTests {
         LongFunction<RandomState> worlds = worlds(q);
         long seeds = q.spec.exhaustive() ? SIZE_SEEDS : QUICK_SIZE_SEEDS;
         QaWork.inOrder(q, list(LongStream.range(0, seeds)), seed -> {
-            LandGrid grid = LandGrid.of(worlds.apply(seed).sampler(), SIZE_REACH, SIZE_STEP);
+            LandGrid grid = LandGrid.of(worlds.apply(seed).sampler(), SIZE_EDGE, SIZE_STEP);
             return grid.areas().stream().filter(area -> area.land() != GIELINOR_OCEAN)
-                    .map(area -> new Size(area.land(), area.nearest(), grid.width(area))).toList();
+                    .map(area -> new Size(area.land(), area.nearest(), grid.width(area), grid.within(area, SIZE_REACH)))
+                    .filter(size -> size.places() > 0).toList();
         }, world -> world.forEach(size -> {
             if (size.land() == MISTHALIN_PLAINS && size.nearest() < SIZE_STEP) {
                 spawns.add(size.width());
             } else {
-                widths.add(size.land(), size.width());
+                widths.add(size.land(), size.width(), size.places());
             }
         }));
         spawns.sort(null);

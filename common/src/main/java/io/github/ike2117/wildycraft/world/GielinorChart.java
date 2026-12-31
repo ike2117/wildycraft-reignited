@@ -51,6 +51,12 @@ public final class GielinorChart {
         return lands.at(x, z).get(LandPlace.Measure.ISLAND);
     }
 
+    /** The middle of the closest Fossil Island, or null if there is none within some 1,200 blocks. */
+    public @Nullable BlockPos fossilIsland(int x, int z) {
+        FossilIslands.Island island = lands.fossilIsland(x, z);
+        return island == null ? null : BlockPos.containing(island.x(), 0, island.z());
+    }
+
     /** By how many blocks the steps of Troll Country would raise or lower ground at a height. 0 in all other lands. */
     public double terrace(int x, int z, double height) {
         return 128 * lands.ground().terraces(lands.at(x, z), GielinorClimate.offsetOf(height));

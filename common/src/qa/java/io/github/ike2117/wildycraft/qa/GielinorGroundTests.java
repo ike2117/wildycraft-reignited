@@ -65,7 +65,7 @@ final class GielinorGroundTests {
     private static final int LAKE = 4;
     private static final int LAKE_DEPTH = 5;
     private static final int LINE = 6000;
-    private static final int LINES = 60;
+    private static final int LINES = 120;
     private static final int LINE_Y = 100;
     private static final int RAYS = 12;
     private static final int RAY = 5500;

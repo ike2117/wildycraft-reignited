@@ -37,13 +37,13 @@ final class GielinorPeakHeightTests {
      */
     private static final Map<GielinorBiome, Double> LOWLANDS = Map.ofEntries(
             Map.entry(GielinorBiome.MISTHALIN_PLAINS, 70.65), Map.entry(GielinorBiome.MISTHALIN_WOODS, 71.55),
-            Map.entry(GielinorBiome.KANDARIN_WOODLANDS, 74.57), Map.entry(GielinorBiome.TIRANNWN_FOREST, 99.02),
-            Map.entry(GielinorBiome.VARLAMORE_SAVANNAH, 81.03), Map.entry(GielinorBiome.WILDERNESS, 74.08),
-            Map.entry(GielinorBiome.MORYTANIA_SWAMP, 63.93), Map.entry(GielinorBiome.MORYTANIA_FOREST, 75.32),
-            Map.entry(GielinorBiome.KHARIDIAN_DESERT, 78.20), Map.entry(GielinorBiome.KHARIDIAN_OASIS, 64.39),
-            Map.entry(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 65.82), Map.entry(GielinorBiome.FOSSIL_TAR_SWAMP, 62.44),
-            Map.entry(GielinorBiome.FOSSIL_VALLEY, 69.38), Map.entry(GielinorBiome.GIELINOR_RIVER, 55.11),
-            Map.entry(GielinorBiome.GIELINOR_OCEAN, 24.08));
+            Map.entry(GielinorBiome.KANDARIN_WOODLANDS, 77.47), Map.entry(GielinorBiome.TIRANNWN_FOREST, 86.07),
+            Map.entry(GielinorBiome.VARLAMORE_SAVANNAH, 76.29), Map.entry(GielinorBiome.WILDERNESS, 79.08),
+            Map.entry(GielinorBiome.MORYTANIA_SWAMP, 63.62), Map.entry(GielinorBiome.MORYTANIA_FOREST, 79.54),
+            Map.entry(GielinorBiome.KHARIDIAN_DESERT, 77.39), Map.entry(GielinorBiome.KHARIDIAN_OASIS, 64.60),
+            Map.entry(GielinorBiome.FOSSIL_MUSHROOM_FOREST, 67.10), Map.entry(GielinorBiome.FOSSIL_TAR_SWAMP, 62.58),
+            Map.entry(GielinorBiome.FOSSIL_VALLEY, 67.30), Map.entry(GielinorBiome.GIELINOR_RIVER, 55.11),
+            Map.entry(GielinorBiome.GIELINOR_OCEAN, 22.58));
     private static final double ALIKE = 0.1;
 
     private record Place(GielinorBiome biome, int x, int z, double height) {

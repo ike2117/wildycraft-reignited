@@ -24,9 +24,14 @@ final class FossilIslands {
     private static final double SEA = -0.22;
     private static final double AROUND = 420;
     private static final int DIRECTIONS = 12;
-    /** From the origin and from each other. */
+    /** From the origin and from each other, from middle to middle. */
     private static final double FAR = 1150;
-    private static final double APART = 1050;
+    private static final double APART = 3000;
+    /** So many cells away in each direction, another place may still be closer than that. */
+    private static final int BESIDE = 3;
+    private static final int ACROSS = 2 * BESIDE + 1;
+    /** The width of the grid of places that is remembered: {@link #near} asks for those in 9 x 9 cells. */
+    private static final int KNOWN = 16;
     private static final double SMALLEST = 325;
     private static final double LARGEST = 370;
     /** How much closer or farther its shore is in places, and how much finer the noise is there that bends it. */
@@ -98,7 +103,7 @@ final class FossilIslands {
     }
 
     private final GielinorLands lands;
-    private final LandCells<Island> places = new LandCells<>(this::seek);
+    private final LandCells<Island> places = new LandCells<>(KNOWN, this::seek);
     private final LandCells<Island> islands = new LandCells<>(this::settle);
 
     FossilIslands(GielinorLands lands) {
@@ -134,19 +139,27 @@ final class FossilIslands {
         return near <= 0 ? 0 : near * (BAYS * coasts.getValue(x * BAY, z * BAY) + COVES * coasts.getValue(x * COVE, z * COVE));
     }
 
-    /** The place of a cell, unless one beside it is too close and has more room. */
+    /** The place of a cell, unless one close to it has more room. Asks for places alone, not for what became of them, so the order never matters. */
     private @Nullable Island settle(int cellX, int cellZ) {
         Island own = places.at(cellX, cellZ);
         if (own == null) {
             return null;
         }
-        for (int i = 0; i < 9; i++) {
-            Island other = i == 4 ? null : places.at(cellX + i % 3 - 1, cellZ + i / 3 - 1);
+        for (int i = 0; i < ACROSS * ACROSS; i++) {
+            int stepX = i % ACROSS - BESIDE;
+            int stepZ = i / ACROSS - BESIDE;
+            boolean isAsked = (stepX != 0 || stepZ != 0) && Mth.square(gap(stepX)) + Mth.square(gap(stepZ)) < APART * APART;
+            Island other = isAsked ? places.at(cellX + stepX, cellZ + stepZ) : null;
             if (other != null && other.sea() < own.sea() && other.distanceTo(own.x(), own.z()) < APART) {
                 return null;
             }
         }
         return own;
+    }
+
+    /** The least distance along one axis of the places in two cells that are so many apart. */
+    private static double gap(int cells) {
+        return CELL * Math.max(0, Math.abs(cells) - PART);
     }
 
     private @Nullable Island seek(int cellX, int cellZ) {

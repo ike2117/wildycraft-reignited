@@ -43,8 +43,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * hold what they should and keep monsters away. Must never import client classes.
  */
 final class LumbridgeBridgeServer {
-    /** A world with a river that a bridge fits over. The one the tests play in has a wide one. */
+    /** A world with a river that a bridge fits over. */
     static final long USUAL = 1;
+    /** A world whose Lum is too wide for a bridge, so that it has the dock. */
+    static final long WIDE = 5742;
     private static final int MID = LumbridgeBridge.MID;
     private static final int WATER = LumbridgeBridge.WATER;
     private static final int BOARDS = LumbridgeBridge.BOARDS;
@@ -63,15 +65,10 @@ final class LumbridgeBridgeServer {
     private LumbridgeBridgeServer() {
     }
 
-    /** The usual test world has a wide river: runs on a headless server when pictures are off. */
-    static void dock(QaServerContext q) {
-        dockChecked(q);
-    }
-
     static LumbridgeBridge dockChecked(QaServerContext q) {
         LumbridgeBridge dock = q.server(() -> LumbridgeBridge.find(GielinorMap.level(q)));
         q.note(dock.plan().toString());
-        QaServerContext.check(dock.plan().isDock(), "no dock at a river of 111 blocks");
+        QaServerContext.check(dock.plan().isDock(), "no dock at a wide river");
         int n = dock.plan().near();
         int e = dock.plan().far();
         try (GielinorChunks land = GielinorChunks.ticking(q, spot(dock, n), 72)) {

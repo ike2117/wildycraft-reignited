@@ -27,26 +27,26 @@ final class GielinorClimate {
     private static final double MOUNTAIN = -0.375;
 
     /** Temperatures between the cold, cool, warm and hot lands. */
-    static final double COLD = -0.225;
-    static final double MILD = 0.025;
-    static final double HOT = 0.16;
+    static final double COLD = -0.181;
+    static final double MILD = 0.062;
+    static final double HOT = 0.192;
     /** Humidities between which the cold land is Troll Country. It is the Fremennik's on both sides, or it would be too wide. */
-    private static final double TROLL_FROM = -0.105;
-    private static final double TROLL_TO = 0.225;
+    private static final double TROLL_FROM = -0.057;
+    private static final double TROLL_TO = 0.237;
     /** The cool lands: the Wilderness below the first, Morytania from the second. */
-    private static final double WILD = -0.143;
-    private static final double BOGGY = 0.308;
+    private static final double WILD = -0.117;
+    private static final double BOGGY = 0.326;
     /** Where the two would meet if there were no Misthalin between them. */
     private static final double BETWEEN = 0.08;
     /** The warm lands: Tirannwn is more humid than this. */
-    private static final double ELVEN = 0.305;
+    private static final double ELVEN = 0.283;
     /** The hot lands: desert below the first, and jungle from the second. */
-    private static final double ARID = -0.18;
-    private static final double JUNGLE = 0.308;
+    private static final double ARID = -0.132;
+    private static final double JUNGLE = 0.416;
     /** Half the width of the climate over which one land's ground goes over into the next one's. */
     private static final double SOFT = 0.045;
     /** The Wilderness is volcanic so far inside its own climate. */
-    private static final double VOLCANIC = 0.083;
+    private static final double VOLCANIC = 0.0815;
 
     private GielinorClimate() {
     }

@@ -31,7 +31,7 @@ final class DistantFogTests {
     private static final double LEVEL = 7;
     private static final int STEP = 20;
     private static final int REACH = 4000;
-    private static final int GRID = 40;
+    private static final int GRID = 20;
     private static final int WAYS = 8;
     private static final List<GielinorBiome> DARK = List.of(GielinorBiome.WILDERNESS, GielinorBiome.MORYTANIA_FOREST, GielinorBiome.MORYTANIA_SWAMP);
     /** How high above the ground the camera is: over most trees, but in the fog. */

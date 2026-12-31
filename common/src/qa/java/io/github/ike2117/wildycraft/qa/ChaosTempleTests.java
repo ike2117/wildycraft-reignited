@@ -140,15 +140,18 @@ final class ChaosTempleTests {
         BoundingBox box = temple.box();
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
+        int outside = 0;
         for (int i = 0; i < 9; i++) {
             int x = box.minX() + i % 3 * (box.getXSpan() - 1) / 2;
             int z = box.minZ() + i / 3 * (box.getZSpan() - 1) / 2;
-            QaContext.check(ChaosTemple.isWilderness(level, x, z), "the temple at " + temple.spot() + " is not all in the Wilderness");
+            outside += ChaosTemple.isWilderness(level, x, z) ? 0 : 1;
             int height = level.getChunkSource().getGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level,
                     level.getChunkSource().randomState());
             lowest = Math.min(lowest, height);
             highest = Math.max(highest, height);
         }
+        // Its place is looked at every 8 blocks, so a small patch of the next land may be in between.
+        QaContext.check(outside <= 1, "the temple at " + temple.spot() + " is not all in the Wilderness");
         QaContext.check(highest - lowest <= UNEVEN && box.minY() >= lowest - 1 && box.minY() <= highest + 1 && lowest > level.getSeaLevel(),
                 "the temple at " + temple.spot() + " has its floor at " + box.minY() + ", on ground from " + lowest + " to " + highest);
         BlockPos middle = temple.at(0, 0, 4);
@@ -227,7 +230,9 @@ final class ChaosTempleTests {
         Map<String, Integer> wrong = new TreeMap<>();
         for (BlockPos pos : BlockPos.betweenClosed(-6, 2, -8, 6, 15, 8)) {
             BlockPos here = temple.at(pos.getX(), pos.getY(), pos.getZ());
-            boolean filled = elsewhere.getBlockState(here.subtract(shift)).isAir() && !level.getBlockState(here).isAir();
+            BlockState found = level.getBlockState(here);
+            // Close to a cold land snow falls in through the roof.
+            boolean filled = elsewhere.getBlockState(here.subtract(shift)).isAir() && !found.isAir() && !found.is(Blocks.SNOW);
             QaContext.check(!filled, QaContext.id(level.getBlockState(here)) + " in the nave at " + pos.toShortString());
         }
         int count = 0;

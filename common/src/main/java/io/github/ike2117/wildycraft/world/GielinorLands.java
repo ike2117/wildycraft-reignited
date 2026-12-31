@@ -255,7 +255,7 @@ final class GielinorLands {
         if (place.get(Measure.CONTINENTS) > OFFSHORE) {
             return FossilIslands.NONE;
         }
-        Island island = known.get().islands.near(place.blockX(), place.blockZ());
+        Island island = fossilIsland(place.blockX(), place.blockZ());
         if (island == null) {
             return FossilIslands.NONE;
         }
@@ -268,7 +268,12 @@ final class GielinorLands {
     }
 
     private @Nullable Island island(LandPlace place) {
-        return place.get(Measure.ISLAND) > -FossilIslands.SHOALS ? known.get().islands.near(place.blockX(), place.blockZ()) : null;
+        return place.get(Measure.ISLAND) > -FossilIslands.SHOALS ? fossilIsland(place.blockX(), place.blockZ()) : null;
+    }
+
+    /** The Fossil Island whose middle is the closest to a position, or null if there is none about. */
+    @Nullable Island fossilIsland(double x, double z) {
+        return known.get().islands.near(x, z);
     }
 
     /** How much room other parts of Misthalin have. */

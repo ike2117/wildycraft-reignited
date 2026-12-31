@@ -199,6 +199,7 @@ final class QaTests {
         return switch (id) {
             case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
                     OptionalLong.of(LumbridgeBridgeServer.USUAL);
+            case "gielinor.lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeServer.WIDE);
             case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);

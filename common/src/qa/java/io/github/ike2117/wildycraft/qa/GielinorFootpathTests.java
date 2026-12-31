@@ -37,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The footpaths of Gielinor: separate ones of very different lengths, which soon end in lands that nobody has explored, and on which one can walk. */
 final class GielinorFootpathTests {
-    private static final long[] SEEDS = {2060, 339, 42, 7};
+    private static final long[] SEEDS = {2548, 339, 42, 7};
     private static final int REACH = 3150;
     private static final int FEWEST = 25;
     private static final int MOST = 90;
@@ -83,14 +83,19 @@ final class GielinorFootpathTests {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         ServerLevel level = GielinorMap.level(q);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
+        List<Look> looks = new ArrayList<>();
         QaWork.inOrder(q, LongStream.of(SEEDS).boxed().toList(), seed -> {
             RandomState state = worlds.apply(seed);
             FootpathChart chart = FootpathChart.of(generator, state, level);
             List<Way> ways = chart.around(REACH);
             inAnyOrder(ways, () -> FootpathChart.of(generator, worlds.apply(seed), level));
             grounds(chart, ways, (x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state));
-            return "seed " + seed + ": " + look(ways, state);
-        }, q::note);
+            return look("seed " + seed, ways, state);
+        }, look -> {
+            q.note(look.text());
+            looks.add(look);
+        });
+        alike(looks);
     }
 
     /** A new world has all of the same paths, to the last point and bridge, when the cells are asked for backwards and when several threads ask at once. */
@@ -187,23 +192,36 @@ final class GielinorFootpathTests {
 
     // ---- What they are like ----
 
-    private static String look(List<Way> ways, RandomState state) {
+    /** The paths of one world, with their lengths from the shortest to the longest and how many of them go from one land into another. */
+    private record Look(String text, List<Double> lengths, long linking) {
+    }
+
+    private static Look look(String world, List<Way> ways, RandomState state) {
         List<Way> mains = ways.stream().filter(way -> !way.isBranch() && !way.isCastle()).toList();
         QaServerContext.check(mains.size() >= FEWEST && mains.size() <= MOST, mains.size() + " footpaths");
         List<Double> lengths = mains.stream().map(Way::length).sorted().toList();
         QaServerContext.check(lengths.get(lengths.size() / 8) < SHORT, "hardly any short footpath: " + lengths);
-        QaServerContext.check(lengths.get(lengths.size() - 1) > LONG, "no long footpath: " + lengths);
         long forked = mains.stream().filter(way -> ways.stream().anyMatch(other -> other.path() == way.path() && other.isBranch())).count();
         QaServerContext.check(forked >= 3 && forked < mains.size() / 2, forked + " of " + mains.size() + " footpaths have branches");
         long linking = mains.stream().filter(way -> way.points().stream().map(point -> land(point, state)).distinct().count() > 1).count();
-        QaServerContext.check(linking > 0.8 * mains.size(), "only " + linking + " of " + mains.size() + " footpaths go from one land into another");
         castle(ways.stream().filter(Way::isCastle).toList());
         apart(ways);
         ways.forEach(way -> allowed(way, state));
         long bridges = ways.stream().flatMap(way -> way.bridges().stream()).filter(Bridge::isBridge).count();
         long stones = ways.stream().mapToLong(way -> way.bridges().size()).sum() - bridges;
-        return mains.size() + " footpaths of " + Math.round(lengths.get(0)) + " to " + Math.round(lengths.get(lengths.size() - 1)) + " blocks, half of them under "
-                + Math.round(lengths.get(lengths.size() / 2)) + ", " + forked + " with branches, " + bridges + " footbridges and " + stones + " brooks with stones";
+        String text = world + ": " + mains.size() + " footpaths of " + Math.round(lengths.get(0)) + " to " + Math.round(lengths.get(lengths.size() - 1)) + " blocks, half of them under "
+                + Math.round(lengths.get(lengths.size() / 2)) + ", " + forked + " with branches, " + linking + " into other lands, " + bridges + " footbridges and " + stones
+                + " brooks with stones";
+        return new Look(text, lengths, linking);
+    }
+
+    /** What is so in all worlds taken together. One alone may have larger lands or more sea, and no long path or fewer that link two lands. */
+    private static void alike(List<Look> looks) {
+        long all = looks.stream().mapToLong(look -> look.lengths().size()).sum();
+        long linking = looks.stream().mapToLong(Look::linking).sum();
+        QaServerContext.check(linking > 0.8 * all, "only " + linking + " of " + all + " footpaths go from one land into another");
+        long far = looks.stream().flatMap(look -> look.lengths().stream()).filter(length -> length > LONG).count();
+        QaServerContext.check(far >= looks.size(), "only " + far + " long footpaths in " + looks.size() + " worlds");
     }
 
     private static GielinorBiome land(Point point, RandomState state) {

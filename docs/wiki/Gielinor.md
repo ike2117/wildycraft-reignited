@@ -64,15 +64,16 @@ border on it, and so may the sea.
 - **Climate.** Cold lands and hot ones are never side by side: there is always a
   milder land or the sea between them. Troll Country and the Fremennik lands are cold,
   and the Kharidian Desert, Varlamore and Karamja are hot.
-- **Size.** Most lands are some 900 to 1,400 blocks across, but chance makes some much
-  larger and others tiny. Fossil Islands are some 600 blocks across.
+- **Size.** Most lands are some 900 to 1,500 blocks across, but chance makes some much
+  larger and others tiny. Fossil Islands are some 600 blocks across, and the middles of
+  any two are at least 3,000 blocks apart.
 - **Borders.** Where two lands touch, they blend over about 100 blocks: each has
   patches in the other, and the ground goes over from one to the other. Where a river
   or the sea parts them, the change is sharp.
 
 ![Six worlds, each 7,200 blocks across, with the arrival point in the middle](images/gielinor-seeds-near.png)
 
-The table explains the colours. Below it is another world, seed 2060, from closer up.
+The table explains the colours. Below it is another world, seed 2548, from closer up.
 
 | On the maps | Region | What to expect |
 | --- | --- | --- |
@@ -90,7 +91,7 @@ The table explains the colours. Below it is another world, seed 2060, from close
 | Gold | **Varlamore** | Golden savannah with wide, flat-topped trees, a few cypresses, sunflowers, tulips and poppies, weathered standing stones, horses and llamas, and tablelands with cliffs of red and white bands. |
 | Purple, pink and near black | **Fossil Island** | Always an island in the deep ocean, with water on all sides. A ragged coast and a narrow beach with palms surround three large parts that wind around each other and mix where they meet: a forest of giant mushrooms, a verdant valley of tall trees, and a tar swamp of mud, murky pools and winding channels, with sulliusceps, bleached dead trees and the ribs of something huge. Small mounds in the forest and the valley. |
 
-![The world with seed 2060 around the arrival point, 6,600 blocks across](images/gielinor-atlas.png)
+![The world with seed 2548 around the arrival point, 6,600 blocks across](images/gielinor-atlas.png)
 
 The Wilderness, Morytania, Tirannwn and the Fremennik lands have fog of their own. You can see it from outside too: it lies over
 the land up to some 40 blocks above the ground, thickens toward the inside, and drifts slowly. Most shader packs leave out the fog of the game, so while

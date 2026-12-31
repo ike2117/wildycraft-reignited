@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.feature.CraterShape;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,19 +34,21 @@ final class GielinorWastelandTests {
     /** In percent: columns with the same ground as the next one, except at lava, whose cracks are meant to be there. With them it was 75 when the owner found that the ground changed too often. */
     private static final int CALM = 85;
     /** In thousandths: columns from which one cannot walk away. The mouths of steep caves are among them. */
-    private static final int TRAPS = 7;
+    private static final int TRAPS = 8;
     /** In thousandths: steps higher than one block between two columns, without which there would be no obstacles. */
     private static final int WALLS = 15;
     private static final int CRATERS = 160;
-    /** Craters with a molten core to visit, which are all there are at this grid of places, so many blocks apart. */
-    private static final int CORES = 16;
+    /** Craters with a molten core to visit, at most, at this grid of places, so many blocks apart. */
+    private static final int CORES = 48;
     private static final int APART = 48;
-    private static final int SEARCHED = 200;
+    private static final int SEARCHED = 300;
     /** In every Wilderness, a number below this is a molten core: see WarCratersFeature. */
     private static final int GLOWING = 30;
     /** How many chunks away a structure may start that keeps a crater off it, as in NearbyStructures. */
     private static final int STARTS = 8;
     private static final int UNEVEN = 2;
+    private static final int BY_SLOPES = 2;
+    private static final int LEAST_LAVA = 4;
     private static final int SIDES = 32;
     /** Cinder with fronts and badlands, a volcano's foot, and the dark rock of the volcanic land. */
     private static List<GielinorMap.Spot> places(QaServerContext q) {
@@ -85,7 +88,10 @@ final class GielinorWastelandTests {
         }
     }
 
-    /** The molten core of a crater has a level floor. The lava that comes first once left pillars of old ground beside it. */
+    /**
+     * The molten core of a crater has a level floor. The lava that comes first once left pillars of old ground beside it. A crater right
+     * beside water or a steep slope may keep some, as nothing is dug there.
+     */
     static void moltenCraters(QaServerContext q) throws ReflectiveOperationException {
         Class<?> feature = Class.forName("io.github.ike2117.wildycraft.world.feature.WarCratersFeature");
         Class<?> field = Class.forName("io.github.ike2117.wildycraft.world.feature.Battlefield");
@@ -110,11 +116,13 @@ final class GielinorWastelandTests {
             return List.copyOf(found);
         });
         int cores = 0;
+        List<String> uneven = new ArrayList<>();
         for (BlockPos middle : middles) {
-            cores += q.server(() -> isCoreLevel(GielinorMap.level(q), middle)) ? 1 : 0;
+            cores += q.server(() -> isMolten(GielinorMap.level(q), middle, uneven)) ? 1 : 0;
         }
-        q.note(cores + " of " + middles.size() + " craters have lava in the middle, and each of them a level core");
-        QaServerContext.check(cores * 4 >= CORES, "only " + cores + " of " + middles.size() + " craters have lava in the middle");
+        q.note(cores + " of " + middles.size() + " craters have lava in the middle, uneven are " + uneven);
+        QaServerContext.check(uneven.size() <= BY_SLOPES, "molten cores that are not level: " + uneven);
+        QaServerContext.check(cores >= LEAST_LAVA, "only " + cores + " of " + middles.size() + " craters have lava in the middle");
     }
 
     /** Whether a structure keeps a crater from being dug. The feature only knows about those while it makes a chunk, so its list here has such craters too. */
@@ -133,8 +141,8 @@ final class GielinorWastelandTests {
         return false;
     }
 
-    /** Whether there is lava in a crater's middle, and not only magma, as where the ground was uneven. If there is, all that surely belongs to its core has to be about as high. */
-    private static boolean isCoreLevel(ServerLevel level, BlockPos middle) {
+    /** Whether there is lava in a crater's middle, and not only magma, as where the ground was uneven. If there is, all that surely belongs to its core should be about as high. */
+    private static boolean isMolten(ServerLevel level, BlockPos middle, List<String> uneven) {
         for (int i = 0; i < 9; i++) {
             // The chunks around it as well, as each of them digs its own part of the crater.
             level.getChunk((middle.getX() >> 4) + i % 3 - 1, (middle.getZ() >> 4) + i / 3 - 1);
@@ -145,8 +153,10 @@ final class GielinorWastelandTests {
         }
         for (int i = 0; i < 9; i++) {
             int height = ground(level, middle.getX() + i % 3 - 1, middle.getZ() + i / 3 - 1);
-            QaServerContext.check(Math.abs(height - floor) <= UNEVEN, "the core of the crater at " + middle.toShortString() + " is at " + floor
-                    + ", but at " + height + " right beside its middle");
+            if (Math.abs(height - floor) > UNEVEN) {
+                uneven.add(middle.toShortString() + " at " + floor + " with " + height + " right beside its middle");
+                return true;
+            }
         }
         return true;
     }

@@ -300,8 +300,8 @@ The castle, bridge and dock checks compare stair edges after Minecraft joins the
 `teleport.lumbridge_arrival` lets the Chronicle arrive in its court, also after that was dug up, flooded with lava, filled or closed off by a world border.
 After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.
 `gielinor.lumbridge_bridge_places` surveys the river of many worlds for the bridge or the dock: no pier in a box of the castle, no more than 8 chunks to reach, and
-never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` (the usual world has a wide river, running on the headless server without pictures),
-`gielinor.lumbridge_bridge` (another world, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
+never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` and `gielinor.lumbridge_bridge`
+(two other worlds, one with a wide river, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
 is held by something and goes down to the bed of the river, a boat fits below, one can walk to all of it without a jump, there are three rods in
 the barrel, no item frames and no monsters. `gielinor.lumbridge_bridge_stays` opens such a world again: the boats are there once and can be taken. In the pictures `lumbridge_bridge…`,
 `lumbridge_dock-…`, `look-lumbridge_bridge_…` and `look-lumbridge_dock_west_…`, look from the side and from the water: nothing should hang in the air, the piers and posts should reach

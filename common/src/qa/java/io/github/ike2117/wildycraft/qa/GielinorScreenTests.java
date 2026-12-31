@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 final class GielinorScreenTests {
     /** The width in chunks of a square across the border to Kandarin. */
     private static final int CHUNKS = 14;
+    /** The same in the middle of the forest, as there may be little of it at that border. */
+    private static final int CHUNKS_INSIDE = 5;
     /** Where the screen surely is, by how much of the land is the forest's, and so many blocks from other land there surely is none. */
     private static final double SCREEN_FROM = 0.78;
     private static final double SCREEN_TO = 0.97;
@@ -32,13 +34,10 @@ final class GielinorScreenTests {
     }
 
     static void screen(QaServerContext q) {
-        GielinorMap.Spot middle = GielinorMap.known(q).border(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.KANDARIN_WOODLANDS);
+        GielinorMap map = GielinorMap.known(q);
         Count count = new Count(new int[2], new int[2], new int[2]);
-        for (int i = 0; i < CHUNKS * CHUNKS; i++) {
-            int chunkX = (middle.x() >> 4) + i % CHUNKS - CHUNKS / 2;
-            int chunkZ = (middle.z() >> 4) + i / CHUNKS - CHUNKS / 2;
-            q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, count));
-        }
+        look(q, map.border(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.KANDARIN_WOODLANDS), CHUNKS, count);
+        look(q, map.inside(GielinorBiome.TIRANNWN_FOREST), CHUNKS_INSIDE, count);
         int border = count.percent(count.low(), 0);
         int inside = count.percent(count.low(), 1);
         int roof = count.percent(count.roofed(), 1);
@@ -47,6 +46,14 @@ final class GielinorScreenTests {
         QaServerContext.check(border >= 40 && border > 2 * inside, "the border is open: leaves at " + border + "% of it, and at " + inside + "% inside");
         QaServerContext.check(inside <= 20, "no room to walk: leaves at " + inside + "% of the ground");
         QaServerContext.check(roof >= 60, "only " + roof + "% of the forest has a roof");
+    }
+
+    private static void look(QaServerContext q, GielinorMap.Spot middle, int across, Count count) {
+        for (int i = 0; i < across * across; i++) {
+            int chunkX = (middle.x() >> 4) + i % across - across / 2;
+            int chunkZ = (middle.z() >> 4) + i / across - across / 2;
+            q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, count));
+        }
     }
 
     private static void look(ServerLevel level, int chunkX, int chunkZ, Count count) {

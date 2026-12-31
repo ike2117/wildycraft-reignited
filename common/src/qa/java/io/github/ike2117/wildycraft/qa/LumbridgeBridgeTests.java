@@ -32,7 +32,7 @@ final class LumbridgeBridgeTests {
 
     // ---- The tests ----
 
-    /** The usual test world has a wide river. */
+    /** A world with a wide river. */
     static void dock(QaContext q) {
         LumbridgeBridge dock = LumbridgeBridgeServer.dockChecked(q);
         if (!q.pictures()) {

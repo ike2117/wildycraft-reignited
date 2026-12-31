@@ -94,6 +94,18 @@ final class LandGrid {
         return step * Math.sqrt(area.places().size());
     }
 
+    /** The place of the sample that is the closest to a column, or -1 off the grid. */
+    int place(int x, int z) {
+        int column = Math.floorDiv(x + reach + step / 2, step);
+        int row = Math.floorDiv(z + reach + step / 2, step);
+        return column < 0 || row < 0 || column >= size || row >= size ? -1 : column * size + row;
+    }
+
+    /** How many samples of an area are no more than so many blocks from the origin along X and Z. */
+    long within(Area area, int blocks) {
+        return area.places().stream().filter(place -> Math.abs(x(place)) <= blocks && Math.abs(z(place)) <= blocks).count();
+    }
+
     /** All areas of the grid. */
     List<Area> areas() {
         List<Area> areas = new ArrayList<>();
@@ -126,14 +138,14 @@ final class LandGrid {
         return new Area(lands[from], places, nearest, open);
     }
 
-    /** By land, sums of areas and of their widths, each weighted with its area. So a sliver counts for little, as few players ever stand in one. */
+    /** By land, how wide the area is that a place of that land is in, on average over all of them. So a sliver counts for little, as few players ever stand in one. */
     static final class Widths {
         private final Map<GielinorBiome, double[]> sums = new EnumMap<>(GielinorBiome.class);
 
-        void add(GielinorBiome land, double width) {
+        void add(GielinorBiome land, double width, long places) {
             double[] sum = sums.computeIfAbsent(land, any -> new double[2]);
-            sum[0] += width * width * width;
-            sum[1] += width * width;
+            sum[0] += width * places;
+            sum[1] += places;
         }
 
         double of(GielinorBiome land) {

@@ -45,8 +45,8 @@ final class GielinorLookTests {
 
     /** The middle of a border in the world {@link #BORDERS}, and the way from the first land into the second. */
     private enum Border {
-        MISTHALIN_TIRANNWN(456, -144, -130), FREMENNIK_WILDERNESS(-1632, -984, -116), DESERT_KANDARIN(-2040, 1488, 117),
-        WILDERNESS_MISTHALIN(-1488, -1056, -96), TROLLS_MISTHALIN(1248, -720, 87), VARLAMORE_KARAMJA(-936, 1296, -127);
+        MISTHALIN_TIRANNWN(-280, 392, 76), FREMENNIK_WILDERNESS(-1624, -1260, -100), DESERT_KANDARIN(-1680, 2072, 32),
+        WILDERNESS_MISTHALIN(-1456, -1540, -89), TROLLS_MISTHALIN(1344, -280, 22), VARLAMORE_KARAMJA(-868, 1204, -126);
 
         private final GielinorMap.Spot spot;
         private final float yaw;
