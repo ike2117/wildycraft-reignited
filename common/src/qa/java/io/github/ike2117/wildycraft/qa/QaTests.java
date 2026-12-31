@@ -195,6 +195,8 @@ final class QaTests {
         tests.put("waystones.optional", WaystonesTests::optional);
         tests.put("waystones.blocks", WaystonesTests::blocks);
         tests.put("waystones.items", WaystonesTests::items);
+        tests.put("waystones.durability", WaystonesTests::durability);
+        tests.put("waystones.other_mods", WaystonesTests::otherMods);
         tests.put("waystones.button", WaystonesTests::button);
         tests.put("waystones.plates", WaystonesTests::plates);
         tests.put("waystones.portals", WaystonesTests::portals);

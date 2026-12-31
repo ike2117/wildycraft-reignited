@@ -42,6 +42,8 @@ SOURCE_PATHS = (
 _IGNORED_DIRS = {"build", ".gradle", "__pycache__"}
 _OTHER_WOODS_ENV = "ORG_GRADLE_PROJECT_qaOtherWoods"
 _OTHER_WOODS_PROP = "-Dwildycraft.qa.other_woods="
+_WAYSTONES_FILES_ENV = "ORG_GRADLE_PROJECT_qaWaystonesFiles"
+_WAYSTONES_FILES_PROP = "-Dwildycraft.qa.waystones_files="
 
 
 def gradlew(root):
@@ -93,16 +95,16 @@ def source_inventory(root):
     return entries
 
 
-def _spec_other_woods(spec_bytes):
+def _spec_property(spec_bytes, prefix, default):
     try:
         data = json.loads(spec_bytes.decode("utf-8"))
         cmd = data.get("command") or []
     except (UnicodeDecodeError, ValueError, AttributeError):
         return None
     for arg in reversed(cmd):
-        if isinstance(arg, str) and arg.startswith(_OTHER_WOODS_PROP):
-            return arg[len(_OTHER_WOODS_PROP):]
-    return "none"
+        if isinstance(arg, str) and arg.startswith(prefix):
+            return arg[len(prefix):]
+    return default
 
 
 def _diff_inventory(old_inv, new_inv):
@@ -210,11 +212,17 @@ def check_skip_build(root, targets, sides):
                     "cannot use --skip-build: cached %s spec for %s was built with qaOtherWoods=%s, "
                     "not %s (rerun without --skip-build)"
                     % (side, target, stamp.get("other_woods", "none"), wanted_woods))
-            actual_woods = _spec_other_woods(spec_bytes)
+            actual_woods = _spec_property(spec_bytes, _OTHER_WOODS_PROP, "none")
             if actual_woods != wanted_woods:
                 return False, (
                     "cannot use --skip-build: cached %s spec for %s carries qaOtherWoods=%s, "
                     "not %s (rerun without --skip-build)" % (side, target, actual_woods, wanted_woods))
+            files = _spec_property(spec_bytes, _WAYSTONES_FILES_PROP, "")
+            wanted_files = os.environ.get(_WAYSTONES_FILES_ENV, "")
+            if files != wanted_files:
+                return False, (
+                    "cannot use --skip-build: cached %s spec for %s was built with qaWaystonesFiles=%s, "
+                    "not %s (rerun without --skip-build)" % (side, target, files or "none", wanted_files or "none"))
             if hashlib.sha256(spec_bytes).hexdigest() != stamp.get("spec_sha256"):
                 return False, (
                     "cannot use --skip-build: cached %s spec for %s was modified outside the runner "

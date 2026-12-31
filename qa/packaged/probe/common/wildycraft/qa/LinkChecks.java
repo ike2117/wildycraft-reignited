@@ -44,7 +44,7 @@ final class LinkChecks {
     static void run(Checks checks, ReleaseJar jar) throws Exception {
         List<String> classes = jar.names().stream().filter(name -> name.startsWith(OWN) && name.endsWith(".class")).toList();
         List<String> shared = classes.stream().filter(name -> !name.contains("/client/"))
-                .filter(name -> !name.contains("/compat/") || Probe.list("requiredMods").contains(optionalMod(name))).toList();
+                .filter(name -> optionalMod(name) == null || Probe.list("requiredMods").contains(optionalMod(name))).toList();
         LinkChecks links = new LinkChecks();
         for (String name : shared) {
             links.scan(jar.node(name));
@@ -55,12 +55,18 @@ final class LinkChecks {
                         + links.missing.stream().limit(MAX_REPORTED).toList());
     }
 
-    /** The mod that code in one of the packages for other mods is for. */
+    /** The optional mod whose classes this one uses, or null if it uses none, as most in the compat packages do. */
     private static String optionalMod(String name) {
+        if (!name.contains("/compat/")) {
+            return null;
+        }
         if (name.contains("Jade")) {
             return "jade";
         }
-        return name.contains("/compat/Waystones") ? "waystones" : "everycomp";
+        if (name.contains("EveryCompat")) {
+            return "everycomp";
+        }
+        return name.contains("/compat/WaystonesHook") ? "waystones" : null;
     }
 
     private void scan(ClassNode node) throws IOException {

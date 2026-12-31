@@ -1,14 +1,17 @@
 package io.github.ike2117.wildycraft.compat;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the Waystones mod may do, if it is there: warp anywhere within Gielinor and anywhere outside of it, but not across the
@@ -28,10 +31,26 @@ public final class WaystonesRule {
         return from != to && (from == GielinorWorld.GIELINOR || to == GielinorWorld.GIELINOR);
     }
 
+    /**
+     * Whether to stop a warp of this traveller. One without a traveller or a destination should not exist, and is stopped too, as
+     * nobody can tell which side it is for.
+     */
+    public static boolean stops(@Nullable Entity traveller, @Nullable ResourceKey<Level> to) {
+        if (traveller == null || to == null) {
+            WildycraftMod.LOGGER.error("Stopped a warp of Waystones without a traveller or a destination: {} to {}", traveller, to);
+            return true;
+        }
+        Level from = traveller.level();
+        return crossesBorder(from.dimension(), to);
+    }
+
     /** Tells a traveller, and whoever rides on it, why nothing happens. */
-    public static void explain(Entity traveller) {
+    public static void explain(@Nullable Entity traveller) {
+        if (traveller == null) {
+            return;
+        }
         tell(traveller);
-        for (Entity rider : traveller.getPassengers()) {
+        for (Entity rider : traveller.getIndirectPassengers()) {
             tell(rider);
         }
     }
@@ -40,7 +59,8 @@ public final class WaystonesRule {
         if (!(traveller instanceof ServerPlayer player)) {
             return;
         }
-        MinecraftServer server = ServerCompat.level(player).getServer();
+        ServerLevel level = ServerCompat.level(player);
+        MinecraftServer server = level.getServer();
         // Waystones puts an empty message there as soon as it hears that a warp is off, so this one has to come after that.
         TickTask later = new TickTask(server.getTickCount(), () -> ServerCompat.overlay(player, Component.translatable(MESSAGE + "border")));
         //? if >=26.1 {
@@ -51,7 +71,7 @@ public final class WaystonesRule {
     }
 
     /** Tells a player why the menu of a portal scroll lacks some waystones. In the chat, as the menu covers the rest. */
-    public static void explainPortals(Player player) {
+    public static void explainPortals(@Nullable Player player) {
         if (player instanceof ServerPlayer reader) {
             reader.sendSystemMessage(Component.translatable(MESSAGE + "portal"));
         }

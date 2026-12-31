@@ -25,7 +25,8 @@ the exact spot you left, in whatever dimension that was.
   warp freely within Gielinor, and this also keeps your way back. No waystone,
   scroll, warp plate or portal leads into Gielinor or out of it: such a warp does
   not start, costs nothing and tells you why. Warps between other dimensions
-  work as usual.
+  work as usual. Use Waystones 21.1.36 (for 1.21.1) or 26.1.2.9 (for 26.1.2) or
+  newer: older ones still keep you on your side, but can use up the scroll.
 - Without a way back, or if the spot is no longer safe, the book finds a safe
   place nearby, your bed or respawn anchor outside Gielinor, or the world's spawn.
   If none of these is safe, you stay where you are. That costs nothing, and the

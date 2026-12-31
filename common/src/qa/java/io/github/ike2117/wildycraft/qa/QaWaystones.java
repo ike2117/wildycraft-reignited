@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +18,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -50,6 +53,8 @@ final class QaWaystones {
     private static final String BALM = "net.blay09.mods.balm.Balm";
     private static final String NETWORKING = "networking";
     private static final String SELECT = "ServerboundSelectWaystonePacket";
+    private static final List<String> EVENTS = List.of(ROOT + "api.event.WaystoneTeleportEvent$Before",
+            ROOT + "api.event.WaystoneTeleportEntityEvent$Pre");
     private static final String BLOCK_OF_WAYSTONE = "waystones:andesite_waystone";
     private static final String BLOCK_OF_SHARESTONE = "waystones:amethyst_sharestone";
     private static final String BLOCK_OF_PORTSTONE = "waystones:portstone";
@@ -58,6 +63,8 @@ final class QaWaystones {
     private static final String NETWORKING = "getNetworking";
     private static final String SELECT = "SelectWaystoneMessage";
     private static final String BLOCK_OF_WAYSTONE = "waystones:waystone";
+    private static final List<String> EVENTS = List.of(ROOT + "api.event.WaystoneTeleportEvent$Pre",
+            ROOT + "api.event.WaystoneTeleportEntityEvent$Pre");
     private static final String BLOCK_OF_SHARESTONE = "waystones:red_sharestone";
     private static final String BLOCK_OF_PORTSTONE = "waystones:white_portstone";
     *///?} else {
@@ -65,6 +72,7 @@ final class QaWaystones {
     private static final String NETWORKING = "getNetworking";
     private static final String SELECT = "SelectWaystoneMessage";
     private static final String BLOCK_OF_WAYSTONE = "waystones:waystone";
+    private static final List<String> EVENTS = List.of(ROOT + "api.WaystoneTeleportEvent$Pre");
     private static final String BLOCK_OF_SHARESTONE = "waystones:sharestone";
     private static final String BLOCK_OF_PORTSTONE = "waystones:portstone";
     *///?}
@@ -318,6 +326,70 @@ final class QaWaystones {
         return QaServerContext.describe(entity instanceof Container container ? container.getItem(0)
                 : (ItemStack) QaReflect.call(entity, "getShardItem"));
     }
+
+    // ---- What other mods do ----
+
+    /** Set while a listener that comes before ours lets every warp go again. */
+    private static final AtomicBoolean UNDOING = new AtomicBoolean();
+    private static final AtomicBoolean LISTENING = new AtomicBoolean();
+
+    /** Lets another mod take back that a warp is stopped, at all of Balm's priorities but the last. The listener stays for good, but idle. */
+    static void undo(boolean undoing) throws ReflectiveOperationException {
+        UNDOING.set(undoing);
+        if (!undoing || !LISTENING.compareAndSet(false, true)) {
+            return;
+        }
+        for (String event : EVENTS) {
+            Class<?> type;
+            try {
+                type = Class.forName(event);
+            } catch (ClassNotFoundException e) {
+                continue; // Older versions lack one.
+            }
+            Consumer<Object> undo = warp -> {
+                if (UNDOING.get()) {
+                    letGo(warp);
+                }
+            };
+            //? if >=26.1 {
+            for (String phase : List.of("DEFAULT", "LOW", "HIGHEST")) {
+                Object id = Class.forName("net.blay09.mods.balm.platform.event.EventPhases").getField(phase).get(null);
+                QaReflect.call(type.getField("EVENT").get(null), "register", id, undo);
+            }
+            //?} else {
+            /*for (String name : List.of("Lowest", "Normal", "Highest")) {
+                Object priority = Class.forName("net.blay09.mods.balm.api.event.EventPriority").getField(name).get(null);
+                QaReflect.call(invoke(BALM, "getEvents"), "onEvent", type, undo, priority);
+            }
+            *///?}
+        }
+    }
+
+    private static void letGo(Object warp) {
+        try {
+            warp.getClass().getMethod("setCanceled", boolean.class).invoke(warp, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    //? if >=1.21 {
+    /** Whether this version tells about each traveller, which is all that a forced warp comes by. */
+    static boolean hasEntityEvent() {
+        try {
+            Class.forName(ROOT + "api.event.WaystoneTeleportEntityEvent", false, QaWaystones.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** A warp that asks nobody and costs nothing, which only other mods can start. */
+    static void force(Entity traveller, Object stone, boolean async) throws ReflectiveOperationException {
+        Object warp = invoke(ROOT + "api.WaystonesAPI", "createUnboundTeleportContext", traveller, stone);
+        invoke(ROOT + "api.WaystonesAPI", async ? "forceTeleportAsync" : "forceTeleport", warp);
+    }
+    //?}
 
     // ---- What the screens of that mod do. Call these from the test's own thread. ----
 

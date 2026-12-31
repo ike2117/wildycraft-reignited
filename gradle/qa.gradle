@@ -16,7 +16,7 @@
 // always exports both client and dedicated server launch specs for qa/multiplayer.py and qa/chunkgen.py.
 //
 // -PqaOtherWoods=planks adds Biomes O' Plenty to the clients, and -PqaOtherWoods=compat Every Compat as well.
-// -PqaOtherWoods=waystones adds Waystones instead. See qa/README.md.
+// -PqaOtherWoods=waystones adds Waystones instead, and with -PqaWaystonesFiles=<file ids> an older version of it. See qa/README.md.
 
 import groovy.json.JsonOutput
 
@@ -111,6 +111,8 @@ if (otherWoods) {
         if (project.hasProperty('shogi_version')) {
             mods += "shogi:${project.shogi_version}"
         }
+        // Another version of them than the one we compile against, for one target at a time.
+        mods = findProperty('qaWaystonesFiles')?.toString()?.split(',')?.toList() ?: mods
     } else if (otherWoods != 'planks') {
         throw new GradleException("Unknown qaOtherWoods ${otherWoods}; expected planks, compat or waystones")
     }
@@ -170,6 +172,7 @@ tasks.register(taskName) {
         command += ["-javaagent:${file(':', 'qaAgentJar')}".toString(),
                     "-Dwildycraft.qa.bridge=${file(':', 'qaBridgeJar')}".toString(),
                     "-Dwildycraft.qa.other_woods=${otherWoods ?: 'none'}".toString(),
+                    "-Dwildycraft.qa.waystones_files=${findProperty('qaWaystonesFiles') ?: ''}".toString(),
                     "-Dwildycraft.qa.jar=${file(commonNode, 'qaJar')}".toString(),
                     '-cp', run.internalClasspath.files*.absolutePath.join(File.pathSeparator),
                     run.mainClass.get()]

@@ -3,6 +3,7 @@
 //
 //   ./gradlew -I qa/packaged/probe.gradle :forge:1.20.1:qaPackaged :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 //       [-PqaPackagedOutput=<absolute dir>] [-PqaPackagedTimeout=<seconds>] [-PqaPackagedOtherWoods=true] [-PqaPackagedWaystones=true]
+//       [-PqaWaystonesFiles=waystones:<file id>,balm:<file id>[,shogi:<file id>]]
 //
 // Only applied through -I: normal builds, check and collectJars never see these tasks or the probe sources.
 
@@ -64,7 +65,8 @@ gradle.afterProject { Project p ->
     // With -PqaPackagedWaystones: whether what our hook listens to exists in the mod that players download.
     boolean waystones = p.hasProperty('qaPackagedWaystones')
     List<String> waystonesIds = !waystones ? [] : ['waystones', 'balm'] + (p.hasProperty('shogi_version') ? ['shogi'] : [])
-    otherMods += waystonesIds.collect { "${it}:${p.property(it + '_version')}".toString() }
+    otherMods += (waystones ? p.findProperty('qaWaystonesFiles')?.toString()?.split(',')?.toList() : null)
+            ?: waystonesIds.collect { "${it}:${p.property(it + '_version')}".toString() }
     def requiredMods = published(*otherMods.collect { "maven.modrinth:${it}".toString() }, "dev.architectury:architectury-${loader}:${p.architectury_api_version}",
             "top.theillusivec4.curios:curios-${loader}:${p.curios_version}",
             "maven.modrinth:apothic-attributes:${p.apothic_version}", "maven.modrinth:placebo:${p.placebo_version}")

@@ -297,6 +297,90 @@ final class WaystonesTests {
                 (from, target) -> test.useThrough());
     }
 
+    /** With the setting for it on, a warp stone wears down, but not from a blocked warp. On 1.20.1 there is no such setting. */
+    static void durability(QaContext q) {
+        WaystonesTests test = start(q);
+        if (test == null) {
+            return;
+        }
+        //? if >=26.1 {
+        q.server(() -> QaWaystones.config("rules.enableDurability", true));
+        //?} elif >=1.21 {
+        /*q.server(() -> QaWaystones.config("teleports.enableDurability", true));
+        *///?}
+        for (Place from : List.of(OVERWORLD, GIELINOR)) {
+            Place shut = from == OVERWORLD ? GIELINOR : OVERWORLD;
+            Place open = from == OVERWORLD ? NETHER : GIELINOR;
+            test.refill();
+            test.stand(from, 5.5, 5.5, 180);
+            q.input.hold("waystones:warp_stone");
+            test.blocked("a warp stone in " + from.name(), () -> {
+                test.openWithItem();
+                test.mod.choose(test.mod.stone(shut, WAYSTONE, 1));
+            });
+            QaContext.equal(test.wear(), 0, "the wear of a warp stone after a blocked warp in " + from.name());
+            test.allowed("a warp stone from " + from.name(), open, QaWaystones.position(open, WAYSTONE, 2), () -> {
+                test.openWithItem();
+                test.mod.choose(test.mod.stone(open, WAYSTONE, 2));
+            });
+            //? if >=1.21 {
+            QaContext.check(test.wear() > 0, "a warp from " + from.name() + " did not wear down the warp stone");
+            //?} else {
+            /*QaContext.equal(test.wear(), 0, "the wear of a warp stone, which has none in this version");
+            *///?}
+            q.note("wear after a warp from " + from.name() + ": " + test.wear());
+        }
+    }
+
+    private int wear() {
+        return q.server(() -> {
+            ItemStack stone = q.player().getMainHandItem();
+            QaContext.equal(QaContext.id(stone), "waystones:warp_stone", "what the player holds");
+            return stone.getDamageValue();
+        });
+    }
+
+    /** Another mod can neither take back that a warp is stopped nor force one across the border. */
+    static void otherMods(QaContext q) {
+        WaystonesTests test = start(q);
+        if (test == null) {
+            return;
+        }
+        q.server(() -> QaWaystones.undo(true));
+        try {
+            test.withItem("warp_scroll");
+            //? if >=1.21 {
+            if (QaWaystones.hasEntityEvent()) {
+                test.forced(false);
+                test.forced(true);
+            } else {
+                q.note("this version of Waystones has no event for forced warps");
+            }
+            //?}
+        } finally {
+            q.server(() -> QaWaystones.undo(false));
+        }
+    }
+
+    //? if >=1.21 {
+    private void forced(boolean async) {
+        String name = async ? "a forced warp in the background" : "a forced warp";
+        stand(OVERWORLD, 5.5, 5.5, 180);
+        everywhere(name, WAYSTONE, false, target -> q.input.hold("waystones:warp_scroll"),
+                (from, target) -> q.server(() -> QaWaystones.force(q.player(), target, async)));
+        for (Place from : List.of(OVERWORLD, GIELINOR)) {
+            Place to = from == OVERWORLD ? GIELINOR : OVERWORLD;
+            stand(from, 5.5, 5.5, 180);
+            summon("cow", from, 3.5, 5.5);
+            String before = q.server(() -> company(from));
+            q.server(() -> QaWaystones.force(found(from, "cow").get(0), mod.stone(to, WAYSTONE, 1), async));
+            q.ticks(PATIENCE);
+            QaContext.equal(q.server(() -> company(from)), before, "a cow after " + name + " from " + from.name());
+            discard(from);
+        }
+    }
+    //?}
+
     /** The scroll that needs no list, to the nearest waystone, and the button in the inventory. */
     static void button(QaContext q) {
         WaystonesTests test = start(q);
@@ -511,6 +595,7 @@ final class WaystonesTests {
         }
         //? if >=1.21 {
         test.portalScroll();
+        test.openAcross();
         test.oldPortal();
         test.returnPortal();
         //?} else {
@@ -550,6 +635,28 @@ final class WaystonesTests {
             q.note("portal scroll in " + place.name());
             shutPortal(place);
         }
+    }
+
+    /** A list that is open while its reader crosses the border offers the wrong side, but the server closes it at once. */
+    private void openAcross() {
+        for (Place from : List.of(OVERWORLD, GIELINOR)) {
+            Place to = from == OVERWORLD ? GIELINOR : OVERWORLD;
+            refill();
+            stand(from, 5.5, 5.5, 90);
+            q.input.hold(WaystonesRule.PORTAL_SCROLL);
+            openWithItem();
+            BlockPos corner = to.corner();
+            boolean open = q.server(() -> {
+                q.cmd(String.format(Locale.ROOT, "execute in %s run tp @s %d.5 %d %d.5", dimension(to), corner.getX() + 5, corner.getY() + 1,
+                        corner.getZ() + 5));
+                QaContext.equal(q.player().level().dimension(), to.dimension(), "where the reader is");
+                return QaWaystones.isMenu(q.player().containerMenu);
+            });
+            QaContext.check(!open, "the list from " + from.name() + " is still open in " + to.name());
+            stand(to, 5.5, 5.5, 90);
+            QaContext.equal(q.count(WaystonesRule.PORTAL_SCROLL), 1, "portal scrolls after crossing the border with the list open");
+        }
+        q.note("a list open across the border");
     }
 
     private BlockPos portal(Place place) {

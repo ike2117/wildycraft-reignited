@@ -280,6 +280,15 @@ ORG_GRADLE_PROJECT_qaOtherWoods=waystones ./qa/run --quick --suite waystones
 
 `QaWaystones` reaches that mod by the names of its classes and blocks, so a new version of it may need new names there.
 
+To try an older version, which only has to keep the warps of Waystones itself on their side, name its file and those of its libraries by
+Modrinth's ids, for one target at a time. The probe then lists the events that this version lacks as missing, which the hook copes with:
+
+```sh
+export ORG_GRADLE_PROJECT_qaWaystonesFiles=waystones:HH6C048t,balm:QXfHYVcw
+ORG_GRADLE_PROJECT_qaOtherWoods=waystones ./qa/run --quick --target neoforge:1.21.1 --suite waystones
+./gradlew -I qa/packaged/probe.gradle -PqaPackagedWaystones=true :neoforge:1.21.1:qaPackaged
+```
+
 The `look-…` pictures always show the same places in every region, and `look-bark.png` every log. Compare them with those of an
 earlier run after any change to colors, plants, trees or the ground. `gielinor.wilderness_lava` checks that the lava of rivers and
 cracks is enclosed, and still lies there after every block of it was told to flow, also where a river comes down from its volcano. Nobody is there: the server keeps
