@@ -57,6 +57,7 @@ TAGS = {
     "trees",
     "saplings",
     "lumbridge",
+    "footpaths",
     "tour",
     "look",
     "teleport",
@@ -191,6 +192,11 @@ class PathSelectionTests(unittest.TestCase):
             self.assertIn("teleport", sel["suites"], path)
             self.assertEqual(sel["unmatched_paths"], [], path)
 
+    def test_footpaths(self):
+        for name, pictures in (("FootpathPlanner", []), ("LumbridgeFootpaths", []), ("Footpaths", []), ("FootpathBridge", ["footpaths"])):
+            sel = self.select(["common/src/main/java/io/github/ike2117/wildycraft/world/%s.java" % name])
+            self.assertEqual((sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), (["footpaths"], pictures, []), name)
+
     def test_worldgen_carvers_features_and_dimension(self):
         carver_sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/world/carver/ClassicCaveCarver.java",
@@ -246,6 +252,30 @@ class PathSelectionTests(unittest.TestCase):
         ])
         self.assertEqual(pic_sel["suites"], ["stone"])
         self.assertEqual(pic_sel["pictures_for"], ["stone"])
+
+    def test_wilderness_landmarks(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        plain = [
+            "common/src/main/java/io/github/ike2117/wildycraft/world/block/ObeliskBlocks.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/block/ObeliskBlock.java",
+            data + "loot_table/chests/cinder_keep.json",
+            "common/versions/1.20.1/resources/data/wildycraft/loot_tables/blocks/obelisk_lantern.json",
+            data + "worldgen/structure_set/wilderness_sites.json",
+            data + "worldgen/structure/wilderness_obelisk.json",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/WildernessPlacement.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/WildernessSites.java",
+        ]
+        shown = [
+            "common/src/main/resources/assets/wildycraft/textures/block/obelisk_lantern.png",
+            "common/versions/26.1.2/resources/assets/wildycraft/models/block/obelisk_lantern.json",
+            data + "structure/wilderness_obelisk/obelisk.nbt",
+            "common/versions/1.20.1/resources/data/wildycraft/structures/cinder_keep/keep.nbt",
+        ]
+        for path in plain + shown:
+            with self.subTest(path=path):
+                sel = self.select([path])
+                self.assertEqual((sel["suites"], sel["tags"]), ([], ["wilderness", "worldgen-chunks"]))
+                self.assertEqual(sel["pictures_for"], ["wilderness"] if path in shown else [])
 
     def test_creative_tab(self):
         sel = self.select([

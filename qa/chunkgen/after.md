@@ -1,5 +1,7 @@
 # After two rounds of changes (7f1a68a8, 2026-12-26)
 
+See [Random lands](random-lands.md) for the newer measurements on both sides of the world generation change.
+
 Same machine and settings as [before.md](before.md). Finished chunks per second in all lands, and work per finished chunk:
 
 | | 26.1.2 | 1.21.1 | 1.20.1 |

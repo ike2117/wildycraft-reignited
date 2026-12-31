@@ -25,11 +25,11 @@ final class AwayFromLavaRiversFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        GielinorAtlas atlas = GielinorAtlas.find(context.getLevel().getLevel());
-        if (atlas == null) {
+        GielinorLands lands = GielinorLands.find(context.getLevel().getLevel());
+        if (lands == null) {
             return true;
         }
-        LavaRivers.Place river = atlas.lavaRivers().near(atlas.warpX(pos.getX(), pos.getZ()), atlas.warpZ(pos.getX(), pos.getZ()));
+        LavaRivers.Place river = lands.lavaBeside(pos.getX(), pos.getZ());
         return river == null || river.edge() > LAKE || pos.getY() < river.surface() - BELOW;
     }
 

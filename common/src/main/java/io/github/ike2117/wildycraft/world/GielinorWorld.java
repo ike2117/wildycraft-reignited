@@ -99,6 +99,7 @@ public final class GielinorWorld {
         FEATURES.register("lava_crack", LavaCrackFeature::new);
         FEATURES.register("war_craters", WarCratersFeature::new);
         FEATURES.register("warzone", WarzoneFeature::new);
+        FEATURES.register("footpath", FootpathFeature::new);
         FEATURES.register("volcanic_spires", VolcanicSpiresFeature::new);
         FEATURES.register("fossil_island", FossilIslandFeature::new);
         FEATURES.register("gielinor_tree", GielinorTreeFeature::new);
@@ -114,6 +115,7 @@ public final class GielinorWorld {
         STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
         STRUCTURES.register("lumbridge_bridge", () -> LumbridgeBridgeStructure.TYPE);
         STRUCTURE_PIECES.register("lumbridge_bridge", () -> LumbridgeBridgePiece.TYPE);
+        STRUCTURE_PLACEMENTS.register("wilderness", () -> WildernessPlacement.TYPE);
         STRUCTURE_PLACEMENTS.register("lumbridge", () -> LumbridgePlacement.TYPE);
         STRUCTURE_PLACEMENTS.register("lumbridge_bridge", () -> LumbridgeBridgePlacement.TYPE);
         BIOME_SOURCES.register();
@@ -132,13 +134,27 @@ public final class GielinorWorld {
         SOUNDS.register();
         StructureGuards.register();
         LifecycleEvent.SERVER_LEVEL_LOAD.register(GielinorWorld::check);
+        LifecycleEvent.SERVER_LEVEL_UNLOAD.register(GielinorWorld::close);
     }
 
-    /** Says at the start what every chunk would fail with later. */
+    /** Says at the start what every chunk would fail with later, and has Gielinor's footpaths ready to be worked out. */
     private static void check(ServerLevel level) {
-        String problem = GielinorAtlas.problem(level);
+        String problem = GielinorLands.problem(level);
         if (problem != null) {
             WildycraftMod.LOGGER.error("{}: {}", level.dimension(), problem);
+            return;
+        }
+        GielinorLands lands = GielinorLands.find(level);
+        if (lands != null) {
+            lands.footpaths(level);
+        }
+    }
+
+    /** Leaves out the footpaths that were still to be planned ahead of time, so that closing a world does not have to wait for them. */
+    private static void close(ServerLevel level) {
+        GielinorLands lands = GielinorLands.ofTerrain(level.getChunkSource().randomState().sampler());
+        if (lands != null) {
+            lands.closeFootpaths();
         }
     }
 }

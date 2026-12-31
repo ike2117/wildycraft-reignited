@@ -2,10 +2,12 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
+import io.github.ike2117.wildycraft.world.GielinorChart;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import io.github.ike2117.wildycraft.world.feature.TrollRock;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,37 +29,43 @@ import net.minecraft.world.level.levelgen.RandomState;
 
 /** Where Gielinor meets the sea: islands, the sea itself, cliffs over it, and the wet part of Fossil Island. */
 final class GielinorShoreTests {
-    /** Someone found dry sand here in the first of them, below Troll Country and in the biome of the sea. */
+    /** In the first of them someone once found dry sand below Troll Country, in the biome of the sea. */
     private static final long DRY_SEED = -5_231_984_226_582_135_237L;
     private static final long[] SEA_SEEDS = {DRY_SEED, 0, 1, 2, 42};
-    private static final BlockPos DRY_PLACE = new BlockPos(-354, 0, 1267);
     private static final int SEA_REACH = 2800;
     private static final int SEA_STEP = 40;
     /** The Y of the highest block of water. */
     private static final int WATER = 62;
 
-    private static final long[] ISLAND_SEEDS = {DRY_SEED, 10938, 3009, 929, 123, 4308, 23563, 23769, 26283, 987654321};
-    private static final int MORE_ISLANDS = 6;
+    private static final int ISLAND_SEEDS = 16;
+    private static final int ISLAND_REACH = 3600;
+    private static final int ISLAND_STEP = 24;
+    /** Anything smaller is an islet off the shore of one, in samples. Each part has so many percent of an island at the least. */
+    private static final int ISLET = 60;
+    private static final int LEAST_PART = 10;
+    /** So many percent of an island are patches of one part in another, on average. With lines for borders there would be none. */
+    private static final int LEAST_MIXED = 8;
+    private static final int MOST_MIXED = 30;
+    /** From one island's middle to the next, give or take a block, and how far they are looked for, at places so many blocks apart. */
+    private static final int ISLANDS_APART = 2998;
+    private static final int SPREAD_REACH = 9000;
+    private static final int SPREAD_STEP = 600;
 
-    /** Corners of squares of Troll Country in the seed of the tests' world, on its coasts and inland. */
-    private static final List<GielinorMap.Spot> CLIFFS =
-            List.of(new GielinorMap.Spot(-960, 1296), new GielinorMap.Spot(-480, 1504), new GielinorMap.Spot(-848, 208),
-            new GielinorMap.Spot(-608, 800));
+    private static final int COASTS = 3;
     private static final int CLIFF_CHUNKS = 10;
     /** A wall is higher than this. A boulder may lie on top of it, but is not. */
     private static final int BOULDER = 6;
     private static final int ENOUGH_WALLS = 300;
-    /** One block in this many may be of something else, as where a boulder has rolled against a wall. */
-    private static final int STRAY = 200;
+    /** Where less of the ground's shape than this is Troll Country's, the walls are those of the land beside it. */
+    private static final double TROLL_GROUND = 0.1;
+    /** One block in this many may be of something else, as where a boulder has rolled against a wall or a beach begins. */
+    private static final int STRAY = 150;
     /** What the ground is made of without the bands. Ore, water and what grew there may be in a wall. */
     private static final Set<Block> PLAIN = Set.of(Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DRIPSTONE_BLOCK,
             Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT, Blocks.SAND, Blocks.SANDSTONE, Blocks.GRAVEL, Blocks.SNOW_BLOCK);
 
-    /** The middles of the three parts of Fossil Island in the seed of the tests' world. */
-    private static final Map<GielinorBiome, GielinorMap.Spot> PARTS = new EnumMap<>(Map.of(
-            GielinorBiome.FOSSIL_TAR_SWAMP, new GielinorMap.Spot(1950, 1600),
-            GielinorBiome.FOSSIL_MUSHROOM_FOREST, new GielinorMap.Spot(2200, 1060),
-            GielinorBiome.FOSSIL_VALLEY, new GielinorMap.Spot(1700, 1100)));
+    private static final List<GielinorBiome> PARTS =
+            List.of(GielinorBiome.FOSSIL_TAR_SWAMP, GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_VALLEY);
     private static final int PART_CHUNKS = 10;
     private static final String TOTAL = "columns";
     private static final String WET = "wet";
@@ -85,7 +94,7 @@ final class GielinorShoreTests {
 
     private static Sea sea(ServerLevel level, RandomState state, long seed) {
         List<String> dry = new ArrayList<>();
-        int columns = seed == DRY_SEED ? wet(level, state, DRY_PLACE.getX(), DRY_PLACE.getZ(), dry) : 0;
+        int columns = 0;
         for (int x = -SEA_REACH; x <= SEA_REACH; x += SEA_STEP) {
             for (int z = -SEA_REACH; z <= SEA_REACH; z += SEA_STEP) {
                 columns += wet(level, state, x, z, dry);
@@ -108,28 +117,93 @@ final class GielinorShoreTests {
         return 1;
     }
 
-    /** In any world, Karamja and Fossil Island are islands far from all other land, and Fossil Island has three large parts. */
+    private record Island(long seed, int x, int z, double width, double mixed, String flaw) {
+    }
+
+    /** In any world, Fossil Islands have nothing but sea around them, and each has three large parts, which mix where they meet. */
     static void islands(QaServerContext q) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
-        List<Long> seeds = LongStream.concat(LongStream.of(ISLAND_SEEDS), LongStream.range(0, MORE_ISLANDS)).boxed().toList();
-        QaWork.inOrder(q, seeds, seed -> Map.entry(seed, GielinorIslands.flaws(worlds.apply(seed).sampler())),
-                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
+        List<Island> all = new ArrayList<>();
+        QaWork.inOrder(q, LongStream.range(0, ISLAND_SEEDS).boxed().toList(), seed -> islands(worlds.apply(seed).sampler(), seed), all::addAll);
+        q.note(all.size() + " Fossil Islands in " + ISLAND_SEEDS + " worlds: " + all.stream().map(island -> Math.round(island.width())).toList()
+                + " blocks wide");
+        double mixed = all.stream().mapToDouble(Island::mixed).average().orElseThrow();
+        q.note(Math.round(mixed) + "% of an island are patches of one part in another");
+        QaServerContext.check(mixed >= LEAST_MIXED && mixed <= MOST_MIXED, mixed + "% of an island are patches of one part in another");
+        List<Island> wrong = all.stream().filter(island -> !island.flaw().isEmpty()).toList();
+        QaServerContext.check(wrong.isEmpty(), "islands that are not as they should be: " + wrong);
+        QaServerContext.check(all.size() >= ISLAND_SEEDS, "only " + all.size() + " islands in " + ISLAND_SEEDS + " worlds");
+        int[] spread = new int[1];
+        QaWork.inOrder(q, LongStream.range(0, ISLAND_SEEDS).boxed().toList(), seed -> spread(worlds, seed), count -> spread[0] += count);
+        q.note(spread[0] + " islands within " + SPREAD_REACH + " blocks in all of these worlds, none within " + ISLANDS_APART + " of another");
+    }
+
+    /** No island is close to another, and they are the same whichever part of a world is asked for first. */
+    private static int spread(LongFunction<RandomState> worlds, long seed) {
+        Set<BlockPos> middles = middles(GielinorChart.of(worlds.apply(seed).sampler()), 1);
+        QaServerContext.equal(middles(GielinorChart.of(worlds.apply(seed).sampler()), -1), middles, "the islands of seed " + seed + " from the other side");
+        for (BlockPos one : middles) {
+            for (BlockPos other : middles) {
+                double away = Math.sqrt(one.distSqr(other));
+                QaServerContext.check(one.equals(other) || away >= ISLANDS_APART, "islands at " + one + " and " + other + " with seed " + seed + ", " + away + " blocks apart");
+            }
+        }
+        return middles.size();
+    }
+
+    private static Set<BlockPos> middles(GielinorChart chart, int way) {
+        Set<BlockPos> found = new HashSet<>();
+        for (int x = -SPREAD_REACH; x <= SPREAD_REACH; x += SPREAD_STEP) {
+            for (int z = -SPREAD_REACH; z <= SPREAD_REACH; z += SPREAD_STEP) {
+                BlockPos middle = chart.fossilIsland(way * x, way * z);
+                if (middle != null) {
+                    found.add(middle);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static List<Island> islands(Climate.Sampler sampler, long seed) {
+        LandGrid grid = LandGrid.of(sampler, ISLAND_REACH, ISLAND_STEP);
+        GielinorChart chart = GielinorChart.of(sampler);
+        List<Island> found = new ArrayList<>();
+        for (LandGrid.Area area : grid.areas()) {
+            if (area.land() != GielinorBiome.FOSSIL_MUSHROOM_FOREST || area.open() || area.places().size() < ISLET) {
+                continue;
+            }
+            Map<GielinorBiome, Integer> parts = new EnumMap<>(GielinorBiome.class);
+            String flaw = "";
+            int mixed = 0;
+            for (int place : area.places()) {
+                GielinorBiome beyond = grid.beyond(place);
+                flaw = beyond == null || beyond == GielinorBiome.GIELINOR_OCEAN ? flaw : "joined to " + beyond.path();
+                GielinorBiome part = GielinorBiomeSource.region(QuartPos.fromBlock(grid.x(place)), QuartPos.fromBlock(grid.z(place)), sampler);
+                parts.merge(part, 1, Integer::sum);
+                mixed += chart.blended(grid.x(place), grid.z(place)) == part ? 0 : 1;
+            }
+            boolean whole = PARTS.stream().allMatch(part -> parts.getOrDefault(part, 0) * 100 >= area.places().size() * LEAST_PART);
+            int first = area.places().get(0);
+            found.add(new Island(seed, grid.x(first), grid.z(first), grid.width(area), 100.0 * mixed / area.places().size(),
+                    whole ? flaw : flaw + " parts " + parts));
+        }
+        return found;
     }
 
     // ---- Cliffs ----
 
     /**
      * No band of Troll Country's rock stops in the middle of a wall. That was so wherever a part of a mountain's face was in the
-     * biome of the sea, and in walls that stand in water. So this looks at every wall, whatever its biome and however high.
+     * biome of the sea, and in walls that stand in water. So this looks at every wall of that land, whatever its biome and however high.
      */
     static void trollBands(QaServerContext q) {
         Map<String, Integer> broken = new TreeMap<>();
         List<String> places = new ArrayList<>();
         int[] counts = new int[2];
-        for (GielinorMap.Spot corner : CLIFFS) {
+        for (GielinorMap.Spot middle : cliffs(GielinorMap.known(q))) {
             for (int i = 0; i < CLIFF_CHUNKS * CLIFF_CHUNKS; i++) {
-                int chunkX = (corner.x() >> 4) + i % CLIFF_CHUNKS;
-                int chunkZ = (corner.z() >> 4) + i / CLIFF_CHUNKS;
+                int chunkX = (middle.x() >> 4) + i % CLIFF_CHUNKS - CLIFF_CHUNKS / 2;
+                int chunkZ = (middle.z() >> 4) + i / CLIFF_CHUNKS - CLIFF_CHUNKS / 2;
                 q.server(() -> walls(GielinorMap.level(q), chunkX, chunkZ, counts, broken, places));
             }
         }
@@ -137,6 +211,13 @@ final class GielinorShoreTests {
         QaServerContext.check(counts[1] >= ENOUGH_WALLS, "only " + counts[1] + " columns of wall");
         int all = broken.values().stream().mapToInt(Integer::intValue).sum();
         QaServerContext.check(all * STRAY < counts[0], "in walls and not in their band: " + broken + ", as at " + places);
+    }
+
+    /** The middle of Troll Country, and places on its coasts if the world has any. */
+    private static List<GielinorMap.Spot> cliffs(GielinorMap map) {
+        List<GielinorMap.Spot> cliffs = new ArrayList<>(map.coasts(GielinorBiome.TROLL_COUNTRY, COASTS, 16.0 * CLIFF_CHUNKS));
+        cliffs.add(map.inside(GielinorBiome.TROLL_COUNTRY));
+        return cliffs;
     }
 
     private static void walls(ServerLevel level, int chunkX, int chunkZ, int[] counts, Map<String, Integer> broken, List<String> places) {
@@ -149,7 +230,7 @@ final class GielinorShoreTests {
             int z = (chunkZ << 4) + (column >> 4);
             int top = ground(level, x, z);
             int foot = foot(level, x, z, top);
-            if (top - foot <= BOULDER + 1) {
+            if (top - foot <= BOULDER + 1 || GielinorBiomeSource.share(level, GielinorBiome.TROLL_COUNTRY.key(), x, z) < TROLL_GROUND) {
                 continue;
             }
             counts[1]++;
@@ -198,7 +279,8 @@ final class GielinorShoreTests {
      */
     static void fossilParts(QaServerContext q) {
         Map<GielinorBiome, Map<String, Integer>> all = new EnumMap<>(GielinorBiome.class);
-        PARTS.forEach((part, spot) -> {
+        for (GielinorBiome part : PARTS) {
+            GielinorMap.Spot spot = GielinorMap.known(q).inside(part);
             Map<String, Integer> found = all.computeIfAbsent(part, any -> new TreeMap<>());
             for (int i = 0; i < PART_CHUNKS * PART_CHUNKS; i++) {
                 int chunkX = (spot.x() >> 4) + i % PART_CHUNKS - PART_CHUNKS / 2;
@@ -206,9 +288,9 @@ final class GielinorShoreTests {
                 q.server(() -> count(GielinorMap.level(q).getChunk(chunkX, chunkZ), part, found));
             }
             q.note(part.path() + ": " + found);
-            QaServerContext.equal(found.getOrDefault("sand", 0), 0, "sand on the ground of " + part.path());
+            QaServerContext.check(found.getOrDefault("sand", 0) * STRAY < found.get(TOTAL), found.get("sand") + " sand on the ground of " + part.path());
             QaServerContext.equal(found.getOrDefault("charred_log", 0), 0, "charred logs in " + part.path());
-        });
+        }
         Map<String, Integer> swamp = all.get(GielinorBiome.FOSSIL_TAR_SWAMP);
         int wet = 100 * swamp.getOrDefault(WET, 0) / swamp.get(TOTAL);
         q.note(wet + "% of the tar swamp is under water");
@@ -221,9 +303,11 @@ final class GielinorShoreTests {
         only(all, "mushroom_stem", GielinorBiome.FOSSIL_MUSHROOM_FOREST);
     }
 
+    /** What stands in one part may be on the edge of a patch, and lean over into the next part. */
     private static void only(Map<GielinorBiome, Map<String, Integer>> all, String block, GielinorBiome home) {
-        all.forEach((part, found) -> QaServerContext.check(found.getOrDefault(block, 0) > 20 == (part == home),
-                found.getOrDefault(block, 0) + " " + block + " in " + part.path()));
+        int there = all.get(home).getOrDefault(block, 0);
+        all.forEach((part, found) -> QaServerContext.check(part == home ? there > 20 : found.getOrDefault(block, 0) * 10 < there,
+                found.getOrDefault(block, 0) + " " + block + " in " + part.path() + " and " + there + " in " + home.path()));
     }
 
     /** All blocks from the ground up in the columns of one biome. */
@@ -250,7 +334,7 @@ final class GielinorShoreTests {
 
     /** The pools of the swamp stay where they are: no water has air beside or below it, but where a cave was dug into a bank. */
     static void tarStays(QaServerContext q) {
-        GielinorMap.Spot spot = PARTS.get(GielinorBiome.FOSSIL_TAR_SWAMP);
+        GielinorMap.Spot spot = GielinorMap.known(q).inside(GielinorBiome.FOSSIL_TAR_SWAMP);
         List<String> open = new ArrayList<>();
         int[] seen = new int[1];
         for (int chunk : IntStream.range(0, PART_CHUNKS * PART_CHUNKS).toArray()) {

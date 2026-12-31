@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -8,13 +9,15 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Tirannwn is a secluded forest: evergreens hide it at its borders, and inside there is a high roof with room to walk below. */
+/** Tirannwn is a secluded forest: evergreens hide it behind the band in which its borders mix, and inside there is a high roof with room to walk below. */
 final class GielinorScreenTests {
-    /** A square across the border to Varlamore, in the seed of the tests' world, and its width in chunks. */
-    private static final GielinorMap.Spot CORNER = new GielinorMap.Spot(1680, -1040);
+    /** The width in chunks of a square across the border to Kandarin. */
     private static final int CHUNKS = 14;
-    /** Blocks from the border: as far as the screen surely is, and from where on there surely is none. */
-    private static final int NEAR = 8;
+    /** The same in the middle of the forest, as there may be little of it at that border. */
+    private static final int CHUNKS_INSIDE = 5;
+    /** Where the screen surely is, by how much of the land is the forest's, and so many blocks from other land there surely is none. */
+    private static final double SCREEN_FROM = 0.78;
+    private static final double SCREEN_TO = 0.97;
     private static final int DEEP = 28;
     private static final int HEAD = 3;
     private static final int ROOF = 30;
@@ -31,12 +34,10 @@ final class GielinorScreenTests {
     }
 
     static void screen(QaServerContext q) {
+        GielinorMap map = GielinorMap.known(q);
         Count count = new Count(new int[2], new int[2], new int[2]);
-        for (int i = 0; i < CHUNKS * CHUNKS; i++) {
-            int chunkX = (CORNER.x() >> 4) + i % CHUNKS;
-            int chunkZ = (CORNER.z() >> 4) + i / CHUNKS;
-            q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, count));
-        }
+        look(q, map.border(GielinorBiome.TIRANNWN_FOREST, GielinorBiome.KANDARIN_WOODLANDS), CHUNKS, count);
+        look(q, map.inside(GielinorBiome.TIRANNWN_FOREST), CHUNKS_INSIDE, count);
         int border = count.percent(count.low(), 0);
         int inside = count.percent(count.low(), 1);
         int roof = count.percent(count.roofed(), 1);
@@ -45,6 +46,14 @@ final class GielinorScreenTests {
         QaServerContext.check(border >= 40 && border > 2 * inside, "the border is open: leaves at " + border + "% of it, and at " + inside + "% inside");
         QaServerContext.check(inside <= 20, "no room to walk: leaves at " + inside + "% of the ground");
         QaServerContext.check(roof >= 60, "only " + roof + "% of the forest has a roof");
+    }
+
+    private static void look(QaServerContext q, GielinorMap.Spot middle, int across, Count count) {
+        for (int i = 0; i < across * across; i++) {
+            int chunkX = (middle.x() >> 4) + i % across - across / 2;
+            int chunkZ = (middle.z() >> 4) + i / across - across / 2;
+            q.server(() -> look(GielinorMap.level(q), chunkX, chunkZ, count));
+        }
     }
 
     private static void look(ServerLevel level, int chunkX, int chunkZ, Count count) {
@@ -58,7 +67,9 @@ final class GielinorScreenTests {
             if (GielinorMap.biome(x, z, sampler) != GielinorBiome.TIRANNWN_FOREST) {
                 continue;
             }
-            int zone = isAlone(x, z, DEEP, sampler) ? 1 : isAlone(x, z, NEAR, sampler) ? -1 : 0;
+            double share = GielinorBiomeSource.share(level, GielinorBiome.TIRANNWN_FOREST.key(), x, z);
+            boolean isScreen = share > SCREEN_FROM && share < SCREEN_TO;
+            int zone = isScreen ? 0 : share >= 1 && isAlone(x, z, DEEP, sampler) ? 1 : -1;
             if (zone >= 0) {
                 count(level, new BlockPos.MutableBlockPos(x, 0, z), zone, count);
             }

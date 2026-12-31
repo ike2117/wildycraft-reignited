@@ -9,6 +9,8 @@ BASE_OFFSET = -0.5037500262260437
 MOUNDS_FROM, MOUNDS_RISE = 65.2, 0.7
 # The same as in the Java class GielinorClimate: lower ground is under water.
 WATERLINE = 61.5
+# How far the borders between lands are bent. Up to so many blocks, times about 6.
+BENDS = 20.0
 # The land may rise steeply from so many blocks behind the shore.
 COAST = 13
 
@@ -30,9 +32,9 @@ def gradient(from_y, to_y, from_value, to_value):
             "from_value": from_value, "to_value": to_value}
 
 
-def climate(noise):
-    return {"type": "minecraft:shifted_noise", "noise": noise, "shift_x": "minecraft:shift_x", "shift_y": 0.0,
-            "shift_z": "minecraft:shift_z", "xz_scale": 0.2, "y_scale": 0.0}
+def climate(noise, scale):
+    return {"type": "minecraft:shifted_noise", "noise": noise, "shift_x": "wildycraft:gielinor/bend_x", "shift_y": 0.0,
+            "shift_z": "wildycraft:gielinor/bend_z", "xz_scale": scale, "y_scale": 0.0}
 
 
 def flat_noise(noise):
@@ -41,7 +43,9 @@ def flat_noise(noise):
 
 def landform(channel, noise=0.0):
     return {"type": "wildycraft:landform", "channel": channel, "noise": noise,
-            "layout": "wildycraft:gielinor_layout", "borders": "wildycraft:gielinor_borders"}
+            "climate": {"temperature": "wildycraft:gielinor/temperature", "humidity": "wildycraft:gielinor/humidity",
+                        **{noise: "minecraft:overworld/" + noise for noise in ("continents", "erosion", "ridges")}},
+            "borders": "wildycraft:gielinor_borders"}
 
 
 def curve(name):
@@ -106,13 +110,16 @@ def slide(density):
 
 def density_functions():
     functions = {
-        # The climate of the lands beyond the map.
-        "temperature": wrap("flat_cache", climate("wildycraft:gielinor_temperature")),
-        "humidity": wrap("flat_cache", climate("wildycraft:gielinor_humidity")),
-        "continents": wrap("flat_cache", landform("continents", "minecraft:overworld/continents")),
-        "erosion": wrap("flat_cache", landform("erosion", "minecraft:overworld/erosion")),
-        "ridges": wrap("flat_cache", landform("ridges", "minecraft:overworld/ridges")),
-        "crests": wrap("flat_cache", landform("crests", "minecraft:overworld/ridges")),
+        # Without these, borders between lands run straight for up to a thousand blocks.
+        "bend_x": cached(mul(BENDS, {"type": "minecraft:shift_a", "argument": "wildycraft:gielinor_bends"})),
+        "bend_z": cached(mul(BENDS, {"type": "minecraft:shift_b", "argument": "wildycraft:gielinor_bends"})),
+        # Which land is where follows from these two, see GielinorClimate. The scales make the lands as large as they are meant to be.
+        "temperature": wrap("flat_cache", climate("wildycraft:gielinor_temperature", 0.40)),
+        "humidity": wrap("flat_cache", climate("wildycraft:gielinor_humidity", 0.45)),
+        "continents": wrap("flat_cache", landform("continents")),
+        "erosion": wrap("flat_cache", landform("erosion")),
+        "ridges": wrap("flat_cache", landform("ridges")),
+        "crests": wrap("flat_cache", landform("crests")),
         # Vanilla's peaks and valleys: -3 * (||w| - 2/3| - 1/3).
         "ridges_folded": mul(-3.0, add(-0.3333333333333333,
                                        wrap("abs", add(-0.6666666666666666,
@@ -131,42 +138,33 @@ def density_functions():
         "factor": cached(curve("factor")),
         "jaggedness": cached(curve("jaggedness")),
         "depth": add(gradient(MIN_Y, MIN_Y + HEIGHT, 1.0 - MIN_Y / 128, 1.0 - (MIN_Y + HEIGHT) / 128), "wildycraft:gielinor/offset"),
-        # Keeps the origin dry whatever the 3D noise does: ground up to Y=64 there, nothing elsewhere.
-        "heartland": add(mul(64.0, add(-1.0, wrap("flat_cache", landform("heart")))), gradient(56, 72, 1.0, -1.0)),
     }
     jagged = mul("wildycraft:gielinor/jaggedness",
                  wrap("half_negative", {"type": "minecraft:noise", "noise": "minecraft:jagged",
                                         "xz_scale": 1500.0, "y_scale": 0.0}))
     slope = wrap("quarter_negative", mul(add("wildycraft:gielinor/depth", jagged), "wildycraft:gielinor/factor"))
     functions["sloped_cheese"] = {
-        "type": "minecraft:max",
-        "argument1": {"type": "minecraft:min", "argument1": levelled(add(mul(4.0, slope), "minecraft:overworld/base_3d_noise")),
-                      "argument2": shallows()},
-        "argument2": "wildycraft:gielinor/heartland",
-    }
+        "type": "minecraft:min", "argument1": levelled(add(mul(4.0, slope), "minecraft:overworld/base_3d_noise")), "argument2": shallows()}
     return functions
 
 
 def noises():
-    # A noise's largest waves are 2^-firstOctave blocks long, and five times that where climate() reads it.
+    # A noise's largest waves are 2^-firstOctave blocks long, and longer by one over the scale where climate() reads it.
     return {
-        # Mostly waves of 10,240, 5,120 and 2,560 blocks, and half that for humidity. The rest makes borders ragged.
-        "gielinor_temperature": {"firstOctave": -11, "amplitudes": [1.5, 0.6, 0.35, 0.1, 0.08, 0.06, 0.04]},
-        "gielinor_humidity": {"firstOctave": -10, "amplitudes": [1.5, 0.75, 0.35, 0.15, 0.1, 0.06]},
-        # Bends the borders and coasts of the map. A map that it would spoil is drawn anew, so a change moves some regions.
+        # Bends the borders between lands, mostly in waves of 512 blocks.
+        "gielinor_bends": {"firstOctave": -7, "amplitudes": [1.0, 0.5, 0.25, 0.25]},
+        # Mostly waves of 2,560 and 1,280 blocks. The rest makes borders ragged.
+        # The empty first octave of the temperature makes all of its waves half as high, so that cold and hot lands are far apart.
+        "gielinor_temperature": {"firstOctave": -11, "amplitudes": [0.0, 1.5, 0.6, 0.15, 0.1, 0.06, 0.04]},
+        "gielinor_humidity": {"firstOctave": -10, "amplitudes": [1.5, 0.4, 0.3, 0.15, 0.1, 0.06]},
+        # Makes shores, oases and the ground of the castle ragged, and gives the lands their seed. Any change to it moves volcanoes and islands.
         "gielinor_borders": {"firstOctave": -10, "amplitudes": [1.0, 1.0, 1.4, 1.2, 0.5]},
-        # Only gives the map its seed. Any change to it moves all regions of all worlds.
-        "gielinor_layout": {"firstOctave": -3, "amplitudes": [1.0]},
         "gielinor_dunes": {"firstOctave": -7, "amplitudes": [1.0, 0.35]},
         "gielinor_mesas": {"firstOctave": -8, "amplitudes": [1.0, 0.55, 0.12]},
         # Mounds are its peaks. The two small waves shape them, and the large one gathers them in groups.
         "gielinor_mounds": {"firstOctave": -7, "amplitudes": [0.06, 0.0, 0.6, 1.4]},
         # Where the lands' trees leave clearings.
         "gielinor_groves": {"firstOctave": -6, "amplitudes": [1.0, 0.5]},
-        # Tracks through the lands follow the lines on which this one is 0.
-        "gielinor_tracks": {"firstOctave": -8, "amplitudes": [1.0, 0.4, 0.12]},
-        # Paths only show where this one is high enough: see surface.py.
-        "gielinor_track_breaks": {"firstOctave": -6, "amplitudes": [1.0, 0.5]},
         # Where the Wilderness is broken by cracks and, at another height, by war. The other bends the cracks.
         "gielinor_scars": {"firstOctave": -7, "amplitudes": [1.0, 0.5]},
         "gielinor_cracks": {"firstOctave": -4, "amplitudes": [1.0, 0.6]},

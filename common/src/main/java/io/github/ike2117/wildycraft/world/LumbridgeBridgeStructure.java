@@ -9,7 +9,8 @@ import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -57,7 +58,7 @@ public final class LumbridgeBridgeStructure extends Structure {
         if (site == null || !LumbridgeBridgePlacement.chunk(site).equals(context.chunkPos())) {
             return Optional.empty();
         }
-        LumbridgeBridgePlan plan = plan(context, site);
+        LumbridgeBridgePlan plan = plan(context.chunkGenerator(), context.randomState(), context.heightAccessor(), site);
         return Optional.of(new GenerationStub(plan.at(plan.near(), 0, MID), builder -> {
             for (BoundingBox box : plan.boxes()) {
                 builder.addPiece(new LumbridgeBridgePiece(plan, box));
@@ -65,8 +66,9 @@ public final class LumbridgeBridgeStructure extends Structure {
         }));
     }
 
-    private static LumbridgeBridgePlan plan(GenerationContext context, LumbridgeSite site) {
-        Land land = new Land(context, site, LumbridgeCastleStructure.anchor(context, site));
+    /** What there is, by the bare terrain alone. No chunk has to be there. */
+    static LumbridgeBridgePlan plan(ChunkGenerator generator, RandomState state, LevelHeightAccessor world, LumbridgeSite site) {
+        Land land = new Land(generator, state, world, site);
         int first = SHORE_TO;
         for (int z = MID - HALF; z <= MID + HALF; z++) {
             first = Math.min(first, land.shore(z));
@@ -113,17 +115,15 @@ public final class LumbridgeBridgeStructure extends Structure {
     private static final class Land {
         private static final int UNKNOWN = Integer.MIN_VALUE;
 
-        private final GenerationContext context;
+        private final GroundCells ground;
         private final LumbridgeSite site;
         private final BlockPos anchor;
-        private final LevelHeightAccessor heightAccessor;
         private final Long2IntMap heights = new Long2IntOpenHashMap();
 
-        Land(GenerationContext context, LumbridgeSite site, BlockPos anchor) {
-            this.context = context;
+        Land(ChunkGenerator generator, RandomState state, LevelHeightAccessor world, LumbridgeSite site) {
+            this.ground = new GroundCells(generator, state, LumbridgeCastleStructure.aboveWater(world));
             this.site = site;
-            this.anchor = anchor;
-            this.heightAccessor = LumbridgeCastleStructure.aboveWater(context.heightAccessor());
+            this.anchor = LumbridgeCastleStructure.anchor(site);
             this.heights.defaultReturnValue(UNKNOWN);
         }
 
@@ -133,9 +133,8 @@ public final class LumbridgeBridgeStructure extends Structure {
             if (cached != UNKNOWN) {
                 return cached;
             }
-            int found = context.chunkGenerator().getFirstOccupiedHeight(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
-                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor,
-                    context.randomState()) - LumbridgeSite.SURFACE;
+            int found = ground.height(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
+                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z)) - 1 - LumbridgeSite.SURFACE;
             heights.put(key, found);
             return found;
         }

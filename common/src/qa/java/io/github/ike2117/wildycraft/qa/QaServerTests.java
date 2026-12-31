@@ -21,7 +21,15 @@ final class QaServerTests {
         tests.put("gielinor.classic_carvers", GielinorAtlasTests::classicCarvers);
         tests.put("gielinor.atlas", GielinorAtlasTests::atlas);
         tests.put("gielinor.any_seed", GielinorSeedTests::anySeed);
-        tests.put("gielinor.borders", GielinorSeedTests::borders);
+        tests.put("gielinor.region_sizes", GielinorSeedTests::regionSizes);
+        tests.put("gielinor.borders", GielinorBorderTests::borders);
+        tests.put("gielinor.banks", GielinorBankTests::banks);
+        tests.put("gielinor.footpaths", GielinorFootpathTests::planned);
+        tests.put("gielinor.closed_worlds", GielinorFootpathTests::closed);
+        tests.put("gielinor.threads_end", GielinorFootpathTests::threadsEnd);
+        tests.put("gielinor.planning_ends", GielinorFootpathTests::planningEnds);
+        tests.put("gielinor.footpaths_from_castle", GielinorFootpathTests::fromCastle);
+        tests.put("gielinor.footpaths_walked", GielinorFootpathTests::walked);
         tests.put("gielinor.islands", GielinorShoreTests::islands);
         tests.put("gielinor.dry_sea", GielinorShoreTests::drySea);
         tests.put("gielinor.oases", GielinorOasisTests::oases);
@@ -44,6 +52,7 @@ final class QaServerTests {
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
+        tests.put("gielinor.wilderness_density", WildernessDensityTests::density);
         tests.put("gielinor.crater_shapes", GielinorWastelandTests::craterShapes);
         tests.put("gielinor.molten_craters", GielinorWastelandTests::moltenCraters);
         tests.put("gielinor.crater_order", CraterOrderTests::sameInAnyOrder);
@@ -77,7 +86,6 @@ final class QaServerTests {
         tests.put("gielinor.tour_islands", GielinorTourServer::islands);
         tests.put("gielinor.volcano", GielinorTourServer::volcano);
         tests.put("gielinor.wilderness_lava", GielinorLavaTests::wildernessLava);
-        tests.put("gielinor.lumbridge_dock", LumbridgeBridgeServer::dock);
         return tests;
     }
 }

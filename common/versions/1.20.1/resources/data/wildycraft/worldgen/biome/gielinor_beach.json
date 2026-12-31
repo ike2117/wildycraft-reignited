@@ -62,7 +62,8 @@
       "minecraft:seagrass_normal"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "wildycraft:footpath"
     ]
   ],
   "spawners": {

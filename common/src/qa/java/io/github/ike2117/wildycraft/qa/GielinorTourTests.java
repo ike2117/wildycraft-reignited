@@ -94,6 +94,8 @@ final class GielinorTourTests {
     /** A world with Gielinor in it closes and opens again, with the player and a changed block where they were. */
     static void reopened(QaContext q) {
         try (GielinorVisit visit = new GielinorVisit(q, 2)) {
+            // Otherwise the player may fall to the ground before the client is seen to be there.
+            q.gameMode(GameType.SPECTATOR);
             visit.go(0.5, 150, 0.5, 0, 0);
             q.cmd("execute in wildycraft:gielinor run setblock 3 200 3 minecraft:gold_block");
             GielinorMap before = GielinorMap.sample(q);

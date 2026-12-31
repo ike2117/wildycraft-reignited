@@ -30,8 +30,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -40,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.LongFunction;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
@@ -66,64 +65,60 @@ final class GielinorSeedTests {
     private static final double STEPPED = 94;
     private static final int STEPS = 2800;
     private static final int STEPS_GRID = 20;
-    /** With these, two parts of Troll Country once outweighed Misthalin beside them, and its ground had a trace of the steps. */
-    private static final long[] ONCE_STEPPED = {102, 161, 172, 86};
-
     private static final int SEEDS = 48;
     private static final int QUICK_SEEDS = 8;
-    /** All those that can border on Misthalin. */
+    /** All lands that can border on the Misthalin around the origin. Fossil Island is far out at sea. */
     private static final List<GielinorBiome> GROUPS = List.of(TROLL_COUNTRY, FREMENNIK_ICELANDS, WILDERNESS, MORYTANIA_SWAMP,
-            KANDARIN_WOODLANDS, TIRANNWN_FOREST, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH);
-    /** Those that are only ever islands of the map, and never part of the lands beyond. */
-    private static final Set<GielinorBiome> OVERSEAS = EnumSet.of(KARAMJA_JUNGLE, KARAMJA_VOLCANO, FOSSIL_MUSHROOM_FOREST,
-            FOSSIL_TAR_SWAMP, FOSSIL_VALLEY);
-    /** No island of the map reaches this far from the origin. */
-    private static final double BEYOND = 5000;
-    private static final int FEWEST_NEIGHBOURS = 2;
-    private static final int MOST_NEIGHBOURS = 5;
-    /** Misthalin lies by the sea if this many blocks of its border are coast. */
-    private static final int COAST = 400;
-    /** Of eight, the sides on which the mainland goes on far behind Misthalin's neighbours. */
-    private static final int OPEN_SIDES = 3;
+            KANDARIN_WOODLANDS, TIRANNWN_FOREST, KHARIDIAN_DESERT, VARLAMORE_SAVANNAH, KARAMJA_JUNGLE);
+    /** How many directions are looked in from the origin, how far, and from how many of them a land counts as a neighbour. */
+    private static final int RAYS = 72;
+    private static final int RAY_FROM = 200;
+    private static final int RAY_TO = 1200;
+    private static final int RAY_STEP = 8;
+    private static final int BORDER = 3;
 
     /**
-     * What one seed gives, clockwise on a map from the east. On every version and with any other mods it has to stay this,
-     * or the regions of existing worlds would move.
+     * The places whose lands are measured are up to so many blocks from the origin. The lands themselves are followed on to the second distance, or those at the
+     * edge would seem smaller than they are. A sample is taken every so many blocks.
+     */
+    private static final int SIZE_REACH = 6000;
+    private static final int SIZE_EDGE = 10_000;
+    private static final int SIZE_STEP = 80;
+    private static final int SIZE_SEEDS = 48;
+    private static final int QUICK_SIZE_SEEDS = 4;
+    /** How wide each land is meant to be, in blocks, and the Misthalin around the origin in every world. */
+    private static final Map<GielinorBiome, Integer> WIDTHS = Map.ofEntries(Map.entry(MISTHALIN_PLAINS, 1200), Map.entry(TIRANNWN_FOREST, 900),
+            Map.entry(TROLL_COUNTRY, 900), Map.entry(FOSSIL_MUSHROOM_FOREST, 600), Map.entry(WILDERNESS, 1470), Map.entry(MORYTANIA_SWAMP, 1250),
+            Map.entry(KANDARIN_WOODLANDS, 1300), Map.entry(FREMENNIK_ICELANDS, 1300), Map.entry(KHARIDIAN_DESERT, 1300),
+            Map.entry(VARLAMORE_SAVANNAH, 1300), Map.entry(KARAMJA_JUNGLE, 1100));
+    private static final int SPAWN_WIDTH = 900;
+    private static final int SPAWN_OFF = 160;
+    /**
+     * In percent. The same worlds are measured each time, so chance has no part in whether this passes. In all of the 192 worlds that the numbers were chosen
+     * with, no land is off by more than 6, and in these 48 chance adds some 3 to that for one land or another.
+     */
+    private static final int WIDTH_OFF = 8;
+
+    /**
+     * What one seed gives in twelve directions around the origin, clockwise on a map from the east. On every version and with any other mods
+     * it has to stay this, or the lands of existing worlds would move.
      */
     private static final long KNOWN_SEED = 5;
-    private static final List<GielinorBiome> KNOWN_ORDER =
-            List.of(KANDARIN_WOODLANDS, MORYTANIA_SWAMP, FREMENNIK_ICELANDS, TIRANNWN_FOREST, VARLAMORE_SAVANNAH);
-    private static final double KNOWN_ANGLE = 102.6;
-    /** What the maps of some seeds follow from. If these change, see GielinorAtlas.source. */
+    private static final int KNOWN_FAR = 1500;
+    private static final List<GielinorBiome> KNOWN = List.of(TROLL_COUNTRY, TROLL_COUNTRY, WILDERNESS, KANDARIN_WOODLANDS, KHARIDIAN_DESERT,
+            KANDARIN_WOODLANDS, WILDERNESS, KHARIDIAN_DESERT, KHARIDIAN_DESERT, KHARIDIAN_DESERT, KANDARIN_WOODLANDS, WILDERNESS_VOLCANIC);
+    /** What the maps of some seeds follow from. If these change, see GielinorLands.seed. */
     private static final Map<Long, Long> FINGERPRINTS = Map.of(
-            0L, -4677437881314361106L,
-            7L, 2268185533693715252L,
-            42L, 366019395231726233L,
-            -1L, -5863972984618556427L,
-            987654321L, 7224200149129314765L,
-            Long.MIN_VALUE, -2283678320694762364L);
+            0L, 8683789832695586283L,
+            7L, 2366448953141511848L,
+            42L, -2044866097412580109L,
+            -1L, -5044576792248537591L,
+            987654321L, -4564105690035519634L,
+            Long.MIN_VALUE, 4976406749908359716L);
 
-    /** Seeds that broke an earlier layout, and are now as good as any. With these Karamja was once joined to the mainland. */
-    private static final long[] ONCE_JOINED = {4308, 23563, 23769, 26283};
-    /** With these an islet of the Fremennik was once under water, or nearly nothing. */
-    private static final long[] ONCE_DROWNED = {6080, 24576, 3822};
-    /**
-     * With these a crater of the Wilderness was once partly in another biome, which has no lava for it, and in one of them
-     * the desert's tablelands reached into it. In the last three the borders' bends tore a crater apart or made a second
-     * one, too shallow for lava.
-     */
-    private static final long[] ONCE_WITHOUT_LAVA = {192, 4690, 149, 1, 87, 89, 2, 72, 73};
-    /**
-     * With the first the Lum once ended inland, with the second six lands bordered on Misthalin, with the third Morytania did
-     * without the Salve between them, and the fourth had an island in a ring of sea. The others broke early versions of
-     * the rules that came of it. In the last six the plan had been right and the terrain was not: the Lum ended before it
-     * reached the sea, the Salve and the border it is on were at sea, twice, and in three a part of the border had no Salve. Whatever
-     * these worlds look like now, all have to keep the rules.
-     */
-    private static final long[] BORDERS = {10938, 3009, 929, 123, 46, 102, 115, 149, 207, 6662, 1754, 534, 32, 3106, 4793};
-    private static final int MORE_BORDERS = 12;
-    /** Two in the Wilderness and Karamja's, at the least: where the land is much distorted, one may appear twice. */
-    private static final int CRATERS = 3;
+    private static final int CRATER_SEEDS = 10;
+    /** In each world on average, at the least. */
+    private static final int CRATERS = 2;
     /** A crater is wider than the first and narrower than the second, in blocks and quarts. */
     private static final int CRATER_STEP = 28;
     private static final int CRATER = 40;
@@ -132,18 +127,13 @@ final class GielinorSeedTests {
     /** In at least one in five columns of a crater the lava has to be this deep. */
     private static final int LAVA_DEPTH = 10;
     private static final int DEEP_SHARE = 5;
-    /** An island reaches no farther than this from its middle, in quarts. */
-    private static final int ISLAND = 475;
-    /** All of the map's islands have their middles within this distance along each axis, in blocks. */
-    private static final int ISLANDS = 3500;
+    /** How far craters are looked for along each axis, in blocks. */
+    private static final int REACH = 3500;
 
     private static final Set<GielinorBiome> COLD = EnumSet.of(FREMENNIK_ICELANDS, FREMENNIK_PEAKS, TROLL_COUNTRY);
     private static final Set<GielinorBiome> HOT =
             EnumSet.of(KHARIDIAN_DESERT, KHARIDIAN_OASIS, KARAMJA_JUNGLE, KARAMJA_VOLCANO, VARLAMORE_SAVANNAH);
     private static final Set<GielinorBiome> WET = EnumSet.of(GIELINOR_OCEAN, GIELINOR_RIVER, GIELINOR_BEACH);
-
-    /** Farther from the origin than this, the map has little to say. */
-    private static final double FAR = 3600;
 
     private GielinorSeedTests() {
     }
@@ -173,77 +163,100 @@ final class GielinorSeedTests {
 
     // ---- 48 worlds ----
 
-    private record World(long seed, RandomState state, GielinorMainland mainland) {
+    /** The lands around the origin by the directions they are in, and in how many directions the sea is. */
+    private record World(long seed, RandomState state, Map<GielinorBiome, List<Integer>> neighbours, int coast) {
     }
 
-    /**
-     * In any world, the origin is on dry land in Misthalin, two to five lands border on that, and the mainland goes on behind
-     * them on several sides. Any land may be one of them but Karamja and Fossil Island,
-     * and in some worlds the sea is.
-     */
+    /** In any world, the origin is on dry land in Misthalin, and anything else may be around that: chance alone decides. */
     static void anySeed(QaServerContext q) {
         FINGERPRINTS.forEach((seed, print) -> QaServerContext.equal(GielinorChart.of(state(q, seed).sampler()).seed(), print,
-                "what the map of seed " + seed + " follows from"));
+                "what the lands of seed " + seed + " follow from"));
+        QaServerContext.equal(known(state(q, KNOWN_SEED).sampler()), KNOWN, "the lands around the origin with seed " + KNOWN_SEED);
         Set<Set<GielinorBiome>> sets = new HashSet<>();
         Map<GielinorBiome, Integer> counts = new EnumMap<>(GielinorBiome.class);
         Map<GielinorBiome, Set<Integer>> quadrants = new EnumMap<>(GielinorBiome.class);
-        int[] numbers = new int[MOST_NEIGHBOURS + 1];
         int[] coasts = new int[1];
         int seeds = q.spec.exhaustive() ? SEEDS : QUICK_SEEDS;
         LongFunction<RandomState> worlds = worlds(q);
-        QaWork.inOrder(q, list(LongStream.range(0, seeds)), seed -> {
-            RandomState state = worlds.apply(seed);
-            return new World(seed, state, GielinorMainland.of(state.sampler()));
-        }, world -> {
-            long seed = world.seed();
-            GielinorMainland mainland = world.mainland();
-            origin(q, world.state(), seed);
-            Map<GielinorBiome, Double> angles = mainland.neighbours();
-            QaServerContext.check(angles.size() >= FEWEST_NEIGHBOURS && angles.size() <= MOST_NEIGHBOURS,
-                    angles.keySet() + " border on Misthalin with seed " + seed);
-            QaServerContext.check(mainland.openSides() >= OPEN_SIDES,
-                    "the mainland goes on on only " + mainland.openSides() + " of eight sides with seed " + seed);
-            if (seed == KNOWN_SEED) {
-                known(angles);
-            }
-            numbers[angles.size()]++;
-            coasts[0] += mainland.coast() >= COAST ? 1 : 0;
-            sets.add(EnumSet.copyOf(angles.keySet()));
-            angles.forEach((biome, angle) -> {
+        QaWork.inOrder(q, list(LongStream.range(0, seeds)), seed -> world(seed, worlds.apply(seed)), world -> {
+            origin(q, world.state(), world.seed());
+            coasts[0] += world.coast() >= BORDER ? 1 : 0;
+            sets.add(world.neighbours().keySet());
+            world.neighbours().forEach((biome, rays) -> {
                 counts.merge(biome, 1, Integer::sum);
-                quadrants.computeIfAbsent(biome, any -> new HashSet<>()).add((int) (angle / (Math.PI / 2)));
+                rays.forEach(ray -> quadrants.computeIfAbsent(biome, any -> new HashSet<>()).add(ray * 4 / RAYS));
             });
         });
-        q.note(sets.size() + " sets of neighbours in " + seeds + " worlds. How often each land is one: " + counts);
-        q.note("worlds by the number of neighbours, from 0: " + Arrays.toString(numbers) + "; Misthalin has a coast in " + coasts[0]);
+        q.note(sets.size() + " sets of neighbours in " + seeds + " worlds. How often each land is one: " + counts + ". Misthalin has a coast in "
+                + coasts[0]);
         if (!q.spec.exhaustive()) {
             return;
         }
-        QaServerContext.check(sets.size() >= 30, "only " + sets.size() + " sets of neighbours");
-        for (int number = FEWEST_NEIGHBOURS; number <= MOST_NEIGHBOURS; number++) {
-            QaServerContext.check(numbers[number] > 0, "no world with " + number + " neighbours of Misthalin");
-        }
-        QaServerContext.check(coasts[0] >= SEEDS / 5 && coasts[0] <= SEEDS - SEEDS / 5, "Misthalin has a coast in " + coasts[0] + " worlds");
+        QaServerContext.check(sets.size() >= SEEDS / 2, "only " + sets.size() + " sets of neighbours");
+        QaServerContext.check(coasts[0] > 0 && coasts[0] < SEEDS, "Misthalin has a coast in " + coasts[0] + " worlds");
         for (GielinorBiome biome : GROUPS) {
-            int count = counts.getOrDefault(biome, 0);
-            QaServerContext.check(count >= SEEDS / 8 && count <= SEEDS - SEEDS / 5, biome.path() + " borders on Misthalin in " + count);
+            QaServerContext.check(counts.getOrDefault(biome, 0) > 1, biome.path() + " borders on Misthalin in " + counts.get(biome) + " worlds");
             QaServerContext.check(quadrants.get(biome).size() >= 3, biome.path() + " is only ever in " + quadrants.get(biome));
         }
     }
 
-    /** The borders of Misthalin from up close: how many there are, and the rivers, mountains and islands that go with them. */
-    static void borders(QaServerContext q) {
-        LongFunction<RandomState> worlds = worlds(q);
-        List<Long> seeds = list(LongStream.concat(LongStream.of(BORDERS), LongStream.range(0, MORE_BORDERS)));
-        QaWork.inOrder(q, seeds, seed -> Map.entry(seed, GielinorBorders.flaws(worlds.apply(seed).sampler())),
-                world -> QaServerContext.check(world.getValue().isEmpty(), "with seed " + world.getKey() + ": " + world.getValue()));
+    /** Follows straight lines from the origin to the end of the Misthalin there. */
+    private static World world(long seed, RandomState state) {
+        Map<GielinorBiome, List<Integer>> found = new EnumMap<>(GielinorBiome.class);
+        for (int ray = 0; ray < RAYS; ray++) {
+            double angle = 2 * Math.PI * ray / RAYS;
+            GielinorBiome land = MISTHALIN_PLAINS;
+            for (int far = RAY_FROM; far < RAY_TO && land == MISTHALIN_PLAINS; far += RAY_STEP) {
+                land = LandGrid.land((int) (far * Math.cos(angle)), (int) (far * Math.sin(angle)), state.sampler());
+            }
+            found.computeIfAbsent(land, any -> new ArrayList<>()).add(ray);
+        }
+        List<Integer> coast = found.remove(GIELINOR_OCEAN);
+        found.remove(MISTHALIN_PLAINS);
+        found.values().removeIf(rays -> rays.size() < BORDER);
+        return new World(seed, state, found, coast == null ? 0 : coast.size());
     }
 
-    private static void known(Map<GielinorBiome, Double> angles) {
-        List<GielinorBiome> order = new ArrayList<>(angles.keySet());
-        order.sort(Comparator.comparingDouble(angles::get));
-        QaServerContext.equal(order, KNOWN_ORDER, "the lands around Misthalin with seed " + KNOWN_SEED);
-        QaServerContext.near(Math.toDegrees(angles.get(order.get(0))), KNOWN_ANGLE, 6, "where the first is with seed " + KNOWN_SEED);
+    private static List<GielinorBiome> known(Climate.Sampler sampler) {
+        return IntStream.range(0, 12).mapToObj(hour -> region((int) (KNOWN_FAR * Math.cos(hour * Math.PI / 6)),
+                (int) (KNOWN_FAR * Math.sin(hour * Math.PI / 6)), sampler)).toList();
+    }
+
+    // ---- How large lands are ----
+
+    private record Size(GielinorBiome land, double nearest, double width, long places) {
+    }
+
+    /** Lands are about as wide as they are meant to be. {@code GielinorClimate} has the numbers that decide it. */
+    static void regionSizes(QaServerContext q) {
+        LandGrid.Widths widths = new LandGrid.Widths();
+        List<Double> spawns = new ArrayList<>();
+        LongFunction<RandomState> worlds = worlds(q);
+        long seeds = q.spec.exhaustive() ? SIZE_SEEDS : QUICK_SIZE_SEEDS;
+        QaWork.inOrder(q, list(LongStream.range(0, seeds)), seed -> {
+            LandGrid grid = LandGrid.of(worlds.apply(seed).sampler(), SIZE_EDGE, SIZE_STEP);
+            return grid.areas().stream().filter(area -> area.land() != GIELINOR_OCEAN)
+                    .map(area -> new Size(area.land(), area.nearest(), grid.width(area), grid.within(area, SIZE_REACH)))
+                    .filter(size -> size.places() > 0).toList();
+        }, world -> world.forEach(size -> {
+            if (size.land() == MISTHALIN_PLAINS && size.nearest() < SIZE_STEP) {
+                spawns.add(size.width());
+            } else {
+                widths.add(size.land(), size.width(), size.places());
+            }
+        }));
+        spawns.sort(null);
+        q.note("the Misthalin around the origin is " + Math.round(spawns.get(0)) + " to " + Math.round(spawns.get(spawns.size() - 1)) + " blocks wide, and "
+                + Math.round(spawns.get(spawns.size() / 2)) + " in the middle");
+        QaServerContext.equal(spawns.size(), (int) seeds, "worlds with Misthalin around the origin");
+        QaServerContext.check(spawns.get(0) > SPAWN_WIDTH - SPAWN_OFF && spawns.get(spawns.size() - 1) < SPAWN_WIDTH + SPAWN_OFF,
+                "the Misthalin around the origin is " + spawns + " blocks wide");
+        WIDTHS.forEach((biome, meant) -> {
+            double width = widths.of(biome);
+            q.note(biome.path() + ": " + Math.round(width) + " blocks wide, and meant to be " + meant);
+            QaServerContext.check(!q.spec.exhaustive() || Math.abs(width - meant) * 100 < meant * WIDTH_OFF,
+                    biome.path() + " is " + width + " blocks wide and not " + meant);
+        });
     }
 
     private static void origin(QaServerContext q, RandomState state, long seed) {
@@ -259,38 +272,30 @@ final class GielinorSeedTests {
 
     // ---- Six worlds near the origin ----
 
-    /** Every world has all biomes near the origin, no cold land beside a hot one, and islands with sea all around. */
+    /** No cold land is beside a hot one, and Troll Country's steps are nowhere else. */
     static void near(QaServerContext q) throws Exception {
         BufferedImage sheet = sheet();
         LongFunction<RandomState> worlds = worlds(q);
         int[] panels = new int[1];
-        QaWork.inOrder(q, list(LongStream.of(SHEET)), seed -> near(worlds.apply(seed).sampler(), seed),
-                map -> panel(sheet, panels[0]++, (column, row) -> GielinorMap.color(map.at(column, row))));
+        int[] stepped = new int[1];
+        QaWork.inOrder(q, list(LongStream.of(SHEET)), seed -> {
+            Climate.Sampler sampler = worlds.apply(seed).sampler();
+            GielinorMap map = GielinorMap.sample(sampler, NEAR_STEP);
+            neighbours(map, sampler, seed);
+            return new Near(map, steps(sampler, seed));
+        }, near -> {
+            panel(sheet, panels[0]++, (column, row) -> GielinorMap.color(near.map().at(column, row)));
+            stepped[0] += near.stepped();
+        });
         q.writeImage("gielinor-seeds-near.png", sheet);
-        QaWork.inOrder(q, list(LongStream.concat(LongStream.of(ONCE_JOINED), LongStream.of(ONCE_DROWNED))), seed -> {
-            islands(worlds.apply(seed).sampler(), seed);
-            return seed;
-        }, seed -> { });
-        QaWork.inOrder(q, list(LongStream.of(ONCE_STEPPED)), seed -> {
-            steps(worlds.apply(seed).sampler(), seed);
-            return seed;
-        }, seed -> { });
+        QaServerContext.check(stepped[0] > 100 * SHEET.length, "only " + stepped[0] + " places in Troll Country have steps");
     }
 
-    private static GielinorMap near(Climate.Sampler sampler, long seed) {
-        GielinorMap map = GielinorMap.sample(sampler, NEAR_STEP);
-        Map<GielinorBiome, double[]> centres = map.centres(GielinorMap.NEAR);
-        for (GielinorBiome biome : GielinorBiome.values()) {
-            QaServerContext.check(centres.containsKey(biome), "no " + biome.path() + " with seed " + seed);
-        }
-        neighbours(map, sampler, seed);
-        islands(sampler, seed);
-        steps(sampler, seed);
-        return map;
+    private record Near(GielinorMap map, int stepped) {
     }
 
     /** The steps of Troll Country are in no other land, however close, so the ground there is what it would be without them. */
-    private static void steps(Climate.Sampler sampler, long seed) {
+    private static int steps(Climate.Sampler sampler, long seed) {
         GielinorChart chart = GielinorChart.of(sampler);
         int stepped = 0;
         for (int x = -STEPS; x <= STEPS; x += STEPS_GRID) {
@@ -301,7 +306,7 @@ final class GielinorSeedTests {
                         + region(x, z, sampler).path() + " by " + moved + " blocks at " + x + ", " + z + " with seed " + seed);
             }
         }
-        QaServerContext.check(stepped > 100, "only " + stepped + " places in Troll Country have steps with seed " + seed);
+        return stepped;
     }
 
     /** Refines every suspicious pair of samples, as there may be other land between the two. */
@@ -343,71 +348,23 @@ final class GielinorSeedTests {
         return one == KARAMJA_VOLCANO && other != KARAMJA_JUNGLE && other != KARAMJA_VOLCANO && !WET.contains(other);
     }
 
-    /** Finds every island of the map, and follows the land from its middle to its shores. */
-    private static void islands(Climate.Sampler sampler, long seed) {
-        GielinorChart chart = GielinorChart.of(sampler);
-        Set<Integer> found = new HashSet<>();
-        for (int x = -ISLANDS; x <= ISLANDS; x += NEAR_STEP) {
-            for (int z = -ISLANDS; z <= ISLANDS; z += NEAR_STEP) {
-                int island = chart.island(x, z);
-                if (island >= 0 && isDry(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler) && found.add(island)) {
-                    QaServerContext.check(isIsland(QuartPos.fromBlock(x), QuartPos.fromBlock(z), sampler),
-                            region(x, z, sampler).path() + " at " + x + ", " + z + " is no island with seed " + seed);
-                }
-            }
-        }
-        QaServerContext.check(chart.islands() > 0, "no islands with seed " + seed);
-        QaServerContext.equal(found.size(), chart.islands(), "islands above the sea with seed " + seed);
-    }
-
-    /** Whether all land that hangs together with a place ends in the sea, looking at every quart. */
-    private static boolean isIsland(int quartX, int quartZ, Climate.Sampler sampler) {
-        int size = 2 * ISLAND + 1;
-        boolean[] seen = new boolean[size * size];
-        int[] queue = new int[size * size];
-        int end = 0;
-        queue[end++] = ISLAND * size + ISLAND;
-        seen[queue[0]] = true;
-        for (int next = 0; next < end; next++) {
-            int x = queue[next] / size;
-            int z = queue[next] % size;
-            if (x == 0 || z == 0 || x == size - 1 || z == size - 1) {
-                return false;
-            }
-            for (int side = 0; side < 4; side++) {
-                int nextX = x + (side == 0 ? 1 : side == 1 ? -1 : 0);
-                int nextZ = z + (side == 2 ? 1 : side == 3 ? -1 : 0);
-                int place = nextX * size + nextZ;
-                if (!seen[place]) {
-                    seen[place] = true;
-                    if (isDry(quartX + nextX - ISLAND, quartZ + nextZ - ISLAND, sampler)) {
-                        queue[end++] = place;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
-    private static boolean isDry(int quartX, int quartZ, Climate.Sampler sampler) {
-        return !GielinorBiomeSource.isSea(quartX, quartZ, sampler);
-    }
-
     // ---- Craters ----
 
     /** Every crater is in the biome that fills it with lava, and deep enough for that, whatever region it is in. */
     static void craters(QaServerContext q) {
         LongFunction<RandomState> worlds = worlds(q);
-        QaWork.inOrder(q, list(LongStream.of(ONCE_WITHOUT_LAVA)), seed -> Map.entry(seed, craters(worlds.apply(seed).sampler(), seed)),
-                world -> QaServerContext.check(world.getValue() >= CRATERS, "only " + world.getValue() + " craters with seed " + world.getKey()));
+        int[] found = new int[1];
+        QaWork.inOrder(q, list(LongStream.range(0, CRATER_SEEDS)), seed -> craters(worlds.apply(seed).sampler(), seed), craters -> found[0] += craters);
+        q.note(found[0] + " craters in " + CRATER_SEEDS + " worlds");
+        QaServerContext.check(found[0] >= CRATERS * CRATER_SEEDS, "only " + found[0] + " craters in " + CRATER_SEEDS + " worlds");
     }
 
     private static int craters(Climate.Sampler sampler, long seed) {
         GielinorChart chart = GielinorChart.of(sampler);
         Set<Long> seen = new HashSet<>();
         int found = 0;
-        for (int x = -ISLANDS; x <= ISLANDS; x += CRATER_STEP) {
-            for (int z = -ISLANDS; z <= ISLANDS; z += CRATER_STEP) {
+        for (int x = -REACH; x <= REACH; x += CRATER_STEP) {
+            for (int z = -REACH; z <= REACH; z += CRATER_STEP) {
                 int quartX = QuartPos.fromBlock(x);
                 int quartZ = QuartPos.fromBlock(z);
                 if (isCrater(quartX, quartZ, chart) && !seen.contains(quart(quartX, quartZ))) {
@@ -455,14 +412,13 @@ final class GielinorSeedTests {
 
     // ---- The same six worlds from far above ----
 
-    private record Atlas(GielinorMap map, GielinorBiome[][] owners) {
+    private record Lands(GielinorMap map, GielinorBiome[][] owners) {
     }
 
-    /** Beyond the map, lands are large, and all climates have their share. */
+    /** All climates have their share, and somewhere there is every biome. */
     static void far(QaServerContext q) throws Exception {
         BufferedImage sheet = sheet();
-        List<Integer> regions = new ArrayList<>();
-        List<Integer> dry = new ArrayList<>();
+        Set<GielinorBiome> seen = EnumSet.noneOf(GielinorBiome.class);
         Map<GielinorBiome, Integer> land = new EnumMap<>(GielinorBiome.class);
         LongFunction<RandomState> worlds = worlds(q);
         int[] panels = new int[1];
@@ -470,28 +426,20 @@ final class GielinorSeedTests {
             Climate.Sampler sampler = worlds.apply(seed).sampler();
             GielinorMap map = GielinorMap.sample(sampler, FAR_STEP);
             neighbours(map, sampler, seed);
-            return new Atlas(map, owners(map, sampler));
-        }, atlas -> {
-            GielinorMap map = atlas.map();
-            GielinorBiome[][] owners = atlas.owners();
+            return new Lands(map, owners(map, sampler));
+        }, lands -> {
+            GielinorMap map = lands.map();
+            GielinorBiome[][] owners = lands.owners();
             // From this high up, rivers and beaches would only be specks.
             panel(sheet, panels[0]++, (column, row) -> GielinorMap.color(WET.contains(map.at(column, row))
                     && map.at(column, row) != GIELINOR_OCEAN ? owners[column][row] : map.at(column, row)));
-            runs(map, owners, regions, dry);
-            count(map, owners, land);
+            count(map, owners, land, seen);
         });
         q.writeImage("gielinor-seeds-far.png", sheet);
         climates(q, land);
-        double mean = regions.stream().mapToInt(run -> run).average().orElse(0);
-        q.note(String.format(Locale.ROOT, "beyond the map, regions are %.0f blocks wide on average and %d in the middle; "
-                + "%.0f and %d without crossing water", mean, median(regions),
-                dry.stream().mapToInt(run -> run).average().orElse(0), median(dry)));
-        QaServerContext.check(mean >= 900 && median(regions) >= 600, "regions are only " + mean + " and " + median(regions) + " blocks wide");
-    }
-
-    private static int median(List<Integer> values) {
-        values.sort(null);
-        return values.get(values.size() / 2);
+        for (GielinorBiome biome : GielinorBiome.values()) {
+            QaServerContext.check(seen.contains(biome), "no " + biome.path() + " in any of these worlds");
+        }
     }
 
     /** Whose land each sample is, or would be without its water. */
@@ -505,57 +453,11 @@ final class GielinorSeedTests {
         return owners;
     }
 
-    private static boolean isFar(GielinorMap map, int column, int row) {
-        return new GielinorMap.Spot(map.block(column), map.block(row)).distance() > FAR;
-    }
-
-    /** The lengths of all straight lines, east and south, through one region. */
-    private static void runs(GielinorMap map, GielinorBiome[][] owners, List<Integer> regions, List<Integer> dry) {
-        for (int line = 0; line < GielinorMap.SIZE; line++) {
-            for (int way = 0; way < 2; way++) {
-                Run region = new Run(regions);
-                Run ground = new Run(dry);
-                for (int i = 0; i < GielinorMap.SIZE; i++) {
-                    int column = way == 0 ? i : line;
-                    int row = way == 0 ? line : i;
-                    GielinorBiome owner = isFar(map, column, row) ? owners[column][row] : null;
-                    region.next(owner);
-                    ground.next(WET.contains(map.at(column, row)) ? null : owner);
-                }
-                region.next(null);
-                ground.next(null);
-            }
-        }
-    }
-
-    private static final class Run {
-        private final List<Integer> lengths;
-        private GielinorBiome biome;
-        private int length;
-
-        Run(List<Integer> lengths) {
-            this.lengths = lengths;
-        }
-
-        void next(GielinorBiome next) {
-            if (next != biome) {
-                if (biome != null) {
-                    lengths.add(length * FAR_STEP);
-                }
-                biome = next;
-                length = 0;
-            }
-            length++;
-        }
-    }
-
-    private static void count(GielinorMap map, GielinorBiome[][] owners, Map<GielinorBiome, Integer> land) {
+    private static void count(GielinorMap map, GielinorBiome[][] owners, Map<GielinorBiome, Integer> land, Set<GielinorBiome> seen) {
         for (int column = 0; column < GielinorMap.SIZE; column++) {
             for (int row = 0; row < GielinorMap.SIZE; row++) {
-                GielinorMap.Spot spot = new GielinorMap.Spot(map.block(column), map.block(row));
-                QaServerContext.check(spot.distance() < BEYOND || !OVERSEAS.contains(owners[column][row]),
-                        owners[column][row].path() + " beyond the map at " + spot);
-                if (isFar(map, column, row) && map.at(column, row) != GIELINOR_OCEAN) {
+                seen.add(map.at(column, row));
+                if (map.at(column, row) != GIELINOR_OCEAN) {
                     land.merge(owners[column][row], 1, Integer::sum);
                 }
             }
@@ -573,13 +475,8 @@ final class GielinorSeedTests {
         }
         String shares = String.format(Locale.ROOT, "%.0f%% cold, %.0f%% hot and %.0f%% temperate",
                 100 * cold / all, 100 * hot / all, 100 * (all - cold - hot) / all);
-        q.note("land beyond the map: " + shares);
+        q.note("land: " + shares);
         QaServerContext.check(cold > 0.08 * all && hot > 0.15 * all && all - cold - hot > 0.25 * all, "one-sided climate: " + shares);
-        // All but those that are part of another one's land, or islands of the map.
-        for (GielinorBiome biome : GielinorBiome.values()) {
-            boolean own = !WET.contains(biome) && biome != MISTHALIN_WOODS && biome != KHARIDIAN_OASIS && !OVERSEAS.contains(biome);
-            QaServerContext.check(!own || land.containsKey(biome), "no " + biome.path() + " beyond the map");
-        }
     }
 
     // ---- One world, one map ----
@@ -606,7 +503,7 @@ final class GielinorSeedTests {
         q.note(compared + " biomes in chunks are where the map has them");
     }
 
-    /** Mods that compile or wrap the terrain's functions leave none that Gielinor's biomes know. They still have to find their map. */
+    /** Mods that compile or wrap the terrain's functions leave none that Gielinor's biomes know. They still have to find their lands. */
     static void replacedTerrain(QaServerContext q) {
         Climate.Sampler sampler = state(q, 7).sampler();
         Climate.Sampler replaced = ReplacedTerrain.all(sampler);

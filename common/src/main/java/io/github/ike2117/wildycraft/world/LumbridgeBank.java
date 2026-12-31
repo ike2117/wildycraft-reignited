@@ -4,11 +4,8 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
@@ -22,18 +19,14 @@ final class LumbridgeBank {
     private static final double STEEPEST = 1.2;
 
     private final WorldGenLevel level;
-    private final LevelHeightAccessor heightAccessor;
-    private final ChunkGenerator generator;
-    private final RandomState random;
+    private final GroundCells ground;
     private final LumbridgeBridgePlan plan;
     private final LumbridgeBridgeLayout layout;
     private final Long2ObjectMap<Boolean> wet = new Long2ObjectOpenHashMap<>();
 
     LumbridgeBank(WorldGenLevel level, ChunkGenerator generator, LumbridgeBridgePlan plan, LumbridgeBridgeLayout layout) {
         this.level = level;
-        this.heightAccessor = LumbridgeCastleStructure.aboveWater(level);
-        this.generator = generator;
-        this.random = level.getLevel().getChunkSource().randomState();
+        this.ground = new GroundCells(generator, level.getLevel().getChunkSource().randomState(), LumbridgeCastleStructure.aboveWater(level));
         this.plan = plan;
         this.layout = layout;
     }
@@ -55,7 +48,7 @@ final class LumbridgeBank {
             return level.getFluidState(pos).is(Fluids.WATER);
         }
         // The chunk over there may have it already or not. So this asks the terrain, which takes longer.
-        return generator.getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, random) < pos.getY();
+        return ground.height(pos.getX(), pos.getZ()) - 1 < pos.getY();
     }
 
     /** Whether the bridge, what it stands on or the castle may be in the water of a column. */
@@ -115,7 +108,7 @@ final class LumbridgeBank {
             }
         }
         // Less and less with the distance.
-        int moved = (int) Math.round(height + (top - height) * GielinorAtlas.smoothstep(0, 1, least / ground.reach()));
+        int moved = (int) Math.round(height + (top - height) * GielinorClimate.smoothstep(0, 1, least / ground.reach()));
         if (moved <= top) {
             return moved;
         }

@@ -9,7 +9,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The level ground on a bank of the Lum that every world keeps free for Lumbridge Castle. {@link LumbridgeSites} finds the place.
+ * The level ground at the origin that every world keeps free for Lumbridge Castle, on the bank of the {@link LumbridgeRiver Lum}.
  * The terrain is flat all over the square, dry and without caves, lakes and trees. Around it the ground goes over into the land
  * as that would be anyway. {@link LumbridgeCastleStructure} builds there.
  *
@@ -19,6 +19,8 @@ import org.jetbrains.annotations.Nullable;
  * @param river which side of the square is at the water
  */
 public record LumbridgeSite(int x, int z, Direction river) {
+    /** Where it is in every world. The castle's court, where the Chronicle takes players, is on it at X 0 and Z 0. */
+    static final LumbridgeSite HERE = new LumbridgeSite(-12, 0, Direction.EAST);
     /** Half the width of the square in blocks, so it is 56 x 56. A multiple of 4, as biomes and terrain are sampled every 4 blocks. */
     public static final int HALF = 28;
     /** The Y of the ground's highest block, about as high as the banks are anyway. The river's is 62. */
@@ -48,7 +50,7 @@ public record LumbridgeSite(int x, int z, Direction river) {
      */
     private static final double SPILL = 14;
     /** By the water it is no more than this, or the bank would be too steep and the river too narrow. */
-    private static final double SHORE_SPILL = 4;
+    private static final double SHORE_SPILL = 3;
     /** That is so on land that is lower than the first of these. From the second, the level ground goes on as far as it may. */
     private static final double SPILL_FROM = 63.5;
     private static final double SPILL_TO = 67;
@@ -68,14 +70,12 @@ public record LumbridgeSite(int x, int z, Direction river) {
 
     /** The site in a level, or null if that is another dimension. */
     public static @Nullable LumbridgeSite find(ServerLevel level) {
-        GielinorAtlas atlas = GielinorAtlas.find(level);
-        return atlas == null ? null : atlas.lumbridge();
+        return GielinorLands.find(level) == null ? null : HERE;
     }
 
     /** The site in the world whose terrain a sampler belongs to, or null if that is not Gielinor's. No chunk has to be there. */
     public static @Nullable LumbridgeSite of(Climate.Sampler sampler) {
-        GielinorAtlas atlas = GielinorAtlas.ofTerrain(sampler);
-        return atlas == null ? null : atlas.lumbridge();
+        return GielinorLands.ofTerrain(sampler) == null ? null : HERE;
     }
 
     /** The first free block above the middle of the ground. */
@@ -139,8 +139,8 @@ public record LumbridgeSite(int x, int z, Direction river) {
         double ragged = folded(RAGGEDNESS * borders.getValue(blockX * FINER, RAGGED_AT, blockZ * FINER)
                 + BENDS * borders.getValue(blockX * FINEST, BENDS_AT, blockZ * FINEST));
         double height = (offset + 1) * BLOCKS_PER_OFFSET;
-        double land = GielinorAtlas.smoothstep(WET, DRY, height);
-        double spill = Mth.lerp(GielinorAtlas.smoothstep(SPILL_FROM, SPILL_TO, height), SHORE_SPILL, SPILL) * (1 + ragged) / 2;
+        double land = GielinorClimate.smoothstep(WET, DRY, height);
+        double spill = Mth.lerp(GielinorClimate.smoothstep(SPILL_FROM, SPILL_TO, height), SHORE_SPILL, SPILL) * (1 + ragged) / 2;
         // Short on the water's side, so that the river stays as wide as it is.
         double beyond = Math.sqrt(dx * dx + dz * dz) - spill;
         return Mth.clamp(beyond / Mth.lerp(land, SHORE_APRON, APRON * (1 + RAGGED * ragged)), 0, 1);
@@ -154,8 +154,8 @@ public record LumbridgeSite(int x, int z, Direction river) {
 
     /** What makes the ground level: how much it adds to the terrain's height offset. */
     double level(NormalNoise borders, double blockX, double blockZ, double offset) {
-        double own = 1 - GielinorAtlas.smoothstep(0, 1, outside(borders, blockX, blockZ, offset));
-        return own * (GielinorLayout.offsetOf(HEIGHT) - offset);
+        double own = 1 - GielinorClimate.smoothstep(0, 1, outside(borders, blockX, blockZ, offset));
+        return own * (GielinorClimate.offsetOf(HEIGHT) - offset);
     }
 
     /** How far the 3D noise may move the ground from its planned height, up or down, in units of the offset. */

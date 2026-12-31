@@ -53,7 +53,7 @@ final class QaSuite {
         q.waitClient("title screen", Integer.MAX_VALUE,
                 () -> q.mc.getOverlay() == null && (q.mc.screen instanceof TitleScreen || OtherWoodTests.passWarnings(q)));
         OptionalLong firstWorld = QaTests.worldOf(spec.tests().get(0));
-        createWorld(q, worldName(firstWorld), firstWorld.orElse(42L));
+        createWorld(q, worldName(firstWorld), firstWorld.orElse(GielinorMap.SEED));
         configureWorld(q);
         runtime.deadline = Long.MAX_VALUE;
 
@@ -176,7 +176,7 @@ final class QaSuite {
         if (q.client(() -> q.mc.getLevelSource().levelExists(wanted))) {
             openWorld(q, wanted);
         } else {
-            createWorld(q, wanted, seed.orElse(42L));
+            createWorld(q, wanted, seed.orElse(GielinorMap.SEED));
         }
         configureWorld(q);
     }

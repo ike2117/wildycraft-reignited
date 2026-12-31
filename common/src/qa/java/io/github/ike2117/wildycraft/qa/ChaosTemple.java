@@ -36,9 +36,7 @@ import net.minecraft.world.phys.Vec3;
  */
 record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
     /** The game puts one at most in each square of a grid. So many squares are searched in each direction from the origin. */
-    private static final int SQUARES = 9;
-    /** Enough to find one in the test world, and nine times fewer. */
-    private static final int CLOSE_SQUARES = 3;
+    private static final int SQUARES = 18;
     /** As in StructureSites: so far from the middle of the chunk it looks for a place, and so far apart these are. */
     static final int SEARCHED = 36;
     private static final int APART = 12;
@@ -46,21 +44,11 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
     private static final int WEST = 11;
     private static final int NORTH = 10;
 
-    /** Those within some 2,800 blocks of the origin, the closest first. Call on the server. */
+    /** Those within some 10,000 blocks of the origin, the closest first. Call on the server. */
     static List<ChaosTemple> all(ServerLevel level) {
-        return within(level, SQUARES);
-    }
-
-    static ChaosTemple closest(ServerLevel level) {
-        List<ChaosTemple> found = within(level, CLOSE_SQUARES);
-        QaContext.check(!found.isEmpty(), "no temple close to the origin");
-        return found.get(0);
-    }
-
-    private static List<ChaosTemple> within(ServerLevel level, int squares) {
         Structure temple = holder(level).value();
         List<ChaosTemple> found = new ArrayList<>();
-        for (ChunkPos chunk : chosen(level, squares)) {
+        for (ChunkPos chunk : chosen(level)) {
             // Before asking for the chunk, which takes time and memory.
             if (!mayHaveOne(level, chunk)) {
                 continue;
@@ -84,6 +72,12 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
         *///?}
     }
 
+    static ChaosTemple closest(ServerLevel level) {
+        List<ChaosTemple> found = all(level);
+        QaContext.check(!found.isEmpty(), "no temple near the origin");
+        return found.get(0);
+    }
+
     /** Whether the middle of any of the places that StructureSites tries around a chunk is in the Wilderness. */
     private static boolean mayHaveOne(ServerLevel level, ChunkPos chunk) {
         for (int x = -SEARCHED; x <= SEARCHED; x += APART) {
@@ -102,22 +96,18 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
                 level.getChunkSource().randomState().sampler()).is(GielinorBiome.WILDERNESS.key());
     }
 
-    /** The chunks that chance picks for one, whatever land is there. */
+    /** The chunks that chance picks for a temple or an obelisk, whatever land is there. */
     static List<ChunkPos> chosen(ServerLevel level) {
-        return chosen(level, SQUARES);
-    }
-
-    private static List<ChunkPos> chosen(ServerLevel level, int squares) {
         StructureSet set = level.registryAccess()
                 //? if >=26.1 {
-                .lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("chaos_temple")));
+                .lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("wilderness_sites")));
                 //?} else {
-                /*.registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("chaos_temple")));
+                /*.registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("wilderness_sites")));
                 *///?}
         RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) set.placement();
         List<ChunkPos> chosen = new ArrayList<>();
-        for (int x = -squares; x < squares; x++) {
-            for (int z = -squares; z < squares; z++) {
+        for (int x = -SQUARES; x < SQUARES; x++) {
+            for (int z = -SQUARES; z < SQUARES; z++) {
                 chosen.add(placement.getPotentialStructureChunk(level.getSeed(), x * placement.spacing(), z * placement.spacing()));
             }
         }

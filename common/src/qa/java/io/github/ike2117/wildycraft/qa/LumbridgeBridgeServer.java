@@ -25,6 +25,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
@@ -42,6 +43,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * hold what they should and keep monsters away. Must never import client classes.
  */
 final class LumbridgeBridgeServer {
+    /** A world with a river that a bridge fits over. */
+    static final long USUAL = 1;
+    /** A world whose Lum is too wide for a bridge, so that it has the dock. */
+    static final long WIDE = 5742;
     private static final int MID = LumbridgeBridge.MID;
     private static final int WATER = LumbridgeBridge.WATER;
     private static final int BOARDS = LumbridgeBridge.BOARDS;
@@ -60,15 +65,10 @@ final class LumbridgeBridgeServer {
     private LumbridgeBridgeServer() {
     }
 
-    /** The usual test world has a wide river: runs on a headless server when pictures are off. */
-    static void dock(QaServerContext q) {
-        dockChecked(q);
-    }
-
     static LumbridgeBridge dockChecked(QaServerContext q) {
         LumbridgeBridge dock = q.server(() -> LumbridgeBridge.find(GielinorMap.level(q)));
         q.note(dock.plan().toString());
-        QaServerContext.check(dock.plan().isDock(), "no dock at a river of 111 blocks");
+        QaServerContext.check(dock.plan().isDock(), "no dock at a wide river");
         int n = dock.plan().near();
         int e = dock.plan().far();
         try (GielinorChunks land = GielinorChunks.ticking(q, spot(dock, n), 72)) {
@@ -354,16 +354,20 @@ final class LumbridgeBridgeServer {
         });
     }
 
-    /** What a skeleton that burned or a chicken leaves behind. A block or a plant that came loose is not. */
-    private static boolean isOfMobs(Entity entity) {
-        return entity instanceof Projectile || entity instanceof ExperienceOrb || entity instanceof ItemEntity item && !(item.getItem().getItem() instanceof BlockItem);
+    /**
+     * What a skeleton that burned or a chicken leaves behind, and sugar cane that lost its hold on the river's bank, as some does in any world.
+     * Any other block or plant that came loose is not.
+     */
+    private static boolean isOfNature(Entity entity) {
+        return entity instanceof Projectile || entity instanceof ExperienceOrb
+                || entity instanceof ItemEntity item && (item.getItem().is(Items.SUGAR_CANE) || !(item.getItem().getItem() instanceof BlockItem));
     }
 
     static List<Entity> all(ServerLevel level, LumbridgeBridge bridge) {
         Set<Entity> all = new LinkedHashSet<>();
         for (BoundingBox box : bridge.boxes()) {
             all.addAll(level.getEntities((Entity) null, AABB.of(box), entity -> !(entity instanceof Player) && entity.getType().getCategory() == MobCategory.MISC
-                    && !isOfMobs(entity)));
+                    && !isOfNature(entity)));
         }
         return List.copyOf(all);
     }
@@ -373,7 +377,7 @@ final class LumbridgeBridgeServer {
         Map<String, Integer> found = new TreeMap<>();
         for (Entity entity : all(level, bridge)) {
             String wood = QaServerCompat.boatWood(entity);
-            QaServerContext.check(!wood.isEmpty(), "what is " + BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()) + " at " + entity.blockPosition().toShortString());
+            QaServerContext.check(!wood.isEmpty(), "what is " + (entity instanceof ItemEntity item ? item.getItem() : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) + " at " + entity.blockPosition().toShortString());
             QaServerContext.check(level.getFluidState(BlockPos.containing(entity.getX(), entity.getY() - 0.1, entity.getZ())).is(FluidTags.WATER)
                     || level.getFluidState(entity.blockPosition()).is(FluidTags.WATER), "a boat at " + entity.position() + " is not in the water");
             found.merge(wood, 1, Integer::sum);

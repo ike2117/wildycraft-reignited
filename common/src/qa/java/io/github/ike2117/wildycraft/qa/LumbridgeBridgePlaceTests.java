@@ -35,8 +35,8 @@ final class LumbridgeBridgePlaceTests {
     private static final long RANDOM = 20_261_231L;
     private static final int SEEDS = 200;
     private static final int QUICK_SEEDS = 40;
-    private static final long[] BRIDGES = {1, 2, 4, 5};
-    private static final long[] DOCKS = {3, 42};
+    private static final long[] BRIDGES = {LumbridgeBridgeServer.USUAL};
+    private static final long[] DOCKS = {LumbridgeBridgeServer.WIDE};
     private static final int MID = LumbridgeBridge.MID;
     private static final int HALF = 3;
     /** Chunks from the origin in which there may only be one. */
@@ -44,7 +44,7 @@ final class LumbridgeBridgePlaceTests {
     /** Chunks that a chunk may be away from a structure that reaches into it. */
     private static final int FARTHEST = 8;
     private static final int AROUND = 12;
-    /** Of 100 worlds, so many get a dock. Of 400 rivers that were measured for the prototypes, 19.5 % were too wide. */
+    /** Of 100 worlds, so many get a dock. It is meant to be one in five. */
     private static final int LEAST_DOCKS = 7;
     private static final int MOST_DOCKS = 35;
 
@@ -83,7 +83,7 @@ final class LumbridgeBridgePlaceTests {
         });
         q.note("in " + seeds.size() + " worlds: " + kinds + "; heights of the other bank: " + banks + "; seeds by the way to the river: " + rivers
                 + "; at most " + far.stream().mapToInt(each -> each).max().orElse(0) + " chunks from where it starts; docks with " + docks.stream().limit(12).toList());
-        QaServerContext.equal(rivers.size(), 4, "ways that it is turned in some world");
+        QaServerContext.equal(rivers.keySet(), Set.of(Direction.EAST), "ways that it is turned in some world");
         for (long seed : DOCKS) {
             QaServerContext.check(docks.contains(seed), "a bridge with seed " + seed);
         }

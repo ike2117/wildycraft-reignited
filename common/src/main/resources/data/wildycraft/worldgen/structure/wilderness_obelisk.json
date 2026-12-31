@@ -1,0 +1,17 @@
+{
+  "type": "wildycraft:gielinor",
+  "biomes": "#wildycraft:has_structure/wilderness_obelisk",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "start_pool": "wildycraft:wilderness_obelisk/start",
+  "start_jigsaw": "wildycraft:anchor",
+  "size": 1,
+  "room": 10,
+  "off_lava": true
+}

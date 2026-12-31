@@ -3,8 +3,14 @@
   "argument": {
     "type": "wildycraft:landform",
     "channel": "continents",
-    "noise": "minecraft:overworld/continents",
-    "layout": "wildycraft:gielinor_layout",
+    "noise": 0.0,
+    "climate": {
+      "temperature": "wildycraft:gielinor/temperature",
+      "humidity": "wildycraft:gielinor/humidity",
+      "continents": "minecraft:overworld/continents",
+      "erosion": "minecraft:overworld/erosion",
+      "ridges": "minecraft:overworld/ridges"
+    },
     "borders": "wildycraft:gielinor_borders"
   }
 }

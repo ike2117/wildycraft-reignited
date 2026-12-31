@@ -84,12 +84,10 @@ SNOW_LINE = 102
 # From about here up the Fremennik's fells are rock and snow instead of earth.
 FELLS = 92
 VOLCANIC = ("wilderness_volcanic", "karamja_volcano")
-TRACKS, TAR = "wildycraft:gielinor_tracks", "wildycraft:gielinor_tar"
-# Where paths show. Elsewhere the land has taken them back, so that they do not close into rings.
-TRACK_BREAKS = "wildycraft:gielinor_track_breaks"
+TAR = "wildycraft:gielinor_tar"
 # The Wilderness's broad areas. MagmaVents in Java has the lower number, too.
 WASTELAND = "wildycraft:gielinor_wasteland"
-# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorAtlas has the numbers of the water.
+# The noise around the runs of the tar swamp, which follow its zero, and in its pools. GielinorGround has the numbers of the water.
 TAR_RIM, TAR_POOL = 0.105, 0.47
 # Nothing of the sea's or a beach's sand is higher than this.
 SAND_TOP = 66
@@ -117,17 +115,16 @@ def tops():
          when(noise(-0.3, name=WASTELAND), block("blackstone")),
          block("black_terracotta")),
         (("morytania_swamp",),
-         when(DRY, track("coarse_dirt", "mud"), when(noise(0.15), block("mud")),
+         when(DRY, when(noise(0.15), block("mud")),
               # By the water, where the ground is about to give way.
               when(negate(above(65)), when(noise(-0.15), block("mud"))), GRASS),
          block("mud")),
         (("morytania_forest",),
          when(STEEP, first(when(noise(0.1), block("tuff")), block("cobbled_deepslate"))),
-         when(DRY, track(), when(noise(0.32), block("coarse_dirt")), when(noise(-10, -0.28), block("podzol")), GRASS),
+         when(DRY, when(noise(0.32), block("coarse_dirt")), when(noise(-10, -0.28), block("podzol")), GRASS),
          block("mud")),
         (("kharidian_desert",),
          when(STEEP, when(above(CLIFF_FOOT), desert_strata())),
-         when(DRY, track("dirt_path", "smooth_sandstone")),
          sand()),
         (("kharidian_oasis",),
          # From the water up: lush ground, then dry scrub, in specks that thin out into the desert's sand.
@@ -139,8 +136,6 @@ def tops():
         (("fremennik_icelands",),
          when(STEEP, ice(0.45), slate()),
          when(negate(above(65)), ice(0.15, 0.55, "packed_ice"), when(negate(above(64)), block("gravel"))),
-         # Snow does not stay on a trodden path.
-         when(DRY, track()),
          # Old ice in long tongues between the snow and the rock.
          ice(0.34, 0.6, "ice"),
          when(noise(0.3), block("snow_block")),
@@ -151,8 +146,7 @@ def tops():
         (("fremennik_peaks",),
          # Its walls are from the Java classes TrollRockFeature and GlacialCliff.
          when(STEEP, slate()),
-         # The passes: tracks, gravel and frozen ground, but no powder snow for anyone to sink into.
-         when(negate(above(98)), when(DRY, track("gravel", "coarse_dirt"))),
+         # The passes: gravel and frozen ground, but no powder snow for anyone to sink into.
          ice(0.3, 0.6, "ice"),
          when(noise(0.45), block("gravel")),
          when(noise(-10, -0.3), slate()),
@@ -175,27 +169,24 @@ def tops():
          GRASS),
         (("kandarin_woodlands",),
          when(STEEP, crag()),
-         # Kandarin's roads are of grey stone.
-         when(DRY, track("gravel", "coarse_dirt"), when(noise(0.6), block("podzol"))),
+         when(DRY, when(noise(0.6), block("podzol"))),
          GRASS),
         (("misthalin_plains", "misthalin_woods"),
          when(STEEP, crag()),
-         when(DRY, track()),
          GRASS),
         (("karamja_jungle",),
-         when(DRY, track(), when(noise(0.6), block("podzol"))),
+         when(DRY, when(noise(0.6), block("podzol"))),
          GRASS),
         (("varlamore_savannah",),
          when(STEEP, when(above(CLIFF_FOOT), savannah_strata())),
-         when(DRY, track(), when(noise(0.45), block("coarse_dirt"))),
+         when(DRY, when(noise(0.45), block("coarse_dirt"))),
          GRASS),
         (("fossil_mushroom_forest",),
          when(STEEP, crag()),
-         when(DRY, track(), when(noise(0.4), block("moss_block"))),
+         when(DRY, when(noise(0.4), block("moss_block"))),
          GRASS),
         (("fossil_valley",),
          when(STEEP, crag()),
-         when(DRY, track()),
          GRASS),
         (("fossil_tar_swamp",), swamp()),
         (("gielinor_beach",), when(above(SAND_TOP), crag()), sand()),
@@ -216,15 +207,6 @@ def volcanic():
         when(noise(-0.45), block("black_terracotta")),
         block("blackstone"))
 
-
-def track(middle="dirt_path", sides="coarse_dirt"):
-    """A trodden path with earth to both sides. It goes on from one land into the next, and fades out to earth and
-    then to nothing in places."""
-    # Most ground is on no path, so that comes first.
-    return when(noise(-0.017, 0.017, TRACKS),
-                when(noise(-0.12, name=TRACK_BREAKS),
-                     when(noise(-0.009, 0.009, TRACKS), when(noise(-0.02, name=TRACK_BREAKS), block(middle))),
-                     block(sides)))
 
 
 def slate():

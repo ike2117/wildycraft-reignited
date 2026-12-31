@@ -17,7 +17,8 @@ import net.minecraft.world.level.biome.Climate;
  */
 final class ChunkSpots {
     private static final int STEP = 32;
-    private static final int REACH = 2816;
+    /** Random lands may have no island or volcano near spawn. */
+    private static final int REACH = 12288;
     private static final int CELLS = 2 * REACH / STEP;
     /** So far apart that the chunks of one place are none of another's. */
     private static final int APART = 26 * 16;
@@ -34,6 +35,9 @@ final class ChunkSpots {
             }
         }
         measureDepths();
+        // The fixed distant samples in chunkgen.py that now fall inside the search area.
+        taken.add(new int[] {400 * 16, 400 * 16});
+        taken.add(new int[] {-700 * 16, 300 * 16});
     }
 
     private static int block(int cell) {
@@ -43,8 +47,8 @@ final class ChunkSpots {
     static JsonObject find(Climate.Sampler sampler, JsonObject step) {
         ChunkSpots spots = new ChunkSpots(sampler);
         JsonObject result = step.deepCopy();
-        result.add("lands", spots.lands());
-        result.add("warmup", spots.lands());
+        result.add("lands", spots.lands(true));
+        result.add("warmup", spots.lands(false));
         result.add("borders", spots.borders());
         return result;
     }
@@ -71,10 +75,12 @@ final class ChunkSpots {
     }
 
     /** For each biome the place deepest inside it that is far enough from all places before, if there is one. */
-    private JsonObject lands() {
+    private JsonObject lands(boolean includeSpawn) {
         JsonObject lands = new JsonObject();
         for (GielinorBiome biome : GielinorBiome.ALL) {
-            add(lands, biome.path(), APART, true, (i, j) -> biomes[i][j] == biome);
+            // The large timed area replaces the first plains sample. Reserve its centre even when deeper plains exist elsewhere.
+            boolean spawn = includeSpawn && biome == GielinorBiome.MISTHALIN_PLAINS;
+            add(lands, biome.path(), APART, true, (i, j) -> biomes[i][j] == biome && (!spawn || block(i) == 0 && block(j) == 0));
         }
         return lands;
     }

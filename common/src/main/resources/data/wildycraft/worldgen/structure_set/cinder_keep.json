@@ -1,0 +1,17 @@
+{
+  "structures": [
+    {
+      "structure": "wildycraft:cinder_keep",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "wildycraft:wilderness",
+    "spacing": 36,
+    "apart": 35,
+    "room": 11,
+    "salt": 1739284611,
+    "other_set": "wildycraft:wilderness_sites",
+    "off_others": 7
+  }
+}

@@ -15,16 +15,19 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Chooses Gielinor's biomes: sea, rivers and beaches from the height the terrain will have, and the land's biomes from
- * {@link GielinorAtlas the map} near the origin and from the climate far from it. Biomes do not change with height.
+ * {@link GielinorLands its lands}. Biomes do not change with height.
  */
 public final class GielinorBiomeSource extends BiomeSource {
     /**
@@ -46,7 +49,7 @@ public final class GielinorBiomeSource extends BiomeSource {
     /** In the order of {@link GielinorBiome}. */
     private final List<Holder<Biome>> biomes;
     /** Chunks generate on several threads at once. */
-    private final ThreadLocal<BiomeColumns> columns = ThreadLocal.withInitial(BiomeColumns::new);
+    private final OwnPerThread<BiomeColumns> columns = new OwnPerThread<>(BiomeColumns::new);
 
     private GielinorBiomeSource(List<Holder<Biome>> biomes) {
         this.biomes = biomes;
@@ -83,18 +86,22 @@ public final class GielinorBiomeSource extends BiomeSource {
         if (GielinorClimate.isSea(continents, height)) {
             return GielinorBiome.GIELINOR_OCEAN;
         }
-        GielinorAtlas atlas = GielinorAtlas.of(sampler);
-        LumbridgeSite lumbridge = atlas.lumbridge();
-        if (lumbridge != null && lumbridge.covers(context.blockX(), context.blockZ(), 0)) {
+        int x = context.blockX();
+        int z = context.blockZ();
+        if (LumbridgeSite.HERE.covers(x, z, 0)) {
             return GielinorBiome.MISTHALIN_PLAINS;
         }
-        if (atlas.isOasis(context.blockX(), context.blockZ())) {
+        GielinorLands lands = GielinorLands.of(sampler);
+        LandPlace place = lands.at(x, z);
+        if (lands.isOasis(place)) {
             return GielinorBiome.KHARIDIAN_OASIS;
         }
-        double erosion = sampler.erosion().compute(context);
-        double humidity = sampler.humidity().compute(context);
-        return GielinorClimate.classify(land(context, sampler, humidity, erosion), humidity, continents,
-                erosion, sampler.weirdness().compute(context), height);
+        // The pools of a tar swamp are its own, also below the patches that the other parts of the island have in it.
+        GielinorBiome land = GielinorClimate.isUnderWater(height) && place.get(LandPlace.Measure.TAR) > 0
+                ? GielinorBiome.FOSSIL_TAR_SWAMP : lands.land(place, true);
+        double humidity = place.get(LandPlace.Measure.HUMIDITY);
+        return GielinorClimate.classify(land, humidity, continents, sampler.erosion().compute(context), sampler.weirdness().compute(context),
+                height);
     }
 
     /** Whether a column is in the sea. Quicker than to ask for its biome. */
@@ -108,20 +115,29 @@ public final class GielinorBiomeSource extends BiomeSource {
         return GielinorClimate.surfaceHeight(sampler.depth().compute(context), SAMPLE_Y);
     }
 
-    /** Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. */
+    /**
+     * Whose land a column would be if it were dry: neither sea, river, beach, oasis nor Misthalin's woods. Without the patches in which lands mix
+     * around their borders.
+     */
     public static GielinorBiome region(int quartX, int quartZ, Climate.Sampler sampler) {
-        DensityFunction.SinglePointContext context = column(quartX, quartZ);
-        return land(context, sampler, sampler.humidity().compute(context), sampler.erosion().compute(context));
+        GielinorLands lands = GielinorLands.of(sampler);
+        return lands.land(lands.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)), false);
+    }
+
+    /**
+     * How much of a column's land is that of a region, from 0 to 1, whatever the biome there: 1 inside, and less where it goes over into
+     * the land beside it.
+     *
+     * @param biome the one of most of the region's land. For any other, and in a level that is not Gielinor, this is 0.
+     */
+    public static double share(ServerLevel level, ResourceKey<Biome> biome, int x, int z) {
+        GielinorLands lands = GielinorLands.find(level);
+        GielinorRegion region = lands == null ? null : GielinorRegion.of(biome);
+        return region == null ? 0 : lands.at(x, z).share(region);
     }
 
     private static DensityFunction.SinglePointContext column(int quartX, int quartZ) {
         return new DensityFunction.SinglePointContext(QuartPos.toBlock(quartX), SAMPLE_Y, QuartPos.toBlock(quartZ));
-    }
-
-    private static GielinorBiome land(DensityFunction.SinglePointContext context, Climate.Sampler sampler, double humidity,
-            double erosion) {
-        return GielinorAtlas.of(sampler).land(context.blockX(), context.blockZ(), sampler.temperature().compute(context),
-                humidity, erosion);
     }
 
     /** Like the vanilla search, but looks at each column once: biomes do not change with height here. */

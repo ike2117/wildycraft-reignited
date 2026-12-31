@@ -61,7 +61,8 @@
     ],
     [
       "minecraft:freeze_top_layer",
-      "wildycraft:lilies_oasis"
+      "wildycraft:lilies_oasis",
+      "wildycraft:footpath"
     ]
   ],
   "spawners": {

@@ -26,14 +26,14 @@ final Map<String, String> SERVER_PROPERTIES = [
 // Typed into the server's console once it is up, as 26.1 loses what comes earlier. The Warden's size comes from a tag that only the
 // release jar's own data pack has. The other commands answer only if Gielinor exists, knows its biomes and generates a chunk.
 final String CONSOLE = 'wildycraft scythe inspect type minecraft:warden\n' +
-        'execute in wildycraft:gielinor run locate biome wildycraft:karamja_volcano\n' +
+        'execute in wildycraft:gielinor run locate biome wildycraft:misthalin_plains\n' +
         'execute in wildycraft:gielinor run forceload add 0 0\n' +
         'execute in wildycraft:gielinor if block 0 0 0 minecraft:bedrock\nstop\n'
 final String CONSOLE_ANSWER = 'takes 3 hits of a scythe swing (large tag)'
 // With -PqaPackagedOtherWoods: an altar of another mod's wood, which Every Compat makes with our module.
 final String OTHER_WOODS_CONSOLE = 'execute in wildycraft:gielinor run setblock 0 100 0 wildycraft:ec/biomesoplenty/fir_prayer_altar\n'
 final String OTHER_WOODS_ANSWER = 'Changed the block at 0, 100, 0'
-final Map<String, String> GIELINOR_ANSWERS = ['Gielinor finds its biomes': 'The nearest wildycraft:karamja_volcano is at',
+final Map<String, String> GIELINOR_ANSWERS = ['Gielinor finds its biomes': 'The nearest wildycraft:misthalin_plains is at',
                                               'Gielinor generates chunks': 'Test passed']
 
 gradle.afterProject { Project p ->

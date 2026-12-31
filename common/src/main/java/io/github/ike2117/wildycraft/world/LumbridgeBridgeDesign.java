@@ -329,6 +329,11 @@ final class LumbridgeBridgeDesign {
 
     // ---- Banks ----
 
+    /** Where the path on the far bank begins, over the river. */
+    static int farPath(LumbridgeBridgePlan plan) {
+        return plan.far() + HEAD + 1;
+    }
+
     private void banks() {
         b.busy(near + 3, MID + 10, 5);
         LumbridgeBridgeLayout.Ground here = b.ground(5);
@@ -347,7 +352,7 @@ final class LumbridgeBridgeDesign {
                 there.want(far + i, MID + o, 0);
             }
         }
-        int start = far + HEAD + 1;
+        int start = farPath(plan);
         paths.far(there, start, plan.path(), plan.goal());
         paths.bench(there, start + 4, Math.floorDiv(LumbridgePaths.halves(4, plan.goal()), 2), MID - 3);
         b.bed(near - 9, MID - 5);

@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.world;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.WildycraftMod;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -11,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -29,7 +27,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 //?} else {
 /*import net.minecraft.world.level.chunk.ChunkStatus;
 *///?}
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -48,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lumbridge Castle, a single template on the {@link LumbridgeSite ground} that every world keeps free for it. Its quay faces the river and
- * stands in the water, so the castle is as much closer to that than the middle of the ground as the bank is wide.
+ * stands in the water.
  *
  * <p>Positions in the template count from its jigsaw block "anchor", which is one of the ground's highest blocks. The river is towards +X there,
  * see {@code tools/gielinor/lumbridge_castle.py}.
@@ -64,23 +61,14 @@ public final class LumbridgeCastleStructure extends Structure {
     static final StructureType<LumbridgeCastleStructure> TYPE = () -> WHOLE;
     *///?}
 
-    /** In the template: the outer face of the quay, the posts of the landing before it, and how far both reach along the river. */
-    private static final int QUAY = 22;
+    /** In the template: the posts of the landing before the quay, whose outer face is three blocks closer. */
     private static final int POSTS = 25;
-    private static final int QUAY_END = 15;
-    private static final int LANDING_FROM = -15;
-    private static final int LANDING_TO = -9;
-    /** How far the anchor may be from the middle of the ground. Even then it is inside of the square, and the gate still on level ground. */
-    private static final int CLOSEST = 12;
-    private static final int MOST = 22;
-    /** The farthest that the castle may reach from the middle of the ground. */
-    static final int FARTHEST = MOST + POSTS;
-    /** The Y of the river's highest block, and a cell boundary just below it for height queries that only distinguish wet from dry. */
-    private static final int WATER = 62;
+    /** How far the anchor is from the middle of the ground. The bank is just as far, so the quay stands in the water and so do the landing's posts. */
+    private static final int SHIFT = 17;
+    /** The farthest that the castle reaches from the middle of the ground. */
+    static final int FARTHEST = SHIFT + POSTS;
+    /** A cell boundary just below the river's water for height queries that only distinguish wet from dry. */
     private static final int WATER_FLOOR = 56;
-    /** The bank is looked at in every third column, and for so many blocks beyond the square. */
-    private static final int STEP = 3;
-    private static final int LONGEST_BANK = 24;
     /** As much belongs to other structures, whose ground the game shapes that far out. Lakes and trees stay away from it, and monsters. */
     private static final int AROUND = 12;
 
@@ -118,9 +106,9 @@ public final class LumbridgeCastleStructure extends Structure {
         return null;
     }
 
-    /** No more than 5 blocks from that place, without asking whether there is a castle. */
+    /** The same place, without asking whether there is a castle. */
     public static BlockPos aroundArrival(LumbridgeSite site) {
-        return site.middle().relative(site.river(), (CLOSEST + MOST) / 2 + ARRIVAL_FROM_ANCHOR);
+        return site.middle().relative(site.river(), SHIFT + ARRIVAL_FROM_ANCHOR);
     }
 
     @Override
@@ -137,7 +125,7 @@ public final class LumbridgeCastleStructure extends Structure {
             WildycraftMod.LOGGER.error("Lumbridge Castle is missing, as the first piece of its pool has no jigsaw block {}", WildycraftMod.id(GielinorStructure.ANCHOR));
             return Optional.empty();
         }
-        BlockPos place = anchor(context, site);
+        BlockPos place = anchor(site);
         BlockPos corner = place.subtract(inside);
         BoundingBox box = castle.getBoundingBox(templates, corner, rotation);
         //? if >=1.21 {
@@ -150,8 +138,8 @@ public final class LumbridgeCastleStructure extends Structure {
     }
 
     /** Where the anchor is in the world. The bridge beside the castle counts from it, too. */
-    static BlockPos anchor(GenerationContext context, LumbridgeSite site) {
-        return new BlockPos(site.x(), LumbridgeSite.SURFACE, site.z()).relative(site.river(), shift(context, site));
+    static BlockPos anchor(LumbridgeSite site) {
+        return new BlockPos(site.x(), LumbridgeSite.SURFACE, site.z()).relative(site.river(), SHIFT);
     }
 
     /** Where the anchor is, from the corner of the turned template. */
@@ -173,40 +161,6 @@ public final class LumbridgeCastleStructure extends Structure {
         }
         *///?}
         return null;
-    }
-
-    /** How many blocks closer to the river than the middle of the ground the anchor lies, so that the quay stands in the water and so do the landing's posts. */
-    private static int shift(GenerationContext context, LumbridgeSite site) {
-        int[] quay = shores(context, site, -QUAY_END, QUAY_END);
-        // The landing's columns (-15..-9) are the first part of the quay's (-15..15), so no column is measured twice.
-        int[] landing = Arrays.copyOfRange(quay, (LANDING_FROM + QUAY_END) / STEP, (LANDING_TO + QUAY_END) / STEP + 1);
-        Arrays.sort(quay);
-        Arrays.sort(landing);
-        int shore = Math.max(quay[quay.length / 2], landing[landing.length / 2]);
-        return Mth.clamp(shore + 1 - QUAY, CLOSEST, MOST);
-    }
-
-    /** How far from the middle of the ground the water begins in each sampled column along the river. */
-    private static int[] shores(GenerationContext context, LumbridgeSite site, int from, int to) {
-        Direction river = site.river();
-        Direction along = river.getClockWise();
-        LevelHeightAccessor height = aboveWater(context.heightAccessor());
-        int[] shores = new int[(to - from) / STEP + 1];
-        for (int i = 0; i < shores.length; i++) {
-            int aside = from + i * STEP;
-            int out = LumbridgeSite.HALF;
-            while (out < LumbridgeSite.HALF + LONGEST_BANK && !isWet(context, height,
-                    site.x() + river.getStepX() * out + along.getStepX() * aside,
-                    site.z() + river.getStepZ() * out + along.getStepZ() * aside)) {
-                out++;
-            }
-            shores[i] = out;
-        }
-        return shores;
-    }
-
-    private static boolean isWet(GenerationContext context, LevelHeightAccessor height, int x, int z) {
-        return context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, context.randomState()) < WATER;
     }
 
     /** Cuts off cells below the riverbed for terrain queries that only care about water level and above. */

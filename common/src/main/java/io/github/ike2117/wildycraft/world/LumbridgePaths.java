@@ -17,6 +17,8 @@ final class LumbridgePaths {
     private static final int REACH = 4;
     private static final double NEAR_WIDTH = 1.7;
     private static final double FAR_WIDTH = 1.7;
+    /** How far beside the bridge's middle the path on the far bank ends. A footpath goes on from there. */
+    static final int FAR_ASIDE = 5;
 
     private final LumbridgeBridgeLayout layout;
 
@@ -44,7 +46,7 @@ final class LumbridgePaths {
     /** From the far head on to the land, half a block down or up at a time. Returns the height at its side, at a place with a bench. */
     void far(LumbridgeBridgeLayout.Ground ground, int start, int length, int goal) {
         int end = start + length;
-        double[][] line = {{start, MID}, {start + 6, MID}, {start + 14, MID + 2}, {end, MID + 5}};
+        double[][] line = {{start, MID}, {start + 6, MID}, {start + 14, MID + 2}, {end, MID + FAR_ASIDE}};
         for (Long2BooleanMap.Entry each : lay(curve(line), FAR_WIDTH).long2BooleanEntrySet()) {
             int x = BlockPos.getX(each.getLongKey());
             int z = BlockPos.getZ(each.getLongKey());

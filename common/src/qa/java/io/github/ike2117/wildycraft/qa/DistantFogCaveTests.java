@@ -26,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 final class DistantFogCaveTests {
     private static final int VIEW = 8;
     /** The tunnel goes from the place outside the land to below it, so far below the lowest ground on its way. */
+    private static final int ASIDE = 20;
+    private static final int CLOSE = 3;
     private static final int LONG = 100;
     private static final int BELOW = 24;
     private static final int STEP = 2;
@@ -66,7 +68,7 @@ final class DistantFogCaveTests {
             checkClear(q, "distant_fog_cave", 0);
             QaContext.equal(q.client(() -> arrived(q, start)), 1F, "how far underground a tunnel is one tick after a jump into it");
             q.ticks(SETTLE);
-            unknown(q);
+            unknown(q, start);
 
             Vec3 up = way(view, UP);
             dig(q, start, up, MOUTH, 1);
@@ -98,14 +100,19 @@ final class DistantFogCaveTests {
         return undergroundNow(q, eye);
     }
 
-    /** Ground of which the map knows nothing does not count as a way out of the cave: here every third cell along each axis. */
-    private static void unknown(QaContext q) throws IOException, ReflectiveOperationException {
+    /**
+     * Ground of which the map knows nothing does not count as a way out of the cave: here every third cell along each axis, but for
+     * those around the camera, by which the fog knows that it is in a cave.
+     */
+    private static void unknown(QaContext q, Vec3 eye) throws IOException, ReflectiveOperationException {
         compare(takeBoth(q, "distant_fog_unknown", () -> {
             Object map = QaReflect.get(DistantFog.INSTANCE, "map");
             byte[] shown = (byte[]) QaReflect.get(map, "shown");
             for (int cell = 0; cell < FogMap.SIDE * FogMap.SIDE; cell++) {
                 int height = 4 * (FogMap.SIDE * FogMap.SIDE + cell) + 3;
-                shown[height] = (cell % FogMap.SIDE + cell / FogMap.SIDE) % 3 == 0 ? 0 : shown[height];
+                boolean isUnknown = (cell % FogMap.SIDE + cell / FogMap.SIDE) % 3 == 0
+                        && (cellsApart(cell % FogMap.SIDE, eye.x) > CLOSE || cellsApart(cell / FogMap.SIDE, eye.z) > CLOSE);
+                shown[height] = isUnknown ? 0 : shown[height];
             }
             QaReflect.set(map, "changed", true);
             // As over a land with a deep valley, or the shader leaves out all that stays below the lowest ground.
@@ -114,10 +121,21 @@ final class DistantFogCaveTests {
         }), "distant_fog_unknown", 0);
     }
 
+    /** How many cells of the map lie between one of them and a place, along one axis. The map repeats itself. */
+    private static int cellsApart(int cell, double at) {
+        int apart = Math.floorMod(cell - Math.floorDiv((int) Math.floor(at), FogMap.CELL), FogMap.SIDE);
+        return Math.min(apart, FogMap.SIDE - apart);
+    }
+
     private static int lowest(QaContext q, DistantFogTests.View view) {
         int lowest = Integer.MAX_VALUE;
         for (int ahead = 0; ahead <= LONG; ahead += STEP) {
-            lowest = Math.min(lowest, DistantFogTests.ground(q, view.ahead(ahead)));
+            GielinorMap.Spot middle = view.ahead(ahead);
+            // The fog's map also goes by the ground beside the tunnel.
+            for (int beside = 0; beside < 9; beside++) {
+                GielinorMap.Spot there = new GielinorMap.Spot(middle.x() + (beside % 3 - 1) * ASIDE, middle.z() + (beside / 3 - 1) * ASIDE);
+                lowest = Math.min(lowest, DistantFogTests.ground(q, there));
+            }
         }
         return lowest;
     }

@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 /**
  * One of the terrain's functions with the last value it had, for one thread.
@@ -37,6 +38,16 @@ final class PointMemo implements DensityFunction.SimpleFunction {
         return new Climate.Sampler(sampler.temperature().mapAll(visitor), sampler.humidity().mapAll(visitor),
                 sampler.continentalness().mapAll(visitor), sampler.erosion().mapAll(visitor), sampler.depth().mapAll(visitor),
                 sampler.weirdness().mapAll(visitor), sampler.spawnTarget());
+    }
+
+    /**
+     * The same noises for one thread. All five are shifted by the same two others, which the game's caches would remember if there were any here, and to
+     * work those out anew for each took as long as the noises themselves.
+     */
+    static LandNoises remembering(LandNoises noises) {
+        Map<DensityFunction, DensityFunction> made = new HashMap<>();
+        return noises.mapAll(function -> function instanceof DensityFunctions.MarkerOrMarked marked
+                ? made.computeIfAbsent(marked.wrapped(), PointMemo::new) : function);
     }
 
     DensityFunction function() {

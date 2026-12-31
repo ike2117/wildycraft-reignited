@@ -7,6 +7,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
-/** Gielinor's biomes and heights around the origin, from the generator itself and without generating any chunks. */
+/**
+ * Gielinor's biomes and heights around the origin, from the generator itself and without generating any chunks. Lands lie at random, so tests ask
+ * this where one is and have no places of their own.
+ */
 final class GielinorMap {
     static final int SIZE = 256;
     private static final int STEP = 26;
@@ -26,9 +30,16 @@ final class GielinorMap {
     private static final int ROWS = 32;
     private static final int LOWLANDS = 6;
     private static final double LOWLANDS_APART = 200;
-    /** Within this distance of the origin, every world has every biome. */
+    /**
+     * The seed of the tests' world. Most worlds have not all of the biomes close to the origin, but this one does.
+     */
+    static final long SEED = 2548;
+    /** Within this distance of the origin, the tests' world has every biome. */
     static final double NEAR = 2800;
-    private static final double MAINLAND = 1950;
+    /** Closer to it, Lumbridge Castle and what belongs to that may be in the way. */
+    private static final double LUMBRIDGE = 220;
+    /** Of the 81 samples around a place on a border, so many have to be each land's. */
+    private static final double BORDER = 16;
     /** One colour per biome, in the order of the enum. */
     private static final int[] COLORS = {0x8DB360, 0x4C8E3A, 0xD08A30, 0x6B6058, 0x5A1A12, 0x56663A, 0x2F3E28, 0xF0D890,
             0x40D060, 0x2FA020, 0xA04020, 0xA8D8D8, 0x5F8CA8, 0xF4F8FF, 0x1F9A7A, 0xC8A848, 0x9A5AA0, 0x3A2A40, 0xC88AD8, 0xF8F0B0, 0x4060FF, 0x20308A};
@@ -138,10 +149,7 @@ final class GielinorMap {
         return centres;
     }
 
-    /**
-     * A place well inside a biome: the one with the most of it around, and of those the nearest to the origin. On the
-     * mainland if it is there, and not in the wild lands beyond.
-     */
+    /** A place well inside a biome: the one with the most of it around, and of those the nearest to the origin, but not at Lumbridge. */
     Spot inside(GielinorBiome biome) {
         Spot best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
@@ -151,10 +159,10 @@ final class GielinorMap {
                     continue;
                 }
                 Spot spot = new Spot(block(column), block(row));
-                if (spot.distance() > NEAR) {
+                if (spot.distance() > NEAR || spot.distance() < LUMBRIDGE) {
                     continue;
                 }
-                double score = around(column, row, 4, biome) - spot.distance() / 1500 + (spot.distance() < MAINLAND ? 100 : 0);
+                double score = around(column, row, 4, biome) - spot.distance() / 1500;
                 if (score > bestScore) {
                     bestScore = score;
                     best = spot;
@@ -187,6 +195,60 @@ final class GielinorMap {
             }
         }
         return spots;
+    }
+
+    /** All samples of a biome near the origin, the nearest first. */
+    List<Spot> all(GielinorBiome biome) {
+        List<Spot> spots = new ArrayList<>();
+        for (int column = 0; column < SIZE; column++) {
+            for (int row = 0; row < SIZE; row++) {
+                Spot spot = new Spot(block(column), block(row));
+                if (biomes[column][row] == biome && spot.distance() < NEAR) {
+                    spots.add(spot);
+                }
+            }
+        }
+        spots.sort(Comparator.comparingDouble(Spot::distance));
+        return spots;
+    }
+
+    /** A place on a border: the one with the most of both lands around it, and of those the nearest to the origin. */
+    Spot border(GielinorBiome one, GielinorBiome other) {
+        Spot best = null;
+        double bestScore = BORDER;
+        for (int column = 4; column < SIZE - 4; column++) {
+            for (int row = 4; row < SIZE - 4; row++) {
+                Spot spot = new Spot(block(column), block(row));
+                double score = biomes[column][row] == one || biomes[column][row] == other
+                        ? Math.min(around(column, row, 4, one), around(column, row, 4, other)) - spot.distance() / 1500 : 0;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = spot;
+                }
+            }
+        }
+        QaServerContext.check(best != null, "no border of " + one.path() + " and " + other.path() + " on the map");
+        return best;
+    }
+
+    /** Places of a biome right at the sea, away from each other and the nearest to the origin first. */
+    List<Spot> coasts(GielinorBiome biome, int most, double apart) {
+        List<Spot> coast = new ArrayList<>();
+        for (int column = 1; column < SIZE - 1; column++) {
+            for (int row = 1; row < SIZE - 1; row++) {
+                if (biomes[column][row] == biome && around(column, row, 1, GielinorBiome.GIELINOR_OCEAN) > 0) {
+                    coast.add(new Spot(block(column), block(row)));
+                }
+            }
+        }
+        coast.sort(Comparator.comparingDouble(Spot::distance));
+        List<Spot> found = new ArrayList<>();
+        for (Spot spot : coast) {
+            if (found.size() < most && found.stream().allMatch(other -> other.distance(spot) > apart)) {
+                found.add(spot);
+            }
+        }
+        return found;
     }
 
     /** The foot of the highest step to the south in a biome's ground. */

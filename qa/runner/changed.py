@@ -51,12 +51,14 @@ _WOOD_RE = re.compile(
     r")(?:[_./]|$)"
 )
 _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
+# The Wilderness's obelisks with their blocks, and the Cinder Keeps.
+_LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$|/world/wilderness(?:placement|sites)\.java$")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")
 _FOG_CLIENT_CLASS_RE = re.compile(r"/client/world/(?:DistantFog|FogMap|GielinorFog|GielinorHaze|ShaderPacks)[^/]*\.java$")
 _WORLDGEN_CHUNK_CLASS_RE = re.compile(
-    r"/world/(?:Lava|Crater|Wilderness|Biome|GroundBlocks|Atlas|AwayFrom|Terrain|Seams|PointMemo|NearbyStructures|StructureGuards|StructureSites)[^/]*\.java$"
+    r"/world/(?:Lava|Crater|Wilderness|Biome|GroundBlocks|Land|Fossil|AwayFrom|Terrain|Seams|PointMemo|NearbyStructures|StructureGuards|StructureSites)[^/]*\.java$"
 )
 
 
@@ -239,6 +241,13 @@ def _rules() -> tuple[_Rule, ...]:
             pictures_for=lambda p: ("teleport",) if _is_teleport_picture(p) else (),
         ),
         _Rule(
+            name="footpaths",
+            # Those from Lumbridge as well, which are not a part of the castle.
+            match=lambda p: bool(re.search(r"/world/(?:Lumbridge)?Footpath", f"/{p}")),
+            tags=("footpaths",),
+            pictures_for=lambda p: ("footpaths",) if re.search(r"/Footpath(?:Blocks|Bridge|Feature|Marks|Spurs)", p) else (),
+        ),
+        _Rule(
             name="lumbridge castle",
             # With its bridge or dock. The ground, LumbridgeSite, is a matter of the map: see below.
             match=lambda p: ("/world/Lumbridge" in f"/{p}" and "/world/LumbridgeSite" not in f"/{p}")
@@ -261,6 +270,13 @@ def _rules() -> tuple[_Rule, ...]:
             name="gielinor features",
             match=lambda p: "/world/feature/" in f"/{p}",
             tags=("trees", "worldgen-chunks"),
+        ),
+        _Rule(
+            name="wilderness landmarks",
+            # Before the rules for worldgen and for stone, which would take "cinder" for its own.
+            match=lambda p: bool(_LANDMARK_RE.search(f"/{p.lower()}")),
+            tags=("wilderness", "worldgen-chunks"),
+            pictures_for=lambda p: ("wilderness",) if _is_under_assets(p.lower()) or p.lower().endswith(".nbt") else (),
         ),
         _Rule(
             name="gielinor worldgen",

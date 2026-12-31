@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.world;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
+import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Climate;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +29,10 @@ final class BiomeColumns {
         if (!sampler.refersTo(current)) {
             sampler = new WeakReference<>(current);
             Arrays.fill(biomes, null);
+            if (!PointMemo.isBare(current)) {
+                // This is where a chunk begins.
+                GielinorLands.of(current).prepareFootpaths(QuartPos.toSection(x), QuartPos.toSection(z));
+            }
         }
         int column = (x & MASK) + (z & MASK) * SIDE;
         GielinorBiome known = biomes[column];

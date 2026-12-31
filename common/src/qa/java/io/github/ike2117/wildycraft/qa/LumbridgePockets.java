@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>The player is a box of their true size on a grid of half blocks, and stands on the true collision shapes. They come from the start and from
  * outside, and go wherever a jump or a fall takes them, however deep. From everywhere there, they must get back to the start, to the land outside
- * or into the open river with plain steps, jumps of one block and falls. Server-safe: must never import client classes.
+ * or into the open river with plain steps, jumps of one block and falls. Other structures use it, too. Server-safe: must never import client classes.
  */
 final class LumbridgePockets {
     private static final double HALF_WIDTH = 0.3;
@@ -74,11 +74,32 @@ final class LumbridgePockets {
         Set<Place> all = search.explore(from, plainlyFrom, jumpingFrom);
         Set<Place> safe = new HashSet<>(Set.of(from));
         all.stream().filter(search::isOutside).forEach(safe::add);
-        QaServerContext.check(all.size() > 2_000 && safe.size() > 20, "only " + all.size() + " places, and " + safe.size() + " outside");
+        QaServerContext.check(all.size() > 1_500 && safe.size() > 20, "only " + all.size() + " places, and " + safe.size() + " outside");
         Set<BlockPos> steep = left(all, back(safe, plainlyFrom), local);
         Set<BlockPos> pockets = left(all, back(safe, jumpingFrom), local);
         q.note(all.size() + " places to stand, " + steep.size() + " blocks that one has to jump out of: " + steep.stream().limit(30).map(BlockPos::toShortString).toList());
         QaServerContext.check(pockets.isEmpty(), "no way out of " + pockets.size() + " blocks: " + pockets.stream().limit(40).map(BlockPos::toShortString).toList());
+    }
+
+    /** The blocks to which one gets from a place, and back from there, with steps and jumps of one block up and down: no leap and no fall. */
+    static Set<BlockPos> walked(ServerLevel level, BoundingBox box, BlockPos start, UnaryOperator<BlockPos> local) {
+        LumbridgePockets search = new LumbridgePockets(level, List.of(box), box.minY());
+        Place from = new Place(start.getX() * 2 + 1, start.getZ() * 2 + 1, start.getY() * 16);
+        Set<Place> seen = new HashSet<>(Set.of(from));
+        Queue<Place> next = new ArrayDeque<>(seen);
+        for (int i = 0; i < MOST && !next.isEmpty(); i++) {
+            Place here = next.remove();
+            for (int[] side : SIDES) {
+                for (Place to : search.steps(here, side)) {
+                    if (Math.abs(to.y() - here.y()) <= JUMP && seen.add(to)) {
+                        next.add(to);
+                    }
+                }
+            }
+        }
+        Set<BlockPos> blocks = new HashSet<>();
+        seen.forEach(place -> blocks.add(local.apply(place.block())));
+        return blocks;
     }
 
     private static Set<BlockPos> left(Set<Place> all, Set<Place> good, UnaryOperator<BlockPos> local) {

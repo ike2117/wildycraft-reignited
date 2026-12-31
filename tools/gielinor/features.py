@@ -230,6 +230,7 @@ def configured():
         "planted_palm": planted(("jungle_palm", 3, False), ("date_palm", 1, False), ("date_palm", 1, True), ("coast_palm", 1, True)),
         "planted_magic": planted(("magic_tree", 1)),
         "snow_drift": {"type": "wildycraft:snow_drift", "config": {}},
+        "footpath": {"type": "wildycraft:footpath", "config": {}},
         "troll_rock": {"type": "wildycraft:troll_rock", "config": {}},
         **GROVES,
     }
@@ -296,6 +297,7 @@ def placed():
         "sunflowers": flowers("sunflowers", 3),
         "lilies_oasis": flowers("lilies_oasis", 1),
         "snow_drift": feature("snow_drift"),
+        "footpath": feature("footpath"),
         "troll_rock": feature("troll_rock"),
         # 1.6.4: a water lake in one chunk of four, and lava in one of eight at a height drawn at random,
         # where nine of ten above the sea were dropped.
@@ -406,7 +408,8 @@ STEPS = (
      "minecraft:patch_cactus_desert", "minecraft:seagrass_swamp",
      "minecraft:patch_berry_common", "minecraft:patch_berry_rare", "minecraft:vines", "minecraft:patch_melon",
      "minecraft:seagrass_normal", "minecraft:seagrass_river", "minecraft:kelp_cold"),
-    ("minecraft:freeze_top_layer", "snow_drift", "lilies_oasis"),
+    # Footpaths come last of all, as they clear away what grows and lies on them.
+    ("minecraft:freeze_top_layer", "snow_drift", "lilies_oasis", "footpath"),
 )
 
 

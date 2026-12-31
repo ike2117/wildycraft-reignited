@@ -37,7 +37,7 @@ Add `--packaged` to include the packaged jars of the selected targets, or
 
 - `--tag NAME` / `--exclude-tag NAME` / `--list-tags`: splits large suites such
   as `gielinor` (`fog`, `air`, `worldgen-map`, `worldgen-chunks`, `wilderness`,
-  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `tour`, `look`) and `equipment`
+  `troll`, `fossil`, `trees`, `saplings`, `lumbridge`, `footpaths`, `tour`, `look`) and `equipment`
   (`scythe`, `weapons`, `armor`, `progression`, `visuals`), plus `smoke` and
   `fast`.
 - `--changed [REF]`: inspects git changes (against the merge-base with `main`
@@ -141,7 +141,7 @@ map it again.
 
 ### Headless server track
 
-The 60 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
+The 61 server-only tests (most of `gielinor`: maps, seeds, chunks, craters,
 shores, trees, groves, lava, and tours or the Lumbridge dock when pictures are off) run automatically
 on headless dedicated servers (`QaServerRuntime`, no Xvfb or OpenGL, budgeted
 at 2.5 GiB of RAM each) unless `--client-only` is passed.
@@ -228,15 +228,19 @@ borders: north is up, and the red cross marks the origin. `gielinor-cave-slice.p
 from above and a cut from bottom to Y 127 below it. All three should be the same on every
 version, or nearly so. `gielinor-seeds-near.png` and `gielinor-seeds-far.png` are sheets with
 six worlds of other seeds, about 7,200 and 24,000 blocks across. Misthalin should
-always be at the cross, with two to five lands around it that differ in size and in shape. No two worlds should look like
-the same plan turned around, and nothing should look like an island or a continent of its own around the cross: the
-mainland goes on on several sides, and in some worlds Misthalin has a coast. Karamja
-and Fossil Island are always islands, with open sea to every other land. The seas should be open and irregular: no ring
-of sea around an island or around the whole. Misthalin's borders should wind, without long straight lines. Far out, the lands
-should be large, with temperate ones between snow and desert. That sheet leaves out
-rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
+always be at the cross, and all else should be as random as in a new Minecraft world: other lands around it in each world, every land
+coming again farther out, and nothing that looks like a plan. Fossil Islands are the only land that is always an island, in the
+open sea. The seas should be irregular, without a ring of sea around the cross. Misthalin's borders should wind, without long straight
+lines and without a circle around the cross. There are always temperate lands between snow and desert. Where two lands touch, their biomes
+should mix in patches in a narrow band, and be whole on both sides of it. The far sheet leaves out rivers and beaches, which would only be specks. In the pictures of the tour, each region should be recognisable, without floating rocks or
 missing plants. The two pictures of cliffs should show level bands of rock. The mobs of each biome's list are checked by the rules of the game,
 by day and by night, except for slimes. The server does that for itself, with nobody there.
+
+`gielinor.footpaths` prints how many footpaths four worlds have and how long they are, `gielinor.footpaths_from_castle` checks
+that those from Lumbridge Castle come out of Misthalin in many worlds (more with `--exhaustive`), and `gielinor.footpaths_walked` goes along one and over bridges,
+with the banks before and behind them. In
+`look-footpaths_….png` a path should be easy to follow but not look built: soft bends, ragged edges, the ground of its land, and no tree on it. The two
+pictures of ends should show it break up into patches and stop.
 
 `creative.own_tab` compares the Wildycraft tab with the item registry, so it fails for a new item until that is in a group of
 `WildycraftTab`. `creative-tab_1.png` to `_6.png` show the tab from top to bottom.
@@ -284,7 +288,7 @@ no hole in it or just beside it, and no rock above it. `gielinor.lumbridge_finis
 checks that other dimensions have no such place. In the pictures `look-lumbridge_….png` it should
 look like a meadow by the river around the castle and not like a square plate.
 `gielinor.lumbridge_places` checks that a world has one place for the castle, that `/locate` finds it, and for many worlds how the castle would stand there:
-turned to the river, with water below its landing and before its quay. It notes a seed for each of the four ways that it can be turned.
+turned to the river, with water below its landing and before its quay. The river has to be to the east in every world.
 `gielinor.lumbridge_castle` compares the castle of the test world with its template, block by block, and checks its foundations, details and
 chests, that one can walk from the gate to the altar, the smithy, the wall walk and the landing, and that no monsters appear in it by night. In the pictures
 `lumbridge_castle-….png` nothing should float, the quay and the posts of the landing should stand in the water, and the top point of the star should be clear of
@@ -297,8 +301,8 @@ The castle, bridge and dock checks compare stair edges after Minecraft joins the
 `teleport.lumbridge_arrival` lets the Chronicle arrive in its court, also after that was dug up, flooded with lava, filled or closed off by a world border.
 After a change to its blocks or its place, look at more than one world: change the seed in `QaSuite` for that, and put it back.
 `gielinor.lumbridge_bridge_places` surveys the river of many worlds for the bridge or the dock: no pier in a box of the castle, no more than 8 chunks to reach, and
-never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` (the usual world has a wide river, running on the headless server without pictures),
-`gielinor.lumbridge_bridge`, `gielinor.lumbridge_short_bridge` and `gielinor.lumbridge_bridge_east` (other worlds, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
+never a bridge where the river is too wide. It notes how many of each there are. `gielinor.lumbridge_dock` and `gielinor.lumbridge_bridge`
+(two other worlds, one with a wide river, which `QaSuite` opens directly via `QaTests.worldOf`) look at finished chunks: everything
 is held by something and goes down to the bed of the river, a boat fits below, one can walk to all of it without a jump, there are three rods in
 the barrel, no item frames and no monsters. `gielinor.lumbridge_bridge_stays` opens such a world again: the boats are there once and can be taken. In the pictures `lumbridge_bridge…`,
 `lumbridge_dock-…`, `look-lumbridge_bridge_…` and `look-lumbridge_dock_west_…`, look from the side and from the water: nothing should hang in the air, the piers and posts should reach
@@ -309,7 +313,7 @@ The headless servers have structures as well, but none in their Overworld.
 roof of leaves inside.
 
 `gielinor.dry_sea` looks for dry ground in the biomes of seas and rivers, in worlds of several seeds, and `gielinor.islands` checks that
-Karamja and Fossil Island are far from other land and that Fossil Island has three large parts. `gielinor.fossil_parts` checks what grows in
+Fossil Islands are joined to no other land and have three large parts, which mix where they meet. `gielinor.fossil_parts` checks what grows in
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
@@ -359,6 +363,10 @@ leaves live as long as it stands, and that all of them fall once it is felled, v
 ordinary logs and not of those with bark on their ends.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
+
+> **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
+> in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure
+> as a fault in the game, and do not take a pass as strong evidence.
 
 If a chunk cannot be generated, the game hangs or crashes and the test runs
 into its time limit. The cause is in `client.log`, at "Exception generating new

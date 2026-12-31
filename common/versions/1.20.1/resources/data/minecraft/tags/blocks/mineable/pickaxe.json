@@ -24,6 +24,11 @@
     "wildycraft:forinthry_brick_wall",
     "wildycraft:forinthry_pillar",
     "wildycraft:chiseled_forinthry_stone",
-    "wildycraft:smouldering_chiseled_forinthry_stone"
+    "wildycraft:smouldering_chiseled_forinthry_stone",
+    "wildycraft:obelisk_eye_runestone",
+    "wildycraft:obelisk_trident_runestone",
+    "wildycraft:obelisk_inlay_tile",
+    "wildycraft:obelisk_lantern",
+    "wildycraft:obelisk_capstone"
   ]
 }

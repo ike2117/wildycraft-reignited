@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.world.feature;
 
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -38,6 +39,8 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
     /** Rock goes this far down at least, and no farther than the last. */
     private static final int THIN = 2;
     private static final int THICK = 240;
+    /** Where less of the ground is Troll Country's than this, it has no more cliffs of that land. */
+    private static final double FADED = 0.05;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     public TrollRockFeature() {
@@ -63,13 +66,18 @@ public final class TrollRockFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             Holder<Biome> biome = level.getBiome(pos.set(x, top, z));
+            int foot = foot(ground, x, z, top);
             boolean icy = biome.is(GielinorBiome.FREMENNIK_PEAKS.key());
-            if (icy || biome.is(GielinorBiome.TROLL_COUNTRY.key())) {
-                int foot = foot(ground, x, z, top);
-                placed |= foot <= top && column(ground, x, z, top, foot, icy);
+            if (foot <= top && (icy || biome.is(GielinorBiome.TROLL_COUNTRY.key()) || isTrollLand(level, x, z))) {
+                placed |= column(ground, x, z, top, foot, icy);
             }
         }
         return placed;
+    }
+
+    /** Whether a cliff is there because of Troll Country, and only its biome another's: a patch of the land beside it, a river or the sea. */
+    private static boolean isTrollLand(WorldGenLevel level, int x, int z) {
+        return GielinorBiomeSource.share(level.getLevel(), GielinorBiome.TROLL_COUNTRY.key(), x, z) > FADED;
     }
 
     /** Whether a chunk that is finished has been close enough to a column to do it. */

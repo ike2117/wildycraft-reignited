@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.block.GielinorLogBlock;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,13 +46,9 @@ final class GielinorTreeTests {
     private static final int AROUND = 9;
     private static final int ABOVE = 36;
     private static final int LIVING = LeavesBlock.DECAY_DISTANCE - 1;
-    /**
-     * Places with many trees in the seed of the tests' world: Misthalin's woods and river, Fossil Island's valley and coast,
-     * Kandarin, Tirannwn around a magic tree, and Karamja.
-     */
-    private static final List<GielinorMap.Spot> WOODS = List.of(new GielinorMap.Spot(-80, 360), new GielinorMap.Spot(-150, -360),
-            new GielinorMap.Spot(1700, 1100), new GielinorMap.Spot(1330, 1250), new GielinorMap.Spot(-1600, 1220),
-            new GielinorMap.Spot(1970, 64), new GielinorMap.Spot(450, -2560));
+    /** Lands with many trees. */
+    private static final List<GielinorBiome> WOODS = List.of(GielinorBiome.MISTHALIN_WOODS, GielinorBiome.FOSSIL_VALLEY,
+            GielinorBiome.KANDARIN_WOODLANDS, GielinorBiome.TIRANNWN_FOREST, GielinorBiome.KARAMJA_JUNGLE, GielinorBiome.MORYTANIA_FOREST);
 
     private GielinorTreeTests() {
     }
@@ -266,7 +263,8 @@ final class GielinorTreeTests {
 
     /** The same in the woods as they were generated, where trees grow through each other and against slopes. */
     static void woods(QaServerContext q) {
-        for (GielinorMap.Spot spot : WOODS) {
+        for (GielinorBiome land : WOODS) {
+            GielinorMap.Spot spot = GielinorMap.known(q).inside(land);
             Map<BlockPos, BlockState> leaves = new HashMap<>();
             Map<BlockPos, BlockState> logs = new HashMap<>();
             for (int i = 0; i < 25; i++) {

@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Fills the part of a volcano's crater that lies in one chunk with lava, up to the level {@link GielinorAtlas} gives.
+ * Fills the part of a volcano's crater that lies in one chunk with lava, up to the level {@link GielinorLands} gives.
  * It looks at every column of the chunk, so it needs no placement of its own.
  */
 final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
@@ -26,8 +26,8 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
-        GielinorAtlas atlas = GielinorAtlas.find(level.getLevel());
-        if (atlas == null) {
+        GielinorLands lands = GielinorLands.find(level.getLevel());
+        if (lands == null) {
             // A data pack or a single biome world may use the volcano's biome in a dimension without the volcano.
             return false;
         }
@@ -38,8 +38,8 @@ final class CraterLavaFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         for (int x = minX; x < minX + CHUNK; x++) {
             for (int z = minZ; z < minZ + CHUNK; z++) {
-                int top = atlas.craterLava(atlas.warpX(x, z), atlas.warpZ(x, z));
-                placed |= top != GielinorAtlas.NO_LAVA && fill(level, pos.set(x, top, z));
+                int top = lands.craterLava(x, z);
+                placed |= top != GielinorLands.NO_LAVA && fill(level, pos.set(x, top, z));
             }
         }
         return placed;

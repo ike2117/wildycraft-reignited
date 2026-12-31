@@ -44,7 +44,13 @@
       "type": "wildycraft:landform",
       "channel": "oases",
       "noise": "wildycraft:gielinor/land",
-      "layout": "wildycraft:gielinor_layout",
+      "climate": {
+        "temperature": "wildycraft:gielinor/temperature",
+        "humidity": "wildycraft:gielinor/humidity",
+        "continents": "minecraft:overworld/continents",
+        "erosion": "minecraft:overworld/erosion",
+        "ridges": "minecraft:overworld/ridges"
+      },
       "borders": "wildycraft:gielinor_borders"
     }
   }

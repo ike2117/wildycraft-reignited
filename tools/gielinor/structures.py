@@ -5,8 +5,10 @@ and StructureGuards keeps mobs in it. Every version reads the same template: it 
 it up to date by itself, as it does with its own. So blocks have the names of 1.20.1 here.
 """
 import chaos_temple
+import cinder_keep
 import lumbridge_castle
 import nbt
+import wilderness_obelisk
 
 NS = "wildycraft"
 # Minecraft 1.20.1.
@@ -29,6 +31,10 @@ def chest_of(table):
 TEMPLE_DATA = {
     chaos_temple.CLOTH: banner(*((name, BLACK) for name in ("gru", "gru", "sku", "bts"))),
     "chest[facing=west]": chest_of("chaos_temple"),
+}
+KEEP_DATA = {
+    **{cloth: banner(*((name, BLACK) for name in ("gru", "sku", "bts"))) for cloth in cinder_keep.CLOTHS.values()},
+    cinder_keep.CHEST: chest_of("cinder_keep"),
 }
 # A lozenge with a border: white and gold on blue, and blue on white over the gate. Each chest faces another way.
 CASTLE_CLOTH = banner(("mr", WHITE), ("bo", YELLOW))
@@ -54,10 +60,11 @@ def split(block):
 
 def ours():
     import blocks
+    import obelisk_blocks
     import stones
     import woods
-    return {*blocks.BLOCKS, *stones.BLOCKS, "dark_prayer_altar", "oak_prayer_altar", *("%s_%s" % (wood, part) for wood in woods.WOODS for part in (
-        "planks", "slab", "stairs", "fence"))}
+    return {*blocks.BLOCKS, *stones.BLOCKS, *obelisk_blocks.BLOCKS, "dark_prayer_altar", "oak_prayer_altar",
+            *(part % wood for wood in woods.WOODS for part in ("%s_planks", "%s_slab", "%s_stairs", "%s_fence", "stripped_%s_log"))}
 
 
 OURS = ours()
@@ -104,10 +111,10 @@ def structure(name, step="surface_structures", **more):
         "start_pool": "wildycraft:%s/start" % name, "start_jigsaw": ANCHOR, "size": 1, **more}
 
 
-def structure_set(name, spacing, separation, salt):
-    """One in every square of so many chunks, wherever the land allows it."""
-    return {"structures": [{"structure": "wildycraft:" + name, "weight": 1}],
-            "placement": {"type": "minecraft:random_spread", "spacing": spacing, "separation": separation, "salt": salt}}
+def structure_set(names, spacing, separation, salt, **more):
+    """One of them in every square of so many chunks, wherever the land allows it."""
+    return {"structures": [{"structure": "wildycraft:" + name, "weight": 1} for name in names],
+            "placement": {"type": "minecraft:random_spread", "spacing": spacing, "separation": separation, "salt": salt, **more}}
 
 
 # ---- Loot ----
@@ -148,6 +155,18 @@ TEMPLE_LOOT = chest(
           item("adamant_med_helm", 4, damage=(0.25, 0.7)), item("dragon_bones", 4), item("prayer_regeneration_potion_2", 3), nothing=55))
 
 
+# What a lonely watch left behind. The temple, which is guarded, has the better things: here are neither metal nor gear.
+KEEP_LOOT = chest(
+    rolls(2, 3, item("minecraft:bone", 24, 3, 8), item("big_bones", 20, 2, 5), item("charred_bones", 14, 1, 3),
+          item("minecraft:arrow", 12, 4, 12), item("minecraft:bone_block", 10, 1, 2), item("minecraft:red_candle", 10, 2, 5),
+          item("minecraft:coal", 10, 3, 8)),
+    rolls(2, 3, item("prayer_potion_2", 18), item("prayer_potion_1", 14), item("super_restore_2", 12), item("minecraft:glass_bottle", 12, 2, 4),
+          item("prayer_potion_3", 10), item("super_restore_1", 10), item("minecraft:blaze_powder", 10, 1, 3),
+          item("minecraft:fermented_spider_eye", 6, 1, 2), item("minecraft:magma_cream", 6, 1, 2), item("super_restore_3", 5)),
+    rolls(1, 1, item("prayer_potion_4", 10), item("charred_bones", 10, 2, 4), item("prayer_regeneration_potion_2", 8), item("super_restore_4", 7),
+          item("minecraft:golden_apple", 6), item("prayer_regeneration_potion_3", 4), nothing=55))
+
+
 # For someone who has just arrived: what a village's smith has, and what is offered in a chapel. Nothing that lets one skip ahead.
 SMITHY_LOOT = chest(
     rolls(2, 3, item("minecraft:coal", 20, 3, 7), item("minecraft:iron_ingot", 14, 1, 3), item("minecraft:iron_nugget", 16, 3, 8),
@@ -177,8 +196,6 @@ def temple():
         "templates": {"chaos_temple/nave": made},
         "pools": {"chaos_temple/start": pool(("chaos_temple/nave", 1))},
         "structure": structure("chaos_temple", room=16, off_lava=True, guards={"entity": "minecraft:wither_skeleton", **nave}),
-        # About one in 450 x 450 blocks of the Wilderness on the map: of the places that this picks, some half have the ground for it.
-        "set": structure_set("chaos_temple", 20, 12, 1_620_041_503),
         "biomes": ["wildycraft:wilderness"],
         "loot": {"chests/chaos_temple": TEMPLE_LOOT},
     }
@@ -219,7 +236,41 @@ def bridge():
     }
 
 
-STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge}
+def landmark(name, piece, cells, inside, room, data=None, loot=None):
+    """A place to find one's way by in both parts of the Wilderness. SITES and KEEPS say how far apart they are."""
+    made, _ = template(cells, inside, data or {}, anchor=(0, 0, 0))
+    return {
+        "templates": {"%s/%s" % (name, piece): made},
+        "pools": {name + "/start": pool(("%s/%s" % (name, piece), 1))},
+        "structure": structure(name, room=room, off_lava=True),
+        "biomes": ["wildycraft:wilderness", "wildycraft:wilderness_volcanic"],
+        "loot": loot or {},
+    }
+
+
+def obelisk():
+    # The deck and its steps. There is no chest, as it is a place to pass by.
+    return landmark("wilderness_obelisk", "obelisk", wilderness_obelisk.build(), lambda x, z: max(abs(x), abs(z)) <= 6, 10)
+
+
+def keep():
+    # The tower and its gate. The land keeps what is above it around the rubble and the path.
+    return landmark("cinder_keep", "keep", cinder_keep.build(), lambda x, z: abs(x) <= 5 and -5 <= z <= 6, 11, KEEP_DATA,
+                    {"chests/cinder_keep": KEEP_LOOT})
+
+
+STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep}
+# In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
+# ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
+# Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
+# stay off the grid in the same way, whether or not anything stands there. WildernessPlacement in Java spreads them by the land there is, at least
+# `apart` chunks from each other, so that most Wildernesses get 5 to 7: fewer chunks give more keeps.
+SITES = structure_set(["wilderness_obelisk", "chaos_temple"], 35, 26, 1_620_041_503)
+KEEPS = {"structures": [{"structure": "wildycraft:cinder_keep", "weight": 1}],
+         "placement": {"type": "wildycraft:wilderness", "spacing": 36, "apart": 35, "room": 11, "salt": 1_739_284_611,
+                       "other_set": "wildycraft:wilderness_sites", "off_others": 7}}
+# The sets of structures that have none of their own.
+SHARED_SETS = {"wilderness_sites": SITES, "cinder_keep": KEEPS}
 
 
 def files(shared, versioned):
@@ -234,8 +285,11 @@ def files(shared, versioned):
         for path, value in made["pools"].items():
             result[data + "worldgen/template_pool/%s.json" % path] = value
         result[data + "worldgen/structure/%s.json" % name] = made["structure"]
-        result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
+        if "set" in made:
+            result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
         result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
+    for name, value in SHARED_SETS.items():
+        result[data + "worldgen/structure_set/%s.json" % name] = value
     return result

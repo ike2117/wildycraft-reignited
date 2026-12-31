@@ -68,7 +68,15 @@ final class QaTests {
         tests.put("gielinor.classic_carvers", server.get("gielinor.classic_carvers")::run);
         tests.put("gielinor.atlas", server.get("gielinor.atlas")::run);
         tests.put("gielinor.any_seed", server.get("gielinor.any_seed")::run);
+        tests.put("gielinor.region_sizes", server.get("gielinor.region_sizes")::run);
         tests.put("gielinor.borders", server.get("gielinor.borders")::run);
+        tests.put("gielinor.banks", server.get("gielinor.banks")::run);
+        tests.put("gielinor.footpaths", server.get("gielinor.footpaths")::run);
+        tests.put("gielinor.closed_worlds", server.get("gielinor.closed_worlds")::run);
+        tests.put("gielinor.threads_end", server.get("gielinor.threads_end")::run);
+        tests.put("gielinor.planning_ends", server.get("gielinor.planning_ends")::run);
+        tests.put("gielinor.footpaths_from_castle", server.get("gielinor.footpaths_from_castle")::run);
+        tests.put("gielinor.footpaths_walked", server.get("gielinor.footpaths_walked")::run);
         tests.put("gielinor.islands", server.get("gielinor.islands")::run);
         tests.put("gielinor.dry_sea", server.get("gielinor.dry_sea")::run);
         tests.put("gielinor.oases", server.get("gielinor.oases")::run);
@@ -91,6 +99,7 @@ final class QaTests {
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);
+        tests.put("gielinor.wilderness_density", server.get("gielinor.wilderness_density")::run);
         tests.put("gielinor.crater_shapes", server.get("gielinor.crater_shapes")::run);
         tests.put("gielinor.molten_craters", server.get("gielinor.molten_craters")::run);
         tests.put("gielinor.crater_order", server.get("gielinor.crater_order")::run);
@@ -149,9 +158,6 @@ final class QaTests {
         tests.put("gielinor.look_lumbridge_bridge", LumbridgeBridgeTests::lookAtBridge);
         // After the pictures, as it takes the boats and the fish away.
         tests.put("gielinor.lumbridge_bridge_stays", LumbridgeBridgeTests::stays);
-        tests.put("gielinor.lumbridge_short_bridge", LumbridgeBridgeTests::shortBridge);
-        tests.put("gielinor.lumbridge_bridge_east", LumbridgeBridgeTests::eastBridge);
-        tests.put("gielinor.look_lumbridge_dock", LumbridgeBridgeTests::otherDock);
         tests.put("gielinor.look_wilderness", GielinorLookTests::wilderness);
         tests.put("gielinor.look_fossil_island", GielinorLookTests::fossilIsland);
         tests.put("gielinor.look_kandarin", GielinorLookTests::kandarin);
@@ -159,6 +165,11 @@ final class QaTests {
         tests.put("gielinor.look_morytania", GielinorLookTests::morytania);
         tests.put("gielinor.look_desert", GielinorLookTests::desert);
         tests.put("gielinor.look_karamja", GielinorLookTests::karamja);
+        tests.put("gielinor.look_borders", GielinorLookTests::borders);
+        tests.put("gielinor.look_more_borders", GielinorLookTests::moreBorders);
+        tests.put("gielinor.look_footpaths", GielinorFootpathLook::ways);
+        tests.put("gielinor.look_footpaths_in_lands", GielinorFootpathLook::lands);
+        tests.put("gielinor.look_footpaths_ending", GielinorFootpathLook::ends);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -170,6 +181,9 @@ final class QaTests {
         tests.put("gielinor.chaos_temple", ChaosTempleTests::generates);
         tests.put("gielinor.chaos_temple_guards", ChaosTempleTests::guards);
         tests.put("gielinor.chaos_temple_guards_return", ChaosTempleTests::guardsReturn);
+        tests.put("gielinor.obelisk_blocks", WildernessLandmarkTests::obeliskBlocks);
+        tests.put("gielinor.wilderness_obelisk", WildernessLandmarkTests::obelisk);
+        tests.put("gielinor.cinder_keep", WildernessLandmarkTests::cinderKeep);
         tests.put("teleport.round_trip", HomeTeleportTests::roundTrip);
         tests.put("teleport.cancel_rules", HomeTeleportTests::cancelRules);
         tests.put("teleport.return_rules", HomeTeleportTests::returnRules);
@@ -181,16 +195,17 @@ final class QaTests {
     }
 
     /**
-     * The world seed a test runs in, or empty for the usual test world (seed 42). Consecutive tests on the same world
+     * The world seed a test runs in, or empty for the usual test world ({@link GielinorMap#SEED}). Consecutive tests on the same world
      * share it without closing and reopening the usual world in between.
      */
     static OptionalLong worldOf(String id) {
         return switch (id) {
             case "gielinor.lumbridge_bridge", "gielinor.look_lumbridge_bridge", "gielinor.lumbridge_bridge_stays" ->
-                    OptionalLong.of(LumbridgeBridgeTests.USUAL);
-            case "gielinor.lumbridge_short_bridge" -> OptionalLong.of(LumbridgeBridgeTests.NARROW);
-            case "gielinor.lumbridge_bridge_east" -> OptionalLong.of(LumbridgeBridgeTests.SHORT);
-            case "gielinor.look_lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeTests.WIDE);
+                    OptionalLong.of(LumbridgeBridgeServer.USUAL);
+            case "gielinor.lumbridge_dock" -> OptionalLong.of(LumbridgeBridgeServer.WIDE);
+            case "gielinor.look_borders", "gielinor.look_more_borders", "gielinor.look_footpaths", "gielinor.look_footpaths_in_lands",
+                    "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
+                    OptionalLong.of(GielinorLookTests.BORDERS);
             default -> OptionalLong.empty();
         };
     }

@@ -6,6 +6,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
 import io.github.ike2117.wildycraft.world.GroundBlocks;
+import io.github.ike2117.wildycraft.world.LumbridgeSite;
 import io.github.ike2117.wildycraft.world.feature.TrollRock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,26 +60,22 @@ final class GielinorGroundTests {
     /** The square around the origin that caves and lakes leave alone, and the depth to which caves do. */
     private static final int ARRIVAL = 8;
     private static final int ARRIVAL_DEPTH = 50;
-    /** The ground at the origin is above this. */
-    private static final int SEA = 63;
     private static final int CAVE_LAVA = 10;
     /** How far a lake's lava can be from the air over it. */
     private static final int LAKE = 4;
     private static final int LAKE_DEPTH = 5;
     private static final int LINE = 6000;
-    private static final int LINES = 30;
+    private static final int LINES = 120;
     private static final int LINE_Y = 100;
     private static final int RAYS = 12;
     private static final int RAY = 5500;
-    /** Where the land that is on no map begins, in worlds of how many seeds and in how many directions from each. */
-    private static final int EDGE_FROM = 1200;
-    private static final int EDGE_TO = 2800;
+    /** Where the Misthalin around the origin ends and the noise alone decides, in worlds of how many seeds and in how many directions from each. */
+    private static final int EDGE_FROM = 300;
+    private static final int EDGE_TO = 1700;
     private static final int EDGE_SEEDS = 10;
     private static final int EDGE_RAYS = 24;
     private static final String CINDER = "forinthry_cinder";
-    /** A corner and the size of the land in the valley and the mushroom forest of Fossil Island, in the seed of the tests' world. */
-    private static final int ISLAND_X = 1350;
-    private static final int ISLAND_Z = 800;
+    /** The size of the land in the valley and the mushroom forest of Fossil Island that is looked at. */
     private static final int ISLAND = 700;
     private static final int BEACH = 66;
     private static final Set<GielinorBiome> MOUNDED = Set.of(GielinorBiome.FOSSIL_MUSHROOM_FOREST, GielinorBiome.FOSSIL_VALLEY);
@@ -89,8 +86,6 @@ final class GielinorGroundTests {
     private static final int PARTS = 8;
     private static final double LOWEST_MOUND = 1.5;
     private static final double HIGHEST_MOUND = 8;
-    /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
-    private static final GielinorMap.Spot TROLLS = new GielinorMap.Spot(-608, 800);
     private static final int TROLL_CHUNKS = 6;
     /** Chunks between two places in Troll Country, and how many of them there are at most along each side of a square. */
     private static final int APART = 9;
@@ -104,6 +99,7 @@ final class GielinorGroundTests {
                     GielinorBiome.WILDERNESS_VOLCANIC);
     private static final double FEWEST_EMERALDS = 3;
     private static final double MOST_EMERALDS = 30;
+    private static final double STRAY_EMERALDS = 0.3;
     private static final int EMERALDS_HIGH = 64;
     /** No ground is higher. */
     private static final int HIGHEST = 359;
@@ -137,7 +133,7 @@ final class GielinorGroundTests {
             minecraft:patch_tall_grass_2 minecraft:patch_grass_forest minecraft:patch_grass_plain minecraft:brown_mushroom_normal \
             minecraft:red_mushroom_normal minecraft:patch_sugar_cane minecraft:seagrass_normal minecraft:kelp_cold \
             minecraft:patch_melon minecraft:seagrass_river minecraft:patch_berry_rare
-            minecraft:freeze_top_layer snow_drift lilies_oasis
+            minecraft:freeze_top_layer snow_drift lilies_oasis footpath
             """;
 
     private GielinorGroundTests() {
@@ -241,7 +237,8 @@ final class GielinorGroundTests {
             QaServerContext.check(found.high() > richer * found.low(), "no more emeralds higher up in " + biome.path() + ": " + found);
         }
         for (GielinorBiome biome : List.of(GielinorBiome.MISTHALIN_PLAINS, GielinorBiome.WILDERNESS, GielinorBiome.FREMENNIK_ICELANDS)) {
-            QaServerContext.equal(emeraldsIn(q, biome, map.inside(biome)).perChunk(), 0.0, "emeralds in a chunk of " + biome.path());
+            // One may lie in a vein that reaches in from the land beside it.
+            QaServerContext.check(emeraldsIn(q, biome, map.inside(biome)).perChunk() < STRAY_EMERALDS, "emeralds in " + biome.path());
         }
     }
 
@@ -296,9 +293,11 @@ final class GielinorGroundTests {
             q.level().setBlock(air.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             QaServerContext.check(grows, "a dead bush cannot stand on cinder");
         });
-        int wilderness = q.server(() -> cinderAround(q, -960, -1014));
+        GielinorMap map = GielinorMap.known(q);
+        GielinorMap.Spot desolate = map.inside(GielinorBiome.WILDERNESS);
+        int wilderness = q.server(() -> cinderAround(q, desolate.x(), desolate.z()));
         QaServerContext.check(wilderness > 40, "only " + wilderness + " of 100 columns in the Wilderness are cinder");
-        for (GielinorMap.Spot spot : List.of(new GielinorMap.Spot(0, 0), new GielinorMap.Spot(1700, 1100))) {
+        for (GielinorMap.Spot spot : List.of(map.inside(GielinorBiome.MISTHALIN_PLAINS), map.inside(GielinorBiome.FOSSIL_VALLEY))) {
             QaServerContext.equal(q.server(() -> cinderAround(q, spot.x(), spot.z())), 0, "cinder around " + spot);
         }
         q.note(wilderness + " of 100 columns in the Wilderness are cinder");
@@ -326,12 +325,13 @@ final class GielinorGroundTests {
     /** Fossil Island has many small mounds behind its beaches, and none of them is a hill. */
     static void mounds(QaServerContext q) {
         Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
-        double[][] heights = heights(q, sampler);
+        GielinorMap.Spot corner = island(q);
+        double[][] heights = heights(q, corner, sampler);
         List<Double> found = new ArrayList<>();
-        for (int x = ISLAND_X; x < ISLAND_X + ISLAND; x += GRID) {
-            for (int z = ISLAND_Z; z < ISLAND_Z + ISLAND; z += GRID) {
-                double top = height(heights, x, z);
-                double rise = rise(x, z, top, heights);
+        for (int x = corner.x(); x < corner.x() + ISLAND; x += GRID) {
+            for (int z = corner.z(); z < corner.z() + ISLAND; z += GRID) {
+                double top = height(heights, x - corner.x(), z - corner.z());
+                double rise = rise(x - corner.x(), z - corner.z(), top, heights);
                 if (rise > LOWEST_MOUND && top > BEACH && MOUNDED.contains(GielinorMap.biome(x, z, sampler))) {
                     QaServerContext.check(rise < HIGHEST_MOUND, "a mound of " + rise + " blocks at " + x + ", " + z);
                     found.add(rise);
@@ -345,13 +345,14 @@ final class GielinorGroundTests {
 
     /** The slopes of Troll Country are stairs of steep walls and ledges, and the walls show level bands of several rocks. */
     static void trollRock(QaServerContext q) {
-        bandsFirst(q);
+        GielinorMap.Spot corner = trolls(q);
+        bandsFirst(q, corner);
         int side = 16 * TROLL_CHUNKS;
         int[] heights = new int[side * side];
         BlockState[] tops = new BlockState[side * side];
         for (int i = 0; i < TROLL_CHUNKS * TROLL_CHUNKS; i++) {
             int chunk = i;
-            q.server(() -> survey(GielinorMap.level(q), chunk % TROLL_CHUNKS, chunk / TROLL_CHUNKS, heights, tops));
+            q.server(() -> survey(GielinorMap.level(q), corner, chunk % TROLL_CHUNKS, chunk / TROLL_CHUNKS, heights, tops));
         }
         Map<Block, Integer> rocks = new HashMap<>();
         int[] counts = new int[4];
@@ -384,13 +385,13 @@ final class GielinorGroundTests {
      * Ore replaces stone, but not tuff. So a chunk's features may only come once its neighbours have their bands wherever its
      * veins can reach, also if those chunks are not finished yet. Otherwise the order of the chunks would show.
      */
-    private static void bandsFirst(QaServerContext q) {
+    private static void bandsFirst(QaServerContext q, GielinorMap.Spot trolls) {
         Climate.Sampler sampler = q.server(() -> GielinorMap.level(q).getChunkSource().randomState().sampler());
         // The nearest first, and more than one run needs: chunks that something has finished before are of no use here.
         List<GielinorMap.Spot> places = IntStream.range(0, PLACES * PLACES)
-                .mapToObj(i -> new GielinorMap.Spot(TROLLS.x() + 16 * APART * (i % PLACES - PLACES / 2),
-                        TROLLS.z() + 16 * APART * (i / PLACES - PLACES / 2)))
-                .sorted(Comparator.comparingDouble(TROLLS::distance))
+                .mapToObj(i -> new GielinorMap.Spot(trolls.x() + 16 * APART * (i % PLACES - PLACES / 2),
+                        trolls.z() + 16 * APART * (i / PLACES - PLACES / 2)))
+                .sorted(Comparator.comparingDouble(trolls::distance))
                 .filter(place -> GielinorMap.biome(place.x(), place.z(), sampler) == GielinorBiome.TROLL_COUNTRY).toList();
         Walls all = new Walls();
         Walls snowy = new Walls();
@@ -508,9 +509,9 @@ final class GielinorGroundTests {
     }
 
     /** The ground of one chunk without what stands on it. */
-    private static void survey(ServerLevel level, int chunkX, int chunkZ, int[] heights, BlockState[] tops) {
-        int minX = TROLLS.x() + 16 * chunkX;
-        int minZ = TROLLS.z() + 16 * chunkZ;
+    private static void survey(ServerLevel level, GielinorMap.Spot corner, int chunkX, int chunkZ, int[] heights, BlockState[] tops) {
+        int minX = corner.x() + 16 * chunkX;
+        int minZ = corner.z() + 16 * chunkZ;
         level.getChunk(minX >> 4, minZ >> 4);
         for (int column = 0; column < 256; column++) {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(minX + (column & 15), 0, minZ + (column >> 4));
@@ -526,13 +527,25 @@ final class GielinorGroundTests {
         }
     }
 
+    /** The corner of a square of land around the middle of Fossil Island's valley. */
+    private static GielinorMap.Spot island(QaServerContext q) {
+        GielinorMap.Spot valley = GielinorMap.known(q).inside(GielinorBiome.FOSSIL_VALLEY);
+        return new GielinorMap.Spot(valley.x() - ISLAND / 2, valley.z() - ISLAND / 2);
+    }
+
+    /** The corner of a square of slopes in Troll Country, on the borders of chunks. */
+    private static GielinorMap.Spot trolls(QaServerContext q) {
+        GielinorMap.Spot middle = GielinorMap.known(q).inside(GielinorBiome.TROLL_COUNTRY);
+        return new GielinorMap.Spot(((middle.x() >> 4) - TROLL_CHUNKS / 2) << 4, ((middle.z() >> 4) - TROLL_CHUNKS / 2) << 4);
+    }
+
     /** The ground in and around that part of the island, on the grid that all the places to compare are on. */
-    private static double[][] heights(QaServerContext q, Climate.Sampler sampler) {
+    private static double[][] heights(QaServerContext q, GielinorMap.Spot corner, Climate.Sampler sampler) {
         double[][] heights = new double[(ISLAND + 2 * MOUND) / GRID + 1][(ISLAND + 2 * MOUND) / GRID + 1];
         QaWork.inOrder(q, IntStream.range(0, PARTS).boxed().toList(), part -> {
             for (int column = part; column < heights.length; column += PARTS) {
                 for (int row = 0; row < heights.length; row++) {
-                    heights[column][row] = GielinorMap.height(ISLAND_X - MOUND + column * GRID, ISLAND_Z - MOUND + row * GRID, sampler);
+                    heights[column][row] = GielinorMap.height(corner.x() - MOUND + column * GRID, corner.z() - MOUND + row * GRID, sampler);
                 }
             }
             return part;
@@ -540,9 +553,10 @@ final class GielinorGroundTests {
         return heights;
     }
 
+    /** The height at so many blocks from the corner. */
     private static double height(double[][] heights, int x, int z) {
-        int column = x - ISLAND_X + MOUND;
-        int row = z - ISLAND_Z + MOUND;
+        int column = x + MOUND;
+        int row = z + MOUND;
         QaServerContext.check(column % GRID == 0 && row % GRID == 0, x + ", " + z + " is not on the grid");
         return heights[column / GRID][row / GRID];
     }
@@ -609,7 +623,7 @@ final class GielinorGroundTests {
         return false;
     }
 
-    /** Where people arrive there is dry ground without holes. */
+    /** Where people arrive, in the court of Lumbridge Castle, there is dry ground without holes below them. */
     static void arrival(QaServerContext q) {
         int[] checked = new int[1];
         List<String> wrong = q.server(() -> {
@@ -618,37 +632,30 @@ final class GielinorGroundTests {
             for (BlockPos column : BlockPos.betweenClosed(-ARRIVAL, 0, -ARRIVAL, ARRIVAL, 0, ARRIVAL)) {
                 // Where no chunk is loaded, the game says that the ground is at the bottom of the world.
                 level.getChunk(column.getX() >> 4, column.getZ() >> 4);
-                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ());
-                int solid = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()) - 1;
-                for (int y = ARRIVAL_DEPTH; y <= Math.min(top, solid); y++) {
+                for (int y = ARRIVAL_DEPTH; y <= LumbridgeSite.SURFACE; y++) {
                     BlockState state = level.getBlockState(new BlockPos(column.getX(), y, column.getZ()));
                     checked[0]++;
-                    if (state.isAir() && y < solid - 1 && !underTree(level, column, y) || !state.getFluidState().isEmpty()) {
+                    if (state.isAir() || !state.getFluidState().isEmpty()) {
                         found.add(QaServerContext.id(state) + " at " + column.getX() + ", " + y + ", " + column.getZ());
                     }
+                }
+            }
+            for (int y = LumbridgeSite.SURFACE + 1; y <= LumbridgeSite.SURFACE + 2; y++) {
+                BlockState state = level.getBlockState(new BlockPos(0, y, 0));
+                if (!state.isAir()) {
+                    found.add(QaServerContext.id(state) + " where people arrive, at " + y);
                 }
             }
             return found;
         });
         QaServerContext.check(wrong.isEmpty(), "in the ground at the origin: " + wrong);
         int columns = (2 * ARRIVAL + 1) * (2 * ARRIVAL + 1);
-        QaServerContext.check(checked[0] >= columns * (SEA - ARRIVAL_DEPTH), "looked at only " + checked[0] + " blocks in " + columns + " columns");
+        QaServerContext.check(checked[0] >= columns * (LumbridgeSite.SURFACE - ARRIVAL_DEPTH), "looked at only " + checked[0] + " blocks in " + columns + " columns");
         q.note(checked[0] + " blocks in the ground at the origin");
     }
 
-    /** Air above the ground, below the limb of a tree. */
-    private static boolean underTree(ServerLevel level, BlockPos column, int y) {
-        for (int above = y; above < y + DROP; above++) {
-            BlockState state = level.getBlockState(new BlockPos(column.getX(), above, column.getZ()));
-            if (!state.isAir()) {
-                return state.is(BlockTags.LOGS);
-            }
-        }
-        return true;
-    }
-
     /**
-     * From the middle of the map, over its end and out into the wild lands, the shape of the land changes a little from
+     * From the origin, over the end of the land that is the same in every world and out into all others, the shape of the land changes a little from
      * each block to the next and never at once. In worlds of several seeds, in several directions.
      */
     static void noSteps(QaServerContext q) {
@@ -689,7 +696,7 @@ final class GielinorGroundTests {
         return most;
     }
 
-    /** The most that a function changes from one block to the next around the edge of the map, in one direction. */
+    /** The most that a function changes from one block to the next around the edge of that land, in one direction. */
     private static double step(DensityFunction function, double angle) {
         double most = 0;
         double last = Double.NaN;
@@ -704,7 +711,7 @@ final class GielinorGroundTests {
 
     /**
      * The terrain has no seams where weirdness changes its sign without passing through zero, as it does wherever the
-     * map has filled in a river. From one block to the next, density changes there as little as elsewhere. It is sampled
+     * land has filled in a river. From one block to the next, density changes there as little as elsewhere. It is sampled
      * without the smoothing that chunks get.
      */
     static void seamless(QaServerContext q) {

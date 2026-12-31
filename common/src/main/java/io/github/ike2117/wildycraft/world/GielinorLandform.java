@@ -10,24 +10,25 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Bends one of the terrain's noises, or its height offset, to the map of Gielinor. {@code noise} is the function it
- * starts from. {@code layout} gives the map its seed and {@code borders} makes its borders ragged, so they have to be the
+ * One of the terrain's noises, or its height offset, as the lands of Gielinor have it. {@code noise} is the function that this starts from.
+ * {@code climate} decides which land is where, and {@code borders} makes edges ragged and gives the lands their seed. Both have to be the
  * same in every function of a dimension.
  *
- * @param source the world's map, or null in the function that the data files describe, which belongs to no world yet
+ * @param lands the world's lands, or null in the function that the data files describe, which belongs to no world yet
  */
-record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layout, NoiseHolder borders,
-                        @Nullable GielinorAtlasSource source) implements DensityFunction {
+record GielinorLandform(Channel channel, DensityFunction noise, LandNoises climate, NoiseHolder borders,
+                        @Nullable GielinorLands lands) implements DensityFunction {
     private static final double BOUND = 4;
     private static final MapCodec<GielinorLandform> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Channel.CODEC.fieldOf("channel").forGetter(GielinorLandform::channel),
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("noise").forGetter(GielinorLandform::noise),
-            NoiseHolder.CODEC.fieldOf("layout").forGetter(GielinorLandform::layout),
+            LandNoises.CODEC.fieldOf("climate").forGetter(GielinorLandform::climate),
             NoiseHolder.CODEC.fieldOf("borders").forGetter(GielinorLandform::borders)
-    ).apply(instance, (channel, noise, layout, borders) -> new GielinorLandform(channel, noise, layout, borders, null)));
+    ).apply(instance, (channel, noise, climate, borders) -> new GielinorLandform(channel, noise, climate, borders, null)));
     static final KeyDispatchDataCodec<GielinorLandform> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
     enum Channel implements StringRepresentable {
+        /** These four look at the climate's noises and not at their own. */
         CONTINENTS,
         EROSION,
         RIDGES,
@@ -49,24 +50,18 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
         /** How far the 3D noise may move the ground from its planned height, in units of the offset. It is free but for that place. */
         LEEWAY,
         /** What the steps of Trollheim add to it, or take away. This one looks at the offset itself and not at a noise. */
-        TERRACES,
-        /** 1 around the origin, 0 elsewhere. */
-        HEART;
+        TERRACES;
 
         private static final Codec<Channel> CODEC = StringRepresentable.fromEnum(Channel::values);
 
-        /** Whether this is something that the map adds to the land, so that there is none beyond the map. */
-        private boolean isAdded() {
-            return this == DUNES || this == MESAS || this == MOUNDS || this == TAR || this == OASES || this == LUMBRIDGE || this == TERRACES;
-        }
-
-        /** Whether the map adds nothing here whatever the noise is, so that nobody has to ask for that. */
-        private boolean isNowhere(GielinorAtlas atlas, double wx, double wz) {
+        /** Whether the land has nothing of this here whatever the noise is, so that nobody has to ask for that. */
+        private boolean isNowhere(GielinorLands lands, LandPlace place) {
             return switch (this) {
-                case DUNES -> atlas.isWithoutDunes(wx, wz);
-                case MESAS -> atlas.isWithoutMesas(wx, wz);
-                case MOUNDS -> atlas.isWithoutMounds(wx, wz);
-                case TAR -> atlas.isWithoutTar(wx, wz);
+                case DUNES -> place.share(GielinorRegion.DESERT) <= 0;
+                case MESAS -> place.share(GielinorRegion.DESERT) + place.share(GielinorRegion.VARLAMORE) <= 0;
+                case MOUNDS -> place.share(GielinorRegion.FOSSIL_ISLAND) <= 0;
+                case TAR -> place.get(LandPlace.Measure.TAR) <= 0;
+                case TERRACES -> place.share(GielinorRegion.TROLL_COUNTRY) <= 0;
                 default -> false;
             };
         }
@@ -79,50 +74,41 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
 
     @Override
     public double compute(FunctionContext context) {
-        double x = context.blockX();
-        double z = context.blockZ();
-        if (channel == Channel.HEART) {
-            return GielinorAtlas.heart(x, z);
-        }
-        if (source == null) {
+        if (lands == null) {
             // The game asks for no terrain before it has seeded the noises, and until then they are all zero.
             return channel == Channel.LEEWAY ? LumbridgeSite.FREE : noise.compute(context);
         }
-        if (AtlasInquiry.isAbout(context.blockX())) {
-            AtlasInquiry.answer(source);
+        int x = context.blockX();
+        int z = context.blockZ();
+        if (LandsInquiry.isAbout(x)) {
+            LandsInquiry.answer(lands);
             return noise.compute(context);
         }
-        GielinorAtlas atlas = source.get();
         if (channel == Channel.LEEWAY) {
-            return atlas.leeway(x, z, noise, context);
-        }
-        if (atlas.offTheMap(x, z)) {
-            return channel.isAdded() ? 0 : noise.compute(context);
-        }
-        if (channel == Channel.OASES) {
-            return atlas.hollows(x, z, noise.compute(context));
+            return lands.leeway(x, z, noise, context);
         }
         if (channel == Channel.LUMBRIDGE) {
-            return atlas.levelled(x, z, noise, context);
+            return lands.levelled(x, z, noise, context);
         }
-        double wx = atlas.warpX(x, z);
-        double wz = atlas.warpZ(x, z);
-        if (channel.isNowhere(atlas, wx, wz)) {
-            return 0;
-        }
-        double value = noise.compute(context);
+        LandPlace place = lands.at(x, z);
+        return channel.isNowhere(lands, place) ? 0 : compute(place, context);
+    }
+
+    private double compute(LandPlace place, FunctionContext context) {
+        GielinorGround ground = lands.ground();
         return switch (channel) {
-            case CONTINENTS -> atlas.continents(x, z, wx, wz, value);
-            case EROSION -> atlas.erosion(x, z, wx, wz, value);
-            case RIDGES -> atlas.ridges(x, z, wx, wz, value);
-            case CRESTS -> atlas.crests(x, z, wx, wz, value);
-            case OFFSET -> atlas.offset(wx, wz, value);
-            case DUNES -> atlas.dunes(wx, wz, value);
-            case MESAS -> atlas.mesas(wx, wz, value);
-            case MOUNDS -> atlas.mounds(wx, wz, value);
-            case TAR -> atlas.tar(wx, wz, value);
-            case TERRACES -> atlas.terraces(wx, wz, value);
-            case HEART, OASES, LUMBRIDGE, LEEWAY -> throw new IllegalStateException("handled above");
+            case CONTINENTS -> place.get(LandPlace.Measure.MAPPED_CONTINENTS);
+            case EROSION -> lands.erosion(place);
+            case RIDGES -> lands.ridges(place);
+            case CRESTS -> lands.crests(place);
+            case OFFSET -> lands.offset(place, noise.compute(context));
+            case DUNES -> ground.dunes(place, noise.compute(context));
+            case MESAS -> ground.mesas(place, noise.compute(context));
+            case MOUNDS -> ground.mounds(place, noise.compute(context));
+            case TAR -> ground.tar(place, noise.compute(context));
+            case OASES -> lands.hollows(place, noise.compute(context));
+            case TERRACES -> ground.terraces(place, noise.compute(context));
+            case LUMBRIDGE, LEEWAY -> throw new IllegalStateException("handled above");
         };
     }
 
@@ -137,26 +123,29 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
     }
 
     private DensityFunction copy(Visitor visitor) {
-        NoiseHolder seeds = visitor.visitNoise(layout);
-        NoiseHolder bends = visitor.visitNoise(borders);
-        // The game seeds the noises once per world and copies the functions for every chunk, so the seed is read once.
-        GielinorAtlasSource map = source;
-        if (map == null && seeds.noise() != null && bends.noise() != null) {
-            map = shared(visitor, GielinorAtlas.source(seeds.noise(), bends.noise()));
+        DensityFunction own = noise.mapAll(visitor);
+        if (lands != null) {
+            // The game seeds the noises once per world and copies the functions for every chunk, but the lands need no copies.
+            return visitor.apply(new GielinorLandform(channel, own, climate, borders, lands));
         }
-        return visitor.apply(new GielinorLandform(channel, noise.mapAll(visitor), seeds, bends, map));
+        NoiseHolder seeded = visitor.visitNoise(borders);
+        if (seeded.noise() == null) {
+            return visitor.apply(new GielinorLandform(channel, own, climate.mapAll(visitor), seeded, null));
+        }
+        LandNoises noises = climate.mapAll(visitor);
+        return visitor.apply(new GielinorLandform(channel, own, noises, seeded, shared(visitor, new GielinorLands(noises, seeded.noise()))));
     }
 
     /**
-     * The first map for the same seed that this visitor saw. The game's own keeps one of each kind of equal functions, so all
-     * of a dimension's functions get the same map and it is only drawn once. With any other visitor each draws its own.
+     * The first lands for the same seed that this visitor saw. The game's own keeps one of each kind of equal functions, so all
+     * of a dimension's functions get the same lands, and what one has measured the others know. With any other visitor each has its own.
      */
-    private static GielinorAtlasSource shared(Visitor visitor, GielinorAtlasSource source) {
-        return visitor.apply(new Sheet(source)) instanceof Sheet sheet ? sheet.source() : source;
+    private static GielinorLands shared(Visitor visitor, GielinorLands lands) {
+        return visitor.apply(new Sheet(lands)) instanceof Sheet sheet ? sheet.lands() : lands;
     }
 
-    /** Carries a map past a visitor, and is part of no terrain. */
-    private record Sheet(GielinorAtlasSource source) implements SimpleFunction {
+    /** Carries lands past a visitor, and is part of no terrain. */
+    private record Sheet(GielinorLands lands) implements SimpleFunction {
         @Override
         public double compute(FunctionContext context) {
             return 0;
@@ -174,7 +163,7 @@ record GielinorLandform(Channel channel, DensityFunction noise, NoiseHolder layo
 
         @Override
         public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-            throw new UnsupportedOperationException("a map of Gielinor is never saved");
+            throw new UnsupportedOperationException("the lands of a world are never saved");
         }
     }
 

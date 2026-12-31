@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * and a noise decides where the ground is broken at all. So where they are depends on the world's seed and the position
  * alone, and they go on from chunk to chunk.
  */
-record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable GielinorAtlas atlas) {
+record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable GielinorLands lands) {
     /** The ground is burnt this far from a crack. */
     static final double SCORCHED = 5;
     private static final int CELL = 30;
@@ -33,11 +33,11 @@ record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable G
     private static final int NEVER = Seams.NONE;
 
     static LavaCracks of(WorldGenLevel level) {
-        return of(level.getSeed(), level.getLevel().getChunkSource().randomState(), GielinorAtlas.find(level.getLevel()));
+        return of(level.getSeed(), level.getLevel().getChunkSource().randomState(), GielinorLands.find(level.getLevel()));
     }
 
-    static LavaCracks of(long seed, RandomState state, @Nullable GielinorAtlas atlas) {
-        return new LavaCracks(new Seams(seed ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"), atlas);
+    static LavaCracks of(long seed, RandomState state, @Nullable GielinorLands lands) {
+        return new LavaCracks(new Seams(seed ^ SALT, CELL, SHUT), noise(state, "gielinor_scars"), noise(state, "gielinor_cracks"), lands);
     }
 
     private static NormalNoise noise(RandomState state, String name) {
@@ -46,7 +46,7 @@ record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable G
 
     /** The distance to the edge of the closest crack, negative inside of it, or {@link #NEVER} if there is none about. */
     double edge(int x, int z) {
-        double broken = GielinorAtlas.smoothstep(BROKEN, SHATTERED, scars.getValue(x, 0, z));
+        double broken = GielinorClimate.smoothstep(BROKEN, SHATTERED, scars.getValue(x, 0, z));
         if (broken <= 0) {
             return NEVER;
         }
@@ -57,12 +57,10 @@ record LavaCracks(Seams seams, NormalNoise scars, NormalNoise bends, @Nullable G
     }
 
     private boolean isKeptClear(int x, int z) {
-        if (atlas == null) {
+        if (lands == null) {
             return false;
         }
-        double wx = atlas.warpX(x, z);
-        double wz = atlas.warpZ(x, z);
-        LavaRivers.Place river = atlas.lavaRivers().near(wx, wz);
-        return river != null && river.edge() < FROM_RIVER || atlas.isByCrater(wx, wz);
+        LavaRivers.Place river = lands.lavaBeside(x, z);
+        return river != null && river.edge() < FROM_RIVER || lands.isByCrater(x, z);
     }
 }

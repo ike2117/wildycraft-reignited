@@ -11,7 +11,13 @@
           "type": "wildycraft:landform",
           "channel": "terraces",
           "noise": "wildycraft:gielinor/slopes",
-          "layout": "wildycraft:gielinor_layout",
+          "climate": {
+            "temperature": "wildycraft:gielinor/temperature",
+            "humidity": "wildycraft:gielinor/humidity",
+            "continents": "minecraft:overworld/continents",
+            "erosion": "minecraft:overworld/erosion",
+            "ridges": "minecraft:overworld/ridges"
+          },
           "borders": "wildycraft:gielinor_borders"
         }
       },
@@ -26,7 +32,13 @@
             "xz_scale": 1.0,
             "y_scale": 0.0
           },
-          "layout": "wildycraft:gielinor_layout",
+          "climate": {
+            "temperature": "wildycraft:gielinor/temperature",
+            "humidity": "wildycraft:gielinor/humidity",
+            "continents": "minecraft:overworld/continents",
+            "erosion": "minecraft:overworld/erosion",
+            "ridges": "minecraft:overworld/ridges"
+          },
           "borders": "wildycraft:gielinor_borders"
         },
         "argument2": {
@@ -38,7 +50,13 @@
             "xz_scale": 1.0,
             "y_scale": 0.0
           },
-          "layout": "wildycraft:gielinor_layout",
+          "climate": {
+            "temperature": "wildycraft:gielinor/temperature",
+            "humidity": "wildycraft:gielinor/humidity",
+            "continents": "minecraft:overworld/continents",
+            "erosion": "minecraft:overworld/erosion",
+            "ridges": "minecraft:overworld/ridges"
+          },
           "borders": "wildycraft:gielinor_borders"
         }
       }

@@ -1,5 +1,10 @@
 package io.github.ike2117.wildycraft.qa;
 
+import java.util.Objects;
+import java.util.Comparator;
+import io.github.ike2117.wildycraft.world.WildernessLava;
+import io.github.ike2117.wildycraft.world.GielinorChart;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,11 +22,9 @@ import net.minecraft.world.level.material.Fluids;
 final class GielinorLavaTests {
     /** Chunks to each side of the place where lava is looked at. */
     private static final int LAVA_CHUNKS = 4;
-    /** The end of a river of lava, its bends, where it falls from the volcano, and a web of cracks. */
-    private static final GielinorMap.Spot POOL = new GielinorMap.Spot(-1070, -675);
-    private static final GielinorMap.Spot RIVER = new GielinorMap.Spot(-1160, -734);
-    private static final GielinorMap.Spot FALLS = new GielinorMap.Spot(-1282, -804);
-    private static final GielinorMap.Spot CRACKS = new GielinorMap.Spot(-1360, -1164);
+    /** Blocks between two columns that are asked for a river of lava, and as long as the longest of those is. */
+    private static final int GRID = 8;
+    private static final double LONGEST = 420;
     private static final int FLOWS = 100;
     private static final int LAVA_DEPTH = 6;
 
@@ -30,11 +33,59 @@ final class GielinorLavaTests {
 
     /** Rivers and cracks hold lava, and none of it runs out even when every block of it is told to look for a way. */
     static void wildernessLava(QaServerContext q) {
-        for (GielinorMap.Spot spot : List.of(POOL, RIVER, FALLS, CRACKS)) {
+        List<GielinorMap.Spot> spots = new ArrayList<>(river(q));
+        GielinorMap map = GielinorMap.known(q);
+        GielinorMap.Spot cracks = q.server(() -> cracks(GielinorMap.level(q), map));
+        spots.add(cracks);
+        q.note("a river falls from its volcano, bends and ends in a pool, and the ground is cracked, at " + spots);
+        for (GielinorMap.Spot spot : spots) {
             try (GielinorChunks land = GielinorChunks.ticking(q, spot, LAVA_CHUNKS * 16)) {
-                liesStill(q, spot, spot.equals(CRACKS) ? 150 : 1500);
+                liesStill(q, spot, spot.equals(cracks) ? 150 : 1500);
             }
         }
+    }
+
+    /** Three places on the river of lava that is the closest to the origin: at its volcano, halfway down and at its end. */
+    static List<GielinorMap.Spot> river(QaServerContext q) {
+        GielinorChart chart = q.server(() -> GielinorChart.of(GielinorMap.level(q).getChunkSource().randomState().sampler()));
+        List<GielinorMap.Spot> lava = new ArrayList<>();
+        int reach = (int) GielinorMap.NEAR;
+        for (int x = -reach; x <= reach; x += GRID) {
+            for (int z = -reach; z <= reach; z += GRID) {
+                if (chart.lavaRiver(x, z) < 0) {
+                    lava.add(new GielinorMap.Spot(x, z));
+                }
+            }
+        }
+        QaServerContext.check(!lava.isEmpty(), "no river of lava near the origin");
+        GielinorMap.Spot top = lava.stream().filter(spot -> chart.volcano(spot.x(), spot.z()) != null)
+                .min(Comparator.comparingDouble(GielinorMap.Spot::distance)).orElseThrow();
+        List<GielinorMap.Spot> river = lava.stream().filter(spot -> spot.distance(top) < LONGEST).toList();
+        GielinorMap.Spot end = river.stream().max(Comparator.comparingDouble(top::distance)).orElseThrow();
+        GielinorMap.Spot middle = river.stream().min(Comparator.comparingDouble(spot -> Math.abs(spot.distance(top) - end.distance(top) / 2))).orElseThrow();
+        return List.of(top, middle, end);
+    }
+
+    /** The most broken ground of the volcanic land, away from its rivers and craters. */
+    static GielinorMap.Spot cracks(ServerLevel level, GielinorMap map) {
+        WildernessLava lava = WildernessLava.of(level);
+        GielinorChart chart = GielinorChart.of(level.getChunkSource().randomState().sampler());
+        GielinorMap.Spot best = null;
+        int most = 0;
+        for (GielinorMap.Spot spot : map.all(GielinorBiome.WILDERNESS_VOLCANIC)) {
+            if (chart.lavaRiver(spot.x(), spot.z()) < Double.POSITIVE_INFINITY || chart.volcano(spot.x(), spot.z()) != null) {
+                continue;
+            }
+            int broken = 0;
+            for (int i = 0; i < 16 * 16; i++) {
+                broken += lava.isNear(spot.x() + i % 16 * GRID - 8 * GRID, spot.z() + i / 16 * GRID - 8 * GRID, 0) ? 1 : 0;
+            }
+            if (broken > most) {
+                most = broken;
+                best = spot;
+            }
+        }
+        return Objects.requireNonNull(best, "no cracks in the Wilderness");
     }
 
     private static void liesStill(QaServerContext q, GielinorMap.Spot spot, int least) {

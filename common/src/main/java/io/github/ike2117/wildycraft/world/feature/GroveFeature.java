@@ -3,7 +3,9 @@ package io.github.ike2117.wildycraft.world.feature;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.ike2117.wildycraft.world.Footpaths;
 import io.github.ike2117.wildycraft.world.GielinorBiome;
+import io.github.ike2117.wildycraft.world.GielinorBiomeSource;
 import io.github.ike2117.wildycraft.world.GielinorTints;
 import io.github.ike2117.wildycraft.world.NearbyStructures;
 import java.util.List;
@@ -52,6 +54,9 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
     /** No other tree or rock is closer to a solitary tree. */
     private static final int GLADE = 11;
     private static final int SOLITARY = 2000;
+    /** Between these shares of the land there is a screen: from where on it has few patches of another one to where it has none. */
+    private static final double MIXED = 0.75;
+    private static final double WHOLE = 0.985;
 
     /**
      * A kind of tree.
@@ -88,7 +93,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
      * @param chance    how many cells have a tree, in percent
      * @param clearings from which value of the noise "gielinor_groves" on there are no trees
      * @param solitary  a rare tree
-     * @param screen    what grows in place of all others close to another land, also in clearings
+     * @param screen    what grows in place of all others where another land ends, also in clearings
      * @param bare      how often nothing grows instead of a tree, compared to the trees' weights
      */
     record Config(Optional<ResourceKey<Biome>> biome, int cell, int apart, int chance, double clearings, int bare, List<Kind> trees,
@@ -161,9 +166,10 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         return placed | trees(level, ground, structures, config, corner) | solitary(level, ground, structures, config, corner);
     }
 
-    /** Whether a place is in this chunk and not at a structure. */
-    private static boolean isFree(NearbyStructures structures, Seedling place, BlockPos corner) {
-        return place.isIn(corner) && !structures.isNear(place.x(), place.z(), OFF_STRUCTURES);
+    /** Whether a place is in this chunk and neither at a structure nor on a footpath. */
+    private static boolean isFree(WorldGenLevel level, NearbyStructures structures, Seedling place, BlockPos corner) {
+        return place.isIn(corner) && !structures.isNear(place.x(), place.z(), OFF_STRUCTURES)
+                && !Footpaths.isBeside(level, place.x(), place.z(), GielinorTree.PATH_GLADE);
     }
 
     // ---- Trees ----
@@ -175,7 +181,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling seedling = Seedling.in(level.getSeed(), cell, cell, config.apart(), cellX, cellZ);
-                if (isFree(structures, seedling, corner) && seedling.random().nextInt(100) < config.chance()
+                if (isFree(level, structures, seedling, corner) && seedling.random().nextInt(100) < config.chance()
                         && !isByRocks(level, config, seedling) && !isBySolitary(level, config, seedling)) {
                     boolean clear = groves.getValue(seedling.x(), 0, seedling.z()) >= config.clearings();
                     placed |= (!clear || config.screen().isPresent()) && tree(level, ground, config, seedling, clear);
@@ -198,7 +204,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
             Seedling place = lonely(level, solitary, cellX, cellZ);
             boolean again = (i & 1) == 1 && cellX == Math.floorDiv(corner.getX(), solitary.cell())
                     || i > 1 && cellZ == Math.floorDiv(corner.getZ(), solitary.cell());
-            if (again || !isFree(structures, place, corner) || place.random().nextInt(100) >= solitary.chance()
+            if (again || !isFree(level, structures, place, corner) || place.random().nextInt(100) >= solitary.chance()
                     || yields(level, solitary, place, cellX, cellZ)) {
                 continue;
             }
@@ -230,7 +236,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         if (y == Ground.WET || !isIn(level, config, pos)) {
             return false;
         }
-        if (config.screen().isPresent() && config.biome().isPresent() && isAtBorder(level, config.biome().get(), pos)) {
+        if (config.screen().isPresent() && config.biome().isPresent() && isScreened(level, config.biome().get(), pos)) {
             GielinorTree screen = config.screen().get();
             return screen.suits(ground, pos) && screen.growInGrove(level, seedling.random(), pos);
         }
@@ -269,6 +275,15 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         return isNear(level, pos, near -> near.is(biome));
     }
 
+    /**
+     * Whether a place is right behind the band in which its land and another one mix, or at a border without such a band, as at a beach.
+     * Where the lands mix, their usual trees do so as well.
+     */
+    private static boolean isScreened(WorldGenLevel level, ResourceKey<Biome> own, BlockPos pos) {
+        double share = GielinorBiomeSource.share(level.getLevel(), own, pos.getX(), pos.getZ());
+        return share >= MIXED && (share < WHOLE || isAtBorder(level, own, pos));
+    }
+
     /** Whether another land, or a beach, is close. A river is not, as it mostly has the same land on both sides. */
     private static boolean isAtBorder(WorldGenLevel level, ResourceKey<Biome> own, BlockPos pos) {
         return isNear(level, pos, near -> !near.is(own) && !near.is(GielinorBiome.GIELINOR_RIVER.key()));
@@ -305,7 +320,7 @@ public final class GroveFeature extends Feature<GroveFeature.Config> {
         for (int cellX = Math.floorDiv(corner.getX(), cell); cellX * cell < corner.getX() + 16; cellX++) {
             for (int cellZ = Math.floorDiv(corner.getZ(), cell); cellZ * cell < corner.getZ() + 16; cellZ++) {
                 Seedling place = outcrop(level, config, index, cellX, cellZ);
-                if (!isFree(structures, place, corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)
+                if (!isFree(level, structures, place, corner) || place.random().nextInt(100) >= rocks.chance() || isBySolitary(level, config, place)
                         || isByOthers(level, config, index, place)) {
                     continue;
                 }

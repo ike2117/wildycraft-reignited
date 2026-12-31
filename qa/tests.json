@@ -687,9 +687,80 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.region_sizes",
+      "tags": [
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.borders",
       "tags": [
         "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.banks",
+      "tags": [
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.footpaths",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.closed_worlds",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.threads_end",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.planning_ends",
+      "tags": [
+        "footpaths",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.footpaths_from_castle",
+      "tags": [
+        "footpaths",
+        "lumbridge",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.footpaths_walked",
+      "tags": [
+        "footpaths",
+        "worldgen-chunks"
       ],
       "side": "server",
       "screenshots": []
@@ -879,6 +950,15 @@
       "id": "gielinor.wasteland",
       "tags": [
         "worldgen-chunks",
+        "wilderness"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.wilderness_density",
+      "tags": [
+        "worldgen-map",
         "wilderness"
       ],
       "side": "server",
@@ -1418,7 +1498,6 @@
         "visuals",
         "lumbridge"
       ],
-      "side": "server_without_pictures",
       "screenshots": [],
       "pictures": [
         "lumbridge_dock-river.png",
@@ -1474,54 +1553,6 @@
         "lumbridge"
       ],
       "screenshots": []
-    },
-    {
-      "id": "gielinor.lumbridge_short_bridge",
-      "tags": [
-        "worldgen-chunks",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [],
-      "pictures": [
-        "lumbridge_bridge_south-river.png",
-        "lumbridge_bridge_south-waterline.png",
-        "lumbridge_bridge_south-far_bank.png"
-      ]
-    },
-    {
-      "id": "gielinor.lumbridge_bridge_east",
-      "tags": [
-        "worldgen-chunks",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [],
-      "pictures": [
-        "lumbridge_bridge_east-river.png",
-        "lumbridge_bridge_east-waterline.png",
-        "lumbridge_bridge_east-far_bank.png"
-      ]
-    },
-    {
-      "id": "gielinor.look_lumbridge_dock",
-      "tags": [
-        "look",
-        "visuals",
-        "lumbridge"
-      ],
-      "screenshots": [
-        "look-lumbridge_dock_west_river.png",
-        "look-lumbridge_dock_west_approach.png",
-        "look-lumbridge_dock_west_quay.png",
-        "look-lumbridge_dock_west_stall.png",
-        "look-lumbridge_dock_west_fishing.png",
-        "look-lumbridge_dock_west_end.png",
-        "look-lumbridge_dock_west_waterline.png",
-        "look-lumbridge_dock_west_castle_side.png",
-        "look-lumbridge_dock_west_above.png"
-      ],
-      "only_with_pictures": true
     },
     {
       "id": "gielinor.look_wilderness",
@@ -1623,6 +1654,85 @@
         "look-karamja_eye.png",
         "look-karamja_beach.png",
         "look-karamja_volcano.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_borders",
+      "tags": [
+        "look",
+        "visuals"
+      ],
+      "screenshots": [
+        "look-borders_misthalin_tirannwn.png",
+        "look-borders_misthalin_tirannwn_eye.png",
+        "look-borders_fremennik_wilderness.png",
+        "look-borders_fremennik_wilderness_eye.png",
+        "look-borders_desert_kandarin.png",
+        "look-borders_desert_kandarin_eye.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_more_borders",
+      "tags": [
+        "look",
+        "visuals"
+      ],
+      "screenshots": [
+        "look-borders_wilderness_misthalin.png",
+        "look-borders_wilderness_misthalin_eye.png",
+        "look-borders_trolls_misthalin.png",
+        "look-borders_trolls_misthalin_eye.png",
+        "look-borders_varlamore_karamja.png",
+        "look-borders_varlamore_karamja_eye.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_castle.png",
+        "look-footpaths_castle_eye.png",
+        "look-footpaths_bridge.png",
+        "look-footpaths_bridge_eye.png",
+        "look-footpaths_fork.png",
+        "look-footpaths_stones.png",
+        "look-footpaths_castle_bridge.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths_in_lands",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_swamp.png",
+        "look-footpaths_swamp_boards.png",
+        "look-footpaths_desert.png",
+        "look-footpaths_north.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.look_footpaths_ending",
+      "tags": [
+        "look",
+        "visuals",
+        "footpaths"
+      ],
+      "screenshots": [
+        "look-footpaths_savannah.png",
+        "look-footpaths_tirannwn_end.png",
+        "look-footpaths_wilderness_end.png"
       ],
       "only_with_pictures": true
     },
@@ -1750,6 +1860,58 @@
         "worldgen-chunks"
       ],
       "screenshots": []
+    },
+    {
+      "id": "gielinor.obelisk_blocks",
+      "tags": [
+        "wilderness",
+        "visuals"
+      ],
+      "screenshots": [],
+      "pictures": [
+        "obelisk_blocks-showcase.png",
+        "obelisk_blocks-items.png"
+      ]
+    },
+    {
+      "id": "gielinor.wilderness_obelisk",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "wilderness_obelisk-front.png"
+      ],
+      "pictures": [
+        "wilderness_obelisk-pad.png",
+        "wilderness_obelisk-distance.png",
+        "wilderness_obelisk-back.png",
+        "wilderness_obelisk-side.png",
+        "wilderness_obelisk-second.png",
+        "wilderness_obelisk-third.png"
+      ]
+    },
+    {
+      "id": "gielinor.cinder_keep",
+      "tags": [
+        "wilderness",
+        "worldgen-chunks",
+        "visuals"
+      ],
+      "screenshots": [
+        "cinder_keep-exterior.png"
+      ],
+      "pictures": [
+        "cinder_keep-interior.png",
+        "cinder_keep-summit.png",
+        "cinder_keep-back.png",
+        "cinder_keep-distance.png",
+        "cinder_keep-west.png",
+        "cinder_keep-watch_room.png",
+        "cinder_keep-second.png",
+        "cinder_keep-third.png"
+      ]
     },
     {
       "id": "teleport.round_trip",
