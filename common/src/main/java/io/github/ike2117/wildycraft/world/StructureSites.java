@@ -74,6 +74,11 @@ final class StructureSites {
         return new StructureSites(new Plan(PointMemo.remembering(state.randomState().sampler())), room, WildernessLava.of(state.getLevelSeed(), state.randomState()));
     }
 
+    /**
+     * The columns of such a square in the order in which they tell the most: its corners, its middle and then the others.
+     */
+    private static final int[] TELLING = {0, 24, 4, 20, 12, 2, 10, 14, 22, 1, 3, 5, 6, 7, 8, 9, 11, 13, 15, 16, 17, 18, 19, 21, 23};
+
     private record Terrain(Structure.GenerationContext context) implements Land {
         @Override
         public boolean isInBiome(int x, int z) {
@@ -121,11 +126,12 @@ final class StructureSites {
     }
 
     private @Nullable BlockPos site(int x, int z) {
-        // The cheapest questions come first.
-        if (!isInBiome(x, z) || lava != null && lava.isNear(x, z, room + PATHS, OFF_LAVA)) {
+        // Where the ground is only planned, it is quicker to ask for than anything else, and mostly it is uneven. On real terrain it takes the longest.
+        int ground = land instanceof Plan ? ground(x, z) : 0;
+        if (ground == Integer.MIN_VALUE || !isInBiome(x, z) || lava != null && lava.isNear(x, z, room + PATHS, OFF_LAVA)) {
             return null;
         }
-        int ground = ground(x, z);
+        ground = land instanceof Plan ? ground : ground(x, z);
         return ground == Integer.MIN_VALUE ? null : new BlockPos(x, ground + 1, z);
     }
 
@@ -135,7 +141,7 @@ final class StructureSites {
 
     private boolean isInBiome(int x, int z) {
         for (int i = 0; i < SAMPLES * SAMPLES; i++) {
-            if (!land.isInBiome(sample(x, i % SAMPLES), sample(z, i / SAMPLES))) {
+            if (!land.isInBiome(sample(x, TELLING[i] % SAMPLES), sample(z, TELLING[i] / SAMPLES))) {
                 return false;
             }
         }
@@ -148,7 +154,7 @@ final class StructureSites {
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         for (int i = 0; i < heights.length; i++) {
-            heights[i] = land.ground(sample(x, i % SAMPLES), sample(z, i / SAMPLES));
+            heights[i] = land.ground(sample(x, TELLING[i] % SAMPLES), sample(z, TELLING[i] / SAMPLES));
             lowest = Math.min(lowest, heights[i]);
             highest = Math.max(highest, heights[i]);
             if (lowest == Integer.MIN_VALUE || highest - lowest > UNEVEN) {

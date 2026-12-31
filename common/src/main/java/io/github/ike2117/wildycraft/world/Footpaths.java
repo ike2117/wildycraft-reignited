@@ -1,9 +1,8 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.world.FootpathRouter.Box;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReferenceArray;
-import java.util.function.Supplier;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -27,10 +26,19 @@ public final class Footpaths {
     /** How far from a chunk a line may be to matter for it. */
     private static final int MARGIN = 10;
 
-    private final Supplier<FootpathLand> land;
+    /** So many cells are remembered: those around some ten players far from each other. */
+    private static final int CELLS = 256;
+    /** A line may be so far outside of the land that its route may use, at a wide river or in a bend. */
+    private static final double OUTSIDE = 160;
+    /** The width in chunks of the squares of land that are worked out ahead of time. */
+    private static final int AHEAD = 8;
+
+    private final long seed;
+    private final OwnPerThread<FootpathLand> land;
     /** What each cell would have if it were alone, and what it has. */
-    private final Shared planned = new Shared();
-    private final Shared settled = new Shared();
+    private final SharedCells<Footpath> planned = new SharedCells<>(CELLS, this::draft);
+    private final SharedCells<Footpath> settled = new SharedCells<>(CELLS, this::settle);
+    private final WorkAhead ahead = new WorkAhead(this::workOut);
     private final ThreadLocal<Near> last = new ThreadLocal<>();
 
     /** Points of a line that are close to a chunk. */
@@ -41,42 +49,15 @@ public final class Footpaths {
     record Near(int chunkX, int chunkZ, List<Stretch> stretches) {
     }
 
-    /** What some cells have. One thread works each of them out, and others that need it meanwhile wait for that. */
-    private static final class Shared {
-        /** A power of 2. */
-        private static final int SIDE = 16;
-        private final AtomicReferenceArray<Cell> cells = new AtomicReferenceArray<>(SIDE * SIDE);
-        private final Object[] locks = new Object[SIDE * SIDE];
-
-        private record Cell(int x, int z, @Nullable Footpath path) {
-        }
-
-        Shared() {
-            for (int i = 0; i < locks.length; i++) {
-                locks[i] = new Object();
-            }
-        }
-
-        @Nullable Footpath at(int x, int z, LandCells.Maker<Footpath> maker) {
-            int slot = x & SIDE - 1 | (z & SIDE - 1) * SIDE;
-            Cell cell = cells.get(slot);
-            if (cell != null && cell.x() == x && cell.z() == z) {
-                return cell.path();
-            }
-            synchronized (locks[slot]) {
-                cell = cells.get(slot);
-                if (cell == null || cell.x() != x || cell.z() != z) {
-                    cell = new Cell(x, z, maker.make(x, z));
-                    cells.set(slot, cell);
-                }
-                return cell.path();
-            }
-        }
-    }
-
     Footpaths(GielinorLands lands, ChunkGenerator generator, RandomState state, LevelHeightAccessor world) {
-        ThreadLocal<FootpathLand> own = ThreadLocal.withInitial(() -> new FootpathLand(lands, generator, state, world));
-        this.land = own::get;
+        this.seed = lands.seed();
+        // Not the world itself, which is a whole level.
+        //? if >=26.1 {
+        LevelHeightAccessor heights = LevelHeightAccessor.create(world.getMinY(), world.getHeight());
+        //?} else {
+        /*LevelHeightAccessor heights = LevelHeightAccessor.create(world.getMinBuildHeight(), world.getHeight());
+        *///?}
+        this.land = new OwnPerThread<>(() -> new FootpathLand(lands, generator, state, heights));
     }
 
     FootpathLand land() {
@@ -87,15 +68,30 @@ public final class Footpaths {
         return Mth.floor(block / FootpathPlanner.CELL + 0.5);
     }
 
+    // ---- Ahead of time ----
+
+    /** For a chunk that has only just begun to generate, so that its paths are known by the time its features are laid. Returns at once. */
+    void prepare(int chunkX, int chunkZ) {
+        ahead.ask(Math.floorDiv(chunkX, AHEAD), Math.floorDiv(chunkZ, AHEAD));
+    }
+
+    private void workOut(int squareX, int squareZ) {
+        around(squareX * AHEAD + AHEAD / 2, squareZ * AHEAD + AHEAD / 2, SectionPos.sectionToBlockCoord(AHEAD / 2) + FootpathSpurs.REACH);
+    }
+
     // ---- What there is ----
 
     private @Nullable Footpath plan(int cellX, int cellZ) {
-        return planned.at(cellX, cellZ, (x, z) -> new FootpathPlanner(land.get()).plan(x, z));
+        return planned.at(cellX, cellZ);
+    }
+
+    private @Nullable Footpath draft(int cellX, int cellZ) {
+        return new FootpathPlanner(land.get()).plan(cellX, cellZ);
     }
 
     /** The path of a cell, or null. */
     @Nullable Footpath at(int cellX, int cellZ) {
-        return settled.at(cellX, cellZ, this::settle);
+        return settled.at(cellX, cellZ);
     }
 
     /** Ends a path before it comes close to another one that goes first. That one may end earlier for the sake of a third, but chunks need not agree on that. */
@@ -105,10 +101,15 @@ public final class Footpaths {
             return null;
         }
         List<FootpathLine> others = new ArrayList<>();
+        Box around = around(own);
         // The cells of two paths that meet may have one between them.
         for (int i = 0; i < 25; i++) {
-            Footpath other = i == 12 ? null : plan(cellX + i % 5 - 2, cellZ + i / 5 - 2);
-            if (other != null && other.rank() < own.rank()) {
+            int x = cellX + i % 5 - 2;
+            int z = cellZ + i / 5 - 2;
+            // Planning one takes long, so only those that go first and may come here at all.
+            boolean isFirst = i != 12 && FootpathPlanner.rank(seed, x, z) < own.rank() && FootpathPlanner.box(x, z).touches(around, OUTSIDE);
+            Footpath other = isFirst ? plan(x, z) : null;
+            if (other != null) {
                 others.addAll(other.lines());
             }
         }
@@ -125,6 +126,23 @@ public final class Footpaths {
             }
         }
         return Footpath.of(own.rank(), own.anchor(), main, branches);
+    }
+
+    /** The land in which another path would be too close to one. */
+    private static Box around(Footpath path) {
+        double minX = Double.MAX_VALUE;
+        double minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxZ = -Double.MAX_VALUE;
+        for (FootpathLine line : path.lines()) {
+            for (int i = 0; i < line.count(); i++) {
+                minX = Math.min(minX, line.xs()[i]);
+                minZ = Math.min(minZ, line.zs()[i]);
+                maxX = Math.max(maxX, line.xs()[i]);
+                maxZ = Math.max(maxZ, line.zs()[i]);
+            }
+        }
+        return new Box(minX - GAP, minZ - GAP, maxX + GAP, maxZ + GAP);
     }
 
     /** A line as far as it goes from its anchor without coming close to others, or null if the anchor itself is. */
@@ -224,12 +242,13 @@ public final class Footpaths {
         double x = SectionPos.sectionToBlockCoord(chunkX) + 8;
         double z = SectionPos.sectionToBlockCoord(chunkZ) + 8;
         double reach = 8 + margin;
+        Box here = new Box(x - reach, z - reach, x + reach, z + reach);
         List<Stretch> found = List.of();
         for (int i = 0; i < 9; i++) {
             int cellX = cell(x) + i % 3 - 1;
             int cellZ = cell(z) + i / 3 - 1;
             // Most cells' paths are elsewhere, and then what is around those does not matter.
-            Footpath plan = plan(cellX, cellZ);
+            Footpath plan = FootpathPlanner.box(cellX, cellZ).touches(here, OUTSIDE) ? plan(cellX, cellZ) : null;
             Footpath path = plan == null || !isWithin(plan, x, z, reach) ? null : at(cellX, cellZ);
             if (path != null) {
                 found = found.isEmpty() ? new ArrayList<>() : found;

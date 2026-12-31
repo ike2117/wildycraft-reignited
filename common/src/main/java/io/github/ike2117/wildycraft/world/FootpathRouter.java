@@ -65,6 +65,11 @@ final class FootpathRouter {
                     Math.min(maxX, Math.max(ax, bx) + pad), Math.min(maxZ, Math.max(az, bz) + pad));
         }
 
+        /** Whether two boxes have land in common if this one is so much larger to each side. */
+        boolean touches(Box other, double pad) {
+            return other.maxX >= minX - pad && other.minX <= maxX + pad && other.maxZ >= minZ - pad && other.minZ <= maxZ + pad;
+        }
+
         boolean has(double x, double z) {
             return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
         }

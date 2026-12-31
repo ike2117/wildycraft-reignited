@@ -53,11 +53,24 @@ final class FootpathPlanner {
         this.land = land;
     }
 
+    private static Random random(long seed, int cellX, int cellZ) {
+        return new Random(LandCells.hash(seed ^ SALT, cellX, cellZ));
+    }
+
+    private static boolean isCastle(int cellX, int cellZ) {
+        return cellX == 0 && cellZ == 0;
+    }
+
+    /** The {@link Footpath#rank} that the path of a cell has if there is one. */
+    static long rank(long seed, int cellX, int cellZ) {
+        return isCastle(cellX, cellZ) ? LumbridgeFootpaths.RANK : random(seed, cellX, cellZ).nextLong();
+    }
+
     /** The one of a cell, or null. The cell around the origin has the ways from Lumbridge. */
     @Nullable Footpath plan(int cellX, int cellZ) {
-        Random random = new Random(LandCells.hash(land.seed() ^ SALT, cellX, cellZ));
+        Random random = random(land.seed(), cellX, cellZ);
         long rank = random.nextLong();
-        if (cellX == 0 && cellZ == 0) {
+        if (isCastle(cellX, cellZ)) {
             return new LumbridgeFootpaths(land, this, random).plan();
         }
         if (random.nextInt(100) >= CHANCE) {

@@ -9,7 +9,6 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.jetbrains.annotations.Nullable;
@@ -54,6 +53,7 @@ final class FootpathLand {
     private final GielinorLands lands;
     private final Climate.Sampler sampler;
     private final ChunkGenerator generator;
+    private final GroundCells ground;
     private final RandomState state;
     private final LevelHeightAccessor world;
     private final SimplexNoise wander;
@@ -63,6 +63,7 @@ final class FootpathLand {
         this.generator = generator;
         this.state = state;
         this.world = world;
+        this.ground = new GroundCells(generator, state, world);
         this.sampler = PointMemo.remembering(state.sampler());
         this.wander = new SimplexNoise(RandomSource.create(lands.seed() ^ SALT));
     }
@@ -182,7 +183,7 @@ final class FootpathLand {
 
     /** The Y of the highest block of the ground, without caves. */
     int ground(int x, int z) {
-        return generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, world, state) - 1;
+        return ground.height(x, z) - 1;
     }
 
     /** The way from Lumbridge Castle over the river. */

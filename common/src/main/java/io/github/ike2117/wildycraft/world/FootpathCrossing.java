@@ -78,19 +78,24 @@ record FootpathCrossing(int x, int z, Direction along, int length, int near, int
             return Found.NONE;
         }
         int near = bank(land, middleX, middleZ, along, wet, nearPlan, -1, widest);
-        int far = near == Integer.MIN_VALUE ? near : bank(land, middleX, middleZ, along, wet, farPlan, 1, widest);
-        int length = far - near;
-        if (near == Integer.MIN_VALUE || far == Integer.MIN_VALUE || length - 1 > widest) {
+        if (near == Integer.MIN_VALUE) {
             return Found.NONE;
         }
         int x = middleX + near * along.getStepX();
         int z = middleZ + near * along.getStepZ();
         int nearY = land.ground(x, z);
+        // Before the other bank is looked for, which takes the longest.
+        if (nearY > HIGHEST_BANK || land.height(x - BEHIND * along.getStepX(), z - BEHIND * along.getStepZ()) - nearY > STEEP) {
+            return Found.NONE;
+        }
+        int far = bank(land, middleX, middleZ, along, wet, farPlan, 1, widest);
+        int length = far - near;
+        if (far == Integer.MIN_VALUE || length - 1 > widest) {
+            return Found.NONE;
+        }
         int farY = land.ground(x + length * along.getStepX(), z + length * along.getStepZ());
-        double before = land.height(x - BEHIND * along.getStepX(), z - BEHIND * along.getStepZ());
         double after = land.height(x + (length + BEHIND) * along.getStepX(), z + (length + BEHIND) * along.getStepZ());
-        boolean isSteep = before - nearY > STEEP || after - farY > STEEP;
-        if (isSteep || Math.max(nearY, farY) > HIGHEST_BANK || Math.abs(nearY - farY) > UNEVEN) {
+        if (after - farY > STEEP || farY > HIGHEST_BANK || Math.abs(nearY - farY) > UNEVEN) {
             return Found.NONE;
         }
         boolean isBridge = length - 1 > BROOK || Math.max(nearY, farY) > HIGHEST_STONES;

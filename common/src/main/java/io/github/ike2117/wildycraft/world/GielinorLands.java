@@ -3,6 +3,8 @@ package io.github.ike2117.wildycraft.world;
 import io.github.ike2117.wildycraft.world.FossilIslands.Island;
 import io.github.ike2117.wildycraft.world.GielinorVolcanoes.Cone;
 import io.github.ike2117.wildycraft.world.LandPlace.Measure;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -118,23 +120,26 @@ final class GielinorLands {
     private final LumbridgeRiver lum;
     private final GielinorGround ground = new GielinorGround(this);
     /** World generation asks from several threads at once. */
-    private final ThreadLocal<Known> known = ThreadLocal.withInitial(() -> new Known(this));
+    private final OwnPerThread<Known> known = new OwnPerThread<>(() -> new Known(this));
+    /** Where the placements have their structures. All threads share that. */
+    private final Map<WildernessPlacement, WildernessSites> sites = new ConcurrentHashMap<>();
     private volatile @Nullable Footpaths footpaths;
 
     /** What one thread knows. There is room for all columns that the game samples for one chunk, and some more. */
     private static final class Known {
         private final LandPlace[] columns = new LandPlace[SIDE * SIDE];
         private final LandPlace probe;
+        private final LandNoises noises;
         private final GielinorVolcanoes volcanoes;
         private final GielinorOases oases;
         private final FossilIslands islands;
-        private @Nullable WildernessSites sites;
 
         Known(GielinorLands lands) {
             for (int i = 0; i < columns.length; i++) {
                 columns[i] = new LandPlace(lands);
             }
             probe = new LandPlace(lands);
+            noises = PointMemo.remembering(lands.noises);
             volcanoes = new GielinorVolcanoes(lands);
             oases = new GielinorOases(lands);
             islands = new FossilIslands(lands);
@@ -200,11 +205,11 @@ final class GielinorLands {
 
     double measure(LandPlace place, Measure measure) {
         return switch (measure) {
-            case TEMPERATURE -> noises.temperature().compute(place);
-            case HUMIDITY -> noises.humidity().compute(place);
-            case CONTINENTS -> noises.continents().compute(place);
-            case EROSION -> noises.erosion().compute(place);
-            case WEIRDNESS -> lum.weirdness(place.blockX(), place.blockZ(), place.get(Measure.FAR), noises.ridges().compute(place));
+            case TEMPERATURE -> known.get().noises.temperature().compute(place);
+            case HUMIDITY -> known.get().noises.humidity().compute(place);
+            case CONTINENTS -> known.get().noises.continents().compute(place);
+            case EROSION -> known.get().noises.erosion().compute(place);
+            case WEIRDNESS -> lum.weirdness(place.blockX(), place.blockZ(), place.get(Measure.FAR), known.get().noises.ridges().compute(place));
             case FAR -> place.distanceTo(0, 0);
             case RAGGED -> ragged(place);
             case MAPPED_CONTINENTS -> mapContinents(place);
@@ -476,15 +481,12 @@ final class GielinorLands {
         return cone != null && cone.distanceTo(x, z) < cone.craterRadius() * CRATER_WALL;
     }
 
-    /** Where a placement has its structures, as far as this thread knows. There is a single such placement, so nothing else is remembered. */
+    /** Where a placement has its structures. */
     WildernessSites sites(WildernessPlacement placement, ChunkGeneratorStructureState state) {
-        Known own = known.get();
-        WildernessSites sites = own.sites;
-        if (sites == null || !sites.isFor(placement, state)) {
-            sites = new WildernessSites(placement, this, state);
-            own.sites = sites;
-        }
-        return sites;
+        WildernessSites known = sites.get(placement);
+        // The game has one state for each world, so this only makes others for those who bring their own.
+        return known != null && known.isFor(state) ? known
+                : sites.compute(placement, (key, other) -> other != null && other.isFor(state) ? other : new WildernessSites(placement, this, state));
     }
 
     // ---- Oases ----
@@ -521,6 +523,14 @@ final class GielinorLands {
     Footpaths footpaths(ServerLevel level) {
         ServerChunkCache chunks = level.getChunkSource();
         return footpaths(chunks.getGenerator(), chunks.randomState(), level);
+    }
+
+    /** Has the paths around a chunk worked out that has only just begun to generate. Without a level, there is nobody who would lay them. */
+    void prepareFootpaths(int chunkX, int chunkZ) {
+        Footpaths known = footpaths;
+        if (known != null) {
+            known.prepare(chunkX, chunkZ);
+        }
     }
 
     Footpaths footpaths(ChunkGenerator generator, RandomState state, LevelHeightAccessor heights) {

@@ -9,13 +9,14 @@ import org.jetbrains.annotations.Nullable;
  * Where a {@link WildernessPlacement} has its structures. Each square of a grid tries places all over it, in an order that the seed gives, and takes the first
  * on good ground that is not close to the site of a square beside it. For that, squares take turns by {@link #turn}: one only looks at those beside
  * it that came before, which look at others in the same way, up to three squares away in all. So every chunk gets the same answer in whatever order the
- * chunks are made. For one thread, which works out each square once.
+ * chunks are made. All threads share what is known, as a square on rough ground takes long. None waits for one that waits for it, as turns only go down.
  */
 final class WildernessSites {
     /** The places to try are in the middle of a grid so many chunks wide, give or take a chunk. */
     static final int STEP = 3;
     private static final int TURNS = 4;
     private static final int BESIDE = 9;
+    private static final int SQUARES = 1024;
 
     /** The chunk that a structure starts in. */
     record Site(int chunkX, int chunkZ) {
@@ -29,18 +30,18 @@ final class WildernessSites {
     private final WildernessPlacement placement;
     private final GielinorLands lands;
     private final ChunkGeneratorStructureState state;
-    private final StructureSites ground;
-    private final LandCells<Site> squares = new LandCells<>(this::choose);
+    private final OwnPerThread<StructureSites> ground;
+    private final SharedCells<Site> squares = new SharedCells<>(SQUARES, this::choose);
 
     WildernessSites(WildernessPlacement placement, GielinorLands lands, ChunkGeneratorStructureState state) {
         this.placement = placement;
         this.lands = lands;
         this.state = state;
-        this.ground = StructureSites.planned(state, placement.room());
+        this.ground = new OwnPerThread<>(() -> StructureSites.planned(state, placement.room()));
     }
 
-    boolean isFor(WildernessPlacement other, ChunkGeneratorStructureState otherState) {
-        return placement == other && state == otherState;
+    boolean isFor(ChunkGeneratorStructureState otherState) {
+        return state == otherState;
     }
 
     /** The site of a square, or null if it has none. */
@@ -59,20 +60,13 @@ final class WildernessSites {
     }
 
     private @Nullable Site choose(int squareX, int squareZ) {
-        Site[] close = new Site[BESIDE];
-        int turn = turn(squareX, squareZ);
-        for (int i = 0; i < BESIDE; i++) {
-            int x = squareX + i % 3 - 1;
-            int z = squareZ + i / 3 - 1;
-            close[i] = turn(x, z) < turn ? squares.at(x, z) : null;
-        }
         Random random = new Random(LandCells.hash(state.getLevelSeed() ^ placement.salt(), squareX, squareZ));
         int side = placement.spacing() / STEP;
         int[] order = shuffled(side * side, random);
         for (int place : order) {
             int chunkX = squareX * placement.spacing() + place % side * STEP + random.nextInt(STEP);
             int chunkZ = squareZ * placement.spacing() + place / side * STEP + random.nextInt(STEP);
-            if (!isTaken(close, chunkX, chunkZ) && isGood(chunkX, chunkZ)) {
+            if (isWild(chunkX, chunkZ) && !isTaken(squareX, squareZ, chunkX, chunkZ) && isGood(chunkX, chunkZ)) {
                 return new Site(chunkX, chunkZ);
             }
         }
@@ -89,8 +83,13 @@ final class WildernessSites {
         return order;
     }
 
-    private boolean isTaken(@Nullable Site[] close, int chunkX, int chunkZ) {
-        for (Site site : close) {
+    /** Whether a place is close to the site of a square beside its own that came before. Only here are those worked out, as most squares have no land for any. */
+    private boolean isTaken(int squareX, int squareZ, int chunkX, int chunkZ) {
+        int turn = turn(squareX, squareZ);
+        for (int i = 0; i < BESIDE; i++) {
+            int x = squareX + i % 3 - 1;
+            int z = squareZ + i / 3 - 1;
+            Site site = turn(x, z) < turn ? squares.at(x, z) : null;
             if (site != null && site.isWithin(placement.apart(), chunkX, chunkZ)) {
                 return true;
             }
@@ -98,11 +97,14 @@ final class WildernessSites {
         return false;
     }
 
-    /** The cheapest questions come first: most squares are in other lands. */
+    private boolean isWild(int chunkX, int chunkZ) {
+        return lands.climateRegion(lands.probe(SectionPos.sectionToBlockCoord(chunkX, 8), SectionPos.sectionToBlockCoord(chunkZ, 8))) == GielinorRegion.WILDERNESS;
+    }
+
     private boolean isGood(int chunkX, int chunkZ) {
         int middleX = SectionPos.sectionToBlockCoord(chunkX, 8);
         int middleZ = SectionPos.sectionToBlockCoord(chunkZ, 8);
-        return lands.climateRegion(lands.probe(middleX, middleZ)) == GielinorRegion.WILDERNESS && !placement.isByOthers(state, chunkX, chunkZ)
-                && ground.find(middleX, middleZ) != null;
+        return !placement.isByOthers(state, chunkX, chunkZ)
+                && ground.get().find(middleX, middleZ) != null;
     }
 }

@@ -33,6 +33,9 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     /** Mud in the bog has boards if so many columns of the path in a square of this side around it are water. */
     private static final int AROUND = 5;
     private static final int WET_AROUND = 6;
+    /** So far beyond the chunk its columns look for that, and the width of all that they see. */
+    private static final int RIM = AROUND / 2;
+    private static final int WIDE = FootpathChunk.SIDE + 2 * RIM;
     /** The ground's height along a path is the mean of that at so many places to each side, so many blocks apart. */
     private static final int SAMPLES = 3;
     private static final int APART = 2;
@@ -45,11 +48,11 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     private static final int APRON = -11;
     private static final int LUMBRIDGE = 260;
 
-    /** For each column of a chunk, the closest path: how far away it is and where on it that is. */
+    /** For each column of a chunk and {@link #RIM} beyond it, the closest path: how far away it is and where on it that is. */
     private static final class Lines {
-        private final double[] away = new double[COLUMNS];
-        private final double[] along = new double[COLUMNS];
-        private final FootpathLine[] lines = new FootpathLine[COLUMNS];
+        private final double[] away = new double[WIDE * WIDE];
+        private final double[] along = new double[WIDE * WIDE];
+        private final FootpathLine[] lines = new FootpathLine[WIDE * WIDE];
         private final int minX;
         private final int minZ;
 
@@ -64,14 +67,19 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
 
+        /** Where a column of the chunk is in here. */
+        static int place(int column) {
+            return (column / FootpathChunk.SIDE + RIM) * WIDE + column % FootpathChunk.SIDE + RIM;
+        }
+
         private void measure(FootpathLine line, int point) {
             double reach = NARROW + WIDER + EDGE;
             double[] xs = line.xs();
             double[] zs = line.zs();
-            int west = Math.max(0, Mth.floor(Math.min(xs[point], xs[point + 1]) - reach) - minX);
-            int east = Math.min(FootpathChunk.SIDE - 1, Mth.floor(Math.max(xs[point], xs[point + 1]) + reach) - minX);
-            int north = Math.max(0, Mth.floor(Math.min(zs[point], zs[point + 1]) - reach) - minZ);
-            int south = Math.min(FootpathChunk.SIDE - 1, Mth.floor(Math.max(zs[point], zs[point + 1]) + reach) - minZ);
+            int west = Math.max(-RIM, Mth.floor(Math.min(xs[point], xs[point + 1]) - reach) - minX);
+            int east = Math.min(FootpathChunk.SIDE - 1 + RIM, Mth.floor(Math.max(xs[point], xs[point + 1]) + reach) - minX);
+            int north = Math.max(-RIM, Mth.floor(Math.min(zs[point], zs[point + 1]) - reach) - minZ);
+            int south = Math.min(FootpathChunk.SIDE - 1 + RIM, Mth.floor(Math.max(zs[point], zs[point + 1]) + reach) - minZ);
             for (int z = north; z <= south; z++) {
                 for (int x = west; x <= east; x++) {
                     keep(line, point, x, z);
@@ -81,7 +89,7 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
 
         private void keep(FootpathLine line, int point, int x, int z) {
             double distance = Footpaths.away(line, point, minX + x + 0.5, minZ + z + 0.5);
-            int column = z * FootpathChunk.SIDE + x;
+            int column = (z + RIM) * WIDE + x + RIM;
             if (distance < away[column]) {
                 double part = Footpaths.part(line, point, minX + x + 0.5, minZ + z + 0.5);
                 double position = Mth.lerp(part, line.along()[point], line.along()[point + 1]);
@@ -120,20 +128,46 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         FootpathChunk chunk = new FootpathChunk(level, SectionPos.sectionToBlockCoord(chunkX), SectionPos.sectionToBlockCoord(chunkZ));
-        List<FootpathCrossing> crossings = stretches.stream().flatMap(stretch -> stretch.line().spans().stream()).map(Span::crossing).distinct().toList();
-        crossings.forEach(crossing -> FootpathBridge.build(chunk, crossing));
+        List<FootpathCrossing> crossings = crossings(stretches);
+        for (int i = 0; i < crossings.size(); i++) {
+            FootpathBridge.build(chunk, crossings.get(i));
+        }
         Lines near = new Lines(chunk.minX, chunk.minZ, stretches);
         // Before the path covers any of it.
         boolean[] isPool = pools(chunk, near);
         for (int column = 0; column < COLUMNS; column++) {
             int x = chunk.minX + column % FootpathChunk.SIDE;
             int z = chunk.minZ + column / FootpathChunk.SIDE;
-            if (near.lines[column] != null && crossings.stream().noneMatch(crossing -> FootpathBridge.covers(crossing, x, z)) && !isBuilt(structures, x, z)) {
+            if (near.lines[Lines.place(column)] != null && !isCrossing(crossings, x, z) && !isBuilt(structures, x, z)) {
                 tread(chunk, lands, near, column, isPool);
             }
         }
         FootpathMarks.place(chunk, lands, structures, stretches);
         return true;
+    }
+
+    /** All crossings of some paths, each once. */
+    private static List<FootpathCrossing> crossings(List<Stretch> stretches) {
+        List<FootpathCrossing> found = new ArrayList<>();
+        for (int i = 0; i < stretches.size(); i++) {
+            List<Span> spans = stretches.get(i).line().spans();
+            for (int k = 0; k < spans.size(); k++) {
+                FootpathCrossing crossing = spans.get(k).crossing();
+                if (!found.contains(crossing)) {
+                    found.add(crossing);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static boolean isCrossing(List<FootpathCrossing> crossings, int x, int z) {
+        for (int i = 0; i < crossings.size(); i++) {
+            if (FootpathBridge.covers(crossings.get(i), x, z)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether a structure stands there. The castle's surroundings are for {@link FootpathChunk#isLand} to tell. */
@@ -142,9 +176,10 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void tread(FootpathChunk chunk, GielinorLands lands, Lines near, int column, boolean[] isPool) {
-        FootpathLine line = near.lines[column];
-        double along = near.along[column];
-        double away = near.away[column];
+        int place = Lines.place(column);
+        FootpathLine line = near.lines[place];
+        double along = near.along[place];
+        double away = near.away[place];
         int x = chunk.minX + column % FootpathChunk.SIDE;
         int z = chunk.minZ + column / FootpathChunk.SIDE;
         double strength = isRamp(line, along) ? 1 : line.strength(along);
@@ -166,7 +201,7 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
             wade(chunk, blocks, x, top, z, away, biome == GielinorBiome.MORYTANIA_SWAMP);
         } else if (FootpathChunk.isLand(ground, x, z)) {
             int height = (int) Math.round(grade(chunk, line, along));
-            if (biome == GielinorBiome.MORYTANIA_SWAMP && height <= FootpathLand.WATER && top - height <= CUT && isAmongPools(isPool, column)) {
+            if (biome == GielinorBiome.MORYTANIA_SWAMP && height <= FootpathLand.WATER && top - height <= CUT && isAmongPools(isPool, place)) {
                 bridgeMud(chunk, blocks, x, top, z, away);
                 return;
             }
@@ -238,26 +273,31 @@ final class FootpathFeature extends Feature<NoneFeatureConfiguration> {
         return blocks.slab().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
     }
 
-    /** For each column that a path is close to, whether there is water on it. */
+    /**
+     * For each column that a path is close to, whether there is water on it: in this chunk as it is, and beyond it as the bare terrain has it. A path may
+     * already lie in the chunk there, or not yet.
+     */
     private static boolean[] pools(FootpathChunk chunk, Lines near) {
-        boolean[] isPool = new boolean[COLUMNS];
-        for (int column = 0; column < COLUMNS; column++) {
-            int x = chunk.minX + column % FootpathChunk.SIDE;
-            int z = chunk.minZ + column / FootpathChunk.SIDE;
-            int top = near.lines[column] == null ? FootpathChunk.NONE : chunk.top(x, z);
-            isPool[column] = top != FootpathChunk.NONE && FootpathChunk.isWater(chunk.get(x, top, z));
+        boolean[] isPool = new boolean[WIDE * WIDE];
+        for (int place = 0; place < isPool.length; place++) {
+            int x = chunk.minX + place % WIDE - RIM;
+            int z = chunk.minZ + place / WIDE - RIM;
+            isPool[place] = near.lines[place] != null && (chunk.has(x, z) ? isPool(chunk, x, z)
+                    : chunk.level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > chunk.level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
         }
         return isPool;
     }
 
-    /** Whether much of the path around a column is water, as far as the chunk goes. */
-    private static boolean isAmongPools(boolean[] isPool, int column) {
+    private static boolean isPool(FootpathChunk chunk, int x, int z) {
+        int top = chunk.top(x, z);
+        return top != FootpathChunk.NONE && FootpathChunk.isWater(chunk.get(x, top, z));
+    }
+
+    /** Whether much of the path around a column of the chunk is water. */
+    private static boolean isAmongPools(boolean[] isPool, int place) {
         int wet = 0;
         for (int i = 0; i < AROUND * AROUND; i++) {
-            int x = column % FootpathChunk.SIDE + i % AROUND - AROUND / 2;
-            int z = column / FootpathChunk.SIDE + i / AROUND - AROUND / 2;
-            boolean isInside = x >= 0 && z >= 0 && x < FootpathChunk.SIDE && z < FootpathChunk.SIDE;
-            wet += isInside && isPool[z * FootpathChunk.SIDE + x] ? 1 : 0;
+            wet += isPool[place + (i / AROUND - RIM) * WIDE + i % AROUND - RIM] ? 1 : 0;
         }
         return wet >= WET_AROUND;
     }

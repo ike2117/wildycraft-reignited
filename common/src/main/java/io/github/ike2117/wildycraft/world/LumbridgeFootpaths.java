@@ -13,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
  * One that cannot is left out.
  */
 final class LumbridgeFootpaths {
+    /** They go before all others. */
+    static final long RANK = Long.MIN_VALUE;
     private static final int DIRECTIONS = 40;
     private static final double FROM = 260;
     private static final double TO = 1200;
@@ -75,7 +77,7 @@ final class LumbridgeFootpaths {
             fork(west, goals, others);
         }
         FootpathLine main = west == null ? east : west;
-        return main == null ? null : Footpath.of(Long.MIN_VALUE, 0, main, west == null ? List.of() : others);
+        return main == null ? null : Footpath.of(RANK, 0, main, west == null ? List.of() : others);
     }
 
     /** The first points of the way on from the far bank's paving, or null if there is a dock instead of a bridge. */

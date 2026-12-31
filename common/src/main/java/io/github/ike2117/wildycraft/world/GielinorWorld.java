@@ -136,11 +136,16 @@ public final class GielinorWorld {
         LifecycleEvent.SERVER_LEVEL_LOAD.register(GielinorWorld::check);
     }
 
-    /** Says at the start what every chunk would fail with later. */
+    /** Says at the start what every chunk would fail with later, and has Gielinor's footpaths ready to be worked out. */
     private static void check(ServerLevel level) {
         String problem = GielinorLands.problem(level);
         if (problem != null) {
             WildycraftMod.LOGGER.error("{}: {}", level.dimension(), problem);
+            return;
+        }
+        GielinorLands lands = GielinorLands.find(level);
+        if (lands != null) {
+            lands.footpaths(level);
         }
     }
 }

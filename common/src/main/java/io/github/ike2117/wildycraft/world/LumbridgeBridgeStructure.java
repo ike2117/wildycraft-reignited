@@ -10,7 +10,6 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -116,19 +115,15 @@ public final class LumbridgeBridgeStructure extends Structure {
     private static final class Land {
         private static final int UNKNOWN = Integer.MIN_VALUE;
 
-        private final ChunkGenerator generator;
-        private final RandomState state;
+        private final GroundCells ground;
         private final LumbridgeSite site;
         private final BlockPos anchor;
-        private final LevelHeightAccessor heightAccessor;
         private final Long2IntMap heights = new Long2IntOpenHashMap();
 
         Land(ChunkGenerator generator, RandomState state, LevelHeightAccessor world, LumbridgeSite site) {
-            this.generator = generator;
-            this.state = state;
+            this.ground = new GroundCells(generator, state, LumbridgeCastleStructure.aboveWater(world));
             this.site = site;
             this.anchor = LumbridgeCastleStructure.anchor(site);
-            this.heightAccessor = LumbridgeCastleStructure.aboveWater(world);
             this.heights.defaultReturnValue(UNKNOWN);
         }
 
@@ -138,9 +133,8 @@ public final class LumbridgeBridgeStructure extends Structure {
             if (cached != UNKNOWN) {
                 return cached;
             }
-            int found = generator.getFirstOccupiedHeight(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
-                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z), Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor,
-                    state) - LumbridgeSite.SURFACE;
+            int found = ground.height(anchor.getX() + LumbridgeBridgePlan.worldX(site.river(), x, z),
+                    anchor.getZ() + LumbridgeBridgePlan.worldZ(site.river(), x, z)) - 1 - LumbridgeSite.SURFACE;
             heights.put(key, found);
             return found;
         }

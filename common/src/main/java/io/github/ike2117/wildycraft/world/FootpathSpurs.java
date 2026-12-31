@@ -16,6 +16,8 @@ import org.jetbrains.annotations.Nullable;
 final class FootpathSpurs {
     /** As far as one goes. With half a structure, that is less than the 8 chunks within which a chunk knows of those. */
     private static final int FARTHEST = 80;
+    /** How far from a chunk a path may be that has a way off it into that. */
+    static final int REACH = FARTHEST + SectionPos.SECTION_SIZE;
     private static final int CLOSEST = 8;
     /** Structures count with 12 blocks around them, and a way ends this far inside of that. */
     private static final int INSIDE = 9;
@@ -32,7 +34,7 @@ final class FootpathSpurs {
 
     /** Whether there is a path so close to a chunk that it or a way off it may be in that. */
     static boolean mayReach(Footpaths paths, int chunkX, int chunkZ) {
-        return !paths.around(chunkX, chunkZ, FARTHEST + SectionPos.SECTION_SIZE).isEmpty();
+        return !paths.around(chunkX, chunkZ, REACH).isEmpty();
     }
 
     static List<Stretch> around(WorldGenLevel level, Footpaths paths, NearbyStructures structures) {
