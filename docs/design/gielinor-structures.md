@@ -130,6 +130,8 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
   the square and most of what is around it. The structure set has the spacing of vanilla's villages, but few places pass all of that.
 - **Which houses.** The pool `village/misthalin/houses` has 87 draws, as that of vanilla's plains, with 4 for the church and 10 for nothing. A house whose
   ground is too steep or too wet is left out afterwards, and a village with fewer than six houses is none.
+- **Room between them.** The game may set houses wall to wall, which can shut a player in between them, so where two would touch, the smaller one is left
+  out as well. That costs one house in ten. A margin in the templates would do it too, but the church would then fit in fewer places.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground.
 - **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
 - **The church** has open floor and a place for a villager, for a monk who is still to come.

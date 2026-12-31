@@ -136,6 +136,25 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
         return pieces.stream().filter(piece -> name(piece).equals(WAYSTONE)).toList();
     }
 
+    /**
+     * Houses that have no free block between them and another building, be it only at their corners. A player could get shut in there. What the Waystones mod
+     * adds is open on all sides, and so is the square's edge, so those two may touch.
+     */
+    List<String> touching() {
+        List<House> houses = houses();
+        List<PoolElementStructurePiece> others = new ArrayList<>(waystones());
+        others.add(square().piece());
+        List<String> found = new ArrayList<>();
+        for (House house : houses) {
+            BoundingBox box = house.box();
+            others.stream().filter(other -> box.intersects(other.getBoundingBox().minX() - 1, other.getBoundingBox().minZ() - 1,
+                    other.getBoundingBox().maxX() + 1, other.getBoundingBox().maxZ() + 1))
+                    .forEach(other -> found.add(house.name() + " at " + box.getCenter().toShortString() + " touches " + name(other)));
+            others.add(house.piece());
+        }
+        return found;
+    }
+
     Optional<House> church() {
         return houses().stream().filter(house -> house.name().equals(CHURCH)).findFirst();
     }

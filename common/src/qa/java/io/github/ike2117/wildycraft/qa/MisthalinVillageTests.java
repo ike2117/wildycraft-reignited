@@ -90,6 +90,7 @@ final class MisthalinVillageTests {
             if (village.houses().size() < FEWEST_HOUSES) {
                 flaws.add("a village at " + village.spot() + " has only " + village.houses().size() + " houses");
             }
+            village.touching().forEach(pair -> flaws.add("in the village at " + village.spot() + ", " + pair));
             MisthalinVillage other = MisthalinVillage.plan(level, state, seed, chunk, plains, any -> true);
             if (other != null) {
                 vanilla.add(other);

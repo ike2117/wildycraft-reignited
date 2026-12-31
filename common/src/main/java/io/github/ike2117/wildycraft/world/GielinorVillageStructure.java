@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.compat.VillageWaystones;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -37,8 +38,8 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 /**
  * A village of Gielinor. Its pieces are joined at random like those of vanilla's villages, but it only begins where the land is dry and even enough for
- * a square and some lanes, away from Lumbridge, and a house is left out where the ground is too steep or too wet for it. {@link VillageGround} finishes
- * what the pieces have placed.
+ * a square and some lanes, away from Lumbridge, and a house is left out where the ground is too steep or too wet for it, or where it would touch another
+ * building. {@link VillageGround} finishes what the pieces have placed.
  */
 public final class GielinorVillageStructure extends Structure {
     /** From the middle to where a piece may end. With the 12 blocks around it that the game shapes, this has to stay within 8 chunks. */
@@ -172,28 +173,67 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * Takes over the pieces of a village but for the houses that have no good ground, and whoever would have appeared in those. None if few are left.
-     * The building of the Waystones mod is always kept, as in vanilla's villages, and is not one of the houses.
+     * Takes over the pieces of a village but for the houses that have no good ground or no room, and whoever would have appeared in those. None if few are
+     * left. The building of the Waystones mod is always kept, as in vanilla's villages, and is not one of the houses.
      */
     private static void keep(GroundCells land, int sea, GenerationStub stub, StructurePiecesBuilder builder) {
         List<StructurePiece> pieces = stub.getPiecesBuilder().build().pieces();
-        List<StructurePiece> kept = new ArrayList<>();
+        List<StructurePiece> houses = houses(land, sea, pieces);
+        if (houses.size() < FEWEST_HOUSES) {
+            return;
+        }
         List<BoundingBox> left = new ArrayList<>();
-        int houses = 0;
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
             BoundingBox box = piece.getBoundingBox();
-            boolean isHouse = i > 0 && isRigid(piece) && box.getXSpan() > SMALL && !isWaystone(piece);
-            if (isHouse && !fits(land, sea, box)) {
+            if (isHouse(pieces, i) && !houses.contains(piece)) {
                 left.add(box);
             } else if (left.stream().noneMatch(house -> house.isInside(box.minX(), box.minY(), box.minZ()))) {
-                kept.add(piece);
-                houses += isHouse ? 1 : 0;
+                builder.addPiece(piece);
             }
         }
-        if (houses >= FEWEST_HOUSES) {
-            kept.forEach(builder::addPiece);
+    }
+
+    /**
+     * The houses that stay. The game may set two buildings wall to wall, which can shut a player in between them, as each is only open at its own edge. So
+     * where there is no free block between two houses, the larger one stays, such as the church, and none stays that touches the square or a waystone's
+     * building. Those two are open on all sides and may touch each other.
+     */
+    private static List<StructurePiece> houses(GroundCells land, int sea, List<StructurePiece> pieces) {
+        List<StructurePiece> asked = new ArrayList<>();
+        List<BoundingBox> standing = new ArrayList<>();
+        for (int i = 0; i < pieces.size(); i++) {
+            StructurePiece piece = pieces.get(i);
+            if (isHouse(pieces, i)) {
+                asked.add(piece);
+            } else if (isBuilding(piece)) {
+                standing.add(piece.getBoundingBox());
+            }
         }
+        asked.sort(Comparator.comparingInt(house -> -house.getBoundingBox().getXSpan() * house.getBoundingBox().getZSpan()));
+        List<StructurePiece> houses = new ArrayList<>();
+        for (StructurePiece house : asked) {
+            BoundingBox box = house.getBoundingBox();
+            if (standing.stream().noneMatch(other -> touches(box, other)) && fits(land, sea, box)) {
+                houses.add(house);
+                standing.add(box);
+            }
+        }
+        return houses;
+    }
+
+    /** Whether no free block is between two buildings, be it only at their corners, however high they stand. */
+    private static boolean touches(BoundingBox one, BoundingBox other) {
+        return one.intersects(other.minX() - 1, other.minZ() - 1, other.maxX() + 1, other.maxZ() + 1);
+    }
+
+    /** The first piece is the square. */
+    private static boolean isHouse(List<StructurePiece> pieces, int index) {
+        return index > 0 && isBuilding(pieces.get(index)) && !isWaystone(pieces.get(index));
+    }
+
+    private static boolean isBuilding(StructurePiece piece) {
+        return isRigid(piece) && piece.getBoundingBox().getXSpan() > SMALL;
     }
 
     private static boolean fits(GroundCells land, int sea, BoundingBox box) {
