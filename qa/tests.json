@@ -956,6 +956,15 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.wilderness_density",
+      "tags": [
+        "worldgen-map",
+        "wilderness"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.crater_shapes",
       "tags": [
         "worldgen-chunks",

@@ -99,6 +99,7 @@ final class QaTests {
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);
+        tests.put("gielinor.wilderness_density", server.get("gielinor.wilderness_density")::run);
         tests.put("gielinor.crater_shapes", server.get("gielinor.crater_shapes")::run);
         tests.put("gielinor.molten_craters", server.get("gielinor.molten_craters")::run);
         tests.put("gielinor.crater_order", server.get("gielinor.crater_order")::run);

@@ -47,12 +47,6 @@ final class WildernessLandmarkTests {
     private static final int VIEW = 8;
     /** So many of each kind are looked at block by block. */
     private static final int VISITED = 3;
-    /**
-     * How many there are on as much of the Wilderness as one has on average, give or take one world's chance. That is some 2 or 3 obelisks. Keeps are 5 to 7 in
-     * most Wildernesses of that size, but more by this count: it leaves out rivers and mixed borders, and small pieces of the land have one each.
-     */
-    private static final Map<WildernessLandmark.Kind, double[]> RATES = Map.of(WildernessLandmark.Kind.OBELISK, new double[] {1.4, 3.9},
-            WildernessLandmark.Kind.KEEP, new double[] {6, 11});
     /** So many Wildernesses' worth of land has to be there to count on, and so many percent of the places picked for keeps have one: those know the land. */
     private static final double ENOUGH = 3;
     private static final int STANDING = 75;
@@ -232,7 +226,7 @@ final class WildernessLandmarkTests {
             ServerLevel level = GielinorMap.level(q);
             List<WildernessLandmark> all = WildernessLandmark.all(level);
             List<WildernessLandmark> own = all.stream().filter(each -> each.kind() == kind).toList();
-            areFrequent(q, level, kind, own);
+            areInBothParts(q, level, kind, own);
             QaContext.check(own.size() >= VISITED, "only " + own);
             own.forEach(each -> fitsItsPlace(level, each));
             areApart(level, all);
@@ -244,15 +238,14 @@ final class WildernessLandmarkTests {
         });
     }
 
-    /** Neither too many nor too few, and in both parts of the Wilderness. */
-    private static void areFrequent(QaContext q, ServerLevel level, WildernessLandmark.Kind kind, List<WildernessLandmark> own) {
+    /** Some in both parts of the Wilderness. {@link WildernessDensityTests} looks at how many one Wilderness has. */
+    private static void areInBothParts(QaContext q, ServerLevel level, WildernessLandmark.Kind kind, List<WildernessLandmark> own) {
         long volcanic = own.stream().filter(each -> WildernessLandmark.isVolcanic(level, each.spot().x(), each.spot().z())).count();
         double land = WildernessLandmark.wildernesses(level, kind);
         double rate = own.size() / land;
         q.note(String.format(Locale.ROOT, "%d on the land of %.1f Wildernesses, so %.1f on one, %d of all in its volcanic part. The closest: %s", own.size(), land,
                 rate, volcanic, own.stream().limit(6).toList()));
-        double[] rates = RATES.get(kind);
-        QaContext.check(land >= ENOUGH && rate >= rates[0] && rate <= rates[1], rate + " on a Wilderness, from the land of " + land);
+        QaContext.check(land >= ENOUGH, "only the land of " + land + " Wildernesses");
         QaContext.check(volcanic > 0 && volcanic < own.size(), volcanic + " of " + own.size() + " are in the volcanic part");
     }
 

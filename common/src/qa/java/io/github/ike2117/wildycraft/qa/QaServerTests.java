@@ -52,6 +52,7 @@ final class QaServerTests {
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);
+        tests.put("gielinor.wilderness_density", WildernessDensityTests::density);
         tests.put("gielinor.crater_shapes", GielinorWastelandTests::craterShapes);
         tests.put("gielinor.molten_craters", GielinorWastelandTests::moltenCraters);
         tests.put("gielinor.crater_order", CraterOrderTests::sameInAnyOrder);

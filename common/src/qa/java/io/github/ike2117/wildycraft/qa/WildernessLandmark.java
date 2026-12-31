@@ -123,7 +123,7 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
         return spacing(placement(level, kind));
     }
 
-    private static int spacing(StructurePlacement placement) {
+    static int spacing(StructurePlacement placement) {
         return placement instanceof WildernessPlacement spread ? spread.spacing() : ((RandomSpreadStructurePlacement) placement).spacing();
     }
 
@@ -136,13 +136,11 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
     static List<ChunkPos> chosen(ServerLevel level, Kind kind) {
         StructurePlacement placement = placement(level, kind);
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
-        int spacing = spacing(placement);
         List<ChunkPos> chosen = new ArrayList<>();
         for (int x = -kind.squares; x < kind.squares; x++) {
             for (int z = -kind.squares; z < kind.squares; z++) {
-                ChunkPos chunk = placement instanceof WildernessPlacement spread ? spread.chunk(state, x, z)
-                        : ((RandomSpreadStructurePlacement) placement).getPotentialStructureChunk(level.getSeed(), x * spacing, z * spacing);
-                if (chunk != null && placement.isStructureChunk(state, chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4)) {
+                ChunkPos chunk = chosen(placement, state, x, z);
+                if (chunk != null) {
                     chosen.add(chunk);
                 }
             }
@@ -150,7 +148,15 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
         return chosen;
     }
 
-    private static StructurePlacement placement(ServerLevel level, Kind kind) {
+    /** The chunk that is picked in one square of the grid, in a world of any seed, or null. */
+    static ChunkPos chosen(StructurePlacement placement, ChunkGeneratorStructureState state, int squareX, int squareZ) {
+        int spacing = spacing(placement);
+        ChunkPos chunk = placement instanceof WildernessPlacement spread ? spread.chunk(state, squareX, squareZ)
+                : ((RandomSpreadStructurePlacement) placement).getPotentialStructureChunk(state.getLevelSeed(), squareX * spacing, squareZ * spacing);
+        return chunk != null && placement.isStructureChunk(state, chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4) ? chunk : null;
+    }
+
+    static StructurePlacement placement(ServerLevel level, Kind kind) {
         ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id(kind.set));
         //? if >=26.1 {
         StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(key);
