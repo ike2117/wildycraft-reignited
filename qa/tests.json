@@ -133,6 +133,40 @@
       ]
     },
     {
+      "id": "prayer.monk_workplace",
+      "tags": [
+        "prayer",
+        "altars",
+        "village"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "prayer.monk_trades",
+      "tags": [
+        "prayer",
+        "items"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "prayer.monk_zombie",
+      "tags": [
+        "prayer"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "prayer.monk_look",
+      "tags": [
+        "prayer",
+        "visuals"
+      ],
+      "screenshots": [
+        "prayer-monk.png"
+      ]
+    },
+    {
       "id": "equipment.scythe_mechanics",
       "tags": [
         "scythe",
@@ -982,6 +1016,15 @@
       "tags": [
         "village",
         "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.misthalin_church_monk",
+      "tags": [
+        "village",
+        "prayer"
       ],
       "side": "server",
       "screenshots": []

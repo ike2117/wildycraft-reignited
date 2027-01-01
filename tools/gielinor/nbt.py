@@ -1,15 +1,15 @@
 """Writes the game's binary NBT format, as much of it as structure templates need.
 
-A dict is a compound, a list a list of one kind of thing, a str a string and an int an int.
+A dict is a compound, a list a list of one kind of thing, a str a string, an int an int and a float a double.
 """
 import gzip
 import struct
 
-END, INT, STRING, LIST, COMPOUND = 0, 3, 8, 9, 10
+END, INT, DOUBLE, STRING, LIST, COMPOUND = 0, 3, 6, 8, 9, 10
 
 
 def kind(value):
-    for number, known in ((INT, int), (STRING, str), (LIST, list), (COMPOUND, dict)):
+    for number, known in ((INT, int), (DOUBLE, float), (STRING, str), (LIST, list), (COMPOUND, dict)):
         if isinstance(value, known) and not isinstance(value, bool):
             return number
     raise TypeError("no NBT for %r" % (value,))
@@ -26,6 +26,8 @@ def payload(value):
     found = kind(value)
     if found == INT:
         return struct.pack(">i", value)
+    if found == DOUBLE:
+        return struct.pack(">d", value)
     if found == STRING:
         return text(value)
     if found == LIST:

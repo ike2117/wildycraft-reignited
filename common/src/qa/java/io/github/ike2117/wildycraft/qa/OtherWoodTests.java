@@ -173,6 +173,9 @@ final class OtherWoodTests {
         BlockState state = block.defaultBlockState();
         BlockState like = oak.defaultBlockState();
         QaContext.check(!(block instanceof PrayerAltarBlock altar) || altar.tier() == PrayerAltarBlock.Tier.OAK, name + " is another altar");
+        if (block instanceof PrayerAltarBlock) {
+            MonkTests.isJobSite(block);
+        }
         List<String> missing = oak.builtInRegistryHolder().tags().filter(tag -> !block.builtInRegistryHolder().is(tag))
                 .map(tag -> tag.location().toString())
                 // Every Compat's library notes there which wood a block is of.

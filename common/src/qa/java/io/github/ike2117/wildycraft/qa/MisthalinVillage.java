@@ -46,7 +46,7 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
     /** What the Waystones mod adds, which is no house. */
     static final String WAYSTONE = "waystone";
     /** Squares of their grid to each side of the middle in which one is looked for. */
-    private static final int SQUARES = 8;
+    private static final int SQUARES = 16;
 
     /**
      * To be called before several threads plan villages at once. 1.20.1 fills some tables when they are first needed: how jigsaw blocks turn, and where those of

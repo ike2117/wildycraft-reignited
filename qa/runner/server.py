@@ -27,7 +27,7 @@ SERVER_PROPERTIES = {
     "simulation-distance": "4",
     "spawn-monsters": "false",
     "spawn-animals": "false",
-    "spawn-npcs": "false",
+    "spawn-npcs": "true",  # 1.20.1 and 1.21.1 remove every villager that ticks without it
     "difficulty": "peaceful",
     "max-tick-time": "-1",
     "pause-when-empty-seconds": "-1",

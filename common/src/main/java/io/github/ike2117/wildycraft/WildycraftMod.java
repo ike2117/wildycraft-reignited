@@ -9,6 +9,7 @@ import io.github.ike2117.wildycraft.equipment.ScytheCommands;
 import io.github.ike2117.wildycraft.equipment.ScytheTargetOverrides;
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
 import io.github.ike2117.wildycraft.equipment.net.ScytheNetwork;
+import io.github.ike2117.wildycraft.prayer.MonkVillager;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
@@ -86,6 +87,7 @@ public final class WildycraftMod {
         // After the blocks above, by whose order trees that meet are merged.
         GielinorWood.register();
         WoodenAltars.register();
+        MonkVillager.register();
         ForinthryStone.register();
         ObeliskBlocks.register();
         VillageBlocks.register();

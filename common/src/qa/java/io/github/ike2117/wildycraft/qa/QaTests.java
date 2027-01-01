@@ -29,6 +29,10 @@ final class QaTests {
         tests.put("prayer.combat", PrayerTests::combat);
         tests.put("prayer.bonus", PrayerItemTests::bonus);
         tests.put("prayer.potions", PrayerItemTests::potions);
+        tests.put("prayer.monk_workplace", MonkTests::workplace);
+        tests.put("prayer.monk_trades", MonkTests::trades);
+        tests.put("prayer.monk_zombie", MonkTests::zombie);
+        tests.put("prayer.monk_look", MonkTests::look);
         tests.put("equipment.scythe_mechanics", EquipmentTests::scytheMechanics);
         tests.put("equipment.scythe_crits", ScytheCritTests::crits);
         tests.put("equipment.scythe_sizes", ScytheSizeTests::sizes);
@@ -102,6 +106,7 @@ final class QaTests {
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
         tests.put("gielinor.misthalin_village_plans", server.get("gielinor.misthalin_village_plans")::run);
         tests.put("gielinor.misthalin_village_lanes", server.get("gielinor.misthalin_village_lanes")::run);
+        tests.put("gielinor.misthalin_church_monk", server.get("gielinor.misthalin_church_monk")::run);
         tests.put("gielinor.monster_rooms", server.get("gielinor.monster_rooms")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);

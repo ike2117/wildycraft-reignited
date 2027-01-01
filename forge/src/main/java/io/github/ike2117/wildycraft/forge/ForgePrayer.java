@@ -3,6 +3,8 @@ package io.github.ike2117.wildycraft.forge;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.forge.mixin.CapabilityProviderInvoker;
 import io.github.ike2117.wildycraft.equipment.MeleeCrit;
+import io.github.ike2117.wildycraft.prayer.MonkTrades;
+import io.github.ike2117.wildycraft.prayer.MonkVillager;
 import io.github.ike2117.wildycraft.prayer.PrayerBonus;
 import io.github.ike2117.wildycraft.prayer.PrayerCombat;
 import io.github.ike2117.wildycraft.prayer.PrayerContent;
@@ -31,6 +33,7 @@ import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.village.VillagerTradesEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
@@ -62,6 +65,13 @@ public final class ForgePrayer {
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onCurioChange);
         modEventBus.addListener(ForgePrayer::onAttributeModification);
         MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onItemAttributes);
+        MinecraftForge.EVENT_BUS.addListener(ForgePrayer::onVillagerTrades);
+    }
+
+    private static void onVillagerTrades(VillagerTradesEvent event) {
+        if (event.getType() == MonkVillager.profession()) {
+            MonkTrades.addTo(event.getTrades());
+        }
     }
 
     /** Players get the Prayer bonus and melee crit chance attributes (base 0); equipment raises or lowers it. */

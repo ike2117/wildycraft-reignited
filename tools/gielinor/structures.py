@@ -71,12 +71,12 @@ def ours():
 OURS = ours()
 
 
-def template(cells, inside, data, anchor=None, jigsaws=None, corners=None):
+def template(cells, inside, data, anchor=None, jigsaws=None, corners=None, residents=None):
     """A template from {(x, y, z): block}. Columns that are inside are cleared up to the top, and others keep the land's blocks.
 
     Returns the template and the corner that the positions count from. The anchor's column is the one that the place picked for
     a structure is about, however it is turned. Pieces that others join have jigsaws instead: {position: (block, data)}. The corners say how
-    large a piece is that has more room than blocks."""
+    large a piece is that has more room than blocks. Residents are the entities in it: {position: data}."""
     jigsaws = jigsaws or {}
     cells = {**cells, **{pos: block for pos, (block, _) in jigsaws.items()}}
     low, high = corners or ([min(p[i] for p in cells) for i in range(3)], [max(p[i] for p in cells) for i in range(3)])
@@ -94,8 +94,10 @@ def template(cells, inside, data, anchor=None, jigsaws=None, corners=None):
         if more:
             entry["nbt"] = more
         written.append(entry)
+    entities = [{"pos": [x - low[0] + 0.5, float(y - low[1]), z - low[2] + 0.5], "blockPos": [x - low[0], y - low[1], z - low[2]], "nbt": about}
+                for (x, y, z), about in (residents or {}).items()]
     return {"DataVersion": DATA_VERSION, "size": [high[i] - low[i] + 1 for i in range(3)],
-            "palette": [split(block) for block in palette], "blocks": written, "entities": []}, low
+            "palette": [split(block) for block in palette], "blocks": written, "entities": entities}, low
 
 
 def pool(*pieces):
@@ -310,11 +312,11 @@ def keep():
 def village():
     # Its place is up to GielinorVillageStructure in Java. Its mobs are those of any village, so it has no spawn_overrides.
     made = {}
-    for name, (cells, jigsaws, corners, loot) in misthalin_village.pieces().items():
+    for name, (cells, jigsaws, corners, loot, residents) in misthalin_village.pieces().items():
         data = {"%s_wall_banner[facing=%s]" % ("minecraft:blue", side): CASTLE_CLOTH for side in ("north", "south", "west", "east")}
         if loot:
             data.update({"minecraft:chest[facing=%s]" % side: chest_of(loot) for side in ("north", "south", "west", "east")})
-        made["misthalin_village/" + name], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners)
+        made["misthalin_village/" + name], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners, residents=residents)
     return {
         "templates": made,
         "pools": misthalin_village.pools(),

@@ -10,11 +10,12 @@ import net.minecraft.world.level.ChunkPos;
  * frame is drawn.
  */
 final class GielinorChunks implements AutoCloseable {
-    /** Chunks take real time to generate, and in lockstep many ticks pass meanwhile. The test's deadline is the real limit. */
-    private static final int PATIENCE = 6_000;
-    /** How far a ticket reaches around its chunk: that chunk alone is finished, or it also ticks and the ones beside it are finished. */
+    /** Chunks take real time to generate, and in lockstep many ticks pass meanwhile, a thousand a second on a server. The test's deadline is the real limit. */
+    private static final int PATIENCE = 120_000;
+    /** How far a ticket reaches around its chunk: that chunk alone is finished, or it also ticks and the ones beside it are finished, or its mobs move, too. */
     private static final int FINISHED = 0;
     private static final int TICKING = 1;
+    private static final int LIVING = 2;
 
     private final QaServerContext q;
     private final int west;
@@ -40,6 +41,11 @@ final class GielinorChunks implements AutoCloseable {
     /** All chunks within so many blocks of a place, in which blocks and fluids tick, and those beside them. */
     static GielinorChunks ticking(QaServerContext q, GielinorMap.Spot middle, int blocks) {
         return new GielinorChunks(q, middle, blocks, TICKING).load();
+    }
+
+    /** The same, but mobs move as well. The game stops that some time after the last player has gone, unless {@link ServerLevel#resetEmptyTime} is called. */
+    static GielinorChunks living(QaServerContext q, GielinorMap.Spot middle, int blocks) {
+        return new GielinorChunks(q, middle, blocks, LIVING).load();
     }
 
     private GielinorChunks load() {
