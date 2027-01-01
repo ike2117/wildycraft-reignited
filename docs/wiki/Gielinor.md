@@ -318,17 +318,17 @@ within 3,300 blocks of the middle of the map.
 
 ## Fremennik villages
 
-Villages of dark timber and slate stand in the Fremennik Icelands, wherever the ground is even enough. Their steep roofs end
-in crossed horns and dragon heads. They are put together like [those of Misthalin](#misthalin-villages): a market with a fire and a bell
-below a roof with four gables, lanes with lamps, and at least six houses. `/locate structure wildycraft:fremennik_village`
+Villages of low log houses stand in the Fremennik Icelands, wherever the ground is even enough. Their shallow roofs of boards end
+in crossed horns. They are put together like [those of Misthalin](#misthalin-villages): a market with open stalls around a fire,
+lanes with lamps, and at least six houses. All of their wood is spruce. `/locate structure wildycraft:fremennik_village`
 points to the closest. In about one world in three there is none within 3,300 blocks of the middle of the map.
 
 - **The people.** Villagers dressed for the snow, an iron golem and often a cat.
-- **The stave shrine.** About half of all villages have one, and none has two. In this tall hall of staves, roof
-  upon roof, stands a [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager
+- **The shrine.** About half of all villages have one, and none has two. At the end of this long hall with beasts on its
+  ridge and two fires before its door stands a [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager
   beside it usually becomes a [Monk](Prayer.md#monk).
-- **The other houses.** An open smithy, a seer's lodge, a smokehouse for fish, a furrier's hall, a quarry shed with a crane,
-  longhouses around a hearth and low huts below turf. Their chests hold what those of Misthalin do, with the fish, the furs and
+- **The other houses.** An open smithy, a seer's round lodge, a smokehouse with racks of fish, a furrier's longhouse, a quarry shed with a crane,
+  houses around a hearth and small huts with thatch. Their chests hold what those of Misthalin do, with the fish, the furs and
   the spruce of the north, and nothing better than iron.
 - **Abandoned villages.** About one in fifty, as in the [desert](#kharidian-desert-villages): only zombie villagers, no doors, no
   lights, and plenty of cobwebs.

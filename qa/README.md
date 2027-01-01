@@ -416,8 +416,8 @@ light, zombies in the clothes of the desert that do not vanish, one of them the 
 notes those that have one, but only eight in 300 have one with a sanctuary this close, so raise its `SEEDS` for a while. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
 
 `gielinor.fremennik_village_plans`, `fremennik_village_lanes`, `fremennik_shrine_monk`, `fremennik_villages` and `fremennik_abandoned_village` check the same of the villages of the Fremennik, with the tag
-`fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs should be dark
-with snow on ridges and hoods only, each gable should end in its horns, and no sky should show inside where a roof meets a wall.
+`fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs of boards should be
+free of snow but for their horns, thatch should have only patches of it, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

@@ -345,7 +345,7 @@ def furrier():
     for x in (-5, 4):
         b.set(x, 1, 4, "barrel[facing=up]")
     for x in (-3, 1):
-        b.set(x, 3, 4, HUNG) if b.has(x, 4, 4) else None
+        b.set(x, 3, 4, HUNG)
     # Inside: the loom, the bench for arrows, furs and two beds.
     for x in (-4, 2):
         b.fill(x, 5, (-2, 1), log("z"))
@@ -410,7 +410,7 @@ def quarry_shed():
     for x in (3, 4):
         b.set(x, 1, 0, "wood_fence")
     b.fill((3, 4), 2, 0, BARK % "x")
-    b.set(2, 4, 1, HUNG) if b.has(2, 5, 1) else b.set(2, 4, 2, log())
+    b.set(2, 4, 1, HUNG)
     # Timber in front.
     b.tread((-5, 6), (3, 6))
     b.firewood((-5, -2), 1, (4, 5), "x")
@@ -496,7 +496,7 @@ def turf_hut():
     b.bed(-1, 1, -3, "west")
     b.set(1, 1, -3, "barrel[facing=up]")
     b.set(2, 1, -2, "chest[facing=west]")
-    b.set(3, 1, 2, "crafting_table") if (3, 2) in room else b.set(2, 1, 2, "crafting_table")
+    b.set(3, 1, 2, "crafting_table")
     b.set(3, 1, 0, stairs("wood", "east"))
     b.fill((0, 1), 1, (-1, 0), "brown_carpet")
     b.set(-3, 1, 0, "barrel[facing=up]")

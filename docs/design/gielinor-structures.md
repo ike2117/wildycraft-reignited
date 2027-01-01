@@ -198,20 +198,23 @@ its own for vanilla's desert.
 ## The villages of the Fremennik
 
 The same again in the snow. `tools/gielinor/fremennik_village.py` has the pieces, `fremennik_buildings.py` the houses, and `fremennik_drawing.py` what they are drawn
-with: spruce with its bark, dark stone, and steep roofs of slate with horned gables. They differ from the others in this:
+with. They look like Rellekka and Neitiznot in Old School RuneScape: low houses of rough upright logs below shallow roofs of boards, whose ends cross like horns. All
+of their wood is spruce, as no other tree grows there. They differ from the others in this:
 
 - **Where.** In `fremennik_icelands`, one place in every 28 x 28 chunks. In 48 worlds that gave 101 villages, 0.73 for each square kilometer of that land. In 33 of
   the worlds there is one within 3,300 blocks of the middle, and in 17 within 2,000. Over 192 worlds it is 383 villages, and two worlds in three have one that close.
   They have 15 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
-- **Snow.** `SnowCover` sweeps it off stone, so the paving is of andesite and stone, and the snow that is left on it lies in patches. Stairs and bottom slabs stay bare, so
-  the slopes of the roofs are dark and only ridges and hoods are white. `VillageGround` knows snow as ground, and what shows between steps is tuff and not earth.
-- **Roofs.** A step of a roof that runs through a wall leaves a gap, as it only fills half of its block. Where a smaller roof meets a wall, put a whole block there.
-- **The stave shrine** is their church: a Gilded altar below three roofs and a turret, 36 blocks high, in 51% of villages (383 plans, 26.1.2), and its Monk.
-  The candles stand right beside the altar, as others do not count.
-- **Looks that can be switched.** `ROOF` in `fremennik_drawing.py` lays turf on the roofs of the houses instead of slate, and `LOGS` in `fremennik_village.py` bares the beams
-  between the posts. Run the generator after a change.
-- **A trial closer to Rellekka.** `LOOK = "RELLEKKA"` in `fremennik_drawing.py` swaps the hearth house, the turf hut and the market for those of `fremennik_rellekka.py`: log walls, a
-  low roof of boards, straw and plain cloth. It is off. The roof's dark boards are dark oak, and the edge of the cloth is birch.
+- **The houses** differ by their shape. The shrine is a hall with aisles, the smithy has a low room beside a high open forge, the smokehouse is of crossed logs with a
+  louver, the furrier's roof comes down over a gallery, the quarry shed has a single slope, and the hearth house turns its gable to the lane. The seer's house and the
+  small hut (still called `turf_hut` in its files) are round and have thatch.
+- **Snow.** It lies neither on stairs nor on bottom slabs, so roofs are of those in turns, and rise by half a block for each course. `VillageGround` knows snow as ground,
+  sets houses on slopes on piles of logs, and raises lanes with logs and spruce stairs.
+- **Thatch** is mostly dirt path, which has the color of old straw, frayed sides and no snow on it, with hanging roots along its edge. Hay was tried and looked like
+  yellow stripes, and alone in the mix like single blocks. Nothing of it burns, so the seer has an open fire.
+- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. On the tables they are stone buttons on packed ice. There is no block
+  that looks like a heap of fish.
+- **The shrine** is their church: a Gilded altar at the end of the longest hall, 14 blocks high, in 54% of villages (55 of 101 plans, 26.1.2), and its Monk. Its files are
+  called `stave_shrine`. The candles stand right beside the altar, as others do not count.
 
 **Abandoned villages** are made as in the desert, with `zombie_fremennik`, and as often.
 
@@ -240,7 +243,7 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
 | Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
 | Done | `kharidian_desert` | Villages | Large | The same for the desert, with camels, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some sanctuaries |
-| Done | `fremennik_icelands` | Villages | Large | The same for the north, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some stave shrines |
+| Done | `fremennik_icelands` | Villages | Large | The same for the north, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some shrines |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |
