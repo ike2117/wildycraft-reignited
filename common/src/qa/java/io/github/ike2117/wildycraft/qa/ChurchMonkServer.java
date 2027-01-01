@@ -33,6 +33,8 @@ final class ChurchMonkServer {
     /** When villagers work, and how long the Monk may take to begin. A day has 24000 ticks. */
     private static final int WORKING_HOURS = 2000;
     private static final int PATIENCE = 1200;
+    /** Saved villagers load in real time, during which a server runs many ticks. The test's deadline is the real limit. */
+    private static final int LOADING = 120_000;
     /** A villager's first steps are random. Some hop onto the altar, about one in ten, and then forget it for a while. So one of so many villages has to do. */
     private static final int VILLAGES = 3;
 
@@ -77,6 +79,7 @@ final class ChurchMonkServer {
         // The whole village is there before anybody moves, as it is when a player comes to one.
         try (GielinorChunks land = GielinorChunks.finished(q, village.spot(), REACH + AROUND);
                 GielinorChunks life = GielinorChunks.living(q, village.spot(), REACH)) {
+            q.waitServer("the people of the village", LOADING, () -> villagers(level, village).size() >= MisthalinVillageServer.planned(village));
             long begin = q.host.ticks();
             boolean found = false;
             while (!found && q.host.ticks() - begin < PATIENCE) {
