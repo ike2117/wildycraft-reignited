@@ -177,7 +177,7 @@ final class WaystonesVillageTests {
         try {
             q.server(() -> start(level, FREQUENT));
             Shares frequent = shares(q, level, kind, places, 1);
-        q.note("frequent, " + frequent.text(kind));
+            q.note("frequent, " + frequent.text(kind));
             QaContext.check(frequent.our() >= NEARLY_ALL, "not in every village, " + frequent.text(kind));
             q.server(() -> start(level, DISABLED));
             hasNone(q, level, kind, places);

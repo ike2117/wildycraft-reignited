@@ -272,7 +272,7 @@ final class VillagePlan {
     /** Whether the ground of a lane is dry, and nowhere a cliff, nor between it and the other lanes. */
     private boolean isWalkable(List<VillageSlopes.Place> ground, BoundingBox box) {
         return !VillageSlopes.isWet(ground, sea) && !VillageSlopes.isTooSteep(ground, ground)
-                && placed.stream().noneMatch(other -> VillageSlopes.isNear(box, other.box()) && VillageSlopes.isTooSteep(ground, other.ground()));
+                && placed.stream().noneMatch(other -> other.isLane() && VillageSlopes.isNear(box, other.box()) &&VillageSlopes.isTooSteep(ground, other.ground()));
     }
 
     /** From each end of a lane to where it meets the others, or to the far side if there are no others. */

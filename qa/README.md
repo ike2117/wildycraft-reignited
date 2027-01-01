@@ -179,7 +179,7 @@ error and 130 on interruption.
   thread. That should be 0, and a test that fails after it says so.
 - The runner allows 240 seconds for the first test to start. Use
   `--test-timeout` (default 120 seconds between test events) and
-  `--target-timeout` (default 1200 seconds per client, where all pictures take up to 900) to change the other
+  `--target-timeout` (default 1800 seconds per client, where a full run takes up to about 1300) to change the other
   limits. Each test also has a 110-second deadline inside the game.
 - Passing clients discard their worlds. Failed clients keep their game
   folders. Copy anything you want to keep out of `build/` before a clean.
