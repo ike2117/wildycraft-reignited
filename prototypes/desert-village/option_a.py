@@ -1,7 +1,7 @@
-"""A: a trading town under ribbed turquoise domes, with wind towers and lattice balconies. Palm. Fronts look south; see common.py."""
+"""A: a trading town under ribbed turquoise domes, with wind towers and screened balconies. Palm. Fronts look south; see common.py."""
 import math
 
-from common import HUNG, LANTERN, ROD, TEAL, WAYS, WAYSTONE, WEATHERED, Blocks, arch, full, inward, lattice, log, octo, rim, slab, stairs, star
+from common import DAY, HUNG, LANTERN, ROD, TEAL, WAYS, WAYSTONE, WEATHERED, Blocks, arch, full, inward, log, octo, rim, screen, slab, stairs, star
 
 WOOD = "palm"
 GROUND = ("sand", "sandstone", "sandstone", "sandstone", "smooth_sandstone_stairs[facing=north]")
@@ -9,14 +9,19 @@ STONE = "smooth_sandstone"
 TILE = TEAL
 
 
-def ribbed(rib, x, y, z):
-    return TEAL if rib else WEATHERED
+def ribbed(cx, cz):
+    """Eight ribs that run up a dome without a break and taper towards its point, over older copper between them."""
+    def kind(x, z):
+        along, across = sorted((abs(x - cx), abs(z - cz)))
+        away = math.hypot(along, across)
+        straight = along <= (1 if away > 5.6 else 0.5)
+        slanted = across - along <= (1 if away > 4.6 else 0)
+        return TEAL if straight or slanted or away < 1.5 else WEATHERED
+    return kind
 
 
-def onion(r):
-    """A profile that swells over its drum and ends in a point."""
-    return [(0, r), (0.16 * r, 1.1 * r), (0.42 * r, 1.17 * r), (0.72 * r, 1.12 * r), (1.0 * r, 0.96 * r), (1.25 * r, 0.7 * r), (1.5 * r, 0.38 * r),
-            (1.8 * r, 0.14 * r), (2.05 * r, 0.0)]
+def plain(x, z):
+    return TEAL
 
 
 def finial(b, x, y, z, gold=True):
@@ -42,10 +47,11 @@ def wind_tower(b, cx, cz, y, high, vent=4):
     """A tall shaft whose open slots catch the wind, with the ends of its beams showing."""
     b.fill((cx - 1, cx + 1), (y, y + high), (cz - 1, cz + 1), b.lime)
     low = y + high - vent
+    b.carve(cx, (low, low + vent - 2), cz)
     for side, (dx, dz) in WAYS.items():
         x, z = cx + dx, cz + dz
         for yy in range(low, low + vent - 1):
-            b.set(x, yy, z, lattice("x" if dz else "z"))
+            b.set(x, yy, z, screen(side))
         b.set(x + dx, low - 2, z + dz, log("x" if dx else "z"))
     for dx in (-1, 1):
         for dz in (-1, 1):
@@ -114,8 +120,8 @@ def square():
         b.set(x, 6, z, stairs(STONE, inward(x, z), "top"))
     for x, z in octo(4) - octo(3):
         b.put(x, 6, z, full(STONE))
-    b.dome(0, 0, 7, onion(3.3), ribbed, 1.2, 8, solid=4.5, upright=3)
-    finial(b, 0, 7 + 5, 0)
+    b.round_dome(0, 0, 7, [(2.5, "under"), (3.5, None), (2.5, "stairs"), (1.5, "stairs"), (0.5, "stairs"), (0.5, None)], ribbed(0, 0))
+    finial(b, 0, 13, 0)
     b.fill((-2, 2), 6, 0, log("x"))
     b.set(0, 5, 0, "bell[attachment=ceiling,facing=north]")
     for x, z in ((2, 2), (-2, 2), (2, -2), (-2, -2)):
@@ -159,7 +165,7 @@ def sanctuary():
                 b.set(x, 8, z, full(STONE))
     for z in (-4, -1, 2):
         for s in (-1, 1):
-            b.fill(s * hx, (5, 6), z, lattice("z"))
+            b.fill(s * hx, (5, 6), z, screen("east" if s > 0 else "west"))
             b.set(s * hx, 7, z, "chiseled_sandstone")
     for s in (-1, 1):
         for z in (z0, z1):
@@ -183,15 +189,16 @@ def sanctuary():
                     b.fill(x, (11, 12), z, star("x" if dx == 0 else "z"))
                 elif 1 in (abs(dx), abs(dz)) or abs(dx) == abs(dz):
                     b.fill(x, (11, 12), z, "smooth_quartz" if abs(dx) != abs(dz) else "yellow_stained_glass")
-    b.dome(0, -1, 14, onion(5.6), ribbed, 1.35, 8, solid=8.6, upright=5)
-    finial(b, 0, 14 + 9, -1)
+    b.round_dome(0, -1, 14, [(5.5, "under"), (6.5, None), (6.5, None), (6.5, None), (5.5, "stairs"), (5.5, None), (4.5, "stairs"), (3.5, "stairs"),
+                             (2.5, "slab"), (0.5, "stairs"), (0.5, None)], ribbed(0, -1))
+    finial(b, 0, 25, -1)
     # Small domes at the corners.
     for x in (-5, 5):
         for z in (-6, 4):
             if (x, z) != (-5, 4):
                 b.fill(x, (10, 11), z, full(STONE))
-                b.dome(x, z, 12, [(0, 1.2), (0.6, 1.5), (1.5, 1.2), (2.5, 0.3)], TEAL, 9)
-                b.set(x, 14, z, ROD) if not b.has(x, 14, z) else b.set(x, 15, z, ROD)
+                b.round_dome(x, z, 12, [(0.5, "under"), (0.5, "stairs"), (0.5, None)], plain)
+                b.set(x, 15, z, ROD)
     # Three arches in front: the one in the middle is tall.
     b.carve((-5, 7), (1, 7), (z1 + 1, 10))
     b.fill((-5, 7), (1, 7), 9, lambda x, y, z: b.sandstone(x, y, z) if y < 5 else b.lime(x, y, z))
@@ -202,7 +209,7 @@ def sanctuary():
             b.set(x, 7, 10, stairs(STONE, "north", "top"))
     b.arch("x", 9, (1, 8), arch(0, 1.5, 4.2, 3.2), STONE, (-3, 3), 1)
     b.arch("x", 9, (1, 6), arch(5, 1.5, 3.2, 2.2), STONE, (3, 7))
-    b.fill(-4, (2, 4), 9, lattice("x"))
+    b.fill(-4, (2, 4), 9, screen("south"))
     b.set(-4, 5, 9, "chiseled_sandstone")
     b.fill(7, (1, 7), (6, 8), lambda x, y, z: b.sandstone(x, y, z))
     b.arch("z", 7, (1, 6), arch(7, 1.5, 3.2, 1.8), STONE, (6, 8))
@@ -296,9 +303,9 @@ def sanctuary():
             b.set(tx + dx, y, tz + dz, full(STONE) if y == 8 else TEAL)
     b.ground([(tx + dx, tz + dz) for dx, dz in octo(2)], "sandstone")
     for y in (11, 12):
-        b.set(tx, y, tz + 2, lattice("x"))
-        b.set(tx + 2, y, tz, lattice("z"))
-        b.set(tx, y, tz - 2, lattice("x"))
+        b.set(tx, y, tz + 2, screen("south"))
+        b.set(tx + 2, y, tz, screen("east"))
+        b.set(tx, y, tz - 2, screen("north"))
     for dx, dz in (p for p in octo(3) - octo(1) if tx + p[0] >= -10):
         b.put(tx + dx, 16, tz + dz, stairs(STONE, inward(dx, dz), "top") if (dx, dz) in rim(octo(3)) else full(STONE))
     for dx, dz in octo(1):
@@ -313,8 +320,8 @@ def sanctuary():
         b.set(tx + dx, 20, tz + dz, full(STONE))
     b.fill((tx - 1, tx + 1), 20, (tz - 1, tz + 1), "wood_planks")
     b.set(tx, 19, tz, "bell[attachment=ceiling,facing=north]")
-    b.dome(tx, tz, 21, onion(2.2), ribbed, 9, 8, upright=2)
-    finial(b, tx, 21 + 3, tz, False)
+    b.round_dome(tx, tz, 21, [(1.5, "under"), (1.5, "stairs"), (0.5, "stairs"), (0.5, None)], ribbed(tx, tz))
+    finial(b, tx, 25, tz, False)
     b.fill(tx - 1, (1, 16), tz, "ladder[facing=east]")
     b.carve(-6, (1, 2), 8)
     b.carve(-5, (1, 2), 8)
@@ -323,13 +330,13 @@ def sanctuary():
     b.fill((6, 10), 5, (-4, 0), full(STONE))
     b.fill((7, 9), 0, (-3, -1), "smooth_sandstone")
     wall = {p: v for p, v in b.blocks.items() if p[0] <= 6}
-    b.dome(8, -2, 6, [(0, 2.0), (0.8, 2.3), (1.8, 1.9), (2.8, 1.0), (3.6, 0.2)], TEAL, 9)
+    b.round_dome(8, -2, 6, [(2.5, None), (1.5, "stairs"), (0.5, "stairs"), (0.5, None)], plain)
     b.blocks.update(wall)
-    finial(b, 8, 8, -2, False)
+    finial(b, 8, 10, -2, False)
     b.carve(6, (1, 2), -2)
     b.door(6, 1, -2, "east")
-    b.set(10, 3, -2, lattice("z"))
-    b.set(8, 2, -4, lattice("x"))
+    b.set(10, 3, -2, screen("east"))
+    b.set(8, 2, -4, screen("north"))
     b.set(9, 1, -3, "brewing_stand")
     b.set(7, 1, -3, "chest[facing=south]")
     b.set(9, 1, -1, "lectern[facing=west]")
@@ -339,7 +346,7 @@ def sanctuary():
 
 
 def house_trade():
-    """A merchant's house: a shop behind two arches, a lattice balcony above its door, a wind tower, and a small dome over its stairs."""
+    """A merchant's house: a shop behind two arches, a screened balcony above its door, a wind tower, and a small dome over its stairs."""
     b = Blocks(21)
     xs, zs = (-5, 5), (-5, 3)
     b.fill(xs, 0, zs, "sandstone")
@@ -360,18 +367,18 @@ def house_trade():
     b.door(0, 1, 3, "north")
     b.set(0, 3, 3, star("x"))
     b.pots((-3, 2, 3, "pot"), (-2, 2, 3, "cactus"), (4, 2, 3, "bush"))
-    # The balcony: a box of carved screens on brackets.
+    # The balcony: a box of pierced screens on brackets, set back in their frames.
     b.fill((-2, 2), 6, (4, 5), "wood_planks")
     for x in (-2, 2):
         b.fill(x, (7, 9), 5, log())
         b.set(x, 5, 4, stairs("wood", "north", "top"))
-        b.set(x, 8, 4, lattice("z"))
+        b.set(x, 8, 4, screen("west" if x > 0 else "east"))
         b.set(x, 7, 4, "wood_planks")
         b.set(x, 9, 4, "wood_planks")
     b.set(0, 5, 4, stairs("wood", "north", "top"))
     for x in (-1, 0, 1):
         b.set(x, 7, 5, "wood_planks")
-        b.set(x, 8, 5, lattice("x"))
+        b.set(x, 8, 5, screen("north"))
         b.set(x, 9, 5, "wood_planks")
     for x in range(-3, 4):
         b.set(x, 10, 6, stairs(TEAL, "north"))
@@ -389,11 +396,11 @@ def house_trade():
     b.fill((-2, 2), 11, 3, full(STONE))
     b.fill((-1, 1), 12, 3, slab(STONE))
     # Windows.
-    for x, z, axis in ((5, 0, "z"), (5, -3, "z"), (-5, -1, "z"), (-2, -5, "x"), (1, -5, "x")):
-        b.fill(x, (7, 8), z, lattice(axis))
+    for x, z, out in ((5, 0, "east"), (5, -3, "east"), (-5, -1, "west"), (-2, -5, "north"), (1, -5, "north")):
+        b.fill(x, (7, 8), z, screen(out))
         b.set(x, 9, z, TILE)
     for z in (-3, 0):
-        b.set(5, 3, z, lattice("z"))
+        b.set(5, 3, z, screen("east"))
     # Beam ends under the roof.
     for z in (-4, -1, 2):
         b.set(6, 10, z, log("x"))
@@ -401,8 +408,8 @@ def house_trade():
     wind_tower(b, 4, -4, 11, 8)
     # The head of the ladder, under a small dome.
     b.shell((-4, -2), (-4, -2), (11, 13), b.lime)
-    b.dome(-3, -3, 14, [(0, 1.7), (0.7, 2.1), (1.6, 1.8), (2.6, 1.0), (3.6, 0.2)], TEAL, 9)
-    finial(b, -3, 16, -3, False)
+    b.round_dome(-3, -3, 14, [(1.5, "under"), (1.5, "stairs"), (0.5, "stairs"), (0.5, None)], plain)
+    finial(b, -3, 18, -3, False)
     b.carve(-2, (11, 12), -3)
     b.drop(-3, 11, -3)
     b.fill(-3, (1, 10), -4, "ladder[facing=south]")
@@ -445,20 +452,18 @@ def house_small():
         for z in zs:
             b.set(x, 7, z, full(STONE))
             b.set(x, 8, z, slab(STONE))
-    b.dome(-1.5, -2.5, 6, [(0, 3.7), (1.2, 3.9), (2.4, 3.6), (3.5, 2.9), (4.5, 1.8), (5.3, 0.8), (6, 0.1)], ribbed, 1.3, 8, solid=4.3, upright=2)
+    b.round_dome(-1.5, -2.5, 6, [(4, None), (4, None), (3, "stairs"), (3, None), (2, "stairs"), (1, "stairs")], ribbed(-1.5, -2.5))
     b.fill((-2, -1), 12, (-3, -2), slab(TEAL))
-    for p in ((-2, 11, -3), (-1, 11, -3), (-2, 11, -2), (-1, 11, -2)):
-        b.put(*p, full(TEAL))
     # The door under a pointed arch, and windows.
     b.fill((-3, 0), (1, 5), 1, full(STONE))
     b.carve(-1, (1, 2), 1)
     b.door(-1, 1, 1, "north")
     b.set(-1, 3, 1, star("x"))
-    b.set(-3, 3, 1, lattice("x"))
-    b.set(1, 3, 1, lattice("x"))
+    b.set(-3, 3, 1, screen("south"))
+    b.set(1, 3, 1, screen("south"))
     for z in (-4, -1):
-        b.fill(2, (2, 3), z, lattice("z"))
-        b.fill(-5, (2, 3), z, lattice("z"))
+        b.fill(2, (2, 3), z, screen("east"))
+        b.fill(-5, (2, 3), z, screen("west"))
     for z in (-5, -3, -1):
         b.set(-6, 5, z, log("x"))
     # The kitchen beside it, flat, with a short wind tower.
@@ -470,7 +475,7 @@ def house_small():
     for dx, dz in ((3, -6), (5, -6), (6, -5), (6, -3), (3, -2), (5, -2)):
         b.set(dx, 5, dz, slab(STONE))
     wind_tower_small(b, 5, -5)
-    b.set(6, 2, -3, lattice("z"))
+    b.set(6, 2, -3, screen("east"))
     # Inside.
     b.bed(-3, 1, -5, "west", "cyan")
     b.bed(-3, 1, -3, "west", "red")
@@ -512,7 +517,7 @@ def wind_tower_small(b, cx, cz):
             for y in range(4, 10):
                 middle = 0 in (dx, dz)
                 if middle and (dx or dz) and y in (7, 8):
-                    b.set(cx + dx, y, cz + dz, lattice("x" if dz else "z"))
+                    b.set(cx + dx, y, cz + dz, screen(next(w for w, d in WAYS.items() if d == (dx, dz))))
                 else:
                     b.set(cx + dx, y, cz + dz, full(STONE) if y in (6, 9) else b.lime)
     b.fill((cx - 1, cx + 1), 10, (cz - 1, cz + 1), slab(TEAL))
@@ -530,5 +535,16 @@ def palm(high):
     return b.blocks
 
 
+# Close pictures of the domes, and of the pierced screens.
+MORE = (
+    ("9_dome", "sanctuary", (25, 19.5, -17), (0, 19.3, -23), 42, DAY),
+    ("10_dome_high", "sanctuary", (16, 27, -6), (0, 18.5, -23), 46, DAY),
+    ("11_square_dome", "square", (8.5, 8.5, 11), (0, 9.5, 0), 50, DAY),
+    ("12_bell_tower", "sanctuary", (-18, 22, -4), (-7.5, 20, -14.5), 50, DAY),
+    ("13_small_dome", "house_small", (-24, 10.5, 30), (-14.2, 8.3, 19.5), 52, DAY),
+    ("14_stair_dome", "house_trade", (4.5, 19, 9), (16.3, 16.3, 19), 56, DAY),
+    ("15_healer_dome", "sanctuary", (19, 8.5, -14), (7.5, 8.2, -24), 56, DAY),
+    ("16_balcony", "house_trade", (0.5, 8.5, 25.5), (9.5, 8, 18.8), 56, DAY),
+)
 TREES = {(-17, -7): palm(7), (24, 5): palm(6), (-22, 7): palm(5)}
 BUILDINGS = {"square": square, "sanctuary": sanctuary, "house_trade": house_trade, "house_small": house_small}

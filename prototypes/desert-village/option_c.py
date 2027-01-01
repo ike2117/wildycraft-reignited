@@ -1,7 +1,7 @@
 """C: a white shrine town of lotus columns, blue and gold friezes, water, and deep red loggias. Mangrove. Fronts look south; see common.py."""
 import math
 
-from common import HUNG, LANTERN, WAYS, WAYSTONE, Blocks, full, inward, lattice, log, octo, rim, slab, stairs, star
+from common import HUNG, LANTERN, WAYS, WAYSTONE, Blocks, full, inward, log, octo, rim, slab, stairs, star
 
 WOOD = "mangrove"
 GROUND = ("sand", "sandstone", "sandstone", "sandstone", "smooth_sandstone_stairs[facing=north]")
@@ -100,7 +100,7 @@ def square():
     for s in (-1, 1):
         lotus(b, 2 * s, 2, 2, 6, 2.5)
         lotus(b, 2 * s, -2, 2, 6, 2.5)
-    b.fill((-1, 1), 8, (-1, 1), lattice())
+    b.fill((-1, 1), 8, (-1, 1), "iron_bars")
     b.fill((-1, 1), 7, 0, log("x"))
     b.set(0, 6, 0, log("y"))
     b.set(0, 5, 0, "bell[attachment=ceiling,facing=north]")
@@ -256,8 +256,8 @@ def sanctuary():
     b.shell((5, 9), (-10, -6), (3, 9), lambda x, y, z: "cut_sandstone" if y < 5 else full(WHITE))
     b.carve((6, 8), (3, 9), (-9, -7))
     for y in (5, 6):
-        b.set(9, y, -8, lattice("z"))
-        b.set(7, y, -6, lattice("x"))
+        b.set(9, y, -8, "iron_bars")
+        b.set(7, y, -6, "iron_bars")
     b.drop(4, 4, -8)
     b.set(4, 3, -8, full(WHITE))
     b.carve(5, (4, 5), -8)
@@ -321,7 +321,7 @@ def house_trade():
     b.carve(0, (7, 8), 1)
     b.door(0, 7, 1, "north")
     for m in (-3, 3):
-        b.fill((m - 1, m), (8, 9), 1, lattice("x"))
+        b.fill((m - 1, m), (8, 9), 1, "iron_bars")
     b.set(0, 9, 1, star("x"))
     # The roof: wide and red, with a turned-up edge.
     b.fill((-5, 5), 11, (-5, 5), "wood_planks")
@@ -346,13 +346,13 @@ def house_trade():
     b.fill(-4, (1, 12), -4, "ladder[facing=south]")
     for z in (-3, 0):
         for x, y in ((5, 8), (5, 9), (-5, 8), (-5, 9)):
-            b.set(x, y, z, lattice("z"))
+            b.set(x, y, z, "iron_bars")
         b.set(5, 10, z, BLUE)
         b.set(-5, 10, z, BLUE)
         b.set(5, 3, z, star("z"))
     for x in (-2, 2):
-        b.set(x, 8, -5, lattice("x"))
-        b.set(x, 9, -5, lattice("x"))
+        b.set(x, 8, -5, "iron_bars")
+        b.set(x, 9, -5, "iron_bars")
     # Inside.
     b.set(-1, 1, -4, "loom[facing=south]")
     b.set(0, 1, -4, "loom[facing=south]")
@@ -399,7 +399,7 @@ def house_small():
     b.tip(cx, 8, cz, GOLD)
     b.carve((cx - 1, cx + 1), 6, (cz - 1, cz + 1))
     for dx, dz in WAYS.values():
-        b.fill(cx + 3 * dx, (2, 3), cz + 3 * dz, lattice("x" if dz else "z"))
+        b.fill(cx + 3 * dx, (2, 3), cz + 3 * dz, "iron_bars")
     # The kitchen beside it, under a red roof with deep eaves.
     b.shell((1, 5), (-5, 0), (0, 4), lambda x, y, z: "cut_sandstone" if y < 2 else full(WHITE))
     b.fill((2, 4), 0, (-4, -1), STONE)
@@ -413,7 +413,7 @@ def house_small():
     b.fill((3, 5), 6, (-5, 0), slab("wood"), put=True)
     b.set(5, 2, -2, star("z"))
     b.set(5, 2, -3, star("z"))
-    b.set(3, 2, -5, lattice("x"))
+    b.set(3, 2, -5, "iron_bars")
     # The door, between two columns.
     b.carve(cx, (1, 2), cz + 3)
     b.door(cx, 1, cz + 3, "north")

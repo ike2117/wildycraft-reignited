@@ -1,6 +1,6 @@
-"""Paints the two proposed blocks: textures, models and block states. shoot.py lends them to the mod for one run. Standard library only.
+"""Paints the Sandstone Star Window: textures, model and block states. shoot.py lends it to the mod for one run. Standard library only.
 
-Every block is complete alone: whole pictures of 16x16 pixels on each face, in our own drawing.
+The block is complete alone: whole pictures of 16x16 pixels on each face, in our own drawing.
 """
 import json
 import random
@@ -61,46 +61,6 @@ def carved(u, v):
     return SAND[grain(u, v, 3, 2, 3)]
 
 
-# A screen of eight-pointed stars, as wide open as stone can be: # is stone. It is the same from every side and goes on in the next block.
-SCREEN = ("################",
-          "##....####....##",
-          "#..##..##..##..#",
-          "#.####....####.#",
-          "#.####.##.####.#",
-          "#..##.####.##..#",
-          "##...##..##...##",
-          "####.#....#.####")
-SCREEN = SCREEN + SCREEN[::-1]
-
-
-def screen(u, v):
-    if SCREEN[v][u] != "#":
-        return (0, 0, 0, 0)
-    lit = v == 0 or SCREEN[v - 1][u] != "#"
-    dark = v == 15 or SCREEN[v + 1][u] != "#"
-    return SAND[4 if lit else 1 if dark else 3]
-
-
-def lattice(m):
-    """Real holes: each run of stone in the drawing is a small bar of its own, so light and shadow fall through it."""
-    textures = {"stone": m.texture("dressed_sandstone", carved), "screen": m.texture("lattice", screen)}
-    textures["particle"] = textures["stone"]
-    parts = [box((0, 0, 4), (16, 1, 12), "stone"), box((0, 15, 4), (16, 16, 12), "stone"),
-             box((0, 1, 4), (1, 15, 12), "stone"), box((15, 1, 4), (16, 15, 12), "stone")]
-    for v in range(1, 15):
-        u = 1
-        while u < 15:
-            end = u
-            while end < 15 and SCREEN[v][end] == "#":
-                end += 1
-            if end > u:
-                parts.append(box((u, 15 - v, 6), (end, 16 - v, 10), "screen", ("south", "north")))
-                edges = [s for s, on in (("west", u > 1), ("east", end < 15), ("up", True), ("down", True)) if on]
-                parts.append(box((u, 15 - v, 6), (end, 16 - v, 10), "stone", edges))
-            u = max(end, u) + 1
-    m.block("sandstone_lattice", textures, parts)
-
-
 def is_star(u, v, size, deep=0.55):
     """A star with four points, as on the cloth of the prayer altars."""
     x, y = abs(u - 7.5) / size, abs(v - 7.5) / size
@@ -130,8 +90,7 @@ def window(m):
 
 def make(assets):
     m = Maker(assets)
-    lattice(m)
     window(m)
 
 
-NAMES = ("desert_proto_sandstone_lattice", "desert_proto_star_window")
+NAMES = ("desert_proto_star_window",)

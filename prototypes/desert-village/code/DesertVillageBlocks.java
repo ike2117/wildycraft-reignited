@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Prototype only: the new blocks proposed for the desert village, whose pictures blocks.py paints. All of them are ordinary blocks that one can break. */
+/** Prototype only: the Sandstone Star Window of the desert village, whose pictures blocks.py paints. It is an ordinary block that one can break. */
 public final class DesertVillageBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(WildycraftMod.MOD_ID, Registries.BLOCK);
 
@@ -24,8 +24,6 @@ public final class DesertVillageBlocks {
     }
 
     public static void register() {
-        BLOCKS.register("desert_proto_sandstone_lattice",
-                () -> new Window(properties("desert_proto_sandstone_lattice").sound(SoundType.STONE).noOcclusion()));
         BLOCKS.register("desert_proto_star_window", () -> new Window(properties("desert_proto_star_window").sound(SoundType.GLASS).noOcclusion()));
         BLOCKS.register();
     }

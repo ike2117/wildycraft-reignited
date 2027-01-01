@@ -85,8 +85,9 @@ def star(axis="x"):
     return "desert_proto_star_window[axis=%s]" % axis
 
 
-def lattice(axis="x"):
-    return "desert_proto_sandstone_lattice[axis=%s]" % axis
+def screen(out):
+    """A pierced panel in an opening, flush with the face that looks `out`: a trapdoor that stands open."""
+    return trap(BACK[out], "bottom", True)
 
 
 LANTERN = "lantern[hanging=false]"
@@ -167,6 +168,42 @@ def inward(dx, dz):
     if abs(dx) >= abs(dz):
         return "west" if dx > 0 else "east"
     return "north" if dz > 0 else "south"
+
+
+def quarters(x, z, core):
+    """The quarters of a cell, as (east, south), that touch a cell of `core` at a side or a corner."""
+    return frozenset((i, j) for i in (0, 1) for j in (0, 1)
+                     if core & {(x + 2 * i - 1, z), (x, z + 2 * j - 1), (x + 2 * i - 1, z + 2 * j - 1)})
+
+
+def high_side(way):
+    dx, dz = WAYS[way]
+    return frozenset((i, j) for i in (0, 1) for j in (0, 1) if (i == (dx > 0) if dx else j == (dz > 0)))
+
+
+def stair_quarters(p, ways):
+    """The high quarters of a stair among others of the same half, by the game's own rule for corners."""
+    way, (dx, dz) = ways[p], WAYS[ways[p]]
+    near = {side: ways.get((p[0] + sx, p[1] + sz)) for side, (sx, sz) in WAYS.items()}
+    ahead, behind = near[way], near[BACK[way]]
+    if ahead and ahead not in (way, BACK[way]) and near[BACK[ahead]] != way:
+        return high_side(way) & high_side(ahead)
+    if behind and behind not in (way, BACK[way]) and near[behind] != way:
+        return high_side(way) | high_side(behind)
+    return high_side(way)
+
+
+def ring_of_stairs(ring, core):
+    """Which way each stair of a ring faces, so that the game joins them into an unbroken step around `core`. Where the ring has no stair
+    that would make an inner corner, a straight one is left. Also gives the places where nothing fits."""
+    order = ("east", "west", "south", "north")
+    wish = {p: quarters(p[0], p[1], core) for p in ring}
+    ways = {p: max(order, key=lambda w: len(high_side(w) & wish[p])) for p in sorted(ring)}
+    for _ in range(4):
+        for p in sorted(ring):
+            around = [p] + [q for q in ((p[0] + dx, p[1] + dz) for dx, dz in WAYS.values()) if q in ring]
+            ways[p] = min(order, key=lambda w: sum(len(stair_quarters(q, {**ways, p: w}) ^ wish[q]) for q in around))
+    return ways, sorted(p for p in ring if not (stair_quarters(p, ways) <= wish[p] and len(wish[p]) - len(stair_quarters(p, ways)) <= (len(wish[p]) == 3)))
 
 
 class Blocks:
@@ -264,6 +301,34 @@ class Blocks:
         self.shape((math.floor(cx) - most, math.ceil(cx) + most), (y, y + math.ceil(high)), (math.floor(cz) - most, math.ceil(cz) + most), inside,
                    lambda x, yy, z: kind(on(x, z), x, yy, z) if callable(kind) else kind,
                    plain=lambda yy: yy < y + upright)
+
+    def round_dome(self, cx, cz, y, layers, kind):
+        """A smooth hollow dome of whole rings, from y up. layers: (radius of its whole blocks, what goes around them). Around them go
+        "stairs" that step in, stairs "under" a bulge, a "slab", or nothing, always one block wide: a radius that changes by less
+        than a block leaves single blocks standing out. kind(x, z) gives the copper of a column."""
+        def disc(r):
+            most = math.ceil(r) + 1
+            return {(x, z) for x in range(math.floor(cx) - most, math.ceil(cx) + most + 1)
+                    for z in range(math.floor(cz) - most, math.ceil(cz) + most + 1) if math.hypot(x - cx, z - cz) <= r}
+        cores = [disc(r) for r, _ in layers] + [set()]
+        for i, (r, edge) in enumerate(layers):
+            core, ring = cores[i], disc(r + 1) - cores[i] if edge else set()
+            for x, z in core:
+                beside = {(x + dx, z + dz) for dx, dz in WAYS.values()}
+                hidden = (x, z) in cores[i + 1] and beside <= core and beside & cores[i + 1]
+                if hidden:
+                    self.drop(x, y + i, z)
+                else:
+                    self.set(x, y + i, z, full(kind(x, z)))
+            if edge == "slab":
+                for x, z in ring:
+                    self.set(x, y + i, z, slab(kind(x, z)))
+            elif edge:
+                ways, odd = ring_of_stairs(ring, core)
+                if odd:
+                    raise ValueError("the stairs at %s of a dome do not join" % odd)
+                for (x, z), way in ways.items():
+                    self.set(x, y + i, z, stairs(kind(x, z), way, "top" if edge == "under" else "bottom"))
 
     def cloth(self, xs, y, zs, colours, across="x", posts=(), lamp=None, hem=None):
         """Carpets on a lattice of wood at y, in stripes, on posts. lamp: where a lantern hangs below. hem: a last row that hangs lower."""

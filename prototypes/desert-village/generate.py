@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the designs, vanilla's village and the sheet of new blocks as lists of blocks and cameras: generate.py folder [name ...]. See README.md.
+"""Writes the designs, vanilla's village and the sheet of the new block as lists of blocks and cameras: generate.py folder [name ...]. See README.md.
 
 It stops at a second wood in a village, at a building without that wood, at a block that 26.1.2 or 1.20.1 does not have, at blocks that hang on
 nothing, at a building that is larger than its ground, and at places in one that a player does not get to or out of.
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import blocks
-from common import DAY, PADS, SHOTS, Blocks, Village, known_blocks, lattice, star
+from common import DAY, PADS, SHOTS, Blocks, Village, known_blocks, star
 
 MODULES = {"a": "option_a", "b": "option_b", "c": "option_c", "vanilla": "vanilla_ref"}
 
@@ -67,7 +67,7 @@ def village(name):
         x, z, up = getattr(option, "MONK", (2.6, -28.0, 1))
         v.mobs.append(("villager", x, z, up, "sanctuary", 30, "VillagerData:{type:desert,profession:none,level:1}"))
     moved = getattr(option, "SHOTS", {})
-    for shot in SHOTS:
+    for shot in SHOTS + getattr(option, "MORE", ()):
         if plain and shot[0][0] not in "124":
             continue
         eye, target = moved.get(shot[0], shot[2:4])
@@ -87,16 +87,16 @@ PROPS = {
 
 
 def alone():
-    """The new blocks one at a time in front, and behind them openings of one by two and two by two in the walls of the three designs."""
+    """The new block both ways in front, and behind it openings of one and two by two in the walls of the three designs."""
     v = Village("blocks", None, ("sand", "sandstone", "sandstone", "sandstone", "smooth_sandstone_stairs[facing=north]"))
     b = Blocks(9)
     b.fill((-9, 9), 0, (-5, 6), "smooth_sandstone")
-    for x, block in ((-5, lattice("z")), (-2, lattice()), (2, star()), (5, star("z"))):
+    for x, block in ((-2, star()), (2, star("z"))):
         b.set(x, 1, 3, block)
     for x, wall in ((-6, b.sandstone), (0, b.mud), (6, lambda x, y, z: "smooth_quartz" if y > 1 else "cut_sandstone")):
         b.fill((x - 2, x + 2), (1, 4), -2, wall)
-        b.fill((x - 1, x), (2, 3), -2, lattice())
-        b.fill(x + 1, (2, 3), -2, star())
+        b.set(x - 1, 2, -2, star())
+        b.fill((x, x + 1), (2, 3), -2, star())
     v.pads["square"] = b.blocks
     v.shots = [("1_alone", "square", (0.5, 3.9, 9.6), (0.5, 2.0, 0), 50, DAY)]
     v.views = [(0, 5, 11), (0, 12, 8)]

@@ -1,4 +1,8 @@
-# Kharidian desert village prototypes, round 1
+# Kharidian desert village prototypes, round 2
+
+The owner chose **A**, with its copper domes and the Sandstone Star Window, and turned down the Sandstone Lattice. B and C are rejected and only
+kept so that `generate.py` still reads them, with iron bars where their lattice was. Round 2 of A has round domes without lumps, and pierced palm
+trapdoors instead of the lattice. Round 1 is commit 29147ad7.
 
 Three designs for a village in `kharidian_desert`, in the game on real ground, for the owner to choose from. Nothing here is compiled, tested or
 shipped: it lies outside every Gradle source set. There is no worldgen, loot or recipe. The pictures are of Minecraft 26.1.2 (NeoForge) only, with
@@ -6,7 +10,7 @@ vanilla blocks that 1.20.1 has as well. Nothing is copied from RuneScape's towns
 
 | | Design | Wood |
 | --- | --- | --- |
-| **A** (recommended) | Al Kharid: pale stone and limewash, ribbed turquoise domes, wind towers, lattice balconies | palm |
+| **A** (chosen) | Al Kharid: pale stone and limewash, ribbed turquoise domes, wind towers, screened balconies | palm |
 | B | Kasbah: leaning earth walls with beam ends, horned towers, beehive domes, painted bands | acacia |
 | C | Shrine town: white lotus columns, blue and gold friezes, water, red loggias | mangrove |
 
@@ -23,17 +27,14 @@ The preview lights the candles for a moment, checks that the altar counts both (
 x 6..8, z -4..-2 from the middle of the square stays bare paving, for a village waystone of the optional mod Waystones.
 No design has a pyramid, an obelisk or an oasis pond, which are kept for other structures.
 
-## Proposed new blocks
+## The new block
 
-Two, both optional. `blocks.py` paints them and `code/DesertVillageBlocks.java` registers them for the run. Each is complete by itself, as
-`blocks_1_alone.png` shows. All three designs use both.
+One, approved. `blocks.py` paints it and `code/DesertVillageBlocks.java` registers it for the run. It is complete by itself, as
+`blocks_1_alone.png` shows.
 
 | Block | Why | Recipe to propose |
 | --- | --- | --- |
-| Sandstone Lattice (`desert_proto_sandstone_lattice`, `axis=x\|z`) | Vanilla has no pierced stone. Iron bars look like a prison, and 1.20.1 has no copper grate. | 4 sandstone in the corners, 4 sandstone slabs at the sides: 4 blocks. Also 1 from 1 sandstone in a stonecutter |
 | Sandstone Star Window (`desert_proto_star_window`, `axis=x\|z`) | The Star Window of Misthalin has a grey stone frame, which clashes with sandstone and earth. | 4 cut sandstone in the corners, 4 blue stained glass panes at the sides, a yellow one in the middle: 4 blocks |
-
-Where they are: every pierced window and wind tower vent is the lattice, and every blue window with a golden star is the star window.
 
 ## Taking the pictures again
 
@@ -51,13 +52,15 @@ village on the same ground (`vanilla_ref.py` reads it from Loom's copy of the ga
 
 - `common.py` has the ground plan, the cameras, the materials and the shapes: domes, arches and leaning walls are given as formulas, and each cell
   takes the block, stair or slab that fits best.
+- `round_dome` in `common.py` makes the domes of A from whole rings, each one block wide, with stairs that the game joins by itself. A radius that
+  changes by less than a block leaves single blocks standing out, which were the lumps of round 1.
 - `option_a.py`, `option_b.py` and `option_c.py` have the buildings.
 - `generate.py` writes the lists. It stops at a second wood in a village or a building without its wood, at a block id that 26.1.2, 1.20.1 or the
   mod does not have, at decoration that is an entity, at blocks that touch nothing, at a building beyond its ground, at something on the place of
   the waystone, and at places that a player cannot get to or out of (`walk.py`).
 - `code/DesertVillagePreview.java` sets each building at the middle height of its own ground, softens the sand around it, lays the lanes, takes
   the pictures and puts the land back. It notes each block that would not stay.
-- `shoot.py` wires that class and the new blocks into the mod and the QA harness for one run and takes them out again. It does not start if one
+- `shoot.py` wires that class and the new block into the mod and the QA harness for one run and takes them out again. It does not start if one
   of those files has changes. If it is killed, restore `QaTests.java`, `qa/tests.json`, `qa/runner/display.py` and `WildycraftNeoForge.java`
   with `git checkout`, and delete `DesertVillagePreview.java` from the QA source set, the `prototype` package in `neoforge`, `desert_village` in
   `models/block` and `textures/block`, and `blockstates/desert_proto_*.json`.

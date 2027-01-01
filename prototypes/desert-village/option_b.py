@@ -1,7 +1,7 @@
 """B: a frontier town of earth, with leaning walls, beam ends, horned towers and beehive domes. Acacia. Fronts look south; see common.py."""
 import math
 
-from common import HUNG, LANTERN, WAYS, WAYSTONE, Blocks, arch, inward, lattice, log, octo, rim, slab, stairs, star
+from common import HUNG, LANTERN, WAYS, WAYSTONE, Blocks, arch, inward, log, octo, rim, slab, stairs, star
 
 WOOD = "acacia"
 GROUND = ("sand", "sandstone", "mud_bricks", "mud_bricks", "mud_brick_stairs[facing=north]")
@@ -62,7 +62,7 @@ def slit(b, x, y, z, axis, high=2):
             p = (x + s, y + dy, z) if axis == "x" else (x, y + dy, z + s)
             if b.has(*p):
                 b.set(*p, "white_terracotta")
-    b.fill(x, (y, y + high - 1), z, lattice(axis))
+    b.fill(x, (y, y + high - 1), z, "iron_bars")
 
 
 def paving(b, x, z, edge=False):
@@ -307,7 +307,7 @@ def sanctuary():
     b.set(7, 1, 6, "chest[facing=south]")
     b.set(8, 1, 8, "lectern[facing=west]")
     b.set(7, 3, 8, HUNG)
-    b.set(9, 2, 7, lattice("z"))
+    b.set(9, 2, 7, "iron_bars")
     b.pots((9, 1, 11, "pot"), (8, 1, 11, "cactus"), (-9, 1, 11, "barrel[facing=up]"), (-8, 1, 11, "pot"))
     return b
 
@@ -378,7 +378,7 @@ def house_trade():
             beam(b, "north", 3 + t, y, -5 - r)
     for side, (dx, dz) in WAYS.items():
         for y in (11, 12):
-            b.set(3 + dx, y, -4 + dz, lattice("x" if dz else "z"))
+            b.set(3 + dx, y, -4 + dz, "iron_bars")
     # Crowns of the upper room.
     for x, z in ((-6, -5), (-6, 3), (-1, -5), (-1, 3)):
         horn(b, x + (1 if x < -3 else -1), 11, z + (1 if z < 0 else -1), 0.9, 3)
@@ -447,10 +447,10 @@ def house_small():
     b.set(-2, 5, 2, "chiseled_red_sandstone")
     b.carve((0, 1), (1, 2), -3)
     b.carve((0, 1), (1, 2), -2)
-    b.set(-2, 3, -5, lattice("x"))
-    b.set(5, 2, -3, lattice("z"))
-    b.set(-5, 3, -2, lattice("z"))
-    b.set(3, 2, -1, lattice("x"))
+    b.set(-2, 3, -5, "iron_bars")
+    b.set(5, 2, -3, "iron_bars")
+    b.set(-5, 3, -2, "iron_bars")
+    b.set(3, 2, -1, "iron_bars")
     # The round store opens to the court.
     b.carve((-3, -3), (1, 2), (3, 3))
     # Inside.
