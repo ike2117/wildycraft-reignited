@@ -145,6 +145,7 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/mixin/StructureTemplatePoolAccessor.java",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/misthalin/waystones.json",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/kharidian/waystones.json",
+            "common/src/main/resources/data/waystones/worldgen/template_pool/village/fremennik/waystones.json",
             "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
             "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
         ])
@@ -256,6 +257,20 @@ class PathSelectionTests(unittest.TestCase):
                      data + "worldgen/structure_set/kharidian_village.json",
                      data + "tags/worldgen/biome/has_structure/kharidian_village.json",
                      "common/versions/1.20.1/resources/data/wildycraft/structures/kharidian_village/streets/tee_01.nbt"):
+            sel = self.select([path])
+            self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
+
+    def test_fremennik_villages(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        for path in (data + "structure/fremennik_village/houses/stave_shrine.nbt",
+                     data + "structure/fremennik_village/zombie/houses/stave_shrine.nbt",
+                     data + "loot_table/chests/fremennik_village_shrine.json",
+                     data + "worldgen/template_pool/village/fremennik/houses.json",
+                     data + "worldgen/processor_list/street_fremennik.json",
+                     data + "worldgen/processor_list/zombie_fremennik.json",
+                     data + "worldgen/structure_set/fremennik_village.json",
+                     data + "tags/worldgen/biome/has_structure/fremennik_village.json",
+                     "common/versions/1.20.1/resources/data/wildycraft/structures/fremennik_village/streets/tee_01.nbt"):
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
 

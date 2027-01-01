@@ -5,7 +5,7 @@ import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
- * What villagers that are born in Gielinor's deserts wear, and zombie villagers that appear there. NeoForge has a data file for it, which
+ * What villagers that are born in Gielinor's deserts and in the Fremennik lands wear, and zombie villagers that appear there. NeoForge has a data file for it, which
  * {@code tools/gielinor/biomes.py} writes. Keep the two in step.
  */
 final class ForgeVillagers {
@@ -20,5 +20,7 @@ final class ForgeVillagers {
     private static void register() {
         VillagerType.registerBiomeType(GielinorBiome.KHARIDIAN_DESERT.key(), VillagerType.DESERT);
         VillagerType.registerBiomeType(GielinorBiome.KHARIDIAN_OASIS.key(), VillagerType.DESERT);
+        VillagerType.registerBiomeType(GielinorBiome.FREMENNIK_ICELANDS.key(), VillagerType.SNOW);
+        VillagerType.registerBiomeType(GielinorBiome.FREMENNIK_PEAKS.key(), VillagerType.SNOW);
     }
 }

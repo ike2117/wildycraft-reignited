@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Waystones in the villages of Gielinor, as often as in vanilla's. When a server starts, the Waystones mod adds a building of its own to the houses
  * of vanilla's villages, if its settings say so. {@link #follow} then gives the villages of Misthalin whatever those of vanilla's plains got, and
- * those of the Kharidian Desert what its desert's got. Abandoned villages have none, neither vanilla's nor ours.
+ * those of the Kharidian Desert and of the Fremennik what its desert's and its snowy ones got. Abandoned villages have none, neither vanilla's nor ours.
  *
  * <p>If that mod is set to put one in every village, it looks for a pool named {@code waystones:village/misthalin/waystones} by itself, or the same
  * for another land, and our data has them. Nothing here needs the mod.
@@ -29,7 +29,8 @@ import org.jetbrains.annotations.Nullable;
 public final class VillageWaystones {
     private static final List<Houses> VILLAGES = List.of(
             new Houses("minecraft:village/plains/houses", WildycraftMod.MOD_ID + ":village/misthalin/houses"),
-            new Houses("minecraft:village/desert/houses", WildycraftMod.MOD_ID + ":village/kharidian/houses"));
+            new Houses("minecraft:village/desert/houses", WildycraftMod.MOD_ID + ":village/kharidian/houses"),
+            new Houses("minecraft:village/snowy/houses", WildycraftMod.MOD_ID + ":village/fremennik/houses"));
     /** In the name that a piece prints, which is all that every version of the game tells about where it is from. */
     private static final String BUILDING = "[" + WaystonesRule.MOD_ID + ":village/";
 

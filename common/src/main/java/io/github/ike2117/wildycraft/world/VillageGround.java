@@ -103,7 +103,7 @@ final class VillageGround {
 
     private static boolean isEarthen(BlockState state) {
         return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND) || state.is(Blocks.COARSE_DIRT)
-                || state.is(Blocks.GRAVEL) || !state.getFluidState().isEmpty();
+                || state.is(Blocks.GRAVEL) || state.is(Blocks.SNOW_BLOCK) || !state.getFluidState().isEmpty();
     }
 
     // ---- Lanes ----
