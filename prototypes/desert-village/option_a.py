@@ -24,6 +24,32 @@ def plain(x, z):
     return TEAL
 
 
+def gored(cx, cz):
+    """Eight ribs of the same angle all the way up, so that they narrow with the dome."""
+    def kind(x, z):
+        away = math.hypot(x - cx, z - cz)
+        return TEAL if away < 2.3 or math.cos(8 * math.atan2(z - cz, x - cx)) > 0.1 else WEATHERED
+    return kind
+
+
+# Rounder great domes to choose from (round 3): the rings of Blocks.round_dome above the drum, and the copper. generate.py sets DOME to one of
+# them for the villages aa, ab and ac; without it the dome is that of round 2. Rings
+# that meet have the same outline, as others leave stubs. The sides stand upright for two blocks at most, and for three at a few corners.
+DOME = None
+U, N, S, SLAB = "under", None, "stairs", "slab"
+GREAT_DOMES = {
+    # A bulb: a round belly, then a hollow curve into a short point.
+    "a": ([(4.5, U), (5.5, U), (6.5, N), (6.5, U), (7.5, N), (6.5, S), (6.5, N), (5.5, S), (4.5, S), (3.5, SLAB), (2.5, S), (1.5, S), (1.5, N),
+           (0.5, S), (0.5, N)], gored(0, -1)),
+    # A flame: the belly sits low, and the sides draw in steadily to a tall point.
+    "b": ([(4.5, U), (5.5, U), (6.5, U), (7.5, N), (6.5, S), (5.5, S), (5.5, N), (4.5, S), (3.5, S), (3.5, N), (2.5, S), (1.5, S), (1.5, N),
+           (0.5, S), (0.5, N), (0.5, N)], gored(0, -1)),
+    # A turban: two blocks wider than A, rounder on top, with hardly a point, and of one colour.
+    "c": ([(4.5, U), (5.5, U), (6.5, U), (7.5, N), (7.5, U), (8.5, N), (7.5, S), (7.5, N), (6.5, S), (5.5, S), (4.5, S), (3.5, SLAB), (1.5, SLAB),
+           (0.5, S), (0.5, N)], plain),
+}
+
+
 def finial(b, x, y, z, gold=True):
     """Puts a point on whatever is highest here."""
     b.tip(x, y, z, *(["yellow_concrete"] if gold else []), "sandstone_wall", ROD)
@@ -189,9 +215,14 @@ def sanctuary():
                     b.fill(x, (11, 12), z, star("x" if dx == 0 else "z"))
                 elif 1 in (abs(dx), abs(dz)) or abs(dx) == abs(dz):
                     b.fill(x, (11, 12), z, "smooth_quartz" if abs(dx) != abs(dz) else "yellow_stained_glass")
-    b.round_dome(0, -1, 14, [(5.5, "under"), (6.5, None), (6.5, None), (6.5, None), (5.5, "stairs"), (5.5, None), (4.5, "stairs"), (3.5, "stairs"),
-                             (2.5, "slab"), (0.5, "stairs"), (0.5, None)], ribbed(0, -1))
-    finial(b, 0, 25, -1)
+    if DOME:
+        layers, kind = GREAT_DOMES[DOME]
+        b.round_dome(0, -1, 14, layers, kind)
+        finial(b, 0, max(y for x, y, z in b.blocks if (x, z) == (0, -1)), -1)
+    else:
+        b.round_dome(0, -1, 14, [(5.5, "under"), (6.5, None), (6.5, None), (6.5, None), (5.5, "stairs"), (5.5, None), (4.5, "stairs"), (3.5, "stairs"),
+                                 (2.5, "slab"), (0.5, "stairs"), (0.5, None)], ribbed(0, -1))
+        finial(b, 0, 25, -1)
     # Small domes at the corners.
     for x in (-5, 5):
         for z in (-6, 4):
@@ -544,6 +575,8 @@ MORE = (
     ("13_small_dome", "house_small", (-24, 10.5, 30), (-14.2, 8.3, 19.5), 52, DAY),
     ("14_stair_dome", "house_trade", (4.5, 19, 9), (16.3, 16.3, 19), 56, DAY),
     ("15_healer_dome", "sanctuary", (19, 8.5, -14), (7.5, 8.2, -24), 56, DAY),
+    ("17_dome_whole", "sanctuary", (34, 22, -15), (0, 21.5, -23), 46, DAY),
+    ("18_dome_corner", "sanctuary", (23, 21, 0), (0, 21.5, -23), 50, DAY),
     ("16_balcony", "house_trade", (0.5, 8.5, 25.5), (9.5, 8, 18.8), 56, DAY),
 )
 TREES = {(-17, -7): palm(7), (24, 5): palm(6), (-22, 7): palm(5)}

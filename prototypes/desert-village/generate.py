@@ -14,6 +14,8 @@ import blocks
 from common import DAY, PADS, SHOTS, Blocks, Village, known_blocks, star
 
 MODULES = {"a": "option_a", "b": "option_b", "c": "option_c", "vanilla": "vanilla_ref"}
+# The first design again with each of the great domes of round 3. Only made when they are named.
+DOMES = {"aa": "a", "ab": "b", "ac": "c"}
 
 MOBS = (
     # type, x, z, height, pad whose floor it stands on or "-" for the ground, yaw, profession
@@ -45,7 +47,9 @@ def lane(v, name, points, wide, track, drawn):
 
 
 def village(name):
-    option = importlib.import_module(MODULES[name])
+    option = importlib.import_module(MODULES["a" if name in DOMES else name])
+    if hasattr(option, "DOME"):
+        option.DOME = DOMES.get(name)
     v = Village(name, option.WOOD, option.GROUND)
     plain = name == "vanilla"
     for pad, make in option.BUILDINGS.items():

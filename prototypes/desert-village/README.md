@@ -54,6 +54,9 @@ village on the same ground (`vanilla_ref.py` reads it from Loom's copy of the ga
   takes the block, stair or slab that fits best.
 - `round_dome` in `common.py` makes the domes of A from whole rings, each one block wide, with stairs that the game joins by itself. A radius that
   changes by less than a block leaves single blocks standing out, which were the lumps of round 1.
+- Round 3 has three rounder great domes for the sanctuary of A, as `GREAT_DOMES` in `option_a.py`: a bulb, a flame and a turban. The villages
+  `aa`, `ab` and `ac` are A with one of them, such as `shoot.py aa4 ab4 ac4`. `a` keeps the dome of round 2 until the owner picks; `DOME` in
+  `option_a.py` is the switch. The sheets are in `build/look-test/desert-village/round3/`.
 - `option_a.py`, `option_b.py` and `option_c.py` have the buildings.
 - `generate.py` writes the lists. It stops at a second wood in a village or a building without its wood, at a block id that 26.1.2, 1.20.1 or the
   mod does not have, at decoration that is an entity, at blocks that touch nothing, at a building beyond its ground, at something on the place of

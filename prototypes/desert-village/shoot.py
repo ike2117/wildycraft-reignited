@@ -26,7 +26,7 @@ ASSETS = ROOT / "common/src/main/resources/assets/wildycraft"
 LENT = [CODE, PROTOTYPE, ASSETS / "models/block/desert_village", ASSETS / "textures/block/desert_village"]
 OUT = ROOT / "build/look-test/desert-village"
 NAMES = {"a": "A: Al Kharid, palm", "b": "B: mud-brick kasbah, acacia", "c": "C: white colonnade, mangrove"}
-CHOICES = ("a", "b", "c", "vanilla", "blocks", "scout")
+CHOICES = ("a", "b", "c", "vanilla", "blocks", "aa", "ab", "ac", "scout")
 COMPARE = ROOT / "prototypes/gielinor-village/code/Compare.java"
 JAVA = str(Path(os.environ["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in os.environ else "java"
 
@@ -65,7 +65,7 @@ def sheet(name, pictures):
 def main():
     # "a4" is only the fourth picture of a.
     only = {}
-    for each in sys.argv[1:] or list(CHOICES[:-1]):
+    for each in sys.argv[1:] or list(CHOICES[:5]):
         name = each.rstrip("0123456789")
         number = each[len(name):]
         if name not in CHOICES:
