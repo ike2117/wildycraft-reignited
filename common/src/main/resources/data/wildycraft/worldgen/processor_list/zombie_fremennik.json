@@ -100,19 +100,6 @@
         {
           "input_predicate": {
             "predicate_type": "minecraft:random_block_match",
-            "block": "minecraft:andesite",
-            "probability": 0.05
-          },
-          "location_predicate": {
-            "predicate_type": "minecraft:always_true"
-          },
-          "output_state": {
-            "Name": "minecraft:cobweb"
-          }
-        },
-        {
-          "input_predicate": {
-            "predicate_type": "minecraft:random_block_match",
             "block": "minecraft:spruce_stairs",
             "probability": 0.06
           },

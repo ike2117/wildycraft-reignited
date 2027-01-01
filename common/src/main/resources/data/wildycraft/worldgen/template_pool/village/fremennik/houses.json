@@ -2,7 +2,7 @@
   "fallback": "wildycraft:village/fremennik/terminators",
   "elements": [
     {
-      "weight": 54,
+      "weight": 46,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/stave_shrine",
@@ -11,7 +11,7 @@
       }
     },
     {
-      "weight": 26,
+      "weight": 51,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/smithy",
@@ -20,7 +20,7 @@
       }
     },
     {
-      "weight": 22,
+      "weight": 38,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/seer_house",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "weight": 34,
+      "weight": 57,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/smokehouse",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "weight": 32,
+      "weight": 51,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/furrier",
@@ -47,7 +47,7 @@
       }
     },
     {
-      "weight": 28,
+      "weight": 41,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/quarry_shed",
@@ -56,7 +56,7 @@
       }
     },
     {
-      "weight": 34,
+      "weight": 49,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/hearth_house",
@@ -65,7 +65,7 @@
       }
     },
     {
-      "weight": 20,
+      "weight": 29,
       "element": {
         "element_type": "wildycraft:village_piece",
         "location": "wildycraft:fremennik_village/houses/turf_hut",
@@ -74,7 +74,7 @@
       }
     },
     {
-      "weight": 12,
+      "weight": 17,
       "element": {
         "element_type": "minecraft:empty_pool_element"
       }

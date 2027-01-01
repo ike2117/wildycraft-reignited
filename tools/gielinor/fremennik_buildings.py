@@ -207,6 +207,11 @@ def stave_shrine():
             b.carve(5 * s, (5, 7), z)
         b.fill(8 * s, (3, 5), 0, star("z"))
         b.set(8 * s, 6, 0, log("z"))
+        for z in (-2, 2):
+            # The lowest step of its roof would leave a gap in the wall.
+            b.set(7 * s, 6, z, "deepslate_tiles")
+        for z in (-1, 1):
+            b.set(5 * s, 7, z, STAVE)
         b.set(8 * s, 7, 0, STAVE)
         b.carve(7 * s, (2, 5), 0)
         b.carve((5 * s, 6 * s) if s > 0 else (6 * s, 5 * s), (1, 6), (-1, 1))
@@ -218,6 +223,9 @@ def stave_shrine():
     b.shell((-3, 3), (-10, -7), 1, b.dark)
     b.staved((-3, 3), (-10, -8), (2, 6), 0)
     b.steep((-11, -5), (-4, 4), 6, "z", (1, 2, 2, 2), walls=(1, 0), base=7, ends=(True, False))
+    for s in (-1, 1):
+        # The lowest step of that roof would leave a gap in the wall of the nave.
+        b.set(4 * s, 6, -5, STAVE)
     b.carve((-2, 2), (1, 6), (-8, -5))
     b.carve((-2, 2), (1, 6), -9)
     b.carve((-1, 1), (7, 8), (-8, -5))
@@ -229,7 +237,7 @@ def stave_shrine():
     b.fill((-2, 2), 1, -7, stairs("polished_deepslate", "north"))
     b.set(0, 2, -9, "prayer_altar[facing=south]")
     for s in (-1, 1):
-        b.set(2 * s, 2, -9, "white_candle[candles=3,lit=false]")
+        b.set(s, 2, -9, "white_candle[candles=3,lit=false]")
         b.fill(3 * s, (4, 5), -9, star("z"))
         b.banner(3 * s, 5, -6, "south") if b.has(3 * s, 5, -7) else None
     for x in (-1, 0, 1):
@@ -240,6 +248,12 @@ def stave_shrine():
     b.fill((-2, 2), 0, (8, 9), "deepslate_bricks")
     b.fill((-1, 1), 0, 10, "deepslate_bricks")
     b.steep((5, 10), (-3, 3), 5, "z", (1, 2, 2), walls=(2, 1), base=6, ends=(False, True))
+    for s in (-1, 1):
+        # The lowest step of that roof would leave a gap in the wall.
+        b.set(3 * s, 5, 7, log("x"))
+        b.set(2 * s, 6, 7, "deepslate_tiles")
+        b.set(s, 8, 7, "deepslate_tiles")
+        b.set(2 * s, 7, 6, "deepslate_tiles")
     b.carve((-2, 2), (1, 6), (5, 6))
     b.carve((-1, 1), (1, 7), (5, 6))
     for s in (-1, 1):
@@ -387,6 +401,10 @@ def seer_house():
     b.steep((4, 7), (-3, 3), 9, "z", (1, 1, 2), walls=(0, 1), base=10, ends=(False, False))
     b.set(0, 11, 6, star("x"))
     b.carve((-1, 1), 10, (3, 4))
+    for s in (-1, 1):
+        # The steps of that roof would leave gaps in the wall.
+        b.set(3 * s, 9, 4, STAVE)
+        b.set(2 * s, 10, 4, STAVE)
     for s in (-1, 1):
         b.banner(3 * s, 8, 5, "south")
     b.hood((-3, -1), 0, top, "z")
@@ -586,6 +604,12 @@ def furrier():
     b.set(-1, 1, -3, "barrel[facing=up]")
     b.fill((-2, 1), 1, (-2, -1), "brown_carpet")
     b.fill((-1, 0), 1, (-2, -1), "white_carpet")
+    # A table on which hides are cut, with a seat.
+    for x, hide in ((0, "brown_carpet"), (1, "white_carpet")):
+        b.set(x, 1, 2, slab("wood", "top"))
+        b.set(x, 2, 2, hide)
+    b.set(-4, 1, 3, stairs("wood", "south"))
+    b.set(-3, 1, 3, stairs("wood", "south"))
     # Frames with hides, and the tub to soak them in.
     for x in (3, 5):
         b.fill(x, (1, 3), 6, "wood_fence")

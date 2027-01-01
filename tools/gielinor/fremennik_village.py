@@ -33,16 +33,16 @@ RESIDENTS = {
 
 # As HOUSES_BY_NAME in misthalin_village.py, which explains the weights.
 HOUSES_BY_NAME = {
-    "stave_shrine": (buildings.stave_shrine, (-9, -11, 9, 10), 0, [], "shrine", 54),
-    "smithy": (buildings.smithy, (-7, -6, 7, 6), 2, [(2, 0, 1)], "smithy", 26),
-    "seer_house": (buildings.seer_house, (-6, -6, 6, 7), 0, [(0, 0, 1)], "merchant", 22),
-    "smokehouse": (buildings.smokehouse, (-7, -7, 7, 7), -1, [(-1, 0, 2)], "granary", 34),
-    "furrier": (buildings.furrier, (-7, -6, 6, 6), -1, [(-1, 0, 2)], "house", 32),
-    "quarry_shed": (buildings.quarry_shed, (-6, -6, 6, 6), 2, [(1, 0, 0)], "house", 28),
-    "hearth_house": (buildings.hearth_house, (-6, -6, 6, 6), 0, [(0, 0, 2)], "house", 34),
-    "turf_hut": (buildings.turf_hut, (-5, -5, 5, 5), -2, [(-1, 0, 1)], "house", 20),
+    "stave_shrine": (buildings.stave_shrine, (-9, -11, 9, 10), 0, [], "shrine", 46),
+    "smithy": (buildings.smithy, (-7, -6, 7, 6), 2, [(2, 0, 1)], "smithy", 51),
+    "seer_house": (buildings.seer_house, (-6, -6, 6, 7), 0, [(0, 0, 1)], "merchant", 38),
+    "smokehouse": (buildings.smokehouse, (-7, -7, 7, 7), -1, [(-1, 0, 2)], "granary", 57),
+    "furrier": (buildings.furrier, (-7, -6, 6, 6), -1, [(-1, 0, 2)], "house", 51),
+    "quarry_shed": (buildings.quarry_shed, (-6, -6, 6, 6), 2, [(1, 0, 0)], "house", 41),
+    "hearth_house": (buildings.hearth_house, (-6, -6, 6, 6), 0, [(0, 0, 2)], "house", 49),
+    "turf_hut": (buildings.turf_hut, (-5, -5, 5, 5), -2, [(-1, 0, 1)], "house", 29),
 }
-NO_HOUSE = 12
+NO_HOUSE = 17
 
 
 def cloth(name):
@@ -109,7 +109,7 @@ PROCESSORS = pieces_of.bridges(STYLE)
 WAYSTONES = pieces_of.waystones(STYLE, "waystones:village/common/waystone")
 # What time has done to an abandoned village: see WEAR in desert_village.py.
 WEBS = {"minecraft:spruce_planks": 0.08, "minecraft:stripped_spruce_wood": 0.06, "minecraft:cobbled_deepslate": 0.08, "minecraft:deepslate_bricks": 0.08,
-        "minecraft:andesite": 0.05, "minecraft:spruce_stairs": 0.06, "minecraft:spruce_slab": 0.08}
+        "minecraft:spruce_stairs": 0.06, "minecraft:spruce_slab": 0.08}
 WEAR = pieces_of.wear(WEBS)
 
 

@@ -59,8 +59,8 @@ class Blocks(village_drawing.Blocks):
         return self.pick(("andesite", 10), ("stone", 2), ("cobblestone", 1))
 
     def snowy_track(self, x, y, z):
-        """A lane. Snow lies neither on trodden ground nor on gravel."""
-        return "gravel" if self.noise(x, y, z, 3.5, 13) > 0.76 else "dirt_path"
+        """A lane. Snow lies neither on trodden ground nor on gravel, of which there are only flecks: a strip of it makes two tracks of one lane."""
+        return self.pick(("gravel", 1), ("dirt_path", 2)) if self.noise(x, y, z, 2.2, 13) > 0.7 else "dirt_path"
 
     # ---- Walls ----
 
