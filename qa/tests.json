@@ -1077,6 +1077,36 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.fremennik_village_plans",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fremennik_village_lanes",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fremennik_shrine_monk",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "prayer"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.monster_rooms",
       "tags": [
         "worldgen-chunks"
@@ -1957,6 +1987,43 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.fremennik_village_look",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "fremennik_village-overview.png",
+        "fremennik_village-above.png",
+        "fremennik_village-behind.png",
+        "fremennik_village-square.png",
+        "fremennik_village-square_back.png",
+        "fremennik_village-street.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.fremennik_village_buildings",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "fremennik_village-furrier.png",
+        "fremennik_village-hearth_house.png",
+        "fremennik_village-quarry_shed.png",
+        "fremennik_village-seer_house.png",
+        "fremennik_village-smithy.png",
+        "fremennik_village-smokehouse.png",
+        "fremennik_village-turf_hut.png",
+        "fremennik_village-stave_shrine_ext.png",
+        "fremennik_village-stave_shrine_int.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
       "id": "gielinor.misthalin_villages",
       "tags": [
         "village",
@@ -1969,6 +2036,15 @@
       "tags": [
         "village",
         "kharidian-village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fremennik_villages",
+      "tags": [
+        "village",
+        "fremennik-village",
         "worldgen-chunks"
       ],
       "screenshots": []
@@ -1994,6 +2070,30 @@
         "kharidian_village-abandoned_square.png",
         "kharidian_village-abandoned_street.png",
         "kharidian_village-abandoned_sanctuary.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.fremennik_abandoned_village",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.fremennik_abandoned_look",
+      "tags": [
+        "village",
+        "fremennik-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "fremennik_village-abandoned_overview.png",
+        "fremennik_village-abandoned_square.png",
+        "fremennik_village-abandoned_street.png",
+        "fremennik_village-abandoned_stave_shrine.png"
       ],
       "only_with_pictures": true
     },
@@ -2288,6 +2388,15 @@
       "screenshots": []
     },
     {
+      "id": "waystones.fremennik_villages",
+      "tags": [
+        "waystones",
+        "village",
+        "fremennik-village"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "waystones.village_stands",
       "tags": [
         "waystones",
@@ -2310,6 +2419,19 @@
       "waystones_screenshots": [
         "waystones-kharidian_village.png",
         "waystones-kharidian_village_far.png"
+      ]
+    },
+    {
+      "id": "waystones.fremennik_village_stands",
+      "tags": [
+        "waystones",
+        "village",
+        "fremennik-village"
+      ],
+      "screenshots": [],
+      "waystones_screenshots": [
+        "waystones-fremennik_village.png",
+        "waystones-fremennik_village_far.png"
       ]
     },
     {

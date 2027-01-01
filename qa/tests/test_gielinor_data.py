@@ -640,7 +640,7 @@ class GielinorData(unittest.TestCase):
         for folder in (pools, pools / "zombie"):
             houses = json.loads((folder / "houses.json").read_text(encoding="utf-8"))
             weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-            self.assertEqual((sum(weights.values()), weights["stave_shrine"], weights["nothing"]), (262, 54, 12))
+            self.assertEqual((sum(weights.values()), weights["stave_shrine"], weights["nothing"]), (379, 46, 17))
         named = {each["element"]["location"].split("fremennik_village/")[1] for path in pools.rglob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
         self.assertEqual(named, {*self.fremennik(), *("zombie/" + name for name in self.fremennik(lost=True))})

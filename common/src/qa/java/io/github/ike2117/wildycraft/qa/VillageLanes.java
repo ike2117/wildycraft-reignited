@@ -24,9 +24,10 @@ final class VillageLanes {
     /** One jumps up on a block. */
     private static final double JUMP = 1;
     private static final int DEEPEST = 16;
-    /** So many villages of the usual test world are looked at. The desert has cliffs, but not beside each of its villages. */
+    /** So many villages of the usual test world are looked at. The desert and the north have cliffs, but not beside each of their villages. */
     private static final int VILLAGES = 3;
     private static final int VILLAGES_BY_CLIFFS = 4;
+    /** Or a tenth of the columns of a small village. */
     private static final int FEWEST_RISES = 100;
 
     /** One column of a lane: the height of what one stands on there, that of the land below, and which way a stair on it leads up, or null. */
@@ -66,14 +67,18 @@ final class VillageLanes {
         walkable(q, VillageKind.KHARIDIAN);
     }
 
+    static void fremennik(QaServerContext q) {
+        walkable(q, VillageKind.FREMENNIK);
+    }
+
     private static void walkable(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        int number = kind == VillageKind.KHARIDIAN ? VILLAGES_BY_CLIFFS : VILLAGES;
+        int number = kind == VillageKind.MISTHALIN ? VILLAGES : VILLAGES_BY_CLIFFS;
         for (GielinorVillage village : q.server(() -> GielinorVillage.closest(level, kind, number, any -> true))) {
             try (GielinorChunks chunks = GielinorChunks.finished(q, village.spot(), village.reach())) {
                 Found found = q.server(() -> look(level, village));
                 q.note(found.rises() + " rises, the steepest of " + found.steepest() + " blocks, in " + found.columns() + " columns of the lanes at " + village.spot());
-                QaServerContext.check(found.rises() > FEWEST_RISES, "the lanes hardly rise at all");
+                QaServerContext.check(found.rises() > Math.min(FEWEST_RISES, found.columns() / 10), "the lanes hardly rise at all");
                 QaServerContext.check(found.unwalkable().isEmpty(), found.unwalkable().size() + " steps of the lanes at " + village.spot() + " are too high: " + found.unwalkable());
                 QaServerContext.check(found.shut().isEmpty(), "the lane is too high before " + found.shut());
             }

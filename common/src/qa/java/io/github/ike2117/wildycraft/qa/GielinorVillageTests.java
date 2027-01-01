@@ -40,6 +40,10 @@ final class GielinorVillageTests {
         plans(q, VillageKind.KHARIDIAN);
     }
 
+    static void fremennik(QaServerContext q) {
+        plans(q, VillageKind.FREMENNIK);
+    }
+
     private static void plans(QaServerContext q, VillageKind kind) {
         String shrine = kind.shrine.name();
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
@@ -77,13 +81,13 @@ final class GielinorVillageTests {
         QaServerContext.equal(kinds.size(), VillageKind.HOUSES, "kinds of houses");
     }
 
-    /** One in fifty is, in the desert as in vanilla. Of so few villages there may be none, but not many. The test waystones.kharidian_villages plans more of them. */
+    /** One in fifty is, in the desert and the north as in vanilla. Of so few villages there may be none, but not many. The tests of their waystones plan more of them. */
     private static void abandoned(QaServerContext q, List<GielinorVillage> villages, List<GielinorVillage> vanilla, VillageKind kind) {
         long ours = villages.stream().filter(GielinorVillage::isAbandoned).count();
         long theirs = vanilla.stream().filter(GielinorVillage::isAbandoned).count();
         q.note(String.format(Locale.ROOT, "abandoned: %d of ours (%.1f%%) and %d of vanilla's (%.1f%%)", ours, 100.0 * ours / villages.size(), theirs,
                 100.0 * theirs / Math.max(1, vanilla.size())));
-        QaServerContext.check(ours <= (kind == VillageKind.KHARIDIAN ? 2 + villages.size() / 10 : 0), ours + " of " + villages.size() + " villages are abandoned");
+        QaServerContext.check(ours <= (kind.canBeAbandoned() ? 2 + villages.size() / 10 : 0), ours + " of " + villages.size() + " villages are abandoned");
     }
 
     private static World look(ServerLevel level, RandomState state, long seed, VillageKind kind) {
