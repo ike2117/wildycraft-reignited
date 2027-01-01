@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  */
 final class VillageSlopes {
     /** So far from where the land rises are lanes raised. What is as steep as a stair for longer than that cannot be climbed. */
-    private static final int LONGEST = VillageLanes.LONGEST;
+    private static final int LONGEST = VillageSteps.LONGEST;
     /** A lane that would have to be raised by more than this to be climbed is none. */
     private static final int MOST_RAISED = 3;
     /** How much the ground may differ from what is known here: it is not looked at everywhere, and the game still smooths it for the village. */
@@ -38,7 +38,7 @@ final class VillageSlopes {
     private VillageSlopes() {
     }
 
-    /** Steps rise by one from a column to all 8 around it: see {@link VillageLanes}. */
+    /** Steps rise by one from a column to all 8 around it: see {@link VillageSteps}. */
     private static int away(int alongX, int alongZ) {
         return Math.max(Math.abs(alongX), Math.abs(alongZ));
     }

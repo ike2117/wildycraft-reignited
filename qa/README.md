@@ -351,10 +351,12 @@ lands of every world have changed: give the feature a place where it moves no ot
 `gielinor.lakes_hold` has the game make lakes of water and lava under sand, red sand and gravel: whatever is then over a hollow or right over a lake has to have turned to stone.
 `gielinor.village_plan_retries` joins a few villages by hand and does not take a house that the mod's plan has allowed, as the game does where a waystone stands. Another house has to
 find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
+`gielinor.village_steps` lays a lane over land of every small shape, without a world, and asks the game itself whether it would keep each stair: on a wide lane all of them, and on a narrow one all
+that can be kept at all. It also checks that two chunks agree about the steps between them.
 `gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them.
-It also checks that the steps are joined: no notch between two stairs, corners that the game keeps, and no hole between raised columns. `gielinor.misthalin_villages` looks at one with a church in a world
+It also checks that the steps are joined, also where a gap in the track is filled: no notch between two stairs, corners that the game keeps, and no hole between raised columns. `gielinor.misthalin_villages` looks at one with a church in a world
 of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.

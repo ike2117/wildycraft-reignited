@@ -1022,6 +1022,14 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.village_steps",
+      "tags": [
+        "village"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.misthalin_village_plans",
       "tags": [
         "village",

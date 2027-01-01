@@ -106,6 +106,7 @@ final class QaTests {
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
         tests.put("gielinor.lakes_hold", server.get("gielinor.lakes_hold")::run);
         tests.put("gielinor.village_plan_retries", server.get("gielinor.village_plan_retries")::run);
+        tests.put("gielinor.village_steps", server.get("gielinor.village_steps")::run);
         tests.put("gielinor.misthalin_village_plans", server.get("gielinor.misthalin_village_plans")::run);
         tests.put("gielinor.misthalin_village_lanes", server.get("gielinor.misthalin_village_lanes")::run);
         tests.put("gielinor.misthalin_church_monk", server.get("gielinor.misthalin_church_monk")::run);

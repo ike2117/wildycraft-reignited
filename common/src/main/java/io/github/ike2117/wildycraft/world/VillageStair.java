@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.world;
 
-import java.util.function.UnaryOperator;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -11,12 +10,21 @@ import org.jetbrains.annotations.Nullable;
  * A stair of a lane. It is known by its quarters: a quarter is as high as the next step where that touches it, be it only at the corner. Two stairs
  * beside each other then always agree about the edge between them.
  */
-record VillageStair(Direction facing, StairsShape shape) {
+public record VillageStair(Direction facing, StairsShape shape) {
     static final int NORTH_EAST = 1;
     static final int SOUTH_EAST = 2;
     static final int SOUTH_WEST = 4;
     static final int NORTH_WEST = 8;
     private static final int ALL = 15;
+    private static final StairsShape[] SHAPES = StairsShape.values();
+    /** Every stair there is, as one is asked for in each column of a lane that rises. */
+    private static final VillageStair[] STAIRS = new VillageStair[4 * SHAPES.length];
+
+    static {
+        for (int i = 0; i < STAIRS.length; i++) {
+            STAIRS[i] = new VillageStair(Direction.from2DDataValue(i / SHAPES.length), SHAPES[i % SHAPES.length]);
+        }
+    }
 
     /** The quarters on one side. */
     static int side(Direction way) {
@@ -39,9 +47,9 @@ record VillageStair(Direction facing, StairsShape shape) {
         return Integer.bitCount(high) == 3;
     }
 
-    /** Whether only one quarter is high. */
-    static boolean isOuter(int high) {
-        return Integer.bitCount(high) == 1;
+    /** Whether it can be made in two ways that look the same. */
+    static boolean isCorner(int high) {
+        return isStair(high) && !isStraight(high);
     }
 
     private static boolean isStraight(int high) {
@@ -59,7 +67,7 @@ record VillageStair(Direction facing, StairsShape shape) {
         return Math.max(ofOne, ofOther) < most ? null : ofOne > ofOther ? one : other;
     }
 
-    /** Which way a stair looks as long as nothing is known of those beside it: such corners suit the straight stairs and the corners that they usually meet. */
+    /** Which way a stair looks, or the first of the two that a corner can look. Null if there is none. */
     static @Nullable Direction usual(int high) {
         if (!isStair(high)) {
             return null;
@@ -72,45 +80,51 @@ record VillageStair(Direction facing, StairsShape shape) {
         return alongX == null ? alongZ : alongX;
     }
 
-    /**
-     * The stair with these quarters. A corner can be made in two ways that look the same. The game keeps the one whose neighbor looks the other way, and would
-     * straighten the other as soon as something beside it changes.
-     *
-     * @param beside which way the stair at the same height to one side looks, or null
-     */
-    static @Nullable VillageStair of(int high, UnaryOperator<@Nullable Direction> beside) {
-        Direction usual = usual(high);
-        if (usual == null || isStraight(high)) {
-            return usual == null ? null : new VillageStair(usual, StairsShape.STRAIGHT);
+    /** The other way that a corner can look. */
+    static Direction other(int high) {
+        Direction other = isInner(high) ? high(high, Direction.EAST, Direction.WEST) : high(high, Direction.NORTH, Direction.SOUTH);
+        if (other == null || !isCorner(high)) {
+            throw new IllegalArgumentException("no corner: " + high);
         }
-        boolean isAlongZ = usual.getAxis() == Direction.Axis.Z;
-        Direction other = isAlongZ ? high(high, Direction.EAST, Direction.WEST) : high(high, Direction.NORTH, Direction.SOUTH);
-        if (other == null) {
-            throw new IllegalStateException("no corner: " + high);
+        return other;
+    }
+
+    /** The shape that a stair with these quarters has if it looks one way, which has to be one of its two. */
+    static StairsShape shape(int high, Direction facing) {
+        if (isStraight(high)) {
+            return StairsShape.STRAIGHT;
         }
         boolean isInner = isInner(high);
-        return isKept(usual, other, isInner, beside) || !isKept(other, usual, isInner, beside) ? corner(usual, other, isInner) : corner(other, usual, isInner);
+        int left = side(facing.getCounterClockWise());
+        if (Integer.bitCount(high & left) == (isInner ? 2 : 1)) {
+            return isInner ? StairsShape.INNER_LEFT : StairsShape.OUTER_LEFT;
+        }
+        return isInner ? StairsShape.INNER_RIGHT : StairsShape.OUTER_RIGHT;
+    }
+
+    static VillageStair of(Direction facing, StairsShape shape) {
+        return STAIRS[facing.get2DDataValue() * SHAPES.length + shape.ordinal()];
     }
 
     /**
-     * Whether the game keeps a corner that looks one way, with its other high side aside of that. Invariant (all versions, StairBlock.getStairsShape): an outer corner
-     * is one if the stair before it looks aside, unless the one across from that side looks the same way as itself. An inner corner is one if the stair behind it looks aside.
+     * The shape that the game gives a stair as soon as something beside it changes. Invariant (all versions, StairBlock.getStairsShape): it is an outer corner if the stair
+     * it looks at looks aside, and else an inner one if the stair behind it does. Neither counts if a stair looks the same way as it on the side that the corner would end at.
+     *
+     * @param beside which way the stairs at the same height look, by {@link Direction#get2DDataValue} of the side they are on, or null
      */
-    private static boolean isKept(Direction facing, Direction aside, boolean isInner, UnaryOperator<@Nullable Direction> beside) {
-        if (isInner) {
-            return beside.apply(facing.getOpposite()) == aside;
+    static StairsShape kept(Direction facing, @Nullable Direction[] beside) {
+        Direction before = beside[facing.get2DDataValue()];
+        if (before != null && before.getAxis() != facing.getAxis() && beside[before.getOpposite().get2DDataValue()] != facing) {
+            return before == facing.getCounterClockWise() ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT;
         }
-        return beside.apply(facing) == aside && beside.apply(aside.getOpposite()) != facing;
+        Direction behind = beside[facing.getOpposite().get2DDataValue()];
+        if (behind != null && behind.getAxis() != facing.getAxis() && beside[behind.get2DDataValue()] != facing) {
+            return behind == facing.getCounterClockWise() ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT;
+        }
+        return StairsShape.STRAIGHT;
     }
 
-    private static VillageStair corner(Direction facing, Direction aside, boolean isInner) {
-        if (aside == facing.getCounterClockWise()) {
-            return new VillageStair(facing, isInner ? StairsShape.INNER_LEFT : StairsShape.OUTER_LEFT);
-        }
-        return new VillageStair(facing, isInner ? StairsShape.INNER_RIGHT : StairsShape.OUTER_RIGHT);
-    }
-
-    BlockState on(BlockState stairs) {
+    public BlockState on(BlockState stairs) {
         return stairs.setValue(StairBlock.FACING, facing).setValue(StairBlock.SHAPE, shape);
     }
 }

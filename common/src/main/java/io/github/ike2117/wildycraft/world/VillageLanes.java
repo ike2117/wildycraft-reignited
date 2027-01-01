@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -16,21 +15,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * How high the lanes of a village lie in one chunk, so that one can walk up them everywhere. It follows from the templates of the lanes and from the
- * terrain before anything was built alone, never from blocks. So it does not matter which column or which chunk is made first.
- *
- * <p>A lane rises by one block from column to column at most, also to those at its corners. Where the land rises by more, the columns before that are
- * raised, and dips are filled up. Wherever a lane then rises by one, a {@link VillageStair} lies, whose high quarters are as high as the next column.
+ * terrain before anything was built alone, never from blocks. So it does not matter which column or which chunk is made first. See {@link VillageSteps}.
  */
 final class VillageLanes {
-    /** So many columns before a rise are raised at most. */
-    static final int LONGEST = 12;
-    /** So far beyond the chunk the columns count: three for its stair and those that decide how that looks, one for gaps, and those that raise them. That is as far as the terrain is known. */
-    private static final int RIM = LONGEST + 4;
+    /** So far beyond the chunk the columns count. That is as far as the terrain is known. */
+    private static final int RIM = 16;
     private static final int SIDE = 16 + 2 * RIM;
-    /** From a column to those beside it. */
-    private static final int[] ALONG_X = {-1, 1};
-    private static final int[] ALONG_Z = {-SIDE, SIDE};
-    private static final int[] BESIDE = {-1, 1, -SIDE, SIDE};
 
     private final int minX;
     private final int minZ;
@@ -38,9 +28,9 @@ final class VillageLanes {
     /** The boxes of the lanes, and where houses, lamps and goods are. */
     private final boolean[] isOpen = new boolean[SIDE * SIDE];
     private final boolean[] isTaken = new boolean[SIDE * SIDE];
-    /** The first free block over the terrain, and over what a lane is raised to. */
+    /** The first free block over the terrain. */
     private final int[] land = new int[SIDE * SIDE];
-    private final int[] raised;
+    private final VillageSteps steps;
     private final VillageStyle style;
 
     VillageLanes(WorldGenLevel level, List<StructurePiece> pieces, BoundingBox area, VillageStyle style) {
@@ -63,8 +53,7 @@ final class VillageLanes {
             }
         }
         closeGaps();
-        raised = land.clone();
-        raise();
+        steps = new VillageSteps(SIDE, isLane, land);
     }
 
     private void draw(StructureTemplate template, PoolElementStructurePiece piece) {
@@ -100,78 +89,23 @@ final class VillageLanes {
     }
 
     /**
-     * The track is ragged. Columns that it leaves out but touches on two sides count as well, or there would be holes and notches in the steps. They change only where
-     * the lane rises.
+     * The track is ragged. Columns that it leaves out but touches on two sides count as well, and then those that still lie between two, or there would be holes and
+     * notches in the steps. They change only where the lane rises.
      */
     private void closeGaps() {
         boolean[] drawn = isLane.clone();
-        for (int z = 1; z < SIDE - 1; z++) {
-            for (int x = 1; x < SIDE - 1; x++) {
-                int i = z * SIDE + x;
-                int beside = (drawn[i - 1] ? 1 : 0) + (drawn[i + 1] ? 1 : 0) + (drawn[i - SIDE] ? 1 : 0) + (drawn[i + SIDE] ? 1 : 0);
-                isLane[i] |= isOpen[i] && !isTaken[i] && beside > 1;
-            }
+        for (int i = SIDE; i < SIDE * (SIDE - 1); i++) {
+            int beside = (drawn[i - 1] ? 1 : 0) + (drawn[i + 1] ? 1 : 0) + (drawn[i - SIDE] ? 1 : 0) + (drawn[i + SIDE] ? 1 : 0);
+            isLane[i] |= canFill(i) && beside > 1;
+        }
+        boolean[] touched = isLane.clone();
+        for (int i = SIDE; i < SIDE * (SIDE - 1); i++) {
+            isLane[i] |= canFill(i) && (touched[i - 1] && touched[i + 1] || touched[i - SIDE] && touched[i + SIDE]);
         }
     }
 
-    /** Each round goes one column farther from where the land rises. */
-    private void raise() {
-        for (int round = 0; round < LONGEST; round++) {
-            raiseBeside(raised.clone());
-        }
-    }
-
-    private void raiseBeside(int[] before) {
-        for (int z = 1; z < SIDE - 1; z++) {
-            for (int x = 1; x < SIDE - 1; x++) {
-                int i = z * SIDE + x;
-                if (isLane[i]) {
-                    int high = quarters(before, i);
-                    // What no stair fits into is a dip, and filled up.
-                    raised[i] = Math.max(highestBeside(before, i) - 1, before[i] + (high == 0 || VillageStair.isStair(high) && !isBetween(before, i) ? 0 : 1));
-                }
-            }
-        }
-    }
-
-    /** Whether the lane is higher on two sides across from each other. */
-    private boolean isBetween(int[] heights, int i) {
-        return isHigher(heights, i, i - 1) && isHigher(heights, i, i + 1) || isHigher(heights, i, i - SIDE) && isHigher(heights, i, i + SIDE);
-    }
-
-    /** The highest of a column and the 8 around it, as far as the lane leads there. So steps down a slope that is aslant hang together. */
-    private int highestBeside(int[] heights, int i) {
-        int highest = heights[i];
-        for (int next : BESIDE) {
-            highest = isLane[i + next] ? Math.max(highest, heights[i + next]) : highest;
-        }
-        for (int alongZ : ALONG_Z) {
-            for (int alongX : ALONG_X) {
-                highest = isJoined(i, alongX, alongZ) ? Math.max(highest, heights[i + alongX + alongZ]) : highest;
-            }
-        }
-        return highest;
-    }
-
-    /** Whether one can get to a column at the corner over one of the two between. */
-    private boolean isJoined(int i, int alongX, int alongZ) {
-        return isLane[i + alongX + alongZ] && (isLane[i + alongX] || isLane[i + alongZ]);
-    }
-
-    private boolean isHigher(int[] heights, int from, int to) {
-        return isLane[to] && heights[to] > heights[from];
-    }
-
-    /** Which quarters of a column touch a higher one. See {@link VillageStair}. */
-    private int quarters(int[] heights, int i) {
-        return quarter(heights, i, 1, -SIDE, VillageStair.NORTH_EAST) | quarter(heights, i, 1, SIDE, VillageStair.SOUTH_EAST)
-                | quarter(heights, i, -1, SIDE, VillageStair.SOUTH_WEST) | quarter(heights, i, -1, -SIDE, VillageStair.NORTH_WEST);
-    }
-
-    private int quarter(int[] heights, int i, int alongX, int alongZ, int quarter) {
-        boolean isHigh = isHigher(heights, i, i + alongX) || isHigher(heights, i, i + alongZ)
-                || isJoined(i, alongX, alongZ) && isHigher(heights, i, i + alongX + alongZ);
-        return isHigh ? quarter : 0;
+    private boolean canFill(int i) {
+        return i % SIDE > 0 && i % SIDE < SIDE - 1 && isOpen[i] && !isTaken[i];
     }
 
     private int index(int x, int z) {
@@ -188,40 +122,17 @@ final class VillageLanes {
 
     /** The first free block over the lane without its stair. That is the land's where no lane is. */
     int raised(int x, int z) {
-        return raised[index(x, z)];
+        return steps.raised(index(x, z));
     }
 
     /** The first free block over all that is laid there. */
     int top(int x, int z) {
         int i = index(x, z);
-        return raised[i] + (isLane[i] && VillageStair.isStair(quarters(raised, i)) ? 1 : 0);
+        return steps.raised(i) + (steps.hasStair(i) ? 1 : 0);
     }
 
     /** The stair in a column, or null if the lane is level there. */
     @Nullable VillageStair stair(int x, int z) {
-        int i = index(x, z);
-        int high = isLane[i] ? quarters(raised, i) : 0;
-        // Stairs at outer corners go by what those beside them usually are, and those at inner corners by how the outer ones then turned out.
-        return VillageStair.of(high, VillageStair.isInner(high) ? way -> facing(i, way) : way -> usual(i, way));
-    }
-
-    /** From the column beside one, or 0 if nothing there is at the same height. */
-    private int quartersBeside(int i, Direction way) {
-        int beside = i + way.getStepX() + way.getStepZ() * SIDE;
-        return isLane[beside] && raised[beside] == raised[i] ? quarters(raised, beside) : 0;
-    }
-
-    private @Nullable Direction usual(int i, Direction way) {
-        return VillageStair.usual(quartersBeside(i, way));
-    }
-
-    private @Nullable Direction facing(int i, Direction way) {
-        int high = quartersBeside(i, way);
-        if (!VillageStair.isOuter(high)) {
-            return VillageStair.usual(high);
-        }
-        int beside = i + way.getStepX() + way.getStepZ() * SIDE;
-        VillageStair stair = VillageStair.of(high, next -> usual(beside, next));
-        return stair == null ? null : stair.facing();
+        return steps.stair(index(x, z));
     }
 }

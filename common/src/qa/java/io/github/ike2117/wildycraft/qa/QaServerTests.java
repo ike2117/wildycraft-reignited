@@ -52,6 +52,7 @@ final class QaServerTests {
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.lakes_hold", GielinorGroundTests::lakesHold);
         tests.put("gielinor.village_plan_retries", VillagePlanTests::retries);
+        tests.put("gielinor.village_steps", VillageStepTests::steps);
         tests.put("gielinor.misthalin_village_plans", GielinorVillageTests::misthalin);
         tests.put("gielinor.misthalin_village_lanes", VillageLanes::misthalin);
         tests.put("gielinor.misthalin_church_monk", ChurchMonkServer::church);

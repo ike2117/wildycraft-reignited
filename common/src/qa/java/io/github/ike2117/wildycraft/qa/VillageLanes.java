@@ -4,7 +4,9 @@ import io.github.ike2117.wildycraft.WildycraftMod;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,12 +17,14 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * Whether one can walk along the lanes of a village that stands, up as well as down, and whether their steps are joined. Where the lanes are is known from their templates, and not from what
- * was built. Server-safe.
+ * was built. {@link VillageStepTests} tries the steps on land of every shape. Server-safe.
  */
 final class VillageLanes {
     /** One jumps up on a block. */
@@ -129,11 +133,8 @@ final class VillageLanes {
 
     private static Found look(ServerLevel level, GielinorVillage village) {
         Map<BlockPos, Column> lanes = new TreeMap<>();
-        for (PoolElementStructurePiece piece : village.lanes()) {
-            StructureTemplate template = level.getStructureManager().getOrCreate(WildycraftMod.id(village.kind().id + "/" + GielinorVillage.name(piece)));
-            StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
-            village.kind().lanes.track().stream().flatMap(track -> template.filterBlocks(piece.getPosition(), turned, track).stream())
-                    .forEach(block -> lanes.put(new BlockPos(block.pos().getX(), 0, block.pos().getZ()), column(level, village.kind().lanes, block.pos().getX(), block.pos().getZ())));
+        for (BlockPos at : columns(level, village)) {
+            lanes.put(at, column(level, village.kind().lanes, at.getX(), at.getZ()));
         }
         QaServerContext.check(!lanes.isEmpty(), "the lanes of the village have no track");
         List<String> unwalkable = new ArrayList<>();
@@ -154,6 +155,42 @@ final class VillageLanes {
             }
         }
         return new Found(lanes.size(), rises, steepest, unwalkable, shut(village, lanes), notches(lanes), loose(level, lanes), holes(level, lanes));
+    }
+
+    /** Where the lanes are: their track, and the columns that it leaves out but touches on two sides, or that then still lie between two, unless something stands there. They are to be steps as well where the lane rises. */
+    private static Set<BlockPos> columns(ServerLevel level, GielinorVillage village) {
+        VillageKind.Lanes kind = village.kind().lanes;
+        Set<BlockPos> track = new TreeSet<>();
+        Set<BlockPos> taken = new TreeSet<>();
+        for (PoolElementStructurePiece piece : village.lanes()) {
+            track.addAll(drawn(level, village, piece, kind.track()));
+            taken.addAll(drawn(level, village, piece, kind.goods()));
+            taken.addAll(drawn(level, village, piece, List.of(village.kind().lamp.foot())));
+        }
+        List<BoundingBox> rigid = village.pieces().stream().filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
+                .map(StructurePiece::getBoundingBox).toList();
+        Set<BlockPos> free = new TreeSet<>();
+        for (PoolElementStructurePiece piece : village.lanes()) {
+            BoundingBox box = piece.getBoundingBox();
+            BlockPos.betweenClosed(box.minX(), 0, box.minZ(), box.maxX(), 0, box.maxZ()).forEach(each -> free.add(each.immutable()));
+        }
+        free.removeIf(each -> taken.contains(each) || rigid.stream().anyMatch(box -> box.intersects(each.getX(), each.getZ(), each.getX(), each.getZ())));
+        Set<BlockPos> touched = new TreeSet<>(track);
+        free.stream().filter(each -> Direction.Plane.HORIZONTAL.stream().filter(way -> track.contains(each.relative(way))).count() > 1).forEach(touched::add);
+        Set<BlockPos> columns = new TreeSet<>(touched);
+        free.stream().filter(each -> isBetween(touched, each, Direction.EAST) || isBetween(touched, each, Direction.SOUTH)).forEach(columns::add);
+        return columns;
+    }
+
+    private static boolean isBetween(Set<BlockPos> columns, BlockPos at, Direction way) {
+        return columns.contains(at.relative(way)) && columns.contains(at.relative(way.getOpposite()));
+    }
+
+    /** The columns where a piece's template has one of some blocks. */
+    private static List<BlockPos> drawn(ServerLevel level, GielinorVillage village, PoolElementStructurePiece piece, List<Block> blocks) {
+        StructureTemplate template = level.getStructureManager().getOrCreate(WildycraftMod.id(village.kind().id + "/" + GielinorVillage.name(piece)));
+        StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
+        return blocks.stream().flatMap(block -> template.filterBlocks(piece.getPosition(), turned, block).stream()).map(found -> found.pos().atY(0)).toList();
     }
 
     private static List<String> notches(Map<BlockPos, Column> lanes) {
@@ -186,7 +223,7 @@ final class VillageLanes {
     }
 
     /** The other stair that looks the same: each corner can be made in two ways. */
-    private static BlockState turned(BlockState stair) {
+    static BlockState turned(BlockState stair) {
         Direction way = stair.getValue(StairBlock.FACING);
         return switch (stair.getValue(StairBlock.SHAPE)) {
             case STRAIGHT -> stair;
@@ -249,7 +286,7 @@ final class VillageLanes {
             if (state.is(kind.stone())) {
                 return new Column(y + 1, land(level, kind, pos.above()), null);
             }
-            if (kind.isGround(state.getBlock()) || !state.getFluidState().isEmpty()) {
+            if (kind.isGround(state) || !state.getFluidState().isEmpty()) {
                 return new Column(y + 1, y + 1, null);
             }
         }
