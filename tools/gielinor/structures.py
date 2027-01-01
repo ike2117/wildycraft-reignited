@@ -6,8 +6,10 @@ it up to date by itself, as it does with its own. So blocks have the names of 1.
 """
 import chaos_temple
 import cinder_keep
+import desert_village
 import lumbridge_castle
 import misthalin_village
+import names
 import nbt
 import wilderness_obelisk
 
@@ -52,23 +54,11 @@ def split(block):
     """A block written as in a command, as the game stores a state."""
     name, _, rest = block.partition("[")
     if ":" not in name:
-        name = ("wildycraft:" if name in OURS else "minecraft:") + name
+        name = ("wildycraft:" if name in names.OURS else "minecraft:") + name
     state = {"Name": name}
     if rest:
         state["Properties"] = dict(pair.split("=") for pair in rest.rstrip("]").split(","))
     return state
-
-
-def ours():
-    import blocks
-    import obelisk_blocks
-    import stones
-    import woods
-    return {*blocks.BLOCKS, *stones.BLOCKS, *obelisk_blocks.BLOCKS, "dark_prayer_altar", "oak_prayer_altar",
-            *(part % wood for wood in woods.WOODS for part in ("%s_planks", "%s_slab", "%s_stairs", "%s_fence", "stripped_%s_log"))}
-
-
-OURS = ours()
 
 
 def template(cells, inside, data, anchor=None, jigsaws=None, corners=None, residents=None):
@@ -216,6 +206,30 @@ VILLAGE_CHURCH_LOOT = chest(
     rolls(1, 1, item("prayer_potion_1", 20), item("minecraft:emerald", 20, 1, 2), item("prayer_potion_2", 7), nothing=53))
 
 
+# The desert's villages have what grows and is traded there, and are worth as much as Misthalin's.
+KHARIDIAN_HOUSE_LOOT = chest(
+    rolls(3, 5, item("minecraft:bread", 16, 1, 4), item("minecraft:melon_slice", 14, 2, 6), item("minecraft:wheat", 12, 3, 8), item("minecraft:cactus", 10, 1, 4),
+          item("minecraft:dried_kelp", 6, 2, 5), item("palm_log", 8, 2, 5), item("palm_planks", 8, 4, 10), item("minecraft:orange_wool", 6, 1, 3),
+          item("minecraft:white_wool", 8, 1, 4), item("minecraft:cyan_wool", 6, 1, 3), item("minecraft:leather", 8, 1, 3), item("minecraft:string", 8, 2, 4),
+          item("minecraft:clay_ball", 8, 2, 6), item("minecraft:coal", 8, 2, 5)),
+    rolls(1, 1, item("minecraft:emerald", 14, 1, 2), item("palm_sapling", 14, 1, 2), item("minecraft:dead_bush", 8, 1, 2), nothing=48))
+KHARIDIAN_GRANARY_LOOT = chest(
+    rolls(3, 5, item("minecraft:wheat", 22, 4, 12), item("minecraft:hay_block", 12, 1, 3), item("minecraft:bread", 14, 2, 5), item("minecraft:carrot", 12, 3, 7),
+          item("minecraft:beetroot", 10, 3, 7), item("minecraft:sugar", 10, 2, 6), item("minecraft:cocoa_beans", 8, 2, 5), item("minecraft:pumpkin", 8, 1, 3),
+          item("minecraft:melon_slice", 12, 3, 8), item("minecraft:bone_meal", 8, 3, 8)),
+    rolls(1, 1, item("minecraft:emerald", 12, 1, 2), item("minecraft:pumpkin_seeds", 14, 2, 4), item("minecraft:melon_seeds", 14, 2, 4), nothing=60))
+KHARIDIAN_MERCHANT_LOOT = chest(
+    rolls(3, 4, item("minecraft:paper", 16, 3, 8), item("minecraft:book", 10, 1, 3), item("minecraft:map", 10, 1, 2), item("minecraft:gold_nugget", 12, 3, 9),
+          item("minecraft:bread", 12, 1, 3), item("minecraft:orange_dye", 8, 1, 4), item("minecraft:cyan_dye", 8, 1, 4), item("minecraft:blue_carpet", 8, 1, 4),
+          item("minecraft:leather", 10, 2, 4)),
+    rolls(1, 1, item("minecraft:emerald", 40, 1, 3), item("minecraft:compass", 20), nothing=40))
+KHARIDIAN_SMITHY_LOOT = chest(
+    rolls(2, 4, item("minecraft:coal", 20, 3, 8), item("minecraft:iron_ingot", 16, 1, 4), item("minecraft:iron_nugget", 14, 3, 9),
+          item("minecraft:copper_ingot", 14, 2, 6), item("palm_planks", 10, 4, 8), item("minecraft:bread", 12, 1, 3), item("minecraft:melon_slice", 12, 2, 5)),
+    rolls(1, 1, item("minecraft:iron_sword", 8), item("minecraft:iron_pickaxe", 8), item("minecraft:iron_axe", 8), item("minecraft:iron_shovel", 8),
+          item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
+
+
 def monster_room_loot(old):
     """For Gielinor's monster rooms: vanilla's dungeon chest with the region's bones, potions and metals. The temple, which is guarded, has the better things."""
     book = {"function": "minecraft:enchant_randomly", **({} if old else {"options": "#minecraft:on_random_loot"})}
@@ -309,16 +323,21 @@ def keep():
                     {"chests/cinder_keep": KEEP_LOOT})
 
 
-def village():
-    # Its place is up to GielinorVillageStructure in Java. Its mobs are those of any village, so it has no spawn_overrides.
+def village_templates(module):
+    """The pieces of the villages of one land. Their chests and banners may face any way."""
     made = {}
-    for name, (cells, jigsaws, corners, loot, residents) in misthalin_village.pieces().items():
-        data = {"%s_wall_banner[facing=%s]" % ("minecraft:blue", side): CASTLE_CLOTH for side in ("north", "south", "west", "east")}
+    for name, (cells, jigsaws, corners, loot, residents) in module.pieces().items():
+        data = {"minecraft:blue_wall_banner[facing=%s]" % side: CASTLE_CLOTH for side in ("north", "south", "west", "east")}
         if loot:
             data.update({"minecraft:chest[facing=%s]" % side: chest_of(loot) for side in ("north", "south", "west", "east")})
-        made["misthalin_village/" + name], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners, residents=residents)
+        made["%s/%s" % (module.STYLE.templates, name)], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners, residents=residents)
+    return made
+
+
+def village():
+    # Its place is up to GielinorVillageStructure in Java. Its mobs are those of any village, so it has no spawn_overrides.
     return {
-        "templates": made,
+        "templates": village_templates(misthalin_village),
         "pools": misthalin_village.pools(),
         "processors": {"street_misthalin": misthalin_village.PROCESSORS},
         "structure": {
@@ -334,8 +353,20 @@ def village():
     }
 
 
+def desert_village_pieces():
+    # Only what it is made of. Without a structure and a set of structures, the game puts none in a world.
+    return {
+        "templates": village_templates(desert_village),
+        "pools": desert_village.pools(),
+        "processors": {"street_kharidian": desert_village.PROCESSORS},
+        "loot": {"chests/kharidian_village_" + name: table for name, table in (
+            ("house", KHARIDIAN_HOUSE_LOOT), ("granary", KHARIDIAN_GRANARY_LOOT), ("merchant", KHARIDIAN_MERCHANT_LOOT), ("smithy", KHARIDIAN_SMITHY_LOOT),
+            ("sanctuary", VILLAGE_CHURCH_LOOT))},
+    }
+
+
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep,
-              "misthalin_village": village}
+              "misthalin_village": village, "kharidian_village": desert_village_pieces}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
 # Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
@@ -362,10 +393,11 @@ def files(shared, versioned):
             result[data + "worldgen/template_pool/%s.json" % path] = value
         for path, value in made.get("processors", {}).items():
             result[data + "worldgen/processor_list/%s.json" % path] = value
-        result[data + "worldgen/structure/%s.json" % name] = made["structure"]
+        if "structure" in made:
+            result[data + "worldgen/structure/%s.json" % name] = made["structure"]
+            result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         if "set" in made:
             result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
-        result[data + "tags/worldgen/biome/has_structure/%s.json" % name] = {"values": made["biomes"]}
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
     result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % misthalin_village.FOLDER] = misthalin_village.WAYSTONES

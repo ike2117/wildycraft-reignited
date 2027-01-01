@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 import blocks
-from common import DAY, PADS, SHOTS, Blocks, Village, known_blocks, star
+import full
+from common import DAY, SHOTS, Blocks, Village, known_blocks, star
 
 MODULES = {"a": "option_a", "b": "option_b", "c": "option_c", "vanilla": "vanilla_ref"}
 # The first design again with each of the great domes of round 3. Only made when they are named.
@@ -33,7 +34,7 @@ def lane(v, name, points, wide, track, drawn):
     one height, and where that changes it lays a step across."""
     ax, az, bx, bz = points[0] + points[-1]
     axis = "x" if abs(bx - ax) > abs(bz - az) else "z"
-    built = [PADS[p][0] for p in v.pads]
+    built = [v.plan[p][0] for p in v.pads]
     for (ax, az), (bx, bz) in zip(points, points[1:]):
         steps = int(max(abs(bx - ax), abs(bz - az)) * 2)
         for i in range(steps + 1):
@@ -115,7 +116,7 @@ def main():
     blocks.make(out / "assets")
     known, wrong = known_blocks(), []
     for name in wanted:
-        v = alone() if name == "blocks" else village(name)
+        v = alone() if name == "blocks" else full.village(lane) if name == "full" else village(name)
         wrong += v.write(out / (v.name + ".txt"), known)
     if wrong:
         sys.exit("\n".join(wrong))

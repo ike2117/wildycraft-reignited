@@ -26,7 +26,7 @@ ASSETS = ROOT / "common/src/main/resources/assets/wildycraft"
 LENT = [CODE, PROTOTYPE, ASSETS / "models/block/desert_village", ASSETS / "textures/block/desert_village"]
 OUT = ROOT / "build/look-test/desert-village"
 NAMES = {"a": "A: Al Kharid, palm", "b": "B: mud-brick kasbah, acacia", "c": "C: white colonnade, mangrove"}
-CHOICES = ("a", "b", "c", "vanilla", "blocks", "aa", "ab", "ac", "scout")
+CHOICES = ("a", "b", "c", "vanilla", "blocks", "aa", "ab", "ac", "full", "scout")
 COMPARE = ROOT / "prototypes/gielinor-village/code/Compare.java"
 JAVA = str(Path(os.environ["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in os.environ else "java"
 
@@ -62,6 +62,18 @@ def sheet(name, pictures):
     subprocess.run([JAVA, str(COMPARE), str(OUT / name)] + [str(a) for pair in pictures.items() for a in pair], check=True)
 
 
+def finish():
+    """The pictures of the whole village get their names on them and a folder of their own, and those of the back sides and rooms another."""
+    sys.path.insert(0, str(HERE))
+    from full import LABELS
+    for f in sorted(OUT.glob("full_*.png")):
+        name = f.stem.removeprefix("full_")
+        to = OUT / "full" / (name + ".png") if name in LABELS else OUT / "full/more" / (name + ".png")
+        to.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([JAVA, str(HERE / "code/Label.java"), str(f), str(to), LABELS.get(name, name.replace("_", " "))], check=True)
+        f.unlink()
+
+
 def main():
     # "a4" is only the fourth picture of a.
     only = {}
@@ -90,7 +102,8 @@ def main():
     kept = {f: f.read_text() for f in WIRED}
     try:
         shutil.copy(HERE / "code" / CODE.name, CODE)
-        if set(only) != {"scout"}:
+        # The village as it ships has nothing that the mod lacks.
+        if set(only) - {"scout", "full"}:
             lend(builds)
         tests, line = json.loads(kept[WIRED[1]]), ""
         for name in only:
@@ -121,6 +134,7 @@ def main():
     for f in (last / "screenshots").glob("*.png"):
         shutil.copy(f, OUT / f.name)
     sheets()
+    finish()
     return code
 
 

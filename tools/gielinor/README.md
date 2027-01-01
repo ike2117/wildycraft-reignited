@@ -28,6 +28,10 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
 | `misthalin_village.py` | The villages of Misthalin: the square, the lanes, the pools and how often each house is drawn. `GielinorVillageStructure` and `VillageGround` in Java place and finish them |
 | `village_buildings.py`, `village_drawing.py` | The blocks of their houses, and what those are drawn with |
+| `desert_village.py` | The villages of the Kharidian Desert, in palm: templates, pools and loot only. There is no structure yet, so none appears in a world |
+| `desert_buildings.py`, `desert_drawing.py` | The blocks of their houses, and the round domes, arches, cloth and sandstone that those are drawn with |
+| `village_pieces.py` | What all villages are put together from: houses on their ground, lanes, jigsaw blocks and pools. A `Style` says how those of one land differ |
+| `names.py` | Which blocks are the mod's own, so that `palm_planks` gets its namespace |
 | `nbt.py` | A small writer for the binary format of templates |
 | `surface.py` | Surface rules: what the ground is made of |
 | `terrain.py` | Dimension, dimension type, noise settings, density functions, carvers |

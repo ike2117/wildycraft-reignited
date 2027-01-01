@@ -446,10 +446,11 @@ class Village:
         self.ground = ground
         self.name, self.wood, self.pads, self.props, self.trail, self.mobs, self.views, self.shots = name, wood, {}, [], {}, [], [], []
         self.wrong = []
+        self.plan = PADS
 
     def place(self, pad, building, check=True):
         """Turns a building towards its lane and puts it on its ground."""
-        (x0, z0, x1, z1), (cx, cz), front = PADS[pad]
+        (x0, z0, x1, z1), (cx, cz), front = self.plan[pad]
         placed = {}
         for (x, y, z), block in building.blocks.items():
             for _ in range(TURNS[front]):
@@ -473,7 +474,7 @@ class Village:
     def write(self, path, known):
         lines = ["site %d %d" % SITE, "ground " + " ".join("minecraft:" + g for g in self.ground)]
         for name, blocks in self.pads.items():
-            lines.append("pad %s %d %d %d %d" % ((name,) + PADS[name][0]))
+            lines.append("pad %s %d %d %d %d" % ((name,) + self.plan[name][0]))
             lines += self.listed(blocks, known)
         for (x, z), blocks in self.props:
             lines.append("prop %d %d" % (x, z))
