@@ -6,18 +6,14 @@ Their pools are named after the Fremennik and not "snowy", as the mod Waystones 
 desert_village.py.
 """
 import fremennik_buildings as buildings
-import fremennik_drawing
-import fremennik_rellekka
 import village_pieces as pieces_of
 from fremennik_drawing import Blocks
 from village_pieces import CATS, GOLEM, NOTHING, Lane, Style
 
 WOOD = "spruce"
-# Dark bark, which one sees from afar in the snow. "posts" keeps the beams between them pale: see LOGS in village_drawing.py.
-LOGS = "bark"
 FOLDER = "village/fremennik/"
-STYLE = Style(templates="fremennik_village", folder=FOLDER, wood=WOOD, logs=LOGS, villagers="minecraft:village/snowy/villagers", earth="minecraft:snow_block",
-              lamp="cobbled_deepslate_wall", drawing=Blocks, track="snowy_track", tracks=("dirt_path", "gravel"))
+STYLE = Style(templates="fremennik_village", folder=FOLDER, wood=WOOD, logs="bark", villagers="minecraft:village/snowy/villagers", earth="minecraft:snow_block",
+              lamp="spruce_log[axis=y]", drawing=Blocks, track="snowy_track", tracks=("dirt_path", "gravel"))
 ABANDONED = STYLE._replace(variant="zombie/", folder=FOLDER + "zombie/", villagers="minecraft:village/snowy/zombie/villagers")
 LIVING, LOST = 49, 1
 
@@ -47,28 +43,20 @@ HOUSES_BY_NAME = {
 NO_HOUSE = 17
 
 
-def cloth(name):
-    """What is painted on the banners of a piece: {colour: patterns}, as of 1.20.1. Those of a stall have a ragged hem."""
-    if "market_square" in name:
-        return {"blue": CLAN, **{colour: (("bts", "light_blue" if colour == "cyan" else "white"),) for colour in ("cyan", "brown")}}
-    return {"blue": CLAN}
-
-
 # The arms of the clan: a white lozenge with a cross of ice in it.
 CLAN = (("mr", "white"), ("sc", "light_blue"), ("bo", "white"))
+# A fish, head up: a lozenge is its body, and a triangle its tail.
+FISH = (("mr", "light_gray"), ("bt", "light_gray"))
 
 
-def is_rellekka():
-    """Whether the three pieces of fremennik_rellekka.py are in use."""
-    if fremennik_drawing.LOOK not in fremennik_drawing.LOOKS:
-        raise ValueError("choose from %s" % (fremennik_drawing.LOOKS,))
-    return fremennik_drawing.LOOK == "RELLEKKA"
+def cloth(name):
+    """What is painted on the banners of a piece: {colour: patterns}, as of 1.20.1. The brown ones are the boards behind fish that dry."""
+    return {"blue": CLAN, "brown": FISH}
 
 
 def house(name, style=STYLE):
     """The blocks and the jigsaw blocks of a house."""
     draw, area, way, people, _, _ = HOUSES_BY_NAME[name]
-    draw = fremennik_rellekka.HOUSES.get(name, draw) if is_rellekka() else draw
     return pieces_of.house(draw(), area, way, people, style)
 
 
@@ -76,8 +64,7 @@ def square(style=STYLE):
     """The place with the fire. Only cats stay where nobody lives."""
     people = ((4, 2, style.villagers), (-4, -2, style.villagers), (1, 6, CATS))
     golem = () if style is ABANDONED else ((-6, 1, GOLEM),)
-    drawn = fremennik_rellekka.square() if is_rellekka() else buildings.square()
-    return pieces_of.square(drawn, 9, (*people, *golem), style)
+    return pieces_of.square(buildings.square(), 9, (*people, *golem), style)
 
 
 def goods(x, z):
@@ -119,8 +106,8 @@ def ends(style=STYLE):
 PROCESSORS = pieces_of.bridges(STYLE)
 WAYSTONES = pieces_of.waystones(STYLE, "waystones:village/common/waystone")
 # What time has done to an abandoned village: see WEAR in desert_village.py.
-WEBS = {"minecraft:spruce_planks": 0.08, "minecraft:stripped_spruce_wood": 0.06, "minecraft:cobbled_deepslate": 0.08, "minecraft:deepslate_bricks": 0.08,
-        "minecraft:spruce_stairs": 0.06, "minecraft:spruce_slab": 0.08}
+WEBS = {"minecraft:spruce_planks": 0.08, "minecraft:stripped_spruce_wood": 0.06, "minecraft:spruce_log": 0.03, "minecraft:spruce_stairs": 0.06,
+        "minecraft:spruce_slab": 0.06, "minecraft:packed_mud": 0.08}
 WEAR = pieces_of.wear(WEBS)
 
 

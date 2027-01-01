@@ -450,64 +450,6 @@ class GielinorData(unittest.TestCase):
         finally:
             desert_drawing.AWNING = picked
 
-    def test_every_fremennik_option_can_be_built(self):
-        """The files have one of the roofs in fremennik_drawing.ROOFS, and one of the ways to bark logs. The others stay ready to be picked."""
-        import fremennik_drawing
-        import fremennik_village
-        import village_drawing
-        import village_walk
-        roof, style = fremennik_drawing.ROOF, fremennik_village.STYLE
-        self.assertEqual((roof, style.logs), ("SLATE", "bark"))
-        try:
-            for fremennik_drawing.ROOF, logs in (("TURF", "bark"), ("SLATE", "posts"), ("TURF", "posts")):
-                tiles = 0
-                for name in fremennik_village.HOUSES_BY_NAME:
-                    cells, jigsaws = fremennik_village.house(name, style._replace(logs=logs))
-                    final = {**cells, **{pos: data["final_state"] for pos, (_, data) in jigsaws.items()}}
-                    solid = {pos: block for pos, block in final.items() if block not in ("minecraft:air", "minecraft:structure_void")}
-                    xs, zs = [pos[0] for pos in final], [pos[2] for pos in final]
-                    self.assertEqual(village_drawing.loose(solid), [], (fremennik_drawing.ROOF, logs, name))
-                    self.assertEqual(village_walk.check_walk(solid, (min(xs), min(zs), max(xs), max(zs))), [], (fremennik_drawing.ROOF, logs, name))
-                    tiles += any("deepslate_tile" in block for block in solid.values())
-                # The shrine keeps its slate, and the hut never has any.
-                self.assertEqual(tiles, 1 if fremennik_drawing.ROOF == "TURF" else 7)
-        finally:
-            fremennik_drawing.ROOF = roof
-
-    def test_fremennik_rellekka_trial_can_be_built(self):
-        """The files have the usual designs. Those of fremennik_rellekka.py stay ready to replace three of them, on the same ground and with the same uses."""
-        import fremennik_drawing
-        import fremennik_village
-        import village_drawing
-        import village_walk
-        look = fremennik_drawing.LOOK
-        self.assertEqual(look, "CLAN")
-
-        def drawn(name, style):
-            cells, jigsaws = fremennik_village.square(style) if name == "market_square" else fremennik_village.house(name, style)
-            final = {**cells, **{pos: data["final_state"] for pos, (_, data) in jigsaws.items()}}
-            solid = {pos: block for pos, block in final.items() if block not in ("minecraft:air", "minecraft:structure_void")}
-            xs, zs = [pos[0] for pos in final], [pos[2] for pos in final]
-            door = [pos for pos, block in solid.items() if "_door[" in block]
-            work = {block.split("[")[0] for block in solid.values() if re.search("chest|composter|crafting_table|bell|campfire", block)}
-            beds = sum("part=foot" in block for block in solid.values())
-            return solid, (min(xs), min(zs), max(xs), max(zs)), (sorted(jigsaws), sorted(door), beds, work)
-        try:
-            for name in ("hearth_house", "turf_hut", "market_square"):
-                for style in (fremennik_village.STYLE, fremennik_village.ABANDONED):
-                    fremennik_drawing.LOOK = "CLAN"
-                    _, old_area, old_uses = drawn(name, style)
-                    fremennik_drawing.LOOK = "RELLEKKA"
-                    solid, area, uses = drawn(name, style)
-                    self.assertEqual((area, uses), (old_area, old_uses), name)
-                    self.assertEqual(village_drawing.loose(solid), [], name)
-                    self.assertEqual(village_walk.check_walk(solid, area), [], name)
-                    self.assertEqual([block for block in solid.values() if re.search("deepslate|stone_bricks|cobblestone", block)], [], name)
-                    if name == "turf_hut":
-                        self.assertEqual([block for block in solid.values() if re.search("fire|torch", block)], [], "hay burns")
-        finally:
-            fremennik_drawing.LOOK = look
-
     def test_misthalin_village_church(self):
         self.check_altar(*self.misthalin()["houses/church"])
 
@@ -649,6 +591,24 @@ class GielinorData(unittest.TestCase):
                 self.assertNotRegex(block, wood, "%s has a second wood" % name)
             if name.startswith("houses/"):
                 self.assertTrue(any("spruce_" in block for block in used), name)
+
+    def test_fremennik_village_is_of_logs(self):
+        """Low houses of logs and boards, with no dark stone or slate, field stones only where there is fire or work with stone, and nothing by a fire that burns like hay."""
+        high = {}
+        for name, (blocks, _) in self.fremennik().items():
+            used = {block.split("[")[0].split(":")[1] for block in blocks.values()}
+            self.assertEqual({block for block in used if re.search("deepslate_|stone_bricks|blackstone", block)}, set(), name)
+            self.assertEqual(used & {"hay_block", "item_frame"}, set(), name) if name.startswith(("houses/", "town_centers/")) else None
+            if name.startswith("houses/"):
+                solid = {pos: block for pos, block in blocks.items() if block not in ("minecraft:air", "minecraft:structure_void")}
+                high[name.split("/")[1]] = max(y for _, y, _ in solid)
+                stones = sum(bool(re.search("cobble|andesite|minecraft:stone$", block)) for block in solid.values())
+                self.assertLess(stones, {"smithy": 90}.get(name.split("/")[1], 10), name)
+                timber = sum("spruce_" in block for block in solid.values())
+                self.assertGreater(timber, 150, name)
+        shrine = high.pop("stave_shrine")
+        self.assertLess(shrine, 16)
+        self.assertLess(max(high.values()), shrine)
 
     def test_fremennik_village_has_work_and_beds(self):
         self.check_work_and_beds(self.fremennik(), "houses/stave_shrine", "minecraft:village/snowy/villagers")

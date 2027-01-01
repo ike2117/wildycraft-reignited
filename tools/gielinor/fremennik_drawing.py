@@ -1,27 +1,19 @@
-"""What the buildings of the Fremennik's villages are drawn with, on top of village_drawing.py: walls of upright staves, dark stone, steep roofs with
-carved ends, skirts of tiles around a building, and hoods that let smoke out.
+"""What the buildings of the Fremennik's villages are drawn with, on top of village_drawing.py: walls of rough upright logs, low roofs of boards whose ends
+cross like horns, hats of thatch, and the racks, tables and stakes around them. All of the wood is spruce, as no other tree grows there.
 """
 import village_drawing
-from village_drawing import AIR, WAYS, log, slab, span, stairs
+from village_drawing import AIR, WAYS, log, rim, slab, span, stairs
 
-SLATE = "deepslate_tile"
-STONE = "cobbled_deepslate"
-BRICK = "deepslate_brick"
-# What lies on the roofs of houses and workshops. The shrine always has slate, and the hut always has turf. This is the one place to change it.
-#   SLATE  dark tiles
-#   TURF   moss between boards, much of it under snow
-ROOFS = ("SLATE", "TURF")
-ROOF = "SLATE"
-# Which designs the hearth house, the turf hut and the market have. This is the one place to change it.
-#   CLAN      dark stone and steep slate, as all others have
-#   RELLEKKA  rough logs, boards, straw and plain cloth: see fremennik_rellekka.py. A trial, which only those three have so far
-LOOKS = ("CLAN", "RELLEKKA")
-LOOK = "CLAN"
 BACK = {"east": "west", "west": "east", "north": "south", "south": "north"}
-# Boards that stand upright. They are pale whatever `barked` does to the beams around them.
+# Rough logs. They always have their bark, whatever the village does with its beams: see `barked` in village_drawing.py.
+BARK = "wood_log[axis=%s]"
+# Logs that lost it, and boards that stand upright.
 STAVE = "stripped_wood_wood[axis=y]"
 FIRE = "campfire[facing=south,lit=true,signal_fire=true]"
-PANE = "light_blue_stained_glass_pane"
+TIP = "pointed_dripstone[thickness=tip,vertical_direction=up]"
+# Below cloth, which is carpet and needs something to lie on: the thinnest thing there is.
+HEM = "wood_trapdoor[facing=south,half=top,open=false]"
+FISH = "stone_button[face=floor,facing=%s]"
 
 
 def trap(facing, half="top", opened=False):
@@ -38,217 +30,220 @@ def place(axis, t, s):
     return (s, t) if axis == "z" else (t, s)
 
 
+def less(cells):
+    """What is left of some cells without their rim."""
+    return cells - rim(cells)
+
+
 class Blocks(village_drawing.Blocks):
     """A set of blocks to draw in, with the shapes and materials of the north."""
 
-    # ---- Materials ----
-
-    def dark(self, x, y, z):
-        """Walls of dark stone in rough courses, with paler field stones at their foot."""
-        n = self.noise(x, y, z, 3.2, 4)
-        if y <= 1 and n > 0.52:
-            return self.pick(("andesite", 3), ("cobblestone", 2))
-        if n > 0.64:
-            return self.pick(("andesite", 1), ("cobbled_deepslate", 2))
-        if n < 0.36:
-            return self.pick(("cracked_deepslate_bricks", 1), ("deepslate_bricks", 3))
-        return self.pick(("cobbled_deepslate", 7), ("deepslate_bricks", 2))
-
-    def flags(self, x, y, z):
-        """Paving. The wind keeps most of these stones free of snow, as SnowCover in Java has it, and it only stays on the cobblestone."""
-        n = self.noise(x, y, z, 2.8, 9)
-        if n > 0.62:
-            return self.pick(("stone", 3), ("andesite", 1))
-        if n < 0.36:
-            return self.pick(("cobbled_deepslate", 4), ("gravel", 2), ("cobblestone", 1))
-        return self.pick(("andesite", 10), ("stone", 2), ("cobblestone", 1))
+    # ---- Ground ----
 
     def snowy_track(self, x, y, z):
         """A lane. Snow lies neither on trodden ground nor on gravel, of which there are only flecks: a strip of it makes two tracks of one lane."""
         return self.pick(("gravel", 1), ("dirt_path", 2)) if self.noise(x, y, z, 2.2, 13) > 0.7 else "dirt_path"
 
+    def trampled(self, x, y, z):
+        """Earth that many feet keep bare. Snow only stays on the coarse dirt."""
+        n = self.noise(x, y, z, 2.6, 23)
+        if n > 0.72:
+            return self.pick(("coarse_dirt", 3), ("gravel", 1))
+        if n < 0.27:
+            return self.pick(("gravel", 4), ("dirt_path", 1))
+        return self.pick(("dirt_path", 14), ("gravel", 1))
+
+    def tread(self, xs, zs):
+        """Trodden ground before a building, without its corners."""
+        for x in span(xs):
+            for z in span(zs):
+                if not (x in xs and z == zs[1]):
+                    self.put(x, 0, z, self.trampled)
+
+    def settle(self):
+        """To be called last. A path below a block would turn to dirt, and snow would lie on that. Nothing is drawn as air."""
+        for (x, y, z), block in list(self.blocks.items()):
+            if y == 0 and block == "dirt_path" and self.has(x, 1, z):
+                self.blocks[(x, y, z)] = "coarse_dirt"
+        for pos in [pos for pos, block in self.blocks.items() if block == AIR]:
+            self.drop(*pos)
+
     # ---- Walls ----
 
-    def staved(self, xs, zs, ys, every=3, posts=()):
-        """Four walls of staves between posts that stand `every` few blocks, with a beam below and above."""
-        places = {(side, t) for side in WAYS for t in posts}
-        if every:
-            for side, wide in (("south", xs), ("north", xs), ("east", zs), ("west", zs)):
-                places |= {(side, t) for t in range(wide[0], wide[1] + 1) if (t - (wide[0] + wide[1]) // 2) % every == 0}
-        self.frame(xs, zs, ys, lambda side, t, y: STAVE, places)
+    def logs(self, x, high, z):
+        """One upright log of a wall, from the ground to `high`. Some lost their bark, but never two beside each other."""
+        near = any(self.blocks.get((x + dx, 1, z + dz)) == STAVE for dx, dz in WAYS.values())
+        self.fill(x, (0, high), z, STAVE if not near and self.r.random() < 0.2 else BARK % "y")
 
-    def floor(self, xs, y, zs, block="wood_planks"):
-        self.fill(xs, y, zs, block)
+    def under_roof(self, x, z, block=BARK % "y"):
+        """Fills a column of a wall up to the roof that is there already."""
+        top = max(y for xx, y, zz in self.blocks if (xx, zz) == (x, z))
+        for y in range(top):
+            self.put(x, y, z, block)
 
-    def chink(self, x, ys, z, side):
-        """A narrow window with a shutter that stands open on either side."""
-        self.window(x, ys, z, side, glass=PANE, shutters="wood")
+    def palings(self, xs, zs):
+        """Four walls of upright logs below a roof that is there already, with whole bark at the corners."""
+        for x in span(xs):
+            for z in span(zs):
+                if x in xs or z in zs:
+                    near = any(self.blocks.get((x + dx, 1, z + dz)) == STAVE for dx, dz in WAYS.values())
+                    corner = x in xs and z in zs
+                    self.under_roof(x, z, STAVE if not near and not corner and self.r.random() < 0.24 else BARK % "y")
 
-    # ---- Roofs ----
+    def opening(self, x, z, side, high=3):
+        """A door that one comes in by from `side`, between pale boards."""
+        dx, dz = WAYS[side]
+        for s in (-1, 1):
+            self.fill(x + s * abs(dz), (1, high), z + s * abs(dx), STAVE)
+        self.set(x, high, z, STAVE)
+        self.door(x, 1, z, BACK[side])
 
-    def steep(self, along, across, y, axis, rises, walls=(1, 1), base=None, gable=None, ends=(True, True), tile=SLATE, barge="wood", prow=False, small=False):
-        """A roof with boards along its edges whose ends cross above the ridge like horns, or turn up like a prow. Returns the height of its ridge."""
-        middle = (across[0] + across[1]) / 2
+    def hatch(self, x, y, z, side):
+        """A small window with shutters."""
+        self.window(x, y, z, side, shutters="wood")
 
-        def staves(s, yy):
-            return log("y") if s == middle else STAVE
-        top = self.roof(along, across, y, axis, tile, rises, gable=gable or staves, base=y if base is None else base, walls=walls, barge=barge)
-        for end, way in zip((0, 1), (-1, 1)):
-            if ends[end] and middle == int(middle):
-                if prow:
-                    self.prow(along[end], top, int(middle), axis, way)
-                else:
-                    self.horns(along[end], top, int(middle), axis, small)
-        return top
+    # ---- Roofs of boards ----
 
-    def horns(self, t, y, s, axis, small=False):
-        """The boards of a gable, crossed above it."""
+    def slope(self, along, s0, y0, courses, axis, step=1, rakes=(True, True)):
+        """One side of a roof. It begins at s0 and rises by half a block for each course, so a step and a slab take turns. rakes: which ends have an edge."""
+        up, down = ("east", "west") if axis == "z" else ("south", "north")
+        for t in span(along):
+            edge = any(t == end and rake for end, rake in zip(along, rakes))
+            for k in range(courses):
+                x, z = place(axis, t, s0 + step * k)
+                y = y0 + (k + 1) // 2
+                self.set(x, y, z, slab("wood") if k % 2 else stairs("wood", up if step > 0 else down))
+                if edge and k % 2:
+                    self.put(x, y - 1, z, slab("wood", "top"))
+
+    def boards(self, along, across, y, axis, ridge=None, rakes=(True, True), horns=2):
+        """A low roof of boards. Its eaves lie at y, and a ridge aside of the middle makes the longer side end lower. Returns the height of its beam."""
+        ridge = (across[0] + across[1]) // 2 if ridge is None else ridge
+        sides = ((across[0], ridge - across[0], 1), (across[1], across[1] - ridge, -1))
+        beam = y + min(courses for _, courses, _ in sides) // 2
+        for s0, courses, step in sides:
+            self.slope(along, s0, beam - courses // 2, courses, axis, step, rakes)
+        for t in span(along):
+            x, z = place(axis, t, ridge)
+            self.set(x, beam, z, BARK % axis)
+            self.set(x, beam + 1, z, slab("wood"))
+        for t, rake in zip(along, rakes):
+            if rake and horns:
+                self.horns(t, beam, ridge, axis, horns)
+        return beam
+
+    def horns(self, t, y, s, axis, size=2):
+        """The boards of a gable, which cross above its beam at y. size: how far they reach."""
         up, down = ("east", "west") if axis == "z" else ("south", "north")
 
         def cell(ds, dy, block):
             x, z = place(axis, t, s + ds)
             self.set(x, y + dy, z, block)
         for ds, out, back in ((-1, down, up), (1, up, down)):
-            if not small:
-                cell(ds, 0, stairs("wood", back, "top"))
-            cell(ds, 0 if small else 1, stairs("wood", out))
-            cell(2 * ds, 1 if small else 2, stairs("wood", out))
+            cell(ds, 0, "wood_planks")
+            for i in range(1, size):
+                cell(i * ds, i, stairs("wood", back, "top"))
+                if i > 1:
+                    cell(i * ds, i - 1, stairs("wood", back, "top"))
+                    cell((i - 1) * ds, i, slab("wood"))
+            cell(size * ds if size > 1 else ds, max(size, 1), stairs("wood", out))
         cell(0, 0, "wood_planks")
         cell(0, 1, slab("wood"))
 
     def prow(self, t, y, s, axis, way):
-        """The ridge's beam, which ends in a carved neck and head."""
+        """The end of a ridge's beam, carved as a neck and a head. way: 1 if it looks towards larger numbers."""
         out = {("z", 1): "south", ("z", -1): "north", ("x", 1): "east", ("x", -1): "west"}[(axis, way)]
         back = BACK[out]
 
         def cell(dt, dy, block):
             x, z = place(axis, t + dt * way, s)
             self.set(x, y + dy, z, block)
-        cell(0, 0, "wood_planks")
-        cell(0, 1, stairs("wood", back, "top"))
-        cell(-1, 1, slab("wood"))
+        cell(0, 1, "wood_planks")
+        cell(-1, 1, stairs("wood", out))
         cell(0, 2, "wood_planks")
         cell(0, 3, stairs("wood", out))
         cell(1, 3, stairs("wood", back, "top"))
 
-    def skirt(self, xs, zs, y, rings, tile=SLATE, barge=None):
-        """A roof around all four sides of a box that is higher than it. xs, zs: the walls of that box. y: the lowest tiles, `rings` blocks out."""
-        for k in range(rings):
-            out = rings - k
-            x0, x1, z0, z1 = xs[0] - out, xs[1] + out, zs[0] - out, zs[1] + out
-            for x in range(x0, x1 + 1):
-                for z in range(z0, z1 + 1):
-                    if x not in (x0, x1) and z not in (z0, z1):
-                        continue
-                    way = "south" if z == z0 else "north" if z == z1 else "east" if x == x0 else "west"
-                    self.set(x, y + k, z, stairs(barge if barge and k == 0 else tile, way))
-                    if k:
-                        self.put(x, y + k - 1, z, stairs("wood", BACK[way], "top"))
+    def smoke_hole(self, t, beam, s, axis):
+        """Lets the smoke of a hearth out through the ridge. It is as deep as the roof is thick, and whoever falls in lands beside the fire."""
+        x, z = place(axis, t, s)
+        self.carve(x, (beam, beam + 1), z)
 
-    def spike(self, cx, cz, r, y, steps, tile=SLATE):
-        """A steep roof with four sides, from r blocks out to a rod on its point. steps: how high each ring is."""
-        for ring, high in zip(range(r, -1, -1), steps):
-            for i in range(high):
-                for dx in range(-ring, ring + 1):
-                    for dz in range(-ring, ring + 1):
-                        edge = max(abs(dx), abs(dz)) == ring
-                        way = "south" if dz == -ring else "north" if dz == ring else "east" if dx == -ring else "west"
-                        if edge or i == high - 1:
-                            self.set(cx + dx, y, cz + dz, stairs(tile, way) if edge and ring and i == high - 1 else village_drawing.full(tile))
-                y += 1
-        self.set(cx, y, cz, tile + "_wall")
-        self.set(cx, y + 1, cz, village_drawing.ROD)
-        return y + 1
+    # ---- Roofs of thatch ----
 
-    def hood(self, along, s, y, axis, fire=None):
-        """A small roof of its own over a gap in the ridge, whose height is y, with slats at its sides. fire: where along it the smoke leaves through the top.
+    def reed(self, x, y, z):
+        """Old, dull thatch. Most of it is the straw-colored ground of lanes, whose sides are frayed and on which no snow lies. Nothing of it burns.
 
-        That fire lies in the ridge of the hood, with no block above it. It is no deeper than half a block, so that nobody who falls in is stuck there."""
-        up, down = ("east", "west") if axis == "z" else ("south", "north")
-        for t in range(along[0], along[1] + 1):
-            for ds, out, way in ((-1, down, up), (1, up, down)):
-                x, z = place(axis, t, s + ds)
-                self.set(x, y, z, log(axis))
-                self.set(x, y + 1, z, log("y") if t in along else screen(out))
-                self.set(x, y + 2, z, stairs(SLATE, way))
-                x, z = place(axis, t, s + 2 * ds)
-                self.put(x, y + 2, z, slab(SLATE, "top"))
-            x, z = place(axis, t, s)
-            self.set(x, y, z, "wood_planks")
-            if t in along or t == fire:
-                self.set(x, y + 1, z, STAVE)
-            if t == fire:
-                self.set(x, y + 2, z, FIRE)
-                continue
-            self.set(x, y + 2, z, log(axis))
-            self.set(x, y + 3, z, slab(SLATE))
-        for t, way in zip(along, (-1, 1)):
-            x, z = place(axis, t + way, s)
-            self.set(x, y + 2, z, log(axis))
+        Bales of hay are a bright yellow with red bands, and even a few among the others stand out as single blocks."""
+        return self.pick(("dirt_path", 14), ("rooted_dirt", 5), ("packed_mud", 2))
 
-    def turf(self, patch=0.5):
-        """Moss in place of all tiles. Snow lies where no more moss grows on top: it only falls on what is bare."""
-        for pos, block in list(self.blocks.items()):
-            if SLATE in block:
-                self.blocks[pos] = "moss_block"
-        for (x, y, z), block in list(self.blocks.items()):
-            if block == "moss_block" and not self.has(x, y + 1, z) and self.noise(x, y, z, 2.6, 17) < patch:
-                self.set(x, y + 1, z, "moss_carpet")
-
-    def covered(self):
-        """To be called for a house once its roof is drawn."""
-        if ROOF not in ROOFS:
-            raise ValueError("choose from %s" % (ROOFS,))
-        if ROOF == "TURF":
-            self.turf()
+    def thatch(self, hat, heights, bare=()):
+        """A hat of thatch: how high each ring of cells lies, from the outermost in. Its edge hangs down in strands, but not over `bare` cells."""
+        for k, y in enumerate(heights):
+            for x, z in sorted(hat if k == len(heights) - 1 else rim(hat)):
+                self.set(x, y, z, self.reed)
+                if k > 1:
+                    self.set(x, y - 1, z, "wood_planks")
+                elif k == 0 and (x, z) not in bare:
+                    self.set(x, y - 1, z, "hanging_roots[waterlogged=false]")
+            hat = less(hat)
 
     # ---- Things ----
 
-    def chimney(self, x, z, y0, y1, tapers=True):
-        """A stack of three by three, whose smoke comes from a fire in its crown. y1: the height of that."""
-        neck = y1 - 5 if tapers else y1 - 2
-        self.fill((x - 1, x + 1), (y0, neck), (z - 1, z + 1), self.dark)
-        if tapers:
-            self.ring(x, neck + 1, z, STONE)
-            self.fill(x, (neck + 1, y1 - 2), z, self.dark)
-        self.set(x, y1 - 1, z, "deepslate_bricks")
-        self.ring(x, y1 - 1, z, BRICK, "top")
-        self.fill((x - 1, x + 1), y1, (z - 1, z + 1), slab(BRICK))
-        self.set(x, y1, z, FIRE)
-
-    def ring(self, x, y, z, kind, half="bottom"):
-        """Eight stairs around a block. With the lower half full they lead up to it, and otherwise they are a cornice."""
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                if dx or dz:
-                    self.set(x + dx, y, z + dz, stairs(kind, "south" if dz < 0 else "north" if dz > 0 else "east" if dx < 0 else "west", half))
-
-    def stall(self, cx, cz, out, colours, goods):
-        """A stall of five by three under cloth that falls to its front. out: 1 when its counter looks south."""
-        front, back = ("south", "north") if out > 0 else ("north", "south")
-        for dx in (-2, 2):
-            for s in (-out, out):
-                self.fill(cx + dx, (1, 3), cz + s, "wood_fence")
-        for dx in range(-2, 3):
-            cloth = colours[dx % len(colours)]
-            for s in (-1, 0, 1):
-                self.set(cx + dx, 4, cz + s, "wood_planks" if dx in (-2, 2) and s else slab("wood", "top"))
-                self.set(cx + dx, 5, cz + s, cloth + "_carpet")
-            for side, s in ((front, 2 * out), (back, -2 * out)):
-                self.set(cx + dx, 4, cz + s, "%s_wall_banner[facing=%s]" % (cloth, side))
-        for dx, thing in zip((-1, 0, 1), goods):
-            self.set(cx + dx, 1, cz + out, "barrel[facing=up]" if thing.startswith("barrel") else "barrel[facing=%s]" % front)
-            if not thing.startswith("barrel"):
-                self.set(cx + dx, 2, cz + out, thing)
-        self.set(cx, 3, cz, village_drawing.HUNG)
+    def hearthstone(self, x, y, z):
+        """Field stones for what has to stand fire."""
+        return self.pick(("cobblestone", 6), ("andesite", 3), ("stone", 1))
 
     def firewood(self, xs, ys, zs, axis):
-        self.fill(xs, ys, zs, "wood_log[axis=%s]" % axis)
+        self.fill(xs, ys, zs, BARK % axis)
 
-    def tidy(self):
-        """Nothing is drawn as air."""
-        for pos in [pos for pos, block in self.blocks.items() if block == AIR]:
-            self.drop(*pos)
+    def stakes(self, *places):
+        """Sharpened logs: (x, z, how high)."""
+        for x, z, high in places:
+            self.fill(x, (1, high), z, BARK % "y")
+            self.set(x, high + 1, z, TIP)
+
+    def rails(self, *places):
+        for x, z in places:
+            self.set(x, 1, z, "wood_fence")
+
+    def table(self, x0, z0, wide, deep, goods, cloth="white"):
+        """An open stall: a table on four thin posts, which also carry the cloth over it. goods: {(x, z) from its corner: what lies there}.
+
+        "fish" lie on a tray of ice."""
+        for dx in range(wide):
+            for dz in range(deep):
+                x, z = x0 + dx, z0 + dz
+                self.set(x, 4, z, cloth + "_carpet")
+                if dx in (0, wide - 1) and dz in (0, deep - 1):
+                    self.fill(x, (1, 3), z, "wood_fence")
+                    continue
+                self.set(x, 3, z, HEM)
+                thing = goods.get((dx, dz))
+                self.set(x, 1, z, "packed_ice" if thing == "fish" else slab("wood", "top"))
+                if thing:
+                    self.set(x, 2, z, FISH % self.r.choice(("east", "south")) if thing == "fish" else thing)
+
+    def fish_rack(self, xs, y, zs, axis):
+        """A pole on posts with split fish on both of its sides. They are banners, as fremennik_village.py paints them. xs or zs is one number, across `axis`."""
+        t0, t1 = xs if axis == "x" else zs
+        for t in range(t0, t1 + 1):
+            x, z = (t, zs) if axis == "x" else (xs, t)
+            self.set(x, y, z, BARK % axis)
+            if t in (t0, t1):
+                self.fill(x, (1, y - 1), z, "wood_fence")
+                continue
+            for side in ("north", "south") if axis == "x" else ("west", "east"):
+                dx, dz = WAYS[side]
+                self.banner(x + dx, y, z + dz, side, "brown")
+
+    def crate(self, x, z, *sides):
+        """Fish on ice between boards. sides: where one sees those."""
+        self.set(x, 1, z, "packed_ice")
+        self.set(x, 2, z, FISH % "east")
+        for side in sides:
+            dx, dz = WAYS[side]
+            self.set(x + dx, 1, z + dz, screen(BACK[side]))
 
 
-__all__ = ["BACK", "BRICK", "Blocks", "FIRE", "LOOK", "LOOKS", "PANE", "ROOF", "ROOFS", "SLATE", "STAVE", "STONE", "screen", "span", "trap"]
+__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen", "span", "trap"]

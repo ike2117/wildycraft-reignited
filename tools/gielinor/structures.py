@@ -20,7 +20,7 @@ DATA_VERSION = 3465
 EMPTY = "minecraft:empty"
 ANCHOR = "wildycraft:anchor"
 WHITE, YELLOW, BLUE, BLACK = 0, 4, 11, 15
-COLOURS = {"white": WHITE, "orange": 1, "light_blue": 3, "yellow": YELLOW, "cyan": 9, "blue": BLUE, "brown": 12, "red": 14}
+COLOURS = {"light_gray": 8, "white": WHITE, "orange": 1, "light_blue": 3, "yellow": YELLOW, "cyan": 9, "blue": BLUE, "brown": 12, "red": 14}
 
 
 def banner(*patterns):

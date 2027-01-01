@@ -36,8 +36,8 @@ enum VillageKind {
                     "houses/furrier", new BlockPos(-7, 0, -6), "houses/turf_hut", new BlockPos(-5, 0, -5), "town_centers/market_square", new BlockPos(-9, 0, -9)),
             new Lanes(List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT),
                     List.of(Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.SNOW_BLOCK, Blocks.ANDESITE, Blocks.TUFF, Blocks.STONE, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.ICE),
-                    Blocks.COBBLED_DEEPSLATE, Blocks.COBBLED_DEEPSLATE_STAIRS, () -> Blocks.SPRUCE_PLANKS),
-            new Lamp(Blocks.COBBLED_DEEPSLATE_WALL, Blocks.SPRUCE_FENCE), List.of(GielinorBiome.FREMENNIK_ICELANDS, GielinorBiome.FREMENNIK_PEAKS));
+                    Blocks.SPRUCE_LOG, Blocks.SPRUCE_STAIRS, () -> Blocks.SPRUCE_PLANKS),
+            new Lamp(Blocks.SPRUCE_LOG, Blocks.SPRUCE_FENCE), List.of(GielinorBiome.FREMENNIK_ICELANDS, GielinorBiome.FREMENNIK_PEAKS));
 
     /** How many kinds of houses there are in each. */
     static final int HOUSES = 8;

@@ -106,7 +106,7 @@ final class GielinorVillageLook {
         shot("above", heart.add(0, isHazy() ? 72 : 105, 1), heart);
         shot("behind", isHazy() ? heart.add(-36, 26, -36) : heart.add(-46, 34, -46), heart);
         square(square);
-        shot("square_back", isHazy() ? square.point(14, 7, -15) : square.point(11, 5, -10), square.point(-3, isHazy() ? 4 : 2.5, 3));
+        shot("square_back", isHazy() ? square.point(14, 7, -15) : square.point(11, 5, -10), square.point(-3, 2.5, 3));
         street();
     }
 
@@ -114,9 +114,8 @@ final class GielinorVillageLook {
         shot("overview", isHazy() ? heart.add(38, 30, 38) : heart.add(52, 46, 52), heart.add(4, 0, 4));
     }
 
-    /** From farther away in the north, where the roof over the middle is as high as a house. */
     private void square(GielinorVillage.House square) {
-        shot("square", isHazy() ? square.point(3, 7, 17) : square.point(-2.4, 5.6, 12.4), isHazy() ? square.point(-0.5, 4.5, -2) : square.point(2.6, 4.4, -8));
+        shot("square", square.point(-2.4, 5.6, 12.4), isHazy() ? square.point(1, 2.5, -4) : square.point(2.6, 4.4, -8));
     }
 
     /** In the snow of the north one does not see as far. */
@@ -154,9 +153,9 @@ final class GielinorVillageLook {
     private void house(GielinorVillage.House house, String name) {
         double front = house.front();
         boolean isShrine = name.equals(village.kind().shrine.name());
-        // The roofs of the north are higher than others.
-        double more = (isShrine ? 5 : 0) + (isHazy() ? isShrine ? 7 : 4 : 0);
-        Vec3 target = house.point(0.5, (isShrine ? 8 : 4) + (isHazy() ? isShrine ? 4 : 2 : 0), front - 6);
+        double more = isShrine ? 5 : 0;
+        // The houses of the north are low.
+        Vec3 target = house.point(0.5, (isShrine ? 8 : 4) - (isHazy() ? isShrine ? 3 : 1 : 0), front - 6);
         Vec3 eye = IntStream.range(0, VIEWS.length).mapToObj(i -> house.point(0.5 + VIEWS[i][0] * (1 + more / 12), VIEWS[i][2] + more / 2, front + VIEWS[i][1] + more))
                 .filter(from -> isFree(from, house.point(0.5, 4, front + 1))).findFirst().orElse(house.point(0.5, 7 + more, front + 6 + more));
         shot(isShrine ? name + "_ext" : name, eye, target);

@@ -26,13 +26,13 @@ enum VillageStyle implements StringRepresentable {
             // As brown as the track. Steps of sandstone look like the sand beside them, so on dunes a lane seemed to be in pieces.
             new Steps(Blocks.MUD_BRICKS, Blocks.MUD_BRICK_STAIRS, Blocks.SANDSTONE),
             new Lamp(Blocks.CHISELED_SANDSTONE, () -> Blocks.SANDSTONE_WALL, () -> GielinorWood.PALM.fence.get())),
-    /** Steps of dark stone, which one sees in the snow, with no earth between them. */
+    /** All of logs, as its houses are: a house on a slope stands on piles, and lanes go up in steps of timber, with no earth between them. */
     FREMENNIK("fremennik", "/houses/stave_shrine",
-            new Ground(Blocks.COBBLED_DEEPSLATE, Blocks.DIRT),
+            new Ground(Blocks.SPRUCE_LOG, Blocks.DIRT),
             new Lane(List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT), List.of(Blocks.HAY_BLOCK, Blocks.BARREL, Blocks.WATER_CAULDRON),
                     () -> Blocks.SPRUCE_PLANKS),
-            new Steps(Blocks.COBBLED_DEEPSLATE, Blocks.COBBLED_DEEPSLATE_STAIRS, Blocks.TUFF),
-            new Lamp(Blocks.COBBLED_DEEPSLATE_WALL, () -> Blocks.SPRUCE_FENCE, () -> Blocks.SPRUCE_FENCE));
+            new Steps(Blocks.SPRUCE_LOG, Blocks.SPRUCE_STAIRS, Blocks.TUFF),
+            new Lamp(Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_FENCE, () -> Blocks.SPRUCE_FENCE));
 
     /** What fills a hollow below a building's stone, and below its bare earth. */
     record Ground(Block stone, Block earth) {
