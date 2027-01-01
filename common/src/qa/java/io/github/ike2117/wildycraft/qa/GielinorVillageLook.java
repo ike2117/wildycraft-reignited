@@ -16,7 +16,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a village looks like: from above, on its square and along a lane, and in a second test its church, sanctuary or stave shrine and each kind of
+ * What a village looks like: from above, on its square and along a lane, and in a second test its church, sanctuary or shrine and each kind of
  * house that it has. One test for all of it runs out of time on 1.20.1.
  */
 final class GielinorVillageLook {

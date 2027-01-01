@@ -20,7 +20,7 @@ import net.minecraft.world.entity.npc.VillagerDataHolder;
 *///?}
 import net.minecraft.world.phys.AABB;
 
-/** Whether a village with a church, a sanctuary or a stave shrine gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
+/** Whether a village with a church, a sanctuary or a shrine gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
 final class ChurchMonkServer {
     static final String MONK = "wildycraft:monk";
     /** From the middle of a village to its farthest house. */

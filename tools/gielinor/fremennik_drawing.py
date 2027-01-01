@@ -2,7 +2,7 @@
 cross like horns, hats of thatch, and the racks, tables and stakes around them. All of the wood is spruce, as no other tree grows there.
 """
 import village_drawing
-from village_drawing import AIR, WAYS, log, rim, slab, span, stairs
+from village_drawing import AIR, WAYS, rim, slab, span, stairs
 
 BACK = {"east": "west", "west": "east", "north": "south", "south": "north"}
 # Rough logs. They always have their bark, whatever the village does with its beams: see `barked` in village_drawing.py.
@@ -177,15 +177,13 @@ class Blocks(village_drawing.Blocks):
         Bales of hay are a bright yellow with red bands, and even a few among the others stand out as single blocks."""
         return self.pick(("dirt_path", 14), ("rooted_dirt", 5), ("packed_mud", 2))
 
-    def thatch(self, hat, heights, bare=()):
-        """A hat of thatch: how high each ring of cells lies, from the outermost in. Its edge hangs down in strands, but not over `bare` cells."""
+    def thatch(self, hat, heights):
+        """A hat of thatch: how high each ring of cells lies, from the outermost in."""
         for k, y in enumerate(heights):
             for x, z in sorted(hat if k == len(heights) - 1 else rim(hat)):
                 self.set(x, y, z, self.reed)
                 if k > 1:
                     self.set(x, y - 1, z, "wood_planks")
-                elif k == 0 and (x, z) not in bare:
-                    self.set(x, y - 1, z, "hanging_roots[waterlogged=false]")
             hat = less(hat)
 
     # ---- Things ----
@@ -210,7 +208,8 @@ class Blocks(village_drawing.Blocks):
     def table(self, x0, z0, wide, deep, goods, cloth="white"):
         """An open stall: a table on four thin posts, which also carry the cloth over it. goods: {(x, z) from its corner: what lies there}.
 
-        "fish" lie on a tray of ice."""
+        "fish" lie on a tray of ice with a wide wooden edge, whose steps hide the ice from aside."""
+        icy = "fish" in goods.values()
         for dx in range(wide):
             for dz in range(deep):
                 x, z = x0 + dx, z0 + dz
@@ -220,7 +219,11 @@ class Blocks(village_drawing.Blocks):
                     continue
                 self.set(x, 3, z, HEM)
                 thing = goods.get((dx, dz))
-                self.set(x, 1, z, "packed_ice" if thing == "fish" else slab("wood", "top"))
+                edge = [way for way, out in (("south", dz == 0), ("north", dz == deep - 1), ("east", dx == 0), ("west", dx == wide - 1)) if out]
+                if icy:
+                    self.set(x, 1, z, stairs("wood", edge[0], "top") if edge else "packed_ice")
+                else:
+                    self.set(x, 1, z, slab("wood", "top"))
                 if thing:
                     self.set(x, 2, z, FISH % self.r.choice(("east", "south")) if thing == "fish" else thing)
 
@@ -246,4 +249,4 @@ class Blocks(village_drawing.Blocks):
             self.set(x + dx, 1, z + dz, screen(BACK[side]))
 
 
-__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen", "span", "trap"]
+__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen"]

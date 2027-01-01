@@ -39,7 +39,7 @@ def square():
     b.crate(2, -7, "west", "south")
     b.fill(2, (1, 3), -8, log())
     b.banner(1, 3, -8, "west", "brown")
-    b.crate(-2, 6, "east", "north")
+    b.crate(-2, 6, "east", "north", "south")
     b.set(8, 1, -6, "barrel[facing=up]")
     b.set(-8, 1, 6, "barrel[facing=up]")
     b.set(-5, 1, -7, "barrel[facing=up]")
@@ -74,7 +74,9 @@ def stave_shrine():
         for s in (-1, 1):
             b.fill(4 * s, (0, 5), z, BARK % "y")
             b.set(3 * s, 6, z, stairs("wood", "east" if s > 0 else "west", "top"))
-        b.fill((-3, 3), 8, z, log("x"))
+        if z < 6:
+            # One more would hide the star over the door.
+            b.fill((-3, 3), 8, z, log("x"))
     for z in (-6, 0, 3):
         b.lantern(0, 7, z, 2)
     # The beasts, and horns below them.
@@ -110,6 +112,8 @@ def stave_shrine():
     # The altar.
     b.fill((-3, 3), 1, (-9, -8), STAVE)
     b.fill((-3, 3), 1, -7, stairs("wood", "north"))
+    # Time does not turn this wood to cobwebs, on which candles would not stand: see WEBS in fremennik_village.py.
+    b.fill((-1, 1), 1, -9, "wood_wood[axis=y]")
     b.set(0, 2, -9, "prayer_altar[facing=south]")
     for s in (-1, 1):
         b.set(s, 2, -9, "white_candle[candles=3,lit=false]")
@@ -144,11 +148,15 @@ def smithy():
     b = Blocks(41)
     b.fill((-4, -1), 0, (-2, 2), "wood_planks")
     b.fill((0, 6), 0, (-4, 4), b.trampled)
-    low = b.boards((-6, 0), (-4, 4), 3, "x", rakes=(True, False))
+    b.boards((-6, -1), (-4, 4), 3, "x", rakes=(True, False))
     high = b.boards((0, 7), (-5, 5), 5, "x")
     b.palings((-5, 0), (-3, 3))
     for z in range(-4, 5):
         b.under_roof(0, z)
+    for s in (-1, 1):
+        # Whole logs instead of the slabs below the edge of the high roof, as one would see the sky past them.
+        b.set(0, 5, 4 * s, BARK % "y")
+        b.set(0, 6, 2 * s, BARK % "y")
     for x in range(1, 7):
         b.under_roof(x, -4, STAVE if x == 2 else BARK % "y")
     for z in range(-3, -1):
@@ -213,7 +221,7 @@ def seer_house():
     b = Blocks(52)
     hat = {(x, z) for x in range(-6, 7) for z in range(-6, 5) if abs(x) + abs(z + 1) <= 8}
     wall, room = rim(less(hat)), less(less(hat))
-    b.thatch(hat, (4, 5, 6, 7, 7, 8), bare={(-1, 4), (0, 4), (1, 4)})
+    b.thatch(hat, (4, 5, 6, 7, 7, 8))
     for x, z in sorted(wall):
         b.logs(x, 4, z)
     for x, z in room:
@@ -225,7 +233,7 @@ def seer_house():
     b.fill((-4, 4), 4, 1, log("x"))
     for x in (-2, 2):
         b.lantern(x, 3, 1, 0)
-    for x, side in ((-5, "west"), (5, "east")):
+    for x in (-5, 5):
         b.set(x, 2, -1, star("z"))
         b.set(x, 2, 0, star("z"))
     for x in (-2, 2):
@@ -431,7 +439,7 @@ def hearth_house():
     """A home with its gable to the lane: the roof goes on over the door, and the smoke of the hearth leaves through the ridge."""
     b = Blocks(96)
     b.fill((-3, 3), 0, (-4, 2), "wood_planks")
-    beam = b.boards((-6, 5), (-5, 5), 4, "z", horns=3)
+    beam = b.boards((-6, 5), (-5, 5), 4, "z")
     b.palings((-4, 4), (-5, 3))
     b.smoke_hole(-1, beam, 0, "z")
     # The porch.
@@ -441,7 +449,6 @@ def hearth_house():
     for x in (-2, 2):
         b.fill(x, (0, 3), 5, log())
     b.fill((-4, 4), 4, 5, log("x"))
-    b.fill(0, 5, 5, log())
     for s in (-1, 1):
         b.set(3 * s, 1, 5, "wood_fence")
     b.opening(0, 3, "south")
@@ -482,7 +489,7 @@ def turf_hut():
     b = Blocks(107)
     hat = {(x, z) for x in range(-5, 6) for z in range(-5, 5) if 5 - abs(x) + 4 - z > 1 and 5 - abs(x) + z + 5 > 1}
     wall, room = rim(less(hat)), less(less(hat))
-    b.thatch(hat, (3, 4, 5, 6, 6), bare={(-3, 4), (-2, 4), (-1, 4)})
+    b.thatch(hat, (3, 4, 5, 6, 6))
     for x, z in sorted(wall):
         b.logs(x, 3, z)
     for x, z in room:

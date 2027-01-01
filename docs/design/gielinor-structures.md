@@ -209,9 +209,9 @@ of their wood is spruce, as no other tree grows there. They differ from the othe
   small hut (still called `turf_hut` in its files) are round and have thatch.
 - **Snow.** It lies neither on stairs nor on bottom slabs, so roofs are of those in turns, and rise by half a block for each course. `VillageGround` knows snow as ground,
   sets houses on slopes on piles of logs, and raises lanes with logs and spruce stairs.
-- **Thatch** is mostly dirt path, which has the color of old straw, frayed sides and no snow on it, with hanging roots along its edge. Hay was tried and looked like
+- **Thatch** is mostly dirt path, which has the color of old straw, frayed sides and no snow on it. Hanging roots along its edge looked pink. Hay was tried and looked like
   yellow stripes, and alone in the mix like single blocks. Nothing of it burns, so the seer has an open fire.
-- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. On the tables they are stone buttons on packed ice. There is no block
+- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. On the tables they are stone buttons on packed ice with a wooden edge. There is no block
   that looks like a heap of fish.
 - **The shrine** is their church: a Gilded altar at the end of the longest hall, 14 blocks high, in 54% of villages (55 of 101 plans, 26.1.2), and its Monk. Its files are
   called `stave_shrine`. The candles stand right beside the altar, as others do not count.
