@@ -18,7 +18,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `stones.py` | What Forinthry Cinder is smelted into, and the stairs, walls and so on of that. `ForinthryStone` in Java registers them |
 | `obelisk_blocks.py` | The five blocks of the Wilderness's obelisk, which drop nothing and have no recipes. `ObeliskBlocks` in Java registers them |
 | `obelisk_textures.py` | A script of its own that paints their textures. Run it after changing it: `generate.py` does not |
-| `village_blocks.py` | What villages are built with and players craft: Timbered Plaster of all woods, and the Star Window. `VillageBlocks` in Java registers them |
+| `village_blocks.py` | What villages are built with and players craft: Timbered Plaster of all woods, and Star Windows. `VillageBlocks` in Java registers them |
 | `village_textures.py` | A script of its own that paints their textures, and the masks with which Every Compat recolors them. Run it after changing it |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |

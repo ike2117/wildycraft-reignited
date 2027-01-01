@@ -24,7 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The blocks that Gielinor's villages add and players craft: Timbered Plaster of every wood, and the Star Window. */
+/** The blocks that Gielinor's villages add and players craft: Timbered Plaster of every wood, and Star Windows. */
 final class VillageBlockTests {
     private static final int GROUND = QaSuite.FLOOR;
     private static final BlockPos BENCH = new BlockPos(0, GROUND + 1, 3);
@@ -58,7 +58,8 @@ final class VillageBlockTests {
                 }
             }
             QaContext.equal(WoodSetTests.made(q, List.of("P/P", "/a/", "P/ "), List.of("willow", "oak")), "0 minecraft:air", "plaster without all planks");
-            window(q);
+            window(q, "star_window", "stone_bricks");
+            window(q, "sandstone_star_window", "cut_sandstone");
         });
         q.note(woods.size() + " woods");
     }
@@ -94,21 +95,21 @@ final class VillageBlockTests {
         return Block.getDrops(state, q.level(), BENCH, null, q.player(), ItemStack.EMPTY).stream().map(QaItems::label).toList();
     }
 
-    private static void window(QaContext q) {
-        ItemStack brick = new ItemStack(Items.STONE_BRICKS);
+    private static void window(QaContext q, String id, String frame) {
+        ItemStack corner = QaItems.vanilla(frame);
         ItemStack blue = QaItems.vanilla("blue_stained_glass_pane");
-        List<ItemStack> grid = List.of(brick, blue, brick, blue, QaItems.vanilla("yellow_stained_glass_pane"), blue, brick, blue, brick);
-        QaContext.equal(QaItems.craftAll(q, 3, 3, grid).stream().map(QaItems::label).toList(), List.of("4 wildycraft:star_window"), "windows");
-        Block block = QaItems.block("star_window");
+        List<ItemStack> grid = List.of(corner, blue, corner, blue, QaItems.vanilla("yellow_stained_glass_pane"), blue, corner, blue, corner);
+        QaContext.equal(QaItems.craftAll(q, 3, 3, grid).stream().map(QaItems::label).toList(), List.of("4 wildycraft:" + id), "windows of " + frame);
+        Block block = QaItems.block(id);
         BlockState state = block.defaultBlockState();
-        QaContext.equal(drops(q, state), List.of("1 wildycraft:star_window"), "drops of a window without Silk Touch");
-        QaContext.check(state.is(BlockTags.MINEABLE_WITH_PICKAXE), "a pickaxe does not dig a window");
+        QaContext.equal(drops(q, state), List.of("1 wildycraft:" + id), "drops of " + id + " without Silk Touch");
+        QaContext.check(state.is(BlockTags.MINEABLE_WITH_PICKAXE), "a pickaxe does not dig " + id);
         for (Direction view : Direction.Plane.HORIZONTAL) {
             set(q, BENCH, Blocks.AIR.defaultBlockState());
             q.player().setYRot(view.toYRot());
             use(q, new ItemStack(block), InteractionHand.MAIN_HAND, BENCH.below(), Direction.UP);
             BlockState placed = q.level().getBlockState(BENCH);
-            QaContext.check(placed.is(block), "no window stands where it was set");
+            QaContext.check(placed.is(block), "no " + id + " stands where it was set");
             Direction.Axis across = view.getClockWise().getAxis();
             QaContext.equal(placed.getValue(StarWindowBlock.AXIS), across, "how a window stands that was set by somebody who looks " + view);
             AABB box = placed.getShape(q.level(), BENCH).bounds();
@@ -194,6 +195,16 @@ final class VillageBlockTests {
         }
     }
 
+    /** Three windows in a wall of what frames them, and in front of it one along each axis alone. */
+    private static void windows(QaContext q, String id, String frame, int right) {
+        BlockState window = QaItems.block(id).defaultBlockState();
+        BlockState wall = QaItems.vanillaBlock(frame).defaultBlockState();
+        BlockPos.betweenClosed(right, GROUND + 1, WALL, right + 4, GROUND + 3, WALL).forEach(pos -> set(q, pos, wall));
+        BlockPos.betweenClosed(right + 1, GROUND + 2, WALL, right + 3, GROUND + 2, WALL).forEach(pos -> set(q, pos, window));
+        set(q, new BlockPos(right + 1, GROUND + 1, 3), window);
+        set(q, new BlockPos(right + 3, GROUND + 1, 3), window.setValue(StarWindowBlock.AXIS, Direction.Axis.Z));
+    }
+
     /** All woods in all patterns, with windows beside them, and some blocks alone. */
     static void look(QaContext q) {
         List<String> names = List.copyOf(VillageBlocks.timberedPlasters().keySet());
@@ -221,6 +232,12 @@ final class VillageBlockTests {
                 set(q, new BlockPos(-4, GROUND + 1, 3), window.setValue(StarWindowBlock.AXIS, Direction.Axis.Z));
             });
             WoodUseTests.picture(q, -0.6, 1.6, 30, "village-blocks_alone.png");
+            WoodUseTests.clear(q);
+            q.server(() -> {
+                windows(q, "star_window", "stone_bricks", 1);
+                windows(q, "sandstone_star_window", "cut_sandstone", -5);
+            });
+            WoodUseTests.picture(q, -0.6, 2, 15, "village-blocks_windows.png");
         } finally {
             WoodUseTests.clear(q);
             q.resetView();

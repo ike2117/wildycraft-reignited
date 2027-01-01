@@ -1,4 +1,4 @@
-"""The blocks that Gielinor's villages add, which players can craft: Timbered Plaster of every wood, and the Star Window.
+"""The blocks that Gielinor's villages add, which players can craft: Timbered Plaster of every wood, and Star Windows.
 
 The Java class VillageBlocks registers them, village_textures.py paints them, and recipes, loot and models are written here.
 """
@@ -7,7 +7,9 @@ import woods
 
 PATTERNS = ("cross", "left", "right")
 PLASTER = "timbered_plaster"
-WINDOW = "star_window"
+# Each window's name, the textures of its frame and its pane, and the vanilla block that is crafted into its frame.
+WINDOWS = (("star_window", "dressed_stone", "star_glass", "stone_bricks"),
+           ("sandstone_star_window", "dressed_sandstone", "sandstone_star_glass", "cut_sandstone"))
 # Woods of the Nether and burnt ones, which neither fire nor furnaces take.
 FIREPROOF = ("crimson", "warped", *woods.FIREPROOF)
 
@@ -32,22 +34,23 @@ def recipes(version):
         name = "%s_%s" % (wood, PLASTER)
         key = {"P": "%s:%s_planks" % ("wildycraft" if wood in woods.WOODS else "minecraft", wood), "/": "minecraft:stick", "C": "minecraft:calcite"}
         made[name] = woods.shaped(["P/P", "/C/", "P/P"], key, "wildycraft:" + name, 4, version, "building", PLASTER), "calcite"
-    key = {"S": "minecraft:stone_bricks", "B": "minecraft:blue_stained_glass_pane", "Y": "minecraft:yellow_stained_glass_pane"}
-    made[WINDOW] = woods.shaped(["SBS", "BYB", "SBS"], key, "wildycraft:" + WINDOW, 4, version, "building", WINDOW), "stone_bricks"
+    for name, _, _, frame in WINDOWS:
+        key = {"S": "minecraft:" + frame, "B": "minecraft:blue_stained_glass_pane", "Y": "minecraft:yellow_stained_glass_pane"}
+        made[name] = woods.shaped(["SBS", "BYB", "SBS"], key, "wildycraft:" + name, 4, version, "building", "star_window"), frame
     return made
 
 
-def window(version):
+def window(version, frame, pane_texture):
     """A frame of stone, whose corners make the opening eight-sided, with a pane in it. Each version is told in its own words that one sees through."""
     def stone(low, high):
         return obelisk_blocks.box(low, high, "#stone", "#stone")
     beams = [stone((0, 0, 4), (16, 2, 12)), stone((0, 14, 4), (16, 16, 12)), stone((0, 2, 4), (2, 14, 12)), stone((14, 2, 4), (16, 14, 12))]
     corners = [stone((x, y, 5), (x + 2, y + 2, 11)) for x in (2, 12) for y in (2, 12)]
     pane = {"from": [2, 2, 7.5], "to": [14, 14, 8.5], "faces": {side: {"texture": "#glass"} for side in ("south", "north")}}
-    glass = "wildycraft:block/star_glass"
+    dressed, glass = "wildycraft:block/" + frame, "wildycraft:block/" + pane_texture
     new = version == "26.1.2"
     return {"parent": "minecraft:block/block", **({} if new else {"render_type": "minecraft:translucent"}),
-            "textures": {"particle": "wildycraft:block/dressed_stone", "stone": "wildycraft:block/dressed_stone",
+            "textures": {"particle": dressed, "stone": dressed,
                          "glass": {"sprite": glass, "force_translucent": True} if new else glass},
             "elements": [*beams, *corners, pane]}
 
@@ -79,13 +82,15 @@ def files(shared, versioned):
         result[place + "/data/wildycraft/loot_table/blocks/%s.json" % name] = woods.loot(name, "wildycraft")
         if wood not in woods.VANILLA_NEW:
             result[old_loot % name] = woods.loot(name, "wildycraft")
-    model = "wildycraft:block/" + WINDOW
-    state = {"variants": {"axis=x": woods.turned(model), "axis=z": woods.turned(model, 90)}}
-    result.update({shared + assets + path: value for path, value in looks(WINDOW, state, model).items()})
-    result[shared + "/data/wildycraft/loot_table/blocks/%s.json" % WINDOW] = woods.loot(WINDOW, "wildycraft")
-    result[old_loot % WINDOW] = woods.loot(WINDOW, "wildycraft")
+    for name, *_ in WINDOWS:
+        model = "wildycraft:block/" + name
+        state = {"variants": {"axis=x": woods.turned(model), "axis=z": woods.turned(model, 90)}}
+        result.update({shared + assets + path: value for path, value in looks(name, state, model).items()})
+        result[shared + "/data/wildycraft/loot_table/blocks/%s.json" % name] = woods.loot(name, "wildycraft")
+        result[old_loot % name] = woods.loot(name, "wildycraft")
     for version in woods.VERSIONS:
-        result[versioned % version + assets + "models/block/%s.json" % WINDOW] = window(version)
+        for name, frame, pane, _ in WINDOWS:
+            result[versioned % version + assets + "models/block/%s.json" % name] = window(version, frame, pane)
         s, data = "s" if version == "1.20.1" else "", versioned % version + "/data/wildycraft/"
         for name, (recipe, first) in recipes(version).items():
             result[data + "recipe%s/%s.json" % (s, name)] = recipe

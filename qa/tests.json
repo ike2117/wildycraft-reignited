@@ -680,7 +680,8 @@
       ],
       "screenshots": [
         "village-blocks.png",
-        "village-blocks_alone.png"
+        "village-blocks_alone.png",
+        "village-blocks_windows.png"
       ],
       "only_with_pictures": true
     },

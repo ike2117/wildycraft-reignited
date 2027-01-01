@@ -290,13 +290,15 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/world/block/OtherPlanksTimberedPlasterRecipe.java",
             data + "recipes/oak_timbered_plaster.json",
             data + "recipes/star_window.json",
+            data + "recipes/sandstone_star_window.json",
             data + "tags/blocks/timbered_plasters.json",
         ]
         for path in plain:
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"]), (["creative", "woods"], [], []), path)
         assets = "common/src/main/resources/assets/wildycraft/"
-        for path in ("textures/block/dressed_stone.png", "textures/every_compat/timbered_plaster_cross.png", "blockstates/star_window.json"):
+        for path in ("textures/block/dressed_stone.png", "textures/block/dressed_sandstone.png", "textures/block/sandstone_star_glass.png",
+                     "textures/every_compat/timbered_plaster_cross.png", "blockstates/star_window.json"):
             self.assertEqual(self.select([assets + path])["pictures_for"], ["woods"], path)
 
     def test_forinthry_stone(self):

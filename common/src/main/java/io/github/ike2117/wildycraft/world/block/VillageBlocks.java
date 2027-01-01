@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * What Gielinor's villages are built with besides vanilla's blocks: the Star Window, and Timbered Plaster in every wood of vanilla's and in
+ * What Gielinor's villages are built with besides vanilla's blocks: Star Windows, and Timbered Plaster in every wood of vanilla's and in
  * Gielinor's own. Players can craft all of it. Planks of other mods make the oak plaster ({@link OtherPlanksTimberedPlasterRecipe}), unless
  * something else gives them one. {@code tools/gielinor/village_blocks.py} lists the same blocks and writes their models, recipes and loot.
  */
@@ -47,8 +47,8 @@ public final class VillageBlocks {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.RECIPE_SERIALIZER);
 
-    public static final RegistrySupplier<Block> STAR_WINDOW = add("star_window", properties -> new StarWindowBlock(properties
-            .mapColor(MapColor.STONE).instrument(NoteBlockInstrument.HAT).sound(SoundType.GLASS).strength(1.5F, 4).noOcclusion()));
+    public static final RegistrySupplier<Block> STAR_WINDOW = window("star_window", MapColor.STONE);
+    public static final RegistrySupplier<Block> SANDSTONE_STAR_WINDOW = window("sandstone_star_window", MapColor.SAND);
     /** By the name of their wood, in the order of the creative tab. */
     private static final Map<String, RegistrySupplier<Block>> TIMBERED_PLASTERS = plasters();
 
@@ -91,6 +91,11 @@ public final class VillageBlocks {
     static void letFireBurn(FireBlockInvoker fire) {
         BuiltInRegistries.BLOCK.stream().filter(TimberedPlasterBlock.class::isInstance).filter(block -> block.defaultBlockState().ignitedByLava())
                 .forEach(block -> fire.wildycraft$setFlammable(block, CATCHES, BURNS_AWAY));
+    }
+
+    private static RegistrySupplier<Block> window(String id, MapColor frame) {
+        return add(id, properties -> new StarWindowBlock(properties
+                .mapColor(frame).instrument(NoteBlockInstrument.HAT).sound(SoundType.GLASS).strength(1.5F, 4).noOcclusion()));
     }
 
     private static RegistrySupplier<Block> add(String id, Function<BlockBehaviour.Properties, Block> kind) {

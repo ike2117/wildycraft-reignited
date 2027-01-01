@@ -316,8 +316,9 @@ class GielinorData(unittest.TestCase):
                 self.assertEqual(tag["values"], ["wildycraft:" + name for name in plasters])
             self.assertIn("#wildycraft:timbered_plasters", load(own / ("data/minecraft/tags/block%s/mineable/axe.json" % s))["values"])
             dug = (own if s else shared) / ("data/minecraft/tags/block%s/mineable/pickaxe.json" % s)
-            self.assertIn("wildycraft:star_window", load(dug)["values"])
-            for name in ("star_window", *plasters):
+            windows = ("star_window", "sandstone_star_window")
+            self.assertLessEqual({"wildycraft:" + name for name in windows}, set(load(dug)["values"]))
+            for name in (*windows, *plasters):
                 self.assertIn("block.wildycraft." + name, names)
                 made = load(own / ("data/wildycraft/recipe%s/%s.json" % (s, name)))["result"]
                 self.assertEqual(made, {"item" if s else "id": "wildycraft:" + name, "count": 4})

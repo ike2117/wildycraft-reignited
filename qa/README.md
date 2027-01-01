@@ -249,7 +249,8 @@ The `woods` suite covers everything that Gielinor's woods are made into. `woods.
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
 `village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
-Windows, through which one should see the sky.
+Windows, through which one should see the sky. `village-blocks_windows.png` has both Star Windows, the grey one and that of sandstone, in
+a wall of the block that frames them and alone.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
