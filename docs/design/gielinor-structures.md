@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin and the Kharidian Desert, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin, the Kharidian Desert and the Fremennik icelands, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
 
 ## Approach
 
@@ -238,6 +238,7 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
 | Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
 | Done | `kharidian_desert` | Villages | Large | The same for the desert, with camels, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some sanctuaries |
+| Done | `fremennik_icelands` | Villages | Large | The same for the north, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some stave shrines |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |

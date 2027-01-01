@@ -291,6 +291,13 @@ final class GielinorVillageServer {
         QaServerContext.equal(candles, 2, "candles beside the altar");
         QaServerContext.equal(PrayerProgression.litCandles(level, altar), 2, "candles that burn once they are lit");
         QaServerContext.equal(PrayerProgression.altarMultiplier(level, PrayerAltarBlock.Tier.GILDED, altar), LIT, "what the altar gives with them");
+        // Put them out again: an abandoned village's pictures are taken after this.
+        for (BlockPos pos : BlockPos.betweenClosed(altar.offset(-4, 0, -4), altar.offset(4, 0, 4))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof CandleBlock) {
+                level.setBlock(pos, state.setValue(CandleBlock.LIT, false), Block.UPDATE_ALL);
+            }
+        }
     }
 
     private static void hasNoPockets(QaServerContext q, ServerLevel level, GielinorVillage village) {

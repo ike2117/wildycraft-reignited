@@ -48,7 +48,7 @@ NO_HOUSE = 17
 def cloth(name):
     """What is painted on the banners of a piece: {colour: patterns}, as of 1.20.1. Those of a stall have a ragged hem."""
     if "market_square" in name:
-        return {"blue": CLAN, **{colour: (("bts", "light_blue" if colour == "cyan" else "white"),) for colour in ("cyan", "brown")}, "white": (("bts", "light_blue"),)}
+        return {"blue": CLAN, **{colour: (("bts", "light_blue" if colour == "cyan" else "white"),) for colour in ("cyan", "brown")}}
     return {"blue": CLAN}
 
 
