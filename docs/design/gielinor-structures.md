@@ -210,6 +210,8 @@ with: spruce with its bark, dark stone, and steep roofs of slate with horned gab
   The candles stand right beside the altar, as others do not count.
 - **Looks that can be switched.** `ROOF` in `fremennik_drawing.py` lays turf on the roofs of the houses instead of slate, and `LOGS` in `fremennik_village.py` bares the beams
   between the posts. Run the generator after a change.
+- **A trial closer to Rellekka.** `LOOK = "RELLEKKA"` in `fremennik_drawing.py` swaps the hearth house, the turf hut and the market for those of `fremennik_rellekka.py`: log walls, a
+  low roof of boards, straw and plain cloth. It is off. The roof's dark boards are dark oak, and the edge of the cloth is birch.
 
 **Abandoned villages** are made as in the desert, with `zombie_fremennik`, and as often.
 

@@ -6,6 +6,8 @@ Their pools are named after the Fremennik and not "snowy", as the mod Waystones 
 desert_village.py.
 """
 import fremennik_buildings as buildings
+import fremennik_drawing
+import fremennik_rellekka
 import village_pieces as pieces_of
 from fremennik_drawing import Blocks
 from village_pieces import CATS, GOLEM, NOTHING, Lane, Style
@@ -56,9 +58,17 @@ def cloth(name):
 CLAN = (("mr", "white"), ("sc", "light_blue"), ("bo", "white"))
 
 
+def is_rellekka():
+    """Whether the three pieces of fremennik_rellekka.py are in use."""
+    if fremennik_drawing.LOOK not in fremennik_drawing.LOOKS:
+        raise ValueError("choose from %s" % (fremennik_drawing.LOOKS,))
+    return fremennik_drawing.LOOK == "RELLEKKA"
+
+
 def house(name, style=STYLE):
     """The blocks and the jigsaw blocks of a house."""
     draw, area, way, people, _, _ = HOUSES_BY_NAME[name]
+    draw = fremennik_rellekka.HOUSES.get(name, draw) if is_rellekka() else draw
     return pieces_of.house(draw(), area, way, people, style)
 
 
@@ -66,7 +76,8 @@ def square(style=STYLE):
     """The place with the fire. Only cats stay where nobody lives."""
     people = ((4, 2, style.villagers), (-4, -2, style.villagers), (1, 6, CATS))
     golem = () if style is ABANDONED else ((-6, 1, GOLEM),)
-    return pieces_of.square(buildings.square(), 9, (*people, *golem), style)
+    drawn = fremennik_rellekka.square() if is_rellekka() else buildings.square()
+    return pieces_of.square(drawn, 9, (*people, *golem), style)
 
 
 def goods(x, z):

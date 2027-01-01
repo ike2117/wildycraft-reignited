@@ -12,6 +12,11 @@ BRICK = "deepslate_brick"
 #   TURF   moss between boards, much of it under snow
 ROOFS = ("SLATE", "TURF")
 ROOF = "SLATE"
+# Which designs the hearth house, the turf hut and the market have. This is the one place to change it.
+#   CLAN      dark stone and steep slate, as all others have
+#   RELLEKKA  rough logs, boards, straw and plain cloth: see fremennik_rellekka.py. A trial, which only those three have so far
+LOOKS = ("CLAN", "RELLEKKA")
+LOOK = "CLAN"
 BACK = {"east": "west", "west": "east", "north": "south", "south": "north"}
 # Boards that stand upright. They are pale whatever `barked` does to the beams around them.
 STAVE = "stripped_wood_wood[axis=y]"
@@ -246,4 +251,4 @@ class Blocks(village_drawing.Blocks):
             self.drop(*pos)
 
 
-__all__ = ["BACK", "BRICK", "Blocks", "FIRE", "PANE", "ROOF", "ROOFS", "SLATE", "STAVE", "STONE", "screen", "span", "trap"]
+__all__ = ["BACK", "BRICK", "Blocks", "FIRE", "LOOK", "LOOKS", "PANE", "ROOF", "ROOFS", "SLATE", "STAVE", "STONE", "screen", "span", "trap"]
