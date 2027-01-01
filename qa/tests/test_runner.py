@@ -244,15 +244,15 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
-        self.assertEqual(len(tests), 197)
+        self.assertEqual(len(tests), 209)
         self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 67)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 72)
         self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
-        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 72)
-        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 67)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 77)
+        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 72)
 
     def test_unknown_selection(self):
         m = self.load(TESTS)
@@ -1483,8 +1483,8 @@ class ServerClosure(unittest.TestCase):
         self.assertEqual(waystones[0]["screenshots"], [])
         # That mod has pictures of its own.
         for mode, count in (("none", 0), ("waystones", 2)):
-            sel = manifest.select_tests(m, [], ["waystones.village_stands"], other_woods=mode)
-            self.assertEqual(len(sel[0]["screenshots"]), count)
+            sel = manifest.select_tests(m, [], ["waystones.village_stands", "waystones.kharidian_village_stands"], other_woods=mode)
+            self.assertEqual([len(each["screenshots"]) for each in sel], [count, count])
         # Selecting by tag includes only_with_pictures tests carrying that tag.
         saplings = manifest.select_tests(m, [], [], tags=["saplings"])
         self.assertIn("gielinor.look_saplings", [t["id"] for t in saplings])

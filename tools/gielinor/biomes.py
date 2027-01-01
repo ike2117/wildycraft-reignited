@@ -280,6 +280,10 @@ def biome(name, modern):
     return {**common, "effects": effects, "carvers": {"air": CARVERS}, **rest}
 
 
+# What villagers that are born and zombie villagers that appear in our lands wear, by the land. All others wear what those of the plains do.
+VILLAGER_TYPES = {"values": {"#wildycraft:is_kharidian": {"villager_type": "minecraft:desert"}}}
+
+
 def tags():
     """Not in here: vanilla's is_forest, is_mountain and so on, which would let vanilla structures generate."""
     def ids(*names):

@@ -50,8 +50,8 @@ public final class WaystonesHook {
 
     private static void onStarted(ServerStartedEvent event) {
         if (!VillageWaystones.follow(event.getServer()) && isForVillages()) {
-            WildycraftMod.LOGGER.warn("This version of Waystones has not added waystones to vanilla's plains villages in a way that WildyCraft knows, "
-                    + "so the villages of Gielinor have none either");
+            WildycraftMod.LOGGER.warn("This version of Waystones has not added waystones to vanilla's plains and desert villages in a way that WildyCraft knows, "
+                    + "so some villages of Gielinor have none either");
         }
     }
 

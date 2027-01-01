@@ -38,6 +38,7 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 //? if >=1.21 {
@@ -57,13 +58,14 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 final class GielinorGroundTests {
     private static final int DROP = 20;
     private static final int DESERT_CHUNKS = 4;
+    /** What falls, and what it turns to over a lake. */
+    private static final Map<Block, Block> LOOSE = Map.of(Blocks.SAND, Blocks.SANDSTONE, Blocks.RED_SAND, Blocks.RED_SANDSTONE, Blocks.GRAVEL, Blocks.STONE);
+    /** So many lakes of each kind are made for each of them. */
+    private static final int LAKES = 8;
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** The square around the origin that caves and lakes leave alone, and the depth to which caves do. */
     private static final int ARRIVAL = 8;
     private static final int ARRIVAL_DEPTH = 50;
-    private static final int CAVE_LAVA = 10;
-    /** How far a lake's lava can be from the air over it. */
-    private static final int LAKE = 4;
-    private static final int LAKE_DEPTH = 5;
     private static final int LINE = 6000;
     private static final int LINES = 120;
     private static final int LINE_Y = 100;
@@ -572,7 +574,7 @@ final class GielinorGroundTests {
         return rise;
     }
 
-    /** Caves are dug after the ground is made, and must not leave sand hanging over them. */
+    /** Caves and lakes are dug after the ground is made, and must not leave sand hanging over them: it would all fall as soon as somebody is near. */
     static void sandLies(QaServerContext q) {
         GielinorMap.Spot spot = GielinorMap.known(q).inside(GielinorBiome.KHARIDIAN_DESERT);
         int[] counts = new int[2];
@@ -590,6 +592,46 @@ final class GielinorGroundTests {
         q.note(counts[0] + " columns of sand lie firmly above " + counts[1] + " blocks of cave");
     }
 
+    /** Whatever falls and lies over a lake, be it over the hollow or right over the water at its rim, turns to stone, and all else stays. */
+    static void lakesHold(QaServerContext q) {
+        int[] held = new int[2];
+        q.server(() -> {
+            LOOSE.forEach((loose, firm) -> {
+                for (int seed = 0; seed < LAKES; seed++) {
+                    lake(q.level(), "lake_water", seed, loose, firm, held);
+                    lake(q.level(), "lake_lava", seed, loose, firm, held);
+                }
+            });
+        });
+        q.note(held[0] + " blocks are held over hollows and " + held[1] + " right over a lake");
+        QaServerContext.check(held[0] > 0 && held[1] > 0, "too few lakes to tell");
+    }
+
+    private static void lake(ServerLevel level, String name, int seed, Block loose, Block firm, int[] held) {
+        BlockPos middle = new BlockPos(0, 150, 0);
+        Iterable<BlockPos> ground = BlockPos.betweenClosed(middle.offset(-8, -6, -8), middle.offset(15, 6, 15));
+        ground.forEach(pos -> level.setBlock(pos, (pos.getY() < middle.getY() - 2 ? Blocks.STONE : loose).defaultBlockState(), QUIET));
+        boolean isPlaced = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE)
+                .getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, WildycraftMod.id(name))).value()
+                .place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), middle);
+        List<String> wrong = new ArrayList<>();
+        for (BlockPos pos : ground) {
+            BlockState state = level.getBlockState(pos);
+            BlockState below = level.getBlockState(pos.below());
+            // Nothing is below the lowest layer.
+            if (pos.getY() < middle.getY() - 2 || !FallingBlock.isFree(below)) {
+                continue;
+            }
+            if (state.is(loose)) {
+                wrong.add(pos.toShortString() + " over " + QaServerContext.id(below));
+            }
+            held[below.isAir() ? 0 : 1] += state.is(firm) ? 1 : 0;
+        }
+        ground.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIET));
+        QaServerContext.check(isPlaced, name + " does not fit with seed " + seed);
+        QaServerContext.check(wrong.isEmpty(), loose + " hangs over " + name + " with seed " + seed + " at " + wrong);
+    }
+
     private static void countSand(ServerLevel level, int minX, int minZ, int[] counts, List<String> holes) {
         level.getChunk(minX >> 4, minZ >> 4);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -601,26 +643,13 @@ final class GielinorGroundTests {
                 BlockState state = level.getBlockState(pos.setY(y));
                 boolean onTop = y == top && state.is(Blocks.SAND);
                 counts[0] += onTop ? 1 : 0;
-                if (state.isAir() && above.is(Blocks.SAND) && !overLake(level, pos.immutable())) {
+                if (state.isAir() && above.is(Blocks.SAND)) {
                     holes.add(pos.getX() + ", " + y + ", " + pos.getZ() + " below ground at " + top);
                 }
                 counts[1] += state.isAir() && y < top - 8 ? 1 : 0;
                 above = state;
             }
         }
-    }
-
-    /**
-     * Whether a hole belongs to one of the game's lakes, which leaves sand over itself in the overworld, too. Their lava
-     * lies above {@link #CAVE_LAVA}, where caves have none.
-     */
-    private static boolean overLake(ServerLevel level, BlockPos hole) {
-        for (BlockPos pos : BlockPos.betweenClosed(hole.offset(-LAKE, -LAKE_DEPTH, -LAKE), hole.offset(LAKE, 0, LAKE))) {
-            if (pos.getY() > CAVE_LAVA && level.getBlockState(pos).is(Blocks.LAVA)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Where people arrive, in the court of Lumbridge Castle, there is dry ground without holes below them. */

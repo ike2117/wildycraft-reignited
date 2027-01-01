@@ -45,8 +45,8 @@ Add `--packaged` to include the packaged jars of the selected targets, or
   suites, tags or tests and scoped `--pictures-for` across all three versions,
   printing why each was chosen. Add `--list-tests` to preview the selection.
 - `--pictures-for NAME`: enables extra pictures (and `only_with_pictures`
-  tests) only for the named suite or tag, avoiding a full 469-screenshot
-  `--pictures` run (382 additional pictures) when only one feature's visuals
+  tests) only for the named suite or tag, avoiding a full 484-screenshot
+  `--pictures` run (397 additional pictures) when only one feature's visuals
   changed.
 - `--skip-build`: reuses the last cached launch specs under
   `build/qa/runner-cache/` when no sources or optional-mod settings have
@@ -179,7 +179,7 @@ error and 130 on interruption.
   thread. That should be 0, and a test that fails after it says so.
 - The runner allows 240 seconds for the first test to start. Use
   `--test-timeout` (default 120 seconds between test events) and
-  `--target-timeout` (default 1200 seconds per client, where all pictures take up to 900) to change the other
+  `--target-timeout` (default 1800 seconds per client, where a full run takes up to about 1300) to change the other
   limits. Each test also has a 110-second deadline inside the game.
 - Passing clients discard their worlds. Failed clients keep their game
   folders. Copy anything you want to keep out of `build/` before a clean.
@@ -249,7 +249,8 @@ The `woods` suite covers everything that Gielinor's woods are made into. `woods.
 and `woods.recipes` crafts with every wood, also mixed with others. In the pictures `woods-<wood>.png`, doors, signs, boats and all other
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
 `village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
-Windows, through which one should see the sky.
+Windows, through which one should see the sky. `village-blocks_windows.png` has both Star Windows, the grey one and that of sandstone, in
+a wall of the block that frames them and alone.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
@@ -269,9 +270,10 @@ Do this after a change to the altars, to Timbered Plaster or to the version of E
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
 and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
-`waystones.villages` counts how many planned villages of Misthalin and of vanilla's plains, on the same ground, have a waystone with each setting of that mod, and prints the
-shares. `waystones.village_stands` has the game build a village with the setting for all of them, and takes `waystones-village.png` and `waystones-village_far.png`: the
-waystone should stand level and open to a lane.
+`waystones.villages` and `waystones.kharidian_villages` count how many planned villages, and how many of vanilla's plains or desert on the same ground, have a waystone with each
+setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands` and
+`waystones.kharidian_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png` and one
+of each from afar: the waystone should stand level and open to a lane, and that of the desert should be of sandstone.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
 blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.
@@ -345,10 +347,13 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
-`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and about every other one has a church, but none has two. It
+`gielinor.lakes_hold` has the game make lakes of water and lava under sand, red sand and gravel: whatever is then over a hollow or right over a lake has to have turned to stone.
+`gielinor.village_plan_retries` joins a few villages by hand and does not take a house that the mod's plan has allowed, as the game does where a waystone stands. Another house has to
+find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
+`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
-of its own (`MisthalinVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
+of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
 `gielinor.misthalin_church_monk` lets everybody in a village look for work at once, and checks that the church's altar gets its Monk, who can walk out of the door. About one
@@ -401,6 +406,14 @@ leaves live as long as it stands, and that all of them fall once it is felled, v
 ordinary logs and not of those with bark on their ends.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
+
+`gielinor.kharidian_village_plans`, `kharidian_village_lanes`, `kharidian_sanctuary_monk` and `kharidian_villages` check the same of the villages of the Kharidian Desert, with the tag `kharidian-village`.
+`VillageKind` says what differs. Those villages also have a camel, and all their villagers wear what those of a desert do. Four are walked instead of three, as dunes and cliffs are what
+goes wrong there: no step may be too high, and no house may be shut in by a raised lane. In the pictures `kharidian_village-….png` awnings should have their banners, lanes should go up in steps
+of mud bricks, and no lane should climb a cliff.
+`gielinor.kharidian_abandoned_village` looks at one of the few villages with zombies in a world that has one close by (`GielinorVillageServer.LOST_WORLD`): no villager, golem, door or
+light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed. `gielinor.kharidian_village_plans`
+notes those that have one, but only eight in 300 have one with a sanctuary this close, so raise its `SEEDS` for a while. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

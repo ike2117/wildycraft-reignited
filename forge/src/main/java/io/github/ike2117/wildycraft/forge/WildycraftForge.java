@@ -40,6 +40,7 @@ public final class WildycraftForge {
         // Architectury makes the blocks at the same event, and the lists of woods come before them.
         modEventBus.addListener(EventPriority.HIGHEST, ForgeWoods::onRegister);
         modEventBus.addListener(ForgeWoods::onSetup);
+        modEventBus.addListener(ForgeVillagers::onSetup);
         ForgePrayer.init(modEventBus);
         ForgeHomeTeleport.init(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {

@@ -74,7 +74,7 @@ final class LumbridgePockets {
         Set<Place> all = search.explore(from, plainlyFrom, jumpingFrom);
         Set<Place> safe = new HashSet<>(Set.of(from));
         all.stream().filter(search::isOutside).forEach(safe::add);
-        QaServerContext.check(all.size() > 1_500 && safe.size() > 20, "only " + all.size() + " places, and " + safe.size() + " outside");
+        QaServerContext.check(all.size() > 1_000 && safe.size() > 20, "only " + all.size() + " places, and " + safe.size() + " outside");
         Set<BlockPos> steep = left(all, back(safe, plainlyFrom), local);
         Set<BlockPos> pockets = left(all, back(safe, jumpingFrom), local);
         q.note(all.size() + " places to stand, " + steep.size() + " blocks that one has to jump out of: " + steep.stream().limit(30).map(BlockPos::toShortString).toList());

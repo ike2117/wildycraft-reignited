@@ -5,7 +5,7 @@
 
 Every picture fills one face of 16x16 pixels and closes inside it, so a block looks the same alone or in a wall. No picture has pixels of
 Minecraft's: the drawing is ours, and so are the tones, which were chosen to go with the stripped log of each wood.
-The owner picked this look from prototypes/gielinor-village.
+The owner picked this look from prototypes/gielinor-village, and the Sandstone Star Window from prototypes/desert-village.
 """
 import random
 
@@ -42,6 +42,9 @@ PLASTER = [(0xc6, 0xbe, 0xae), (0xd6, 0xcf, 0xc0), (0xe1, 0xdb, 0xcd), (0xe9, 0x
 STONE = [(0x55, 0x55, 0x58), (0x6b, 0x6b, 0x6e), (0x80, 0x80, 0x82), (0x95, 0x95, 0x96), (0xab, 0xab, 0xaa)]
 IRON = (0x26, 0x28, 0x2f)
 BLUE, PALE_BLUE = (0x2d, 0x5a, 0xc8), (0x55, 0x86, 0xe4)
+SAND = [(0xa8, 0x93, 0x5f), (0xc4, 0xb0, 0x78), (0xd6, 0xc8, 0x94), (0xe0, 0xd4, 0xa4), (0xea, 0xe1, 0xba)]
+LEAD = (0x35, 0x31, 0x2c)
+TURQUOISE, PALE_TURQUOISE = (0x2f, 0x93, 0xca), (0x5c, 0xbb, 0xdc)
 AMBER, PALE_AMBER, GLOW = (0xf0, 0xb4, 0x2c), (0xff, 0xda, 0x62), (0xff, 0xf2, 0xb8)
 
 
@@ -51,6 +54,13 @@ def grain(u, v, seed, low, high):
         return random.Random(((i % 8) * 7349 + (j % 8) * 9151) ^ seed).random()
     n = 0.55 * at(u // 2, v // 2) + 0.45 * at(u + 31, v + 17)
     return low + min(high - low, int(n * (high - low + 1)))
+
+
+def sand_grain(u, v):
+    """Which of SAND's two middle tones a pixel has. Its patches are wider and flatter than those of grain."""
+    def at(i, j):
+        return random.Random(((i % 16) * 7349 + (j % 16) * 9151) ^ 3).random()
+    return 2 + min(1, int(at(u // 3, v // 2 + 20) + at(u + 31, v + 17)))
 
 
 def timber(tones, u, v, upright):
@@ -85,28 +95,38 @@ def is_star(u, v, size, deep):
     return x ** deep + y ** deep <= 1
 
 
-def star_glass(u, v, _):
-    """Leaded glass: a golden star on blue, with a pale rim. It lets light through."""
-    if is_star(u, v, 7.2, 0.5):
-        if is_star(u, v, 3.2, 0.8):
-            return (*GLOW, 235)
-        return (*(PALE_AMBER if v < 8 else AMBER), 225)
-    if is_star(u, v, 8.8, 0.5):
-        return IRON
-    if abs(u - 7.5) + abs(v - 7.5) > 8.5:
-        return (*PLASTER[3 if (u + v) % 2 else 4], 200)
-    return (*(BLUE if (u + 2 * v) % 5 else PALE_BLUE), 205)
+def star_glass(sky, lead, rim):
+    """Leaded glass: a golden star on a blue sky of two tones, with a pale rim of two. It lets light through."""
+    def paint(u, v, _):
+        if is_star(u, v, 7.2, 0.5):
+            if is_star(u, v, 3.2, 0.8):
+                return (*GLOW, 235)
+            return (*(PALE_AMBER if v < 8 else AMBER), 225)
+        if is_star(u, v, 8.8, 0.5):
+            return lead
+        if abs(u - 7.5) + abs(v - 7.5) > 8.5:
+            return rim[(u + v) % 2]
+        return (*sky[0 if (u + 2 * v) % 5 else 1], 205)
+    return paint
 
 
-def dressed_stone(u, v, _):
-    if u == 0 or v == 0:
-        return STONE[4]
-    return STONE[1 if u == 15 or v == 15 else grain(u, v, 3, 2, 3)]
+def dressed(tones, middle):
+    """Dressed stone with lit edges above and on the left. middle(u, v) says which tone a pixel between the edges has."""
+    def paint(u, v, _):
+        if u == 0 or v == 0:
+            return tones[4]
+        return tones[1 if u == 15 or v == 15 else middle(u, v)]
+    return paint
 
 
 def pictures():
     """Every texture's painter by its file."""
-    found = {FOLDER / "dressed_stone.png": dressed_stone, FOLDER / "star_glass.png": star_glass}
+    found = {
+        FOLDER / "dressed_stone.png": dressed(STONE, lambda u, v: grain(u, v, 3, 2, 3)),
+        FOLDER / "star_glass.png": star_glass((BLUE, PALE_BLUE), IRON, ((*PLASTER[4], 200), (*PLASTER[3], 200))),
+        FOLDER / "dressed_sandstone.png": dressed(SAND, sand_grain),
+        FOLDER / "sandstone_star_glass.png": star_glass((TURQUOISE, PALE_TURQUOISE), LEAD, ((*SAND[3], 205), (*SAND[4], 205))),
+    }
     for wood, tones in WOODS.items():
         for pattern in PATTERNS:
             folder = NEW_FOLDER if wood == "pale_oak" else FOLDER

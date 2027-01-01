@@ -94,7 +94,7 @@ def check_walk(blocks, area):
     reached = spread(outside, lambda p: space.moves(p, places, SAFE_FALL))
     wrong = []
     for (x, y, z), block in blocks.items():
-        if re.match("(minecraft:)?(chest|brewing_stand|lectern|loom|cartography|blast_furnace|anvil|smithing|bell)|wildycraft:prayer_altar|prayer_altar", block) or "part=foot" in block:
+        if re.match("(minecraft:)?(chest|brewing_stand|lectern|loom|cartography|blast_furnace|anvil|smithing|smoker|grindstone|fletching|stonecutter|composter|bell)|wildycraft:prayer_altar|prayer_altar", block) or "part=foot" in block:
             if not any(abs(p[0] - x) + abs(p[2] - z) <= 3 and -3 <= p[1] - y <= 1.5 for p in reached):
                 wrong.append("nobody gets to %s at %s" % (block.split("[")[0], (x, y, z)))
     back = {}

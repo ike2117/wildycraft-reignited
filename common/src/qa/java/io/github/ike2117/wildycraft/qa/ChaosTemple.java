@@ -74,7 +74,7 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
 
     static ChaosTemple closest(ServerLevel level) {
         List<ChaosTemple> found = all(level);
-        QaContext.check(!found.isEmpty(), "no temple near the origin");
+        QaServerContext.check(!found.isEmpty(), "no temple near the origin");
         return found.get(0);
     }
 
@@ -134,14 +134,5 @@ record ChaosTemple(PoolElementStructurePiece piece, ChunkPos origin) {
 
     GielinorMap.Spot spot() {
         return new GielinorMap.Spot(at(0, 0, 4).getX(), at(0, 0, 4).getZ());
-    }
-
-    /** Looks from the eyes of someone at one point to another. */
-    void look(GielinorVisit visit, Vec3 eye, Vec3 target) {
-        Vec3 from = point(eye.x, eye.y, eye.z);
-        Vec3 way = point(target.x, target.y, target.z).subtract(from);
-        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
-        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
-        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
     }
 }

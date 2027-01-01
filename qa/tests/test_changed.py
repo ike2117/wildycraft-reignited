@@ -144,6 +144,7 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/compat/VillageWaystones.java",
             "common/src/main/java/io/github/ike2117/wildycraft/mixin/StructureTemplatePoolAccessor.java",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/misthalin/waystones.json",
+            "common/src/main/resources/data/waystones/worldgen/template_pool/village/kharidian/waystones.json",
             "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
             "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
         ])
@@ -228,7 +229,8 @@ class PathSelectionTests(unittest.TestCase):
     def test_misthalin_villages(self):
         data = "common/src/main/resources/data/wildycraft/"
         for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/GielinorVillageStructure.java",
-                     "common/src/main/java/io/github/ike2117/wildycraft/world/VillageGround.java",
+                     *("common/src/main/java/io/github/ike2117/wildycraft/world/Village%s.java" % name
+                       for name in ("Ends", "Ground", "Lanes", "Piece", "Plan", "Slopes", "Style")),
                      data + "structure/misthalin_village/houses/church.nbt",
                      data + "loot_table/chests/misthalin_village_smithy.json",
                      data + "worldgen/template_pool/village/misthalin/houses.json",
@@ -239,12 +241,33 @@ class PathSelectionTests(unittest.TestCase):
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
 
+    def test_kharidian_villages(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/VillageStyle.java",
+                     data + "structure/kharidian_village/houses/sanctuary.nbt",
+                     data + "loot_table/chests/kharidian_village_smithy.json",
+                     data + "worldgen/template_pool/village/kharidian/houses.json",
+                     data + "worldgen/processor_list/street_kharidian.json",
+                     data + "worldgen/processor_list/zombie_kharidian.json",
+                     data + "worldgen/template_pool/village/kharidian/zombie/houses.json",
+                     data + "structure/kharidian_village/zombie/houses/sanctuary.nbt",
+                     "common/versions/1.21.1/resources/data/neoforge/data_maps/worldgen/biome/villager_types.json",
+                     "forge/src/main/java/io/github/ike2117/wildycraft/forge/ForgeVillagers.java",
+                     data + "worldgen/structure_set/kharidian_village.json",
+                     data + "tags/worldgen/biome/has_structure/kharidian_village.json",
+                     "common/versions/1.20.1/resources/data/wildycraft/structures/kharidian_village/streets/tee_01.nbt"):
+            sel = self.select([path])
+            self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
+
     def test_worldgen_carvers_features_and_dimension(self):
         carver_sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/world/carver/ClassicCaveCarver.java",
         ])
         self.assertEqual(carver_sel["tags"], ["worldgen-chunks"])
         self.assertEqual(carver_sel["suites"], [])
+
+        lake_sel = self.select(["common/src/main/java/io/github/ike2117/wildycraft/world/FirmLakeFeature.java"])
+        self.assertEqual((lake_sel["tags"], lake_sel["suites"], lake_sel["unmatched_paths"]), (["worldgen-chunks"], [], []))
 
         feature_sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/world/feature/GielinorTreeFeature.java",
@@ -290,13 +313,15 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/world/block/OtherPlanksTimberedPlasterRecipe.java",
             data + "recipes/oak_timbered_plaster.json",
             data + "recipes/star_window.json",
+            data + "recipes/sandstone_star_window.json",
             data + "tags/blocks/timbered_plasters.json",
         ]
         for path in plain:
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"]), (["creative", "woods"], [], []), path)
         assets = "common/src/main/resources/assets/wildycraft/"
-        for path in ("textures/block/dressed_stone.png", "textures/every_compat/timbered_plaster_cross.png", "blockstates/star_window.json"):
+        for path in ("textures/block/dressed_stone.png", "textures/block/dressed_sandstone.png", "textures/block/sandstone_star_glass.png",
+                     "textures/every_compat/timbered_plaster_cross.png", "blockstates/star_window.json"):
             self.assertEqual(self.select([assets + path])["pictures_for"], ["woods"], path)
 
     def test_forinthry_stone(self):

@@ -8,8 +8,6 @@ import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -23,13 +21,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * was built. Server-safe.
  */
 final class VillageLanes {
-    /** What a lane is drawn with. */
-    private static final List<Block> TRACK = List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT);
     /** One jumps up on a block. */
     private static final double JUMP = 1;
     private static final int DEEPEST = 16;
-    /** So many villages of the usual test world are looked at. */
+    /** So many villages of the usual test world are looked at. The desert has cliffs, but not beside each of its villages. */
     private static final int VILLAGES = 3;
+    private static final int VILLAGES_BY_CLIFFS = 4;
     private static final int FEWEST_RISES = 100;
 
     /** One column of a lane: the height of what one stands on there, that of the land below, and which way a stair on it leads up, or null. */
@@ -61,9 +58,18 @@ final class VillageLanes {
     private VillageLanes() {
     }
 
-    static void walkable(QaServerContext q) {
+    static void misthalin(QaServerContext q) {
+        walkable(q, VillageKind.MISTHALIN);
+    }
+
+    static void kharidian(QaServerContext q) {
+        walkable(q, VillageKind.KHARIDIAN);
+    }
+
+    private static void walkable(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        for (MisthalinVillage village : q.server(() -> MisthalinVillage.closest(level, VILLAGES, any -> true))) {
+        int number = kind == VillageKind.KHARIDIAN ? VILLAGES_BY_CLIFFS : VILLAGES;
+        for (GielinorVillage village : q.server(() -> GielinorVillage.closest(level, kind, number, any -> true))) {
             try (GielinorChunks chunks = GielinorChunks.finished(q, village.spot(), village.reach())) {
                 Found found = q.server(() -> look(level, village));
                 q.note(found.rises() + " rises, the steepest of " + found.steepest() + " blocks, in " + found.columns() + " columns of the lanes at " + village.spot());
@@ -74,13 +80,13 @@ final class VillageLanes {
         }
     }
 
-    private static Found look(ServerLevel level, MisthalinVillage village) {
+    private static Found look(ServerLevel level, GielinorVillage village) {
         Map<BlockPos, Column> lanes = new TreeMap<>();
         for (PoolElementStructurePiece piece : village.lanes()) {
-            StructureTemplate template = level.getStructureManager().getOrCreate(WildycraftMod.id("misthalin_village/" + MisthalinVillage.name(piece)));
+            StructureTemplate template = level.getStructureManager().getOrCreate(WildycraftMod.id(village.kind().id + "/" + GielinorVillage.name(piece)));
             StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
-            TRACK.stream().flatMap(track -> template.filterBlocks(piece.getPosition(), turned, track).stream())
-                    .forEach(block -> lanes.put(new BlockPos(block.pos().getX(), 0, block.pos().getZ()), column(level, block.pos().getX(), block.pos().getZ())));
+            village.kind().lanes.track().stream().flatMap(track -> template.filterBlocks(piece.getPosition(), turned, track).stream())
+                    .forEach(block -> lanes.put(new BlockPos(block.pos().getX(), 0, block.pos().getZ()), column(level, village.kind().lanes, block.pos().getX(), block.pos().getZ())));
         }
         QaServerContext.check(!lanes.isEmpty(), "the lanes of the village have no track");
         List<String> unwalkable = new ArrayList<>();
@@ -104,9 +110,9 @@ final class VillageLanes {
     }
 
     /** Houses with a lane right before them that is nowhere low enough to step up on from their ground. */
-    private static List<String> shut(MisthalinVillage village, Map<BlockPos, Column> lanes) {
+    private static List<String> shut(GielinorVillage village, Map<BlockPos, Column> lanes) {
         List<String> shut = new ArrayList<>();
-        for (MisthalinVillage.House house : village.houses()) {
+        for (GielinorVillage.House house : village.houses()) {
             BoundingBox box = house.box();
             int floor = box.minY() + 1;
             List<Column> before = new ArrayList<>();
@@ -125,19 +131,18 @@ final class VillageLanes {
     }
 
     /** From above, past the lamps and whatever grows. */
-    private static Column column(ServerLevel level, int x, int z) {
+    private static Column column(ServerLevel level, VillageKind.Lanes kind, int x, int z) {
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         for (int y = top - 1; y > top - DEEPEST - 1; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             BlockState state = level.getBlockState(pos);
-            if (state.is(Blocks.COBBLESTONE_STAIRS)) {
-                return new Column(y + 1, land(level, pos), state.getValue(StairBlock.FACING));
+            if (state.is(kind.stairs())) {
+                return new Column(y + 1, land(level, kind, pos), state.getValue(StairBlock.FACING));
             }
-            if (state.is(Blocks.COBBLESTONE)) {
-                return new Column(y + 1, land(level, pos.above()), null);
+            if (state.is(kind.stone())) {
+                return new Column(y + 1, land(level, kind, pos.above()), null);
             }
-            if (TRACK.contains(state.getBlock()) || state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.OAK_PLANKS)
-                    || !state.getFluidState().isEmpty()) {
+            if (kind.isGround(state.getBlock()) || !state.getFluidState().isEmpty()) {
                 return new Column(y + 1, y + 1, null);
             }
         }
@@ -145,9 +150,9 @@ final class VillageLanes {
     }
 
     /** The first free block over the land below the stones that a lane is raised with. */
-    private static int land(ServerLevel level, BlockPos top) {
+    private static int land(ServerLevel level, VillageKind.Lanes kind, BlockPos top) {
         int stones = 0;
-        while (stones < DEEPEST && level.getBlockState(top.below(stones + 1)).is(Blocks.COBBLESTONE)) {
+        while (stones < DEEPEST && level.getBlockState(top.below(stones + 1)).is(kind.stone())) {
             stones++;
         }
         return top.getY() - stones;

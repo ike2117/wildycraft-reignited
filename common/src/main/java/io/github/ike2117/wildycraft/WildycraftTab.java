@@ -121,6 +121,7 @@ public final class WildycraftTab {
         names.addAll(STONE);
         names.addAll(OBELISK);
         names.add("star_window");
+        names.add("sandstone_star_window");
         VillageBlocks.timberedPlasters().keySet().forEach(wood -> names.add(wood + "_timbered_plaster"));
         return names;
     }

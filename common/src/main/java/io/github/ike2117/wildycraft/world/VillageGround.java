@@ -30,13 +30,33 @@ final class VillageGround {
     private final ChunkAccess chunk;
     private final BoundingBox area;
     private final VillageLanes lanes;
+    private final VillageStyle style;
+    private final boolean isAbandoned;
+    private final BlockState stone;
+    private final BlockState earth;
+    private final BlockState step;
+    private final BlockState stairs;
+    private final BlockState under;
+    private final BlockState shaft;
+    private final BlockState fence;
+    private final Block boards;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes) {
+    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes, VillageStyle style, boolean isAbandoned) {
         this.level = level;
         this.chunk = chunk;
         this.area = area;
         this.lanes = lanes;
+        this.style = style;
+        this.isAbandoned = isAbandoned;
+        stone = style.ground().stone().defaultBlockState();
+        earth = style.ground().earth().defaultBlockState();
+        step = style.steps().stone().defaultBlockState();
+        stairs = style.steps().stairs().defaultBlockState();
+        under = style.steps().under().defaultBlockState();
+        shaft = style.lamp().shaft().get().defaultBlockState();
+        fence = style.lamp().fence().get().defaultBlockState();
+        boards = style.lane().boards().get();
     }
 
     void finish(BoundingBox piece, boolean isHouse) {
@@ -65,10 +85,12 @@ final class VillageGround {
     /** Takes a house's lowest layer down to the ground: earth below earth, and stone below its walls. */
     private void support(int x, int lowest, int z) {
         BlockState floor = at(x, lowest, z);
-        if (!GroundBlocks.isSolid(floor) && floor.getFluidState().isEmpty()) {
+        // The cobwebs of an abandoned village are in place of some stones, which may be in the floor.
+        boolean isWeb = isAbandoned && floor.is(Blocks.COBWEB);
+        if (!isWeb && !GroundBlocks.isSolid(floor) && floor.getFluidState().isEmpty()) {
             return;
         }
-        BlockState more = (isEarthen(floor) ? Blocks.DIRT : Blocks.COBBLESTONE).defaultBlockState();
+        BlockState more = isEarthen(floor) ? earth : stone;
         int bottom = Math.max(level.dimensionType().minY(), lowest - FOUNDATION);
         for (int y = lowest - 1; y >= bottom && !GroundBlocks.isEarth(at(x, y, z)); y--) {
             put(x, y, z, more);
@@ -91,18 +113,19 @@ final class VillageGround {
         BlockState ground = at(x, free - 1, z);
         if (!ground.getFluidState().isEmpty()) {
             clear(x, free, z);
-        } else if (at(x, free, z).is(Blocks.STONE_BRICK_WALL)) {
+        } else if (at(x, free, z).is(style.lamp().foot()) && !lanes.isLane(x, z)) {
             lamp(x, free, z, towards(piece, x, z));
         } else if (lanes.isLane(x, z)) {
+            clear(x, free, z);
             step(x, free, z);
         }
     }
 
-    /** Nothing stands on water. */
+    /** Nothing stands on water, nor on a lane. */
     private void clear(int x, int free, int z) {
         for (int y = free; y < free + CLEARED; y++) {
             BlockState state = at(x, y, z);
-            if (state.is(Blocks.STONE_BRICK_WALL) || state.is(Blocks.HAY_BLOCK) || state.is(Blocks.BARREL)) {
+            if (state.is(style.lamp().foot()) || style.lane().goods().contains(state.getBlock())) {
                 put(x, y, z, Blocks.AIR.defaultBlockState());
             }
         }
@@ -122,37 +145,44 @@ final class VillageGround {
         return alongX > 0 ? Direction.EAST : Direction.WEST;
     }
 
-    /** A post on the foot at y, with a lantern on an arm over the lane. Where the ground there is as high as that, the lantern stands on the post. */
+    /**
+     * A post on the foot at y, with a lantern on an arm over the lane. Where the ground there is as high as that, the lantern stands on the post. Nobody has
+     * hung one up in an abandoned village.
+     */
     private void lamp(int x, int y, int z, Direction arm) {
-        BlockState fence = Blocks.OAK_FENCE.defaultBlockState();
-        for (int i = 1; i <= POST; i++) {
+        put(x, y + 1, z, shaft);
+        for (int i = 2; i <= POST; i++) {
             put(x, y + i, z, fence);
         }
         int armX = x + arm.getStepX();
         int armZ = z + arm.getStepZ();
         BlockState lantern = Blocks.LANTERN.defaultBlockState();
         if (lanes.top(armX, armZ) >= y + POST - 1) {
-            put(x, y + POST + 1, z, lantern);
+            if (!isAbandoned) {
+                put(x, y + POST + 1, z, lantern);
+            }
             return;
         }
         put(x, y + POST, z, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm), true));
         put(armX, y + POST, armZ, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm.getOpposite()), true));
-        put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
+        if (!isAbandoned) {
+            put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
+        }
     }
 
     /** Where the lane goes on higher, it is raised with stone if it has to be, and a stair lies on that. See {@link VillageLanes}. */
     private void step(int x, int free, int z) {
         int raised = lanes.raised(x, z);
         for (int y = free; y < raised; y++) {
-            put(x, y, z, Blocks.COBBLESTONE.defaultBlockState());
+            put(x, y, z, step);
         }
         Direction way = lanes.stair(x, z);
         if (way != null) {
-            put(x, raised, z, Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, way));
+            put(x, raised, z, stairs.setValue(StairBlock.FACING, way));
         }
         // A path does not stay one below a block. Boards over water do.
-        if (lanes.top(x, z) > free && !at(x, free - 1, z).is(Blocks.OAK_PLANKS)) {
-            put(x, free - 1, z, Blocks.DIRT.defaultBlockState());
+        if (lanes.top(x, z) > free && !at(x, free - 1, z).is(boards)) {
+            put(x, free - 1, z, under);
         }
     }
 }
