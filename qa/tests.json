@@ -1004,6 +1004,22 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.lakes_hold",
+      "tags": [
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.village_plan_retries",
+      "tags": [
+        "village"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.misthalin_village_plans",
       "tags": [
         "village",

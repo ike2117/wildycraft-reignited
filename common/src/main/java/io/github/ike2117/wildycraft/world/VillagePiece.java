@@ -7,6 +7,7 @@ import com.mojang.serialization.MapCodec;
 /*import com.mojang.serialization.Codec;
 *///?}
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.ike2117.wildycraft.mixin.SinglePoolElementAccessor;
 import java.util.List;
 //? if >=1.21 {
 import java.util.Optional;
@@ -20,6 +21,7 @@ import net.minecraft.resources.Identifier;
 /*import net.minecraft.resources.ResourceLocation;
 *///?}
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -49,6 +51,13 @@ final class VillagePiece extends SinglePoolElement {
     *///?}
     static final StructurePoolElementType<VillagePiece> TYPE = () -> CODEC;
     private static final String STREET = "minecraft:street";
+
+    static {
+        // The game fills the table of how jigsaw blocks turn when it is first needed. Before 26.1, that fails if two threads do it together. This is done once, when the mod adds this kind of piece.
+        for (Rotation rotation : Rotation.values()) {
+            Blocks.JIGSAW.defaultBlockState().rotate(rotation);
+        }
+    }
 
     /** A jigsaw block: where it is, which way it looks, and whether a lane goes on there. All others are for houses. */
     record Joint(BlockPos pos, Direction way, boolean isStreet) {
@@ -89,20 +98,40 @@ final class VillagePiece extends SinglePoolElement {
     @Override
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager templates, BlockPos pos, Rotation rotation, RandomSource random) {
         tellPlan(templates, pos, rotation);
-        return super.getShuffledJigsawBlocks(templates, pos, rotation, random);
+        synchronized (template(this, templates)) {
+            return super.getShuffledJigsawBlocks(templates, pos, rotation, random);
+        }
     }
     //?} else {
     /*@Override
     public List<StructureTemplate.StructureBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager templates, BlockPos pos, Rotation rotation, RandomSource random) {
         tellPlan(templates, pos, rotation);
-        return super.getShuffledJigsawBlocks(templates, pos, rotation, random);
+        synchronized (template(this, templates)) {
+            return super.getShuffledJigsawBlocks(templates, pos, rotation, random);
+        }
     }
     *///?}
+
+    /** The game asks for these whenever it builds a part of a piece. */
+    @Override
+    public List<StructureTemplate.StructureBlockInfo> getDataMarkers(StructureTemplateManager templates, BlockPos pos, Rotation rotation, boolean isAbsolute) {
+        synchronized (template(this, templates)) {
+            return super.getDataMarkers(templates, pos, rotation, isAbsolute);
+        }
+    }
+
+    /**
+     * What a piece is built from. To be locked while its blocks of one kind are asked for: a template keeps what it was asked for, before 1.21 in a plain map. One
+     * thread may plan a village while another builds one.
+     */
+    static StructureTemplate template(SinglePoolElement piece, StructureTemplateManager templates) {
+        return ((SinglePoolElementAccessor) piece).wildycraft$getTemplate().map(templates::getOrCreate, own -> own);
+    }
 
     private void tellPlan(StructureTemplateManager templates, BlockPos pos, Rotation rotation) {
         VillagePlan plan = VillagePlan.current();
         if (plan != null && !pos.equals(BlockPos.ZERO)) {
-            plan.joinsTo(this, templates, super.getBoundingBox(templates, pos, rotation), pos, rotation);
+            plan.joinsTo(this, super.getBoundingBox(templates, pos, rotation), pos, rotation);
         }
     }
 
@@ -112,12 +141,13 @@ final class VillagePiece extends SinglePoolElement {
 
     /** All jigsaw blocks that other pieces are joined by, if the piece lay at the origin. */
     List<Joint> joints(StructureTemplateManager templates, Rotation rotation) {
+        // No plan is told of a piece at the origin.
         //? if >=26.1 {
-        return super.getShuffledJigsawBlocks(templates, BlockPos.ZERO, rotation, RandomSource.create(0)).stream()
+        return getShuffledJigsawBlocks(templates, BlockPos.ZERO, rotation, RandomSource.create(0)).stream()
                 .map(jigsaw -> new Joint(jigsaw.info().pos(), JigsawBlock.getFrontFacing(jigsaw.info().state()), STREET.equals(jigsaw.name().toString())))
                 .filter(joint -> joint.way().getAxis().isHorizontal()).toList();
         //?} else {
-        /*return super.getShuffledJigsawBlocks(templates, BlockPos.ZERO, rotation, RandomSource.create(0)).stream()
+        /*return getShuffledJigsawBlocks(templates, BlockPos.ZERO, rotation, RandomSource.create(0)).stream()
                 .filter(jigsaw -> jigsaw.nbt() != null)
                 .map(jigsaw -> new Joint(jigsaw.pos(), JigsawBlock.getFrontFacing(jigsaw.state()), STREET.equals(jigsaw.nbt().getString("name"))))
                 .filter(joint -> joint.way().getAxis().isHorizontal()).toList();

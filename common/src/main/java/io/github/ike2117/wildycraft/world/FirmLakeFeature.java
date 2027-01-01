@@ -49,15 +49,15 @@ final class FirmLakeFeature extends Feature<FirmLakeFeature.Lake> {
         return true;
     }
 
-    /** In one column, whatever would fall into the hollow becomes what is as firm. */
+    /** In one column, whatever would fall into the hollow or the lake becomes what is as firm. At its rim, a lake can reach below ground that it did not hollow out. */
     private static void hold(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int middle) {
-        boolean isHollow = level.getBlockState(pos.set(x, middle + LOWEST - 1, z)).isAir();
+        boolean isHollow = FallingBlock.isFree(level.getBlockState(pos.set(x, middle + LOWEST - 1, z)));
         for (int y = middle + LOWEST; y <= middle + HIGHEST; y++) {
             BlockState state = level.getBlockState(pos.set(x, y, z));
             if (isHollow && state.getBlock() instanceof FallingBlock) {
                 level.setBlock(pos, firm(state), Block.UPDATE_CLIENTS);
             }
-            isHollow = state.isAir();
+            isHollow = FallingBlock.isFree(state);
         }
     }
 

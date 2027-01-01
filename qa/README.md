@@ -347,7 +347,10 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
-`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, and about every other one has a church, but none has two. It
+`gielinor.lakes_hold` has the game make lakes of water and lava under sand, red sand and gravel: whatever is then over a hollow or right over a lake has to have turned to stone.
+`gielinor.village_plan_retries` joins a few villages by hand and does not take a house that the mod's plan has allowed, as the game does where a waystone stands. Another house has to
+find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
+`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
 of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every

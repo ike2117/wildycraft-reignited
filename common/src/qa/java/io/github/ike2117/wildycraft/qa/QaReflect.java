@@ -1,9 +1,10 @@
 package io.github.ike2117.wildycraft.qa;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-/** Reflection on private game members by their development (Mojang) names; test-only. */
+/** Reflection on private members of the game and the mod by their development (Mojang) names; test-only. */
 final class QaReflect {
     private QaReflect() {
     }
@@ -18,6 +19,13 @@ final class QaReflect {
             }
         }
         throw new NoSuchMethodException(target.getClass().getName() + "." + name);
+    }
+
+    /** A new object of a class that only its own package sees, which has one constructor. */
+    static Object make(String type, Object... args) throws ReflectiveOperationException {
+        Constructor<?> constructor = Class.forName(type).getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        return constructor.newInstance(args);
     }
 
     static Object get(Object target, String name) throws ReflectiveOperationException {

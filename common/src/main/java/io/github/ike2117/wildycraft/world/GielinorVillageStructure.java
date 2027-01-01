@@ -120,13 +120,12 @@ public final class GielinorVillageStructure extends Structure {
             GenerationStub drawn = stub.get();
             BlockPos start = drawn.position();
             List<StructurePiece> joined = new VillagePlan(land, sea, style.onlyOnce(), size, start, reach).during(() -> drawn.getPiecesBuilder().build().pieces());
-            List<StructurePiece> pieces = VillageEnds.trimmed(context.structureTemplateManager(), joined);
-            List<StructurePiece> shut = besideWaystones(pieces);
-            if (IntStream.range(0, pieces.size()).filter(i -> isHouse(pieces, i)).count() - shut.size() >= FEWEST_HOUSES) {
-                keep(pieces, shut, builder);
+            List<StructurePiece> pieces = VillageEnds.trimmed(context.structureTemplateManager(), without(joined, besideWaystones(joined)));
+            if (IntStream.range(0, pieces.size()).filter(i -> isHouse(pieces, i)).count() >= FEWEST_HOUSES) {
+                pieces.forEach(builder::addPiece);
                 return;
             }
-            stub = pieces(context, middle);
+            stub = draw < DRAWS ? pieces(context, middle) : Optional.empty();
         }
     }
 
@@ -198,16 +197,14 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * Takes over the pieces of a village but for some houses, and whoever would have appeared in those. The building of the Waystones mod is always kept, as in
+     * The pieces of a village but for some houses, and whoever would have appeared in those. The building of the Waystones mod is always kept, as in
      * vanilla's villages, and is not one of the houses.
      */
-    private static void keep(List<StructurePiece> pieces, List<StructurePiece> without, StructurePiecesBuilder builder) {
-        for (StructurePiece piece : pieces) {
+    private static List<StructurePiece> without(List<StructurePiece> pieces, List<StructurePiece> houses) {
+        return pieces.stream().filter(piece -> {
             BoundingBox box = piece.getBoundingBox();
-            if (without.stream().noneMatch(house -> house.getBoundingBox().isInside(box.minX(), box.minY(), box.minZ()))) {
-                builder.addPiece(piece);
-            }
-        }
+            return houses.stream().noneMatch(house -> house.getBoundingBox().isInside(box.minX(), box.minY(), box.minZ()));
+        }).toList();
     }
 
     /**

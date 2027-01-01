@@ -1,13 +1,16 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.world.VillagePiece.Joint;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Rotation;
@@ -50,16 +53,27 @@ final class VillagePlan {
         }
     }
 
-    /** A piece that stands. joint: that of the older piece, which it is joined to, and how many pieces it is away from the square. */
-    private record Placed(BoundingBox box, BlockPos pos, @Nullable BlockPos joint, int deep, boolean isLane, boolean isAltar, Direction front, List<Line> lines) {
-    }
-
     /** A piece as it might lie, but for where. */
     private record Turned(VillagePiece piece, Rotation rotation) {
     }
 
-    /** Somewhere that a piece has been turned down. Pools have most pieces many times. */
-    private record Refused(Turned piece, BlockPos pos) {
+    /** A piece somewhere. */
+    private record Laid(Turned piece, BlockPos pos) {
+    }
+
+    /**
+     * A piece that stands.
+     *
+     * @param joint the jigsaw block of the older piece that it is joined to, or null for the square
+     * @param deep how many pieces it is away from the square
+     * @param front which way it looks at the older piece
+     * @param lines of a lane, and none for a house
+     * @param ground that below a lane, and none for a house
+     */
+    private record Placed(Laid laid, BoundingBox box, @Nullable BlockPos joint, int deep, boolean isAltar, Direction front, List<Line> lines, List<VillageSlopes.Place> ground) {
+        boolean isLane() {
+            return laid.piece().piece().isLane();
+        }
     }
 
     private final GroundCells land;
@@ -68,11 +82,15 @@ final class VillagePlan {
     private final int size;
     private final BoundingBox reach;
     private final List<Placed> placed = new ArrayList<>();
-    private final List<VillageSlopes.Place> ground = new ArrayList<>();
     private final Map<Turned, List<Joint>> joints = new HashMap<>();
-    private final Set<Refused> refused = new HashSet<>();
-    /** The piece that the game is joining others to. Null if that is not one of ours. */
+    /** Where pieces have been turned down since the game joins others to the present one. Pools have most pieces many times. */
+    private final Set<Laid> refused = new HashSet<>();
+    /** The piece that the game is joining others to. Null if that is not known. */
     private @Nullable Placed source;
+    /** How many of the pieces the game has come to, with that one. */
+    private int reached;
+    /** What was added last for that one. Only once the game goes on is it known whether it took it. */
+    private @Nullable Placed last;
 
     /**
      * @param onlyOnce in the name of the house of which there is one at most
@@ -106,13 +124,26 @@ final class VillagePlan {
         return box.moved(FAR, 0, FAR);
     }
 
-    /** The game goes on to join others to a piece that stands. The first of them is the square. */
-    void joinsTo(VillagePiece piece, StructureTemplateManager templates, BoundingBox box, BlockPos pos, Rotation rotation) {
+    /**
+     * The game goes on to join others to a piece that stands. The first of them is the square. It comes to all pieces in the order in which it took them, but for
+     * the ends of the outermost lanes. So whatever it passes over does not stand: something else was in its way, and the plot was left empty. That shows once it
+     * comes to a piece that was joined later. Until then such a plot is taken to be built on.
+     */
+    void joinsTo(VillagePiece piece, BoundingBox box, BlockPos pos, Rotation rotation) {
         refused.clear();
+        last = null;
         if (placed.isEmpty()) {
-            placed.add(new Placed(box, pos, null, 0, false, false, Direction.SOUTH, List.of()));
+            placed.add(new Placed(new Laid(new Turned(piece, rotation), pos), box, null, 0, false, Direction.SOUTH, List.of(), List.of()));
         }
-        source = placed.stream().filter(each -> isSameColumn(each.pos(), pos)).findFirst().orElse(null);
+        int to = IntStream.range(reached, placed.size()).filter(i -> isSameColumn(placed.get(i).laid().pos(), pos)).findFirst().orElse(-1);
+        if (to < 0) {
+            WildycraftMod.LOGGER.error("The game comes to {} at {} in an unknown order, so nothing is joined to it", piece, pos);
+            source = null;
+            return;
+        }
+        source = placed.get(to);
+        placed.subList(reached, to).clear();
+        reached++;
     }
 
     private static boolean isSameColumn(BlockPos one, BlockPos other) {
@@ -121,37 +152,53 @@ final class VillagePlan {
 
     /** Whether a piece may stand somewhere, in which case it does from now on. Its box is right but for its height. */
     boolean takes(VillagePiece piece, StructureTemplateManager templates, BoundingBox box, BlockPos pos, Rotation rotation) {
-        Turned turned = new Turned(piece, rotation);
-        Refused here = new Refused(turned, pos);
+        Laid here = new Laid(new Turned(piece, rotation), pos);
+        Placed before = last;
+        if (before != null && isInsteadOf(before, here, templates, box)) {
+            placed.remove(before);
+            refused.add(before.laid());
+            last = null;
+        }
         if (refused.contains(here)) {
             return false;
         }
-        Placed next = place(turned, templates, box, pos);
+        Placed next = place(here, templates, box);
         if (next == null) {
             refused.add(here);
             return false;
         }
-        // The game tries one piece after the other at a joint. So if there is one already, something else was in its way, such as a building of another mod.
-        placed.removeIf(other -> next.joint().equals(other.joint()));
         placed.add(next);
-        if (next.isLane()) {
-            ground.addAll(VillageSlopes.places(land, next.box()));
-        }
+        last = next;
         return true;
     }
 
-    private @Nullable Placed place(Turned turned, StructureTemplateManager templates, BoundingBox box, BlockPos pos) {
+    /**
+     * Whether a piece is tried at the joint that another was just added at. The game tries one after the other at a joint until it takes one. So it did not take that
+     * one: something that is not known here was in its way, such as a building of another mod.
+     */
+    private boolean isInsteadOf(Placed before, Laid next, StructureTemplateManager templates, BoundingBox box) {
+        BlockPos joint = Objects.requireNonNull(before.joint());
+        return isIn(box, joint.relative(before.front().getOpposite())) && joints(next, templates).stream().anyMatch(each -> each.next().equals(joint));
+    }
+
+    /** All joints of a piece where it lies. */
+    private List<Joint> joints(Laid laid, StructureTemplateManager templates) {
+        return joints.computeIfAbsent(laid.piece(), each -> each.piece().joints(templates, each.rotation())).stream().map(joint -> joint.moved(laid.pos())).toList();
+    }
+
+    private @Nullable Placed place(Laid laid, StructureTemplateManager templates, BoundingBox box) {
         Placed from = source;
-        if (from == null || !isFree(box, turned.piece().isLane() ? 0 : 1)) {
+        VillagePiece piece = laid.piece().piece();
+        if (from == null || !isFree(box, piece.isLane() ? 0 : 1)) {
             return null;
         }
-        List<Joint> all = joints.computeIfAbsent(turned, each -> each.piece().joints(templates, each.rotation())).stream().map(joint -> joint.moved(pos)).toList();
+        List<Joint> all = joints(laid, templates);
         Joint entry = all.stream().filter(joint -> isIn(from.box(), joint.next())).findFirst().orElse(null);
         if (entry == null) {
             return null;
         }
         int deep = from.deep() + 1;
-        return turned.piece().isLane() ? lane(all, entry, box, pos, deep) : house(turned.piece(), entry, box, pos, deep);
+        return piece.isLane() ? lane(laid, all, entry, box, deep) : house(laid, entry, box, deep);
     }
 
     private static boolean isIn(BoundingBox box, BlockPos pos) {
@@ -177,14 +224,14 @@ final class VillagePlan {
     /**
      * There has to be a free block between two houses, be it only at their corners: each is only open at its own edge, so wall to wall they can shut a player in.
      */
-    private @Nullable Placed house(VillagePiece piece, Joint entry, BoundingBox box, BlockPos pos, int deep) {
-        boolean isAltar = piece.toString().contains(onlyOnce);
+    private @Nullable Placed house(Laid laid, Joint entry, BoundingBox box, int deep) {
+        boolean isAltar = laid.piece().piece().toString().contains(onlyOnce);
         if (isAltar && placed.stream().anyMatch(Placed::isAltar)) {
             return null;
         }
         BoundingBox level = level(box, entry);
-        boolean isGood = VillageSlopes.fits(land, sea, level) && !VillageSlopes.isBelowLane(land, lanes(), level, entry.way());
-        return isGood ? new Placed(level, pos, entry.next(), deep, false, isAltar, entry.way(), List.of()) : null;
+        boolean isGood = VillageSlopes.fits(land, sea, level) && !VillageSlopes.isBelowLane(land, lanes(), level, entry.next());
+        return isGood ? new Placed(laid, level, entry.next(), deep, isAltar, entry.way(), List.of(), List.of()) : null;
     }
 
     /** At the height that the game gives a house: its way out is as high as the ground of the lane there. */
@@ -199,13 +246,17 @@ final class VillagePlan {
 
     // ---- Lanes ----
 
-    private @Nullable Placed lane(List<Joint> all, Joint entry, BoundingBox box, BlockPos pos, int deep) {
+    private @Nullable Placed lane(Laid laid, List<Joint> all, Joint entry, BoundingBox box, int deep) {
         List<Joint> ways = all.stream().filter(Joint::isStreet).toList();
         List<Joint> plots = all.stream().filter(joint -> !joint.isStreet()).toList();
         boolean isEnd = all.size() == 1;
         // The game joins no houses to what is this deep.
-        if (!isEnd && deep >= size || VillageSlopes.isWet(land, sea, box) || VillageSlopes.isTooSteep(land, box, ground) || placed.stream()
-                .anyMatch(house -> !house.isLane() && house.joint() != null && VillageSlopes.isBelowLane(land, List.of(box), house.box(), house.front()))) {
+        if (!isEnd && deep >= size) {
+            return null;
+        }
+        List<VillageSlopes.Place> ground = VillageSlopes.places(land, box);
+        if (!isWalkable(ground, box) || placed.stream()
+                .anyMatch(house -> !house.isLane() && house.joint() != null && VillageSlopes.isBelowLane(land, List.of(box), house.box(), house.joint()))) {
             return null;
         }
         List<Line> lines = lines(ways, box);
@@ -215,7 +266,13 @@ final class VillagePlan {
         if (ways.size() >= BRANCHES && (deep + 1 >= size || !ways.stream().allMatch(way -> way == entry || isOpen(way)))) {
             return null;
         }
-        return new Placed(box, pos, entry.next(), deep, true, false, entry.way(), lines);
+        return new Placed(laid, box, entry.next(), deep, false, entry.way(), lines, ground);
+    }
+
+    /** Whether the ground of a lane is dry, and nowhere a cliff, nor between it and the other lanes. */
+    private boolean isWalkable(List<VillageSlopes.Place> ground, BoundingBox box) {
+        return !VillageSlopes.isWet(ground, sea) && !VillageSlopes.isTooSteep(ground, ground)
+                && placed.stream().noneMatch(other -> VillageSlopes.isNear(box, other.box()) && VillageSlopes.isTooSteep(ground, other.ground()));
     }
 
     /** From each end of a lane to where it meets the others, or to the far side if there are no others. */
@@ -247,7 +304,7 @@ final class VillagePlan {
         BoundingBox box = ahead(way, LANE_HALF, BRANCH);
         BlockPos next = way.next();
         int end = way.way().getAxis() == Direction.Axis.X ? next.getX() + (BRANCH - 1) * way.way().getStepX() : next.getZ() + (BRANCH - 1) * way.way().getStepZ();
-        return isFree(box, 0) && !VillageSlopes.isWet(land, sea, box) && !VillageSlopes.isTooSteep(land, box, ground) && !isBeside(List.of(Line.of(new Joint(next, way.way(), true), end)));
+        return isFree(box, 0) && isWalkable(VillageSlopes.places(land, box), box) && !isBeside(List.of(Line.of(new Joint(next, way.way(), true), end)));
     }
 
     private static BoundingBox ahead(Joint joint, int half, int along) {

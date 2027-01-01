@@ -229,7 +229,8 @@ class PathSelectionTests(unittest.TestCase):
     def test_misthalin_villages(self):
         data = "common/src/main/resources/data/wildycraft/"
         for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/GielinorVillageStructure.java",
-                     "common/src/main/java/io/github/ike2117/wildycraft/world/VillageGround.java",
+                     *("common/src/main/java/io/github/ike2117/wildycraft/world/Village%s.java" % name
+                       for name in ("Ends", "Ground", "Lanes", "Piece", "Plan", "Slopes", "Style")),
                      data + "structure/misthalin_village/houses/church.nbt",
                      data + "loot_table/chests/misthalin_village_smithy.json",
                      data + "worldgen/template_pool/village/misthalin/houses.json",
@@ -264,6 +265,9 @@ class PathSelectionTests(unittest.TestCase):
         ])
         self.assertEqual(carver_sel["tags"], ["worldgen-chunks"])
         self.assertEqual(carver_sel["suites"], [])
+
+        lake_sel = self.select(["common/src/main/java/io/github/ike2117/wildycraft/world/FirmLakeFeature.java"])
+        self.assertEqual((lake_sel["tags"], lake_sel["suites"], lake_sel["unmatched_paths"]), (["worldgen-chunks"], [], []))
 
         feature_sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/world/feature/GielinorTreeFeature.java",

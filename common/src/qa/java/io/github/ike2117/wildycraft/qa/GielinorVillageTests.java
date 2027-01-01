@@ -116,6 +116,7 @@ final class GielinorVillageTests {
             villages.stream().filter(before -> before != village && overlap(before, village))
                     .forEach(before -> flaws.add("the villages at " + before.spot() + " and " + village.spot() + " are in each other"));
             village.touching().forEach(pair -> flaws.add("in the village at " + village.spot() + ", " + pair));
+            village.idle().forEach(lane -> flaws.add("in the village at " + village.spot() + ", " + lane));
             village.crowded().forEach(lane -> flaws.add("in the village at " + village.spot() + ", " + lane));
             GielinorVillage other = GielinorVillage.vanilla(level, state, seed, chunk, kind);
             if (other != null) {

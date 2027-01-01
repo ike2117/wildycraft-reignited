@@ -55,7 +55,8 @@ final class VillageEnds {
             if (!isLane(piece) || isEnd(piece)) {
                 continue;
             }
-            List<StructurePiece> after = pieces.stream().filter(other -> other != piece && isJoinedTo(other, piece)).toList();
+            // The square is joined to nothing. Its first junction is the one with the first lane.
+            List<StructurePiece> after = pieces.stream().skip(1).filter(other -> other != piece && isJoinedTo(other, piece)).toList();
             if (after.stream().allMatch(VillageEnds::isEnd)) {
                 PoolElementStructurePiece end = after.isEmpty() ? null : moved((PoolElementStructurePiece) after.get(0), (PoolElementStructurePiece) piece);
                 pieces.removeAll(after);
@@ -80,6 +81,9 @@ final class VillageEnds {
 
     /** The end of a lane, joined to what a piece of it was joined to. */
     private @Nullable PoolElementStructurePiece moved(PoolElementStructurePiece end, PoolElementStructurePiece lane) {
+        if (lane.getJunctions().isEmpty()) {
+            return null;
+        }
         JigsawJunction to = lane.getJunctions().get(0);
         Joint entry = ((VillagePiece) lane.getElement()).joints(templates, lane.getRotation()).stream().map(joint -> joint.moved(lane.getPosition()))
                 .filter(joint -> joint.next().getX() == to.getSourceX() && joint.next().getZ() == to.getSourceZ()).findFirst().orElse(null);
@@ -88,8 +92,8 @@ final class VillageEnds {
         }
         VillagePiece element = (VillagePiece) end.getElement();
         for (Rotation rotation : Rotation.values()) {
-            Joint joint = element.joints(templates, rotation).get(0);
-            if (joint.way() == entry.way()) {
+            Joint joint = element.joints(templates, rotation).stream().filter(each -> each.way() == entry.way()).findFirst().orElse(null);
+            if (joint != null) {
                 PoolElementStructurePiece moved = piece(element, entry.pos().subtract(joint.pos()), rotation);
                 moved.addJunction(to);
                 return moved;

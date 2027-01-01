@@ -12,13 +12,13 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -29,6 +29,8 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
@@ -52,21 +54,22 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
     private static final int SQUARES = 16;
 
     /**
-     * To be called before several threads plan villages at once. 1.20.1 fills some tables when they are first needed: how jigsaw blocks turn, and where those of
-     * each piece are. That fails if two threads do it together.
+     * To be called before several threads plan villages at once. 1.20.1 fills a table of where the jigsaw blocks of each piece are when it is first needed. That
+     * fails if two threads do it together. Our own pieces have to see to that themselves, as in a real game nobody calls this. So they are left out.
      */
     static void prepare(ServerLevel level) {
-        for (Rotation rotation : Rotation.values()) {
-            Blocks.JIGSAW.defaultBlockState().rotate(rotation);
-        }
         //? if >=26.1 {
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         //?} else {
         /*Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
         *///?}
         pools.keySet().stream().filter(id -> id.getPath().startsWith("village/")).flatMap(id -> pools.getOptional(id).stream())
-                .flatMap(pool -> ((StructureTemplatePoolAccessor) pool).wildycraft$getTemplates().stream()).distinct()
+                .flatMap(pool -> ((StructureTemplatePoolAccessor) pool).wildycraft$getTemplates().stream()).distinct().filter(piece -> !isOurs(piece))
                 .forEach(piece -> piece.getShuffledJigsawBlocks(level.getStructureManager(), BlockPos.ZERO, Rotation.NONE, RandomSource.create(0)));
+    }
+
+    private static boolean isOurs(StructurePoolElement piece) {
+        return WildycraftMod.id("village_piece").equals(BuiltInRegistries.STRUCTURE_POOL_ELEMENT.getKey(piece.getType()));
     }
 
     /** A house, or the square. Positions in it are those of tools/gielinor/village_buildings.py or desert_buildings.py: x, y from the ground's highest block, and z towards its lane. */
@@ -183,6 +186,30 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
             others.add(lane);
         }
         return found;
+    }
+
+    /** Lanes that lead to no house and no waystone. Each piece's first junction is the one with the piece that it was joined to, and lies in that. */
+    List<String> idle() {
+        List<PoolElementStructurePiece> idle = new ArrayList<>(lanes().stream().filter(lane -> name(lane).startsWith("streets/")).toList());
+        List<PoolElementStructurePiece> ends = new ArrayList<>(houses().stream().map(House::piece).toList());
+        ends.addAll(waystones());
+        for (PoolElementStructurePiece end : ends) {
+            Optional<PoolElementStructurePiece> lane = before(end);
+            // A lane that is no longer idle has been walked back from already.
+            for (int i = 0; i < pieces.size() && lane.isPresent() && idle.remove(lane.get()); i++) {
+                lane = before(lane.get());
+            }
+        }
+        return idle.stream().map(lane -> name(lane) + " at " + lane.getBoundingBox().getCenter().toShortString() + " leads to no house").toList();
+    }
+
+    /** What a piece was joined to. Empty for the square. */
+    private Optional<PoolElementStructurePiece> before(PoolElementStructurePiece piece) {
+        if (piece == pieces.get(0) || piece.getJunctions().isEmpty()) {
+            return Optional.empty();
+        }
+        JigsawJunction to = piece.getJunctions().get(0);
+        return pieces.stream().filter(other -> other.getBoundingBox().intersects(to.getSourceX(), to.getSourceZ(), to.getSourceX(), to.getSourceZ())).findFirst();
     }
 
     private static boolean isHouse(PoolElementStructurePiece piece) {

@@ -177,7 +177,7 @@ final class WaystonesVillageTests {
         try {
             q.server(() -> start(level, FREQUENT));
             Shares frequent = shares(q, level, kind, places, 1);
-            q.note("frequent, " + frequent.text(kind));
+        q.note("frequent, " + frequent.text(kind));
             QaContext.check(frequent.our() >= NEARLY_ALL, "not in every village, " + frequent.text(kind));
             q.server(() -> start(level, DISABLED));
             hasNone(q, level, kind, places);
@@ -242,6 +242,8 @@ final class WaystonesVillageTests {
             GielinorVillage village = GielinorVillage.plan(level, place.state(), draw, place.chunk(), kind);
             GielinorVillage other = GielinorVillage.vanilla(level, place.state(), draw, place.chunk(), kind);
             QaContext.check(village == null || !village.isAbandoned() || village.waystones().isEmpty(), "an abandoned village has a waystone");
+            // Houses beside a waystone are taken out again, and what only led to them with them.
+            QaContext.check(village == null || village.idle().isEmpty(), "a lane of a village at " + place.chunk() + " leads to no house, drawn with seed " + draw);
             oursLost += village != null && village.isAbandoned() ? 1 : 0;
             theirsLost += other != null && other.isAbandoned() ? 1 : 0;
             if (village != null && !village.isAbandoned()) {

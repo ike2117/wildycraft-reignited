@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.world;
 
-import io.github.ike2117.wildycraft.mixin.SinglePoolElementAccessor;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
@@ -49,7 +48,7 @@ final class VillageLanes {
         for (StructurePiece piece : pieces) {
             if (piece.getBoundingBox().intersects(minX, minZ, minX + SIDE - 1, minZ + SIDE - 1) && !GielinorVillageStructure.isRigid(piece)
                     && piece instanceof PoolElementStructurePiece part && part.getElement() instanceof SinglePoolElement element) {
-                draw(((SinglePoolElementAccessor) element).wildycraft$getTemplate().map(templates::getOrCreate, own -> own), part);
+                draw(VillagePiece.template(element, templates), part);
             }
         }
         raised = land.clone();
@@ -58,7 +57,7 @@ final class VillageLanes {
 
     private void draw(StructureTemplate template, PoolElementStructurePiece piece) {
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
-        // A template keeps what it was asked for in a plain map, and other mods may have several threads build chunks.
+        // See VillagePiece.template.
         synchronized (template) {
             for (Block block : track) {
                 template.filterBlocks(piece.getPosition(), turned, block).forEach(found -> mark(found.pos().getX() - minX, found.pos().getZ() - minZ));

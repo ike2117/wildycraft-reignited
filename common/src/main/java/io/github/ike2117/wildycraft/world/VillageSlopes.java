@@ -2,7 +2,7 @@ package io.github.ike2117.wildycraft.world;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -50,18 +50,18 @@ final class VillageSlopes {
     }
 
     /** Whether more than a part of a lane would lie over water. Boards carry it over what is narrower. */
-    static boolean isWet(GroundCells land, int sea, BoundingBox box) {
-        List<Place> places = places(land, box);
+    static boolean isWet(List<Place> places, int sea) {
         return places.stream().filter(place -> place.height() <= sea).count() * DRY_FOR_WET > places.size();
     }
 
-    /** Whether a lane in a box would have to climb a cliff, be it its own or one between it and the places of the other lanes. */
-    static boolean isTooSteep(GroundCells land, BoundingBox box, List<Place> lanes) {
-        List<Place> places = places(land, box);
-        return isTooSteep(places, places) || isTooSteep(places, lanes);
+    /** Whether two lanes are so close that there can be a cliff between them. */
+    static boolean isNear(BoundingBox one, BoundingBox other) {
+        int far = LONGEST + APART;
+        return one.intersects(other.minX() - far, other.minZ() - far, other.maxX() + far, other.maxZ() + far);
     }
 
-    private static boolean isTooSteep(List<Place> places, List<Place> others) {
+    /** Whether a lane would have to climb a cliff from some of its places to others, or to those of another lane. */
+    static boolean isTooSteep(List<Place> places, List<Place> others) {
         for (Place place : places) {
             for (Place other : others) {
                 if (place.isTooSteep(other)) {
@@ -88,10 +88,12 @@ final class VillageSlopes {
     /**
      * Whether the lane at the front of a house may be raised above its ground by more than a block, as it goes on up a slope. Nobody could leave at the front.
      * Where the land itself is that high, the game digs the house free.
+     *
+     * @param front the place on the lane before the way to the door
      */
-    static boolean isBelowLane(GroundCells land, List<BoundingBox> lanes, BoundingBox box, Direction front) {
-        int x = (box.minX() + box.maxX()) / 2 + front.getStepX() * (box.getXSpan() / 2 + 1);
-        int z = (box.minZ() + box.maxZ()) / 2 + front.getStepZ() * (box.getZSpan() / 2 + 1);
+    static boolean isBelowLane(GroundCells land, List<BoundingBox> lanes, BoundingBox box, BlockPos front) {
+        int x = front.getX();
+        int z = front.getZ();
         // One block less than one can get up on, as the ground is not known exactly.
         int highest = box.minY() + 1;
         if (land.height(x, z) > highest) {

@@ -144,7 +144,7 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
   - **a lane beside another.** Two lanes that go the same way have their middles 26 blocks or more apart. The smallest house is 11 blocks wide and a lane 7, so
     closer than 18 no house fits between, and there were two roads side by side. Crossings that were joined straight to each other made those: their arms
     started 9 to 14 blocks apart. Nine in ten villages had that, and none of 616 has it now.
-- **Ends.** `VillageEnds` takes off lanes at the end that got no house after all, and puts the closing piece where the last house is.
+- **Ends.** `VillageEnds` takes off lanes at the end that got no house after all, and puts the closing piece where the last house is. Houses that touch a waystone are left out before that.
 - **Enough houses.** With fewer than six, all is drawn again, up to 4 times in all. That is rare: 1.03 times on average.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
   rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
@@ -180,7 +180,7 @@ and waxed copper domes, with palm as the only wood. They differ from Misthalin's
   afterwards, which gave ten in a village. Now it has 14, as in vanilla's desert on the same ground, along half as much lane.
 - **Steps of mud bricks.** Sandstone ones looked like gaps in the lane from afar. `VillageStyle` names them.
 - **Falling sand.** Sand fell near villages when their chunks were loaded. That was not their work: the game's lava lakes hollow out a room below the sand.
-  `FirmLakeFeature` turns the lowest loose block above it into stone or sandstone, for all lakes of Gielinor.
+  `FirmLakeFeature` turns the lowest loose block above it, or right above the lake at its rim, into stone or sandstone, for all lakes of Gielinor.
 - **The sanctuary** is their church: a Gilded altar below a dome 15 blocks wide, in 53% of villages (266 plans, 26.1.2), and its Monk.
 - **A camel** appears on the square, from vanilla's pool.
 - **Clothes.** The game looks up by biome what a villager wears that is born, and on 1.20.1 and 1.21.1 also a zombie villager that a structure brings.
