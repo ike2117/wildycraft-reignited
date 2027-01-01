@@ -171,7 +171,6 @@ def stave_shrine():
     for z in (-4, 4):
         for x, y in ((-1, 14), (1, 14), (0, 14), (0, 15), (0, 13)):
             b.set(x, y, z, star("x"))
-        b.set(0, 16, z, log("x"))
         b.fill((-1, 1), 16, z, log("x"))
     # Tie beams below its roof.
     for z in (-2, 0, 2):
@@ -240,7 +239,7 @@ def stave_shrine():
         b.set(s, 2, -9, "white_candle[candles=3,lit=false]")
         # Nobody has a reason to climb over the candles for a place behind them.
         b.set(2 * s, 2, -9, "chiseled_deepslate")
-        b.set(2 * s, 3, -9, "lantern[hanging=false]")
+        b.set(2 * s, 3, -9, LANTERN)
         b.fill(3 * s, (4, 5), -9, star("z"))
         b.banner(3 * s, 5, -6, "south") if b.has(3 * s, 5, -7) else None
     for x in (-1, 0, 1):
@@ -259,6 +258,12 @@ def stave_shrine():
         b.set(2 * s, 7, 6, "deepslate_tiles")
     b.carve((-2, 2), (1, 6), (5, 6))
     b.carve((-1, 1), (1, 7), (5, 6))
+    for s in (-1, 1):
+        # Wood in front of those tiles, which are part of the roof outside.
+        b.set(2 * s, 6, 6, "wood_planks")
+        b.set(s, 7, 6, "wood_planks")
+        b.set(3 * s, 5, 6, "wood_planks")
+    b.set(0, 8, 5, "wood_planks")
     for s in (-1, 1):
         b.set(2 * s, 1, 9, "chiseled_deepslate")
         b.fill(2 * s, (2, 4), 9, log())
@@ -507,7 +512,6 @@ def smokehouse():
         b.put(x, 4, -1, "wood_fence")
     b.drop(-1, 4, -1)
     b.set(-1, 5, -1, HUNG)
-    b.drop(-1, 6, -1)
     b.set(-1, 6, -1, "chain[axis=y]")
     b.set(2, 1, 2, "smoker[facing=west]")
     b.set(2, 1, 1, "smoker[facing=west]")
@@ -523,19 +527,13 @@ def smokehouse():
     b.fill(6, (1, 3), (-4, 1), b.dark)
     for z in (-2, 0):
         b.set(6, 2, z, "iron_bars")
-    for z in range(-5, 3):
-        b.set(4, 4, z, slab(SLATE, "top"))
-        b.set(5, 4, z, slab(SLATE))
-        b.set(6, 3 if z in (-5, 2) else 4, z, slab(SLATE, "top") if z in (-5, 2) else slab(SLATE))
-    b.fill((4, 6), 4, (-4, 1), stairs(SLATE, "west"))
+    b.fill(4, 4, (-4, 1), stairs(SLATE, "west"))
     b.fill(4, 5, (-4, 1), stairs(SLATE, "west"))
-    b.fill((5, 6), 4, (-4, 1), "deepslate_tiles")
+    b.fill(5, 4, (-4, 1), "deepslate_tiles")
     b.fill(6, 4, (-4, 1), stairs(SLATE, "west"))
     b.fill(5, 5, (-4, 1), slab(SLATE))
-    for z in (-5, 2):
-        for x in (4, 5, 6):
-            b.drop(x, 3, z)
-            b.drop(x, 4, z)
+    # The end of a log of the house would stand in the way of that roof.
+    b.drop(4, 3, -5)
     b.fill(6, (1, 3), 1, log())
     b.fill(4, (1, 3), 1, "wood_fence")
     b.fill(4, 1, -3, "packed_ice")
@@ -574,9 +572,9 @@ def furrier():
                     for y in range(5, h - rise + 1):
                         b.set(x, y, z, log("z") if y == 5 else log() if z == 0 else STAVE)
             elif 2 < far < 5 and rise == 1:
-                # No lining shows where the next slice is lower.
+                # A lining of stairs would leave a gap where the next slice is lower.
                 for z in {k - 4, 4 - k}:
-                    b.set(x, h - 1, z, "deepslate_tiles") if z else None
+                    b.set(x, h - 1, z, "wood_planks") if z else None
         if far == 6:
             b.horns(x, ridge, 0, "x")
     for x in (-6, 4):
@@ -798,7 +796,6 @@ def turf_hut():
     b.set(-2, 5, 3, PANE)
     b.set(2, 5, 3, PANE)
     b.fill((1, 3), (2, 3), 3, PANE)
-    b.set(2, 1, 4, trap("south", "top"))
     b.fill((1, 3), 1, 4, trap("south", "top"))
     b.set(2, 2, 4, "potted_allium")
     b.turf(0.56)

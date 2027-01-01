@@ -156,7 +156,9 @@ class Blocks(village_drawing.Blocks):
         return y + 1
 
     def hood(self, along, s, y, axis, fire=None):
-        """A small roof of its own over a gap in the ridge, whose height is y, with open slats at its sides. fire: where along it one sees the glow."""
+        """A small roof of its own over a gap in the ridge, whose height is y, with slats at its sides. fire: where along it the smoke leaves through the top.
+
+        That fire lies in the ridge of the hood, with no block above it. It is no deeper than half a block, so that nobody who falls in is stuck there."""
         up, down = ("east", "west") if axis == "z" else ("south", "north")
         for t in range(along[0], along[1] + 1):
             for ds, out, way in ((-1, down, up), (1, up, down)):
@@ -167,9 +169,12 @@ class Blocks(village_drawing.Blocks):
                 x, z = place(axis, t, s + 2 * ds)
                 self.put(x, y + 2, z, slab(SLATE, "top"))
             x, z = place(axis, t, s)
-            self.set(x, y, z, FIRE if t == fire else "wood_planks")
-            if t in along:
+            self.set(x, y, z, "wood_planks")
+            if t in along or t == fire:
                 self.set(x, y + 1, z, STAVE)
+            if t == fire:
+                self.set(x, y + 2, z, FIRE)
+                continue
             self.set(x, y + 2, z, log(axis))
             self.set(x, y + 3, z, slab(SLATE))
         for t, way in zip(along, (-1, 1)):
