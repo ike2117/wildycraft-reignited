@@ -338,16 +338,20 @@ def village_templates(module):
     return made
 
 
+def village_structure(name, land):
+    # Its place is up to GielinorVillageStructure in Java, and VillageStyle there says what it is finished with. Its mobs are those of any village, so it has no
+    # spawn_overrides.
+    return {
+        "type": "wildycraft:village", "biomes": "#wildycraft:has_structure/" + name, "step": "surface_structures", "terrain_adaptation": "beard_thin",
+        "spawn_overrides": {}, "start_pool": "wildycraft:village/%s/town_centers" % land, "size": 6, "max_distance_from_center": 96, "style": land}
+
+
 def village():
-    # Its place is up to GielinorVillageStructure in Java. Its mobs are those of any village, so it has no spawn_overrides.
     return {
         "templates": village_templates(misthalin_village),
         "pools": misthalin_village.pools(),
         "processors": {"street_misthalin": misthalin_village.PROCESSORS},
-        "structure": {
-            "type": "wildycraft:village", "biomes": "#wildycraft:has_structure/misthalin_village", "step": "surface_structures",
-            "terrain_adaptation": "beard_thin", "spawn_overrides": {}, "start_pool": "wildycraft:village/misthalin/town_centers", "size": 6,
-            "max_distance_from_center": 96},
+        "structure": village_structure("misthalin_village", "misthalin"),
         # As often as vanilla's villages, and so far apart that no two can meet.
         "set": structure_set(["misthalin_village"], 28, 12, 1_847_293_519),
         "biomes": ["wildycraft:misthalin_plains"],
@@ -357,12 +361,16 @@ def village():
     }
 
 
-def desert_village_pieces():
-    # Only what it is made of. Without a structure and a set of structures, the game puts none in a world.
+def kharidian_village():
     return {
         "templates": village_templates(desert_village),
         "pools": desert_village.pools(),
         "processors": {"street_kharidian": desert_village.PROCESSORS},
+        "structure": village_structure("kharidian_village", "kharidian"),
+        # More places than in Misthalin, as dunes and cliffs leave fewer of them even enough: with 28 chunks there were half as many villages on the same land.
+        # The two lands never border on each other, so that their villages do not meet.
+        "set": structure_set(["kharidian_village"], 24, 12, 1_924_617_383),
+        "biomes": ["wildycraft:kharidian_desert"],
         "loot": {"chests/kharidian_village_" + name: table for name, table in (
             ("house", KHARIDIAN_HOUSE_LOOT), ("granary", KHARIDIAN_GRANARY_LOOT), ("merchant", KHARIDIAN_MERCHANT_LOOT), ("smithy", KHARIDIAN_SMITHY_LOOT),
             ("sanctuary", VILLAGE_CHURCH_LOOT))},
@@ -370,7 +378,7 @@ def desert_village_pieces():
 
 
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep,
-              "misthalin_village": village, "kharidian_village": desert_village_pieces}
+              "misthalin_village": village, "kharidian_village": kharidian_village}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
 # Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps

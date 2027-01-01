@@ -140,7 +140,7 @@ final class WaystonesVillageTests {
         String expected = QaWaystones.present() ? "1 of 167" : "0 of 166";
         QaContext.equal(q.server(() -> draws(level, PLAINS)), QaWaystones.present() ? "1 of 88" : "0 of 87", "the draws for a waystone in vanilla's plains");
         QaContext.equal(q.server(() -> draws(level, MISTHALIN)), expected, "the draws for a waystone in Misthalin of a server that has started");
-        q.server(() -> MisthalinVillage.prepare(level));
+        q.server(() -> GielinorVillage.prepare(level));
         List<Place> places = places(q, level);
         q.note(places.size() + " places in " + WORLDS + " worlds");
         if (!QaWaystones.present()) {
@@ -178,12 +178,12 @@ final class WaystonesVillageTests {
     }
 
     private static List<Place> places(ServerLevel level, RandomState state, long seed) {
-        RandomSpreadStructurePlacement placement = MisthalinVillage.placement(level);
+        RandomSpreadStructurePlacement placement = GielinorVillage.placement(level, VillageKind.MISTHALIN);
         List<Place> found = new ArrayList<>();
         for (int i = 0; i < 4 * SQUARES * SQUARES; i++) {
             ChunkPos chunk = placement.getPotentialStructureChunk(seed, (i % (2 * SQUARES) - SQUARES) * placement.spacing(), (i / (2 * SQUARES) - SQUARES) * placement.spacing());
             boolean isPlains = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == GielinorBiome.MISTHALIN_PLAINS;
-            if (isPlains && MisthalinVillage.plan(level, state, seed, chunk) != null) {
+            if (isPlains && GielinorVillage.plan(level, state, seed, chunk, VillageKind.MISTHALIN) != null) {
                 found.add(new Place(state, chunk));
             }
         }
@@ -191,19 +191,18 @@ final class WaystonesVillageTests {
     }
 
     private static Shares shares(QaContext q, ServerLevel level, List<Place> places, int draws) {
-        Holder<Structure> plains = MisthalinVillageTests.vanillaPlains(level);
         List<Shares> all = new ArrayList<>();
-        QaWork.inOrder(q, places, place -> shares(level, place, plains, draws), all::add);
+        QaWork.inOrder(q, places, place -> shares(level, place, draws), all::add);
         return all.stream().reduce(new Shares(0, 0, 0, 0, 0, 0), Shares::plus);
     }
 
     /** The land stays the same, and the pieces are drawn with other seeds. */
-    private static Shares shares(ServerLevel level, Place place, Holder<Structure> plains, int draws) {
+    private static Shares shares(ServerLevel level, Place place, int draws) {
         List<Integer> ours = new ArrayList<>();
         List<Integer> theirs = new ArrayList<>();
         for (int draw = 0; draw < draws; draw++) {
-            MisthalinVillage village = MisthalinVillage.plan(level, place.state(), draw, place.chunk());
-            MisthalinVillage other = MisthalinVillage.plan(level, place.state(), draw, place.chunk(), plains, any -> true);
+            GielinorVillage village = GielinorVillage.plan(level, place.state(), draw, place.chunk(), VillageKind.MISTHALIN);
+            GielinorVillage other = GielinorVillage.vanilla(level, place.state(), draw, place.chunk(), VillageKind.MISTHALIN);
             if (village != null) {
                 ours.add(village.waystones().size());
             }
@@ -232,7 +231,7 @@ final class WaystonesVillageTests {
         }
         try {
             q.server(() -> QaWaystones.villages(FREQUENT));
-            MisthalinVillage village = village(q, level);
+            GielinorVillage village = village(q, level);
             QaContext.check(!village.waystones().isEmpty(), "no waystone is planned");
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
@@ -254,8 +253,8 @@ final class WaystonesVillageTests {
         }
     }
 
-    private static MisthalinVillage village(QaContext q, ServerLevel level) {
-        return q.server(() -> MisthalinVillage.closest(level, any -> true));
+    private static GielinorVillage village(QaContext q, ServerLevel level) {
+        return q.server(() -> GielinorVillage.closest(level, VillageKind.MISTHALIN, any -> true));
     }
 
     /** From a place in the plan of that mod's building, whose front is at Z 0. */
@@ -268,7 +267,7 @@ final class WaystonesVillageTests {
     }
 
     /** The places of all blocks of that mod that have data, in every chunk of a village. */
-    private static List<BlockPos> stones(ServerLevel level, MisthalinVillage village) {
+    private static List<BlockPos> stones(ServerLevel level, GielinorVillage village) {
         ChunkPos west = new ChunkPos(village.spot().x() - REACH >> 4, village.spot().z() - REACH >> 4);
         ChunkPos east = new ChunkPos(village.spot().x() + REACH >> 4, village.spot().z() + REACH >> 4);
         Stream<BlockPos> all = ChunkPos.rangeClosed(west, east).flatMap(chunk -> level.getChunk(chunk.getWorldPosition()).getBlockEntitiesPos().stream());
@@ -279,7 +278,7 @@ final class WaystonesVillageTests {
         return StructureTemplate.transform(new BlockPos(2, 1, 3), Mirror.NONE, piece.getRotation(), BlockPos.ZERO).offset(piece.getPosition());
     }
 
-    private static List<PoolElementStructurePiece> built(ServerLevel level, MisthalinVillage village) {
+    private static List<PoolElementStructurePiece> built(ServerLevel level, GielinorVillage village) {
         return village.waystones().stream().filter(piece -> QaWaystones.blockId(level, stone(piece)).startsWith("waystones:")).toList();
     }
 
@@ -295,7 +294,7 @@ final class WaystonesVillageTests {
      * There is at least one waystone, none stands within 100 blocks of another, as that mod has it, and there is none that is not from the village.
      * Each has both halves and firm ground.
      */
-    private static void works(QaContext q, ServerLevel level, MisthalinVillage village, List<PoolElementStructurePiece> built) throws ReflectiveOperationException {
+    private static void works(QaContext q, ServerLevel level, GielinorVillage village, List<PoolElementStructurePiece> built) throws ReflectiveOperationException {
         List<BlockPos> stones = built.stream().map(WaystonesVillageTests::stone).toList();
         QaContext.check(!stones.isEmpty(), "no waystone is built");
         QaContext.equal(stones(level, village), stones.stream().flatMap(pos -> Stream.of(pos, pos.above())).sorted().toList(), "blocks of Waystones");

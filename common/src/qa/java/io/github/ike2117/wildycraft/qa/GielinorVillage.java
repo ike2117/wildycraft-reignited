@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.compat.VillageWaystones;
 import io.github.ike2117.wildycraft.mixin.StructureTemplatePoolAccessor;
-import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -35,14 +34,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A village in Misthalin, or one of vanilla's to compare it with. Server-safe.
+ * A village of Gielinor, or one of vanilla's to compare it with. Server-safe.
  *
+ * @param kind which land it is in
  * @param origin the chunk that chance picked for it
  */
-record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces) {
-    static final String CHURCH = "houses/church";
-    /** How many kinds of houses there are. */
-    static final int KINDS = 8;
+record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStructurePiece> pieces) {
+    private static final String VILLAGE = "village/";
     /** What the Waystones mod adds, which is no house. */
     static final String WAYSTONE = "waystone";
     /** Squares of their grid to each side of the middle in which one is looked for. */
@@ -66,21 +64,14 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
                 .forEach(piece -> piece.getShuffledJigsawBlocks(level.getStructureManager(), BlockPos.ZERO, Rotation.NONE, RandomSource.create(0)));
     }
 
-    /** A house, or the square. Positions in it are those of tools/gielinor/village_buildings.py: x, y from the ground's highest block, and z towards its lane. */
-    record House(String name, PoolElementStructurePiece piece) {
+    /** A house, or the square. Positions in it are those of tools/gielinor/village_buildings.py or desert_buildings.py: x, y from the ground's highest block, and z towards its lane. */
+    record House(VillageKind kind, String name, PoolElementStructurePiece piece) {
         BoundingBox box() {
             return piece.getBoundingBox();
         }
 
         private BlockPos low() {
-            return switch (name) {
-                case CHURCH -> new BlockPos(-11, 0, -13);
-                case "houses/granary" -> new BlockPos(-6, 0, -8);
-                case "houses/forge", "houses/merchant" -> new BlockPos(-7, 0, -6);
-                case "houses/low_cottage" -> new BlockPos(-5, 0, -5);
-                case "town_centers/market_square" -> new BlockPos(-9, 0, -9);
-                default -> new BlockPos(-6, 0, -6);
-            };
+            return kind.corner(name);
         }
 
         BlockPos at(int x, int y, int z) {
@@ -116,18 +107,19 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
         if (VillageWaystones.isWaystone(piece.getElement())) {
             return WAYSTONE;
         }
-        int from = all.indexOf("misthalin_village/");
-        int start = from < 0 ? all.indexOf("plains/") + "plains/".length() : from + "misthalin_village/".length();
+        int start = all.indexOf(VILLAGE) + VILLAGE.length();
+        // Vanilla's have all lands in one folder: village/plains/houses, or village/common for a golem.
+        start = all.contains("_" + VILLAGE) ? start : all.indexOf('/', start) + 1;
         int end = all.indexOf(']', start);
         return end < 0 ? all : all.substring(start, end);
     }
 
     List<House> houses() {
-        return pieces.stream().filter(piece -> name(piece).startsWith("houses/")).map(piece -> new House(name(piece), piece)).toList();
+        return pieces.stream().filter(piece -> name(piece).startsWith("houses/")).map(piece -> new House(kind, name(piece), piece)).toList();
     }
 
     House square() {
-        return new House(name(pieces.get(0)), pieces.get(0));
+        return new House(kind, name(pieces.get(0)), pieces.get(0));
     }
 
     List<PoolElementStructurePiece> lanes() {
@@ -157,8 +149,9 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
         return found;
     }
 
-    Optional<House> church() {
-        return houses().stream().filter(house -> house.name().equals(CHURCH)).findFirst();
+    /** Its church or sanctuary. */
+    Optional<House> shrine() {
+        return houses().stream().filter(house -> house.name().equals(kind.shrine.piece())).findFirst();
     }
 
     GielinorMap.Spot spot() {
@@ -173,8 +166,8 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
                 Math.max(box.maxZ() - middle.z(), middle.z() - box.minZ()))).max().orElse(0);
     }
 
-    static RandomSpreadStructurePlacement placement(ServerLevel level) {
-        ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id("misthalin_village"));
+    static RandomSpreadStructurePlacement placement(ServerLevel level, VillageKind kind) {
+        ResourceKey<StructureSet> key = ResourceKey.create(Registries.STRUCTURE_SET, WildycraftMod.id(kind.id));
         //? if >=26.1 {
         StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValueOrThrow(key);
         //?} else {
@@ -183,37 +176,48 @@ record MisthalinVillage(ChunkPos origin, List<PoolElementStructurePiece> pieces)
         return (RandomSpreadStructurePlacement) Objects.requireNonNull(set).placement();
     }
 
-    /** What the game would build at a chunk in a world that need not be open. Null if nothing. */
-    static MisthalinVillage plan(ServerLevel level, RandomState state, long seed, ChunkPos chunk, Holder<Structure> kind, Predicate<Holder<Biome>> biomes) {
+    private static GielinorVillage plan(ServerLevel level, RandomState state, long seed, ChunkPos chunk, VillageKind kind, Holder<Structure> structure,
+            Predicate<Holder<Biome>> biomes) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        Optional<Structure.GenerationStub> stub = kind.value().findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), generator,
+        Optional<Structure.GenerationStub> stub = structure.value().findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), state, level.getStructureManager(), seed, chunk, level, biomes));
-        return stub.map(found -> new MisthalinVillage(chunk, found.getPiecesBuilder().build().pieces().stream()
+        return stub.map(found -> new GielinorVillage(kind, chunk, found.getPiecesBuilder().build().pieces().stream()
                 .map(PoolElementStructurePiece.class::cast).toList())).filter(village -> !village.pieces().isEmpty()).orElse(null);
     }
 
-    static MisthalinVillage plan(ServerLevel level, RandomState state, long seed, ChunkPos chunk) {
-        Holder<Structure> kind = LumbridgeCastle.structure(level, "misthalin_village");
-        return plan(level, state, seed, chunk, kind, kind.value().biomes()::contains);
+    /** What the game would build at a chunk in a world that need not be open. Null if nothing. */
+    static GielinorVillage plan(ServerLevel level, RandomState state, long seed, ChunkPos chunk, VillageKind kind) {
+        Holder<Structure> structure = LumbridgeCastle.structure(level, kind.id);
+        return plan(level, state, seed, chunk, kind, structure, structure.value().biomes()::contains);
+    }
+
+    /** The same for vanilla's village that is most like it, whatever land is there. */
+    static GielinorVillage vanilla(ServerLevel level, RandomState state, long seed, ChunkPos chunk, VillageKind kind) {
+        //? if >=26.1 {
+        Holder<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(kind.vanilla);
+        //?} else {
+        /*Holder<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(kind.vanilla);
+        *///?}
+        return plan(level, state, seed, chunk, kind, structure, any -> true);
     }
 
     /** The closest one to the middle of a world's map that is as asked for. */
-    static MisthalinVillage closest(ServerLevel level, Predicate<MisthalinVillage> asked) {
-        return closest(level, 1, asked).get(0);
+    static GielinorVillage closest(ServerLevel level, VillageKind kind, Predicate<GielinorVillage> asked) {
+        return closest(level, kind, 1, asked).get(0);
     }
 
-    static List<MisthalinVillage> closest(ServerLevel level, int number, Predicate<MisthalinVillage> asked) {
-        RandomSpreadStructurePlacement placement = placement(level);
+    static List<GielinorVillage> closest(ServerLevel level, VillageKind kind, int number, Predicate<GielinorVillage> asked) {
+        RandomSpreadStructurePlacement placement = placement(level, kind);
         RandomState state = level.getChunkSource().randomState();
         List<ChunkPos> chunks = new ArrayList<>();
         for (int i = 0; i < 4 * SQUARES * SQUARES; i++) {
             chunks.add(placement.getPotentialStructureChunk(level.getSeed(), (i % (2 * SQUARES) - SQUARES) * placement.spacing(), (i / (2 * SQUARES) - SQUARES) * placement.spacing()));
         }
         chunks.sort(Comparator.comparingDouble(chunk -> Math.hypot(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())));
-        List<MisthalinVillage> found = new ArrayList<>();
+        List<GielinorVillage> found = new ArrayList<>();
         for (ChunkPos chunk : chunks) {
-            boolean isPlains = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == GielinorBiome.MISTHALIN_PLAINS;
-            MisthalinVillage village = isPlains ? plan(level, state, level.getSeed(), chunk) : null;
+            boolean isInLand = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == kind.land;
+            GielinorVillage village = isInLand ? plan(level, state, level.getSeed(), chunk, kind) : null;
             if (village != null && asked.test(village)) {
                 found.add(village);
             }

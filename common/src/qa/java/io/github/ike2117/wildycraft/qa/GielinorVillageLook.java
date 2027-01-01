@@ -14,11 +14,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a village of Misthalin looks like: from above, on its square and along a lane, and in a second test its church and each kind of
+ * What a village looks like: from above, on its square and along a lane, and in a second test its church or sanctuary and each kind of
  * house that it has. One test for all of it runs out of time on 1.20.1.
  */
-final class MisthalinVillageLook {
-    /** A village close to the middle of this world has every kind of house. */
+final class GielinorVillageLook {
+    /** A village of Misthalin close to the middle of this world has every kind of house. One of the desert has in {@link GielinorVillageServer#WORLD}. */
     static final long WORLD = 34;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;
@@ -28,10 +28,10 @@ final class MisthalinVillageLook {
     private final QaContext q;
     private final GielinorVisit visit;
     private final ServerLevel level;
-    private final MisthalinVillage village;
+    private final GielinorVillage village;
     private final String prefix;
 
-    private MisthalinVillageLook(QaContext q, GielinorVisit visit, ServerLevel level, MisthalinVillage village, String prefix) {
+    private GielinorVillageLook(QaContext q, GielinorVisit visit, ServerLevel level, GielinorVillage village, String prefix) {
         this.q = q;
         this.visit = visit;
         this.level = level;
@@ -39,35 +39,43 @@ final class MisthalinVillageLook {
         this.prefix = prefix;
     }
 
-    static void look(QaContext q) {
-        visit(q, MisthalinVillageLook::views);
+    static void misthalin(QaContext q) {
+        visit(q, VillageKind.MISTHALIN, GielinorVillageLook::views);
     }
 
-    static void buildings(QaContext q) {
-        visit(q, MisthalinVillageLook::houses);
+    static void misthalinBuildings(QaContext q) {
+        visit(q, VillageKind.MISTHALIN, GielinorVillageLook::houses);
     }
 
-    private static void visit(QaContext q, Consumer<MisthalinVillageLook> shots) {
+    static void kharidian(QaContext q) {
+        visit(q, VillageKind.KHARIDIAN, GielinorVillageLook::views);
+    }
+
+    static void kharidianBuildings(QaContext q) {
+        visit(q, VillageKind.KHARIDIAN, GielinorVillageLook::houses);
+    }
+
+    private static void visit(QaContext q, VillageKind kind, Consumer<GielinorVillageLook> shots) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        MisthalinVillage village = q.server(() -> MisthalinVillage.closest(level, MisthalinVillageLook::hasAllHouses));
+        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, GielinorVillageLook::hasAllHouses));
         q.note("the village is at " + village.spot());
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 5000");
-            shots.accept(new MisthalinVillageLook(q, visit, level, village, "village-"));
+            shots.accept(new GielinorVillageLook(q, visit, level, village, kind == VillageKind.MISTHALIN ? "village-" : kind.id + "-"));
         } finally {
             q.cmd("time set 1000");
         }
     }
 
     /** Every kind of house gets a picture. */
-    private static boolean hasAllHouses(MisthalinVillage village) {
-        return village.houses().stream().map(MisthalinVillage.House::name).distinct().count() == MisthalinVillage.KINDS;
+    private static boolean hasAllHouses(GielinorVillage village) {
+        return village.houses().stream().map(GielinorVillage.House::name).distinct().count() == VillageKind.HOUSES;
     }
 
     private void views() {
-        MisthalinVillage.House square = village.square();
+        GielinorVillage.House square = village.square();
         BlockPos middle = square.at(0, 0, 0);
         Vec3 heart = Vec3.atCenterOf(middle);
         shot("overview", heart.add(52, 46, 52), heart.add(4, 0, 4));
@@ -83,23 +91,24 @@ final class MisthalinVillageLook {
         BlockPos middle = village.square().at(0, 0, 0);
         visit.go(middle.getX() + 0.5, middle.getY() + 105, middle.getZ() + 0.5, 0, 90);
         TreeSet<String> seen = new TreeSet<>();
-        for (MisthalinVillage.House house : village.houses()) {
+        for (GielinorVillage.House house : village.houses()) {
             String name = house.name().substring("houses/".length());
             if (seen.add(name)) {
                 house(house, name);
             }
         }
-        Optional<MisthalinVillage.House> church = village.church();
-        church.ifPresent(found -> shot("church_int", found.point(0.5, 4.3, 2.6), found.point(0.5, 4.2, -10)));
+        VillageKind.Shrine shrine = village.kind().shrine;
+        Optional<GielinorVillage.House> house = village.shrine();
+        house.ifPresent(found -> shot(shrine.name() + "_int", found.point(0.5, 4.3, shrine.door() - 4.4), found.point(0.5, 4.2, shrine.altar().getZ())));
     }
 
-    private void house(MisthalinVillage.House house, String name) {
+    private void house(GielinorVillage.House house, String name) {
         double front = house.front();
-        double more = name.equals("church") ? 5 : 0;
+        double more = name.equals(village.kind().shrine.name()) ? 5 : 0;
         Vec3 target = house.point(0.5, more > 0 ? 8 : 4, front - 6);
         Vec3 eye = IntStream.range(0, VIEWS.length).mapToObj(i -> house.point(0.5 + VIEWS[i][0] * (1 + more / 12), VIEWS[i][2] + more / 2, front + VIEWS[i][1] + more))
                 .filter(from -> isFree(from, house.point(0.5, 4, front + 1))).findFirst().orElse(house.point(0.5, 7 + more, front + 6 + more));
-        shot(more > 0 ? "church_ext" : name, eye, target);
+        shot(more > 0 ? name + "_ext" : name, eye, target);
     }
 
     /** Whether nothing is between two places. Their chunks are there, as pictures from above come first. */
@@ -109,7 +118,7 @@ final class MisthalinVillageLook {
 
     /** Along the lane that leaves the square and has most houses. */
     private void street() {
-        MisthalinVillage.House square = village.square();
+        GielinorVillage.House square = village.square();
         double[][] ways = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
         int best = 0;
         long most = -1;

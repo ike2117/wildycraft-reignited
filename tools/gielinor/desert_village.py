@@ -1,6 +1,7 @@
 """The villages of the Kharidian Desert: a market under a copper dome, lanes, and the houses of desert_buildings.py, all in palm wood.
 
-They are put together like those of Misthalin: see misthalin_village.py and village_pieces.py. There is no structure for them yet, so none appears in a world.
+They are put together like those of Misthalin: see misthalin_village.py and village_pieces.py. VillageStyle in
+Java has what they are finished with.
 
 Their pools are named after the Kharidian Desert and not just "desert": the mod Waystones finds a pool of its own by the folder's name, and has one for vanilla's
 desert, which ours would take the place of.
@@ -21,16 +22,17 @@ STYLE = Style(templates="kharidian_village", folder=FOLDER, wood=WOOD, logs=LOGS
 RESIDENTS = {"sanctuary": {(0, 2, -8): {"id": "minecraft:villager", "OnGround": 1, "Motion": [0.0, -0.0784000015258789, 0.0],
                                         "VillagerData": {"type": "minecraft:desert", "profession": "minecraft:none", "level": 1}}}}
 
-# As HOUSES_BY_NAME in misthalin_village.py, which explains the weights. These also add up to 166 draws with NO_HOUSE, for the same reasons.
+# As HOUSES_BY_NAME in misthalin_village.py, which explains the weights. These also add up to 166 draws with NO_HOUSE, for the same reasons. The
+# sanctuary has more of them than a church, as a building of its size is more often left out on dunes. So a good half of the villages have one, as in Misthalin.
 HOUSES_BY_NAME = {
-    "sanctuary": (buildings.sanctuary, (-10, -11, 10, 12), 0, [], "sanctuary", 33),
-    "merchant": (buildings.merchant, (-6, -6, 6, 7), 0, [(0, 0, -1)], "merchant", 10),
-    "courtyard_house": (buildings.courtyard_house, (-6, -6, 6, 6), -1, [(-1, 0, -2)], "house", 18),
-    "smithy": (buildings.smithy, (-7, -6, 7, 6), 3, [(2, 0, 0)], "smithy", 11),
-    "spice_store": (buildings.spice_store, (-6, -7, 6, 7), -3, [(-2, 0, -3)], "granary", 16),
-    "terrace_house": (buildings.terrace_house, (-6, -6, 6, 6), -3, [(1, 0, -1)], "house", 18),
-    "mason": (buildings.mason, (-7, -7, 6, 6), -2, [(-2, 0, -2)], "house", 17),
-    "low_house": (buildings.low_house, (-5, -5, 5, 5), 0, [(0, 0, -1)], "house", 24),
+    "sanctuary": (buildings.sanctuary, (-10, -11, 10, 12), 0, [], "sanctuary", 46),
+    "merchant": (buildings.merchant, (-6, -6, 6, 7), 0, [(0, 0, -1)], "merchant", 9),
+    "courtyard_house": (buildings.courtyard_house, (-6, -6, 6, 6), -1, [(-1, 0, -2)], "house", 16),
+    "smithy": (buildings.smithy, (-7, -6, 7, 6), 3, [(2, 0, 0)], "smithy", 10),
+    "spice_store": (buildings.spice_store, (-6, -7, 6, 7), -3, [(-2, 0, -3)], "granary", 14),
+    "terrace_house": (buildings.terrace_house, (-6, -6, 6, 6), -3, [(1, 0, -1)], "house", 16),
+    "mason": (buildings.mason, (-7, -7, 6, 6), -2, [(-2, 0, -2)], "house", 15),
+    "low_house": (buildings.low_house, (-5, -5, 5, 5), 0, [(0, 0, -1)], "house", 21),
 }
 NO_HOUSE = 19
 

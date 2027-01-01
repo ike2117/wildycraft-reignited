@@ -356,7 +356,7 @@ final class ChaosTempleTests {
     }
 
     private static void shot(QaContext q, GielinorVisit visit, ChaosTemple temple, String name, Vec3 eye, Vec3 target) {
-        temple.look(visit, eye, target);
+        look(temple, visit, eye, target);
         q.ticks(20);
         q.screenshot(name);
     }
@@ -365,17 +365,17 @@ final class ChaosTempleTests {
 
     static void guards(QaContext q) {
         withGuards(q, (visit, temple) -> {
-            temple.look(visit, OUTSIDE, new Vec3(0.5, 4, 0));
+            look(temple, visit, OUTSIDE, new Vec3(0.5, 4, 0));
             EquipmentTests.difficulty(q, Difficulty.NORMAL);
             q.unattended(() -> q.ticks(ARRIVAL));
             QaContext.equal(alive(q, temple), 0, "guards while the game rule keeps mobs away");
             arrive(q, temple);
-            temple.look(visit, new Vec3(0.5, 3.62, 9), new Vec3(0.5, 3.4, -8));
+            look(temple, visit, new Vec3(0.5, 3.62, 9), new Vec3(0.5, 3.4, -8));
             q.view(CameraType.FIRST_PERSON, true);
             q.screenshot("chaos_temple-guards.png");
-            temple.look(visit, new Vec3(19, 10, 25), new Vec3(0.5, 6, -1));
+            look(temple, visit, new Vec3(19, 10, 25), new Vec3(0.5, 6, -1));
             q.screenshot("chaos_temple-guards_exterior.png");
-            temple.look(visit, INSIDE, ALTAR_SIDE);
+            look(temple, visit, INSIDE, ALTAR_SIDE);
             comeBack(q, visit, temple);
             stayInBounds(q, temple);
             keepAway(q, temple);
@@ -391,7 +391,7 @@ final class ChaosTempleTests {
      */
     static void guardsReturn(QaContext q) {
         withGuards(q, (visit, temple) -> {
-            temple.look(visit, OUTSIDE, new Vec3(0.5, 4, 0));
+            look(temple, visit, OUTSIDE, new Vec3(0.5, 4, 0));
             arrive(q, temple);
             BoundingBox box = temple.box();
             BlockPos strayed = new BlockPos(box.getCenter().getX(), 0, box.minZ() - STRAY);
@@ -403,7 +403,7 @@ final class ChaosTempleTests {
             onlyThose(q, temple, before);
             isHalfLoaded(q, temple, strayed);
             GielinorVisit.see(q, VIEW);
-            temple.look(visit, INSIDE, ALTAR_SIDE);
+            look(temple, visit, INSIDE, ALTAR_SIDE);
             onlyThose(q, temple, before);
             QaContext.equal(guards(q, temple, before), before, "the guards once all of them are loaded");
             kill(q, temple);
@@ -470,9 +470,9 @@ final class ChaosTempleTests {
         int back = alive(q, temple);
         q.note(back + " came back in " + 6 * RESPAWN + " ticks with a player inside");
         QaContext.check(back >= 5 && back <= 7, back + " guards came back");
-        temple.look(visit, OUTSIDE, new Vec3(0.5, 4, 0));
+        look(temple, visit, OUTSIDE, new Vec3(0.5, 4, 0));
         q.unattended(() -> q.waitServer("all guards again after the player has left", 3 * RESPAWN, () -> found(q, temple).size() >= StructureGuards.ALIVE));
-        temple.look(visit, INSIDE, ALTAR_SIDE);
+        look(temple, visit, INSIDE, ALTAR_SIDE);
         q.unattended(() -> q.ticks(4 * RESPAWN));
     }
 
@@ -531,5 +531,14 @@ final class ChaosTempleTests {
 
     private static List<? extends Entity> found(QaContext q, ChaosTemple temple) {
         return GielinorMap.level(q).getEntities(EntityType.WITHER_SKELETON, AABB.of(temple.box().inflatedBy(24)), Entity::isAlive);
+    }
+
+    /** Looks from the eyes of someone at one point of a temple to another. */
+    private static void look(ChaosTemple temple, GielinorVisit visit, Vec3 eye, Vec3 target) {
+        Vec3 from = temple.point(eye.x, eye.y, eye.z);
+        Vec3 way = temple.point(target.x, target.y, target.z).subtract(from);
+        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
+        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
+        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
     }
 }

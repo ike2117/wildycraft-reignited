@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
@@ -24,11 +23,9 @@ import org.jetbrains.annotations.Nullable;
  * by one, a stair may lie, whose upper half is as high as the next column.
  */
 final class VillageLanes {
-    /** What lanes are drawn with. */
-    private static final List<Block> TRACK = List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT);
     private static final List<Direction> WAYS = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
     /** So many columns before a rise are raised at most. */
-    private static final int LONGEST = 13;
+    static final int LONGEST = 13;
     /** So far beyond the chunk the columns count: a lamp's arm, two more for its stair, and those that raise them. That is as far as the terrain is known. */
     private static final int RIM = LONGEST + 3;
     private static final int SIDE = 16 + 2 * RIM;
@@ -39,8 +36,10 @@ final class VillageLanes {
     /** The first free block over the terrain, and over what a lane is raised to. */
     private final int[] land = new int[SIDE * SIDE];
     private final int[] raised;
+    private final List<Block> track;
 
-    VillageLanes(WorldGenLevel level, List<StructurePiece> pieces, BoundingBox area) {
+    VillageLanes(WorldGenLevel level, List<StructurePiece> pieces, BoundingBox area, VillageStyle style) {
+        track = style.lane().track();
         minX = area.minX() - RIM;
         minZ = area.minZ() - RIM;
         for (int i = 0; i < SIDE * SIDE; i++) {
@@ -61,8 +60,8 @@ final class VillageLanes {
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
         // A template keeps what it was asked for in a plain map, and other mods may have several threads build chunks.
         synchronized (template) {
-            for (Block track : TRACK) {
-                template.filterBlocks(piece.getPosition(), turned, track).forEach(block -> mark(block.pos().getX() - minX, block.pos().getZ() - minZ));
+            for (Block block : track) {
+                template.filterBlocks(piece.getPosition(), turned, block).forEach(found -> mark(found.pos().getX() - minX, found.pos().getZ() - minZ));
             }
         }
     }

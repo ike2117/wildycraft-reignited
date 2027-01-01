@@ -239,6 +239,19 @@ class PathSelectionTests(unittest.TestCase):
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
 
+    def test_kharidian_villages(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        for path in ("common/src/main/java/io/github/ike2117/wildycraft/world/VillageStyle.java",
+                     data + "structure/kharidian_village/houses/sanctuary.nbt",
+                     data + "loot_table/chests/kharidian_village_smithy.json",
+                     data + "worldgen/template_pool/village/kharidian/houses.json",
+                     data + "worldgen/processor_list/street_kharidian.json",
+                     data + "worldgen/structure_set/kharidian_village.json",
+                     data + "tags/worldgen/biome/has_structure/kharidian_village.json",
+                     "common/versions/1.20.1/resources/data/wildycraft/structures/kharidian_village/streets/tee_01.nbt"):
+            sel = self.select([path])
+            self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
+
     def test_worldgen_carvers_features_and_dimension(self):
         carver_sel = self.select([
             "common/src/main/java/io/github/ike2117/wildycraft/world/carver/ClassicCaveCarver.java",

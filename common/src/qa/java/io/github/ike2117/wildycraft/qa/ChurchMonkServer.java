@@ -20,16 +20,13 @@ import net.minecraft.world.entity.npc.VillagerDataHolder;
 *///?}
 import net.minecraft.world.phys.AABB;
 
-/** Whether a village with a church gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
+/** Whether a village with a church or a sanctuary gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
 final class ChurchMonkServer {
     static final String MONK = "wildycraft:monk";
-    static final BlockPos ALTAR = new BlockPos(0, 2, -10);
     /** From the middle of a village to its farthest house. */
     private static final int REACH = 100;
     /** So much more land is there than that in which mobs move. */
     private static final int AROUND = 48;
-    /** The Z of its door in the church's plan. */
-    private static final int DOOR = 7;
     /** When villagers work, and how long the Monk may take to begin. A day has 24000 ticks. */
     private static final int WORKING_HOURS = 2000;
     private static final int PATIENCE = 1200;
@@ -57,29 +54,38 @@ final class ChurchMonkServer {
                 && places.getCountInRange(site -> site.is(MonkVillager.JOB_SITE), altar, 0, PoiManager.Occupancy.HAS_SPACE) == 0;
     }
 
-    static void works(QaServerContext q) {
+    static void church(QaServerContext q) {
+        works(q, VillageKind.MISTHALIN);
+    }
+
+    static void sanctuary(QaServerContext q) {
+        works(q, VillageKind.KHARIDIAN);
+    }
+
+    private static void works(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        List<MisthalinVillage> villages = q.server(() -> MisthalinVillage.closest(level, VILLAGES, village -> village.church().isPresent()));
+        List<GielinorVillage> villages = q.server(() -> GielinorVillage.closest(level, kind, VILLAGES, village -> village.shrine().isPresent()));
         q.cmd("time set " + WORKING_HOURS);
         try {
             boolean found = false;
             for (int i = 0; i < VILLAGES && !found; i++) {
                 found = hasMonk(q, level, villages.get(i));
             }
-            QaServerContext.check(found, "none of " + VILLAGES + " churches got its Monk within " + PATIENCE + " ticks");
+            QaServerContext.check(found, "none of " + VILLAGES + " altars got its Monk within " + PATIENCE + " ticks");
         } finally {
             q.cmd("time set 1000");
         }
     }
 
-    private static boolean hasMonk(QaServerContext q, ServerLevel level, MisthalinVillage village) {
-        MisthalinVillage.House church = village.church().orElseThrow();
-        BlockPos altar = church.at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ());
+    private static boolean hasMonk(QaServerContext q, ServerLevel level, GielinorVillage village) {
+        GielinorVillage.House house = village.shrine().orElseThrow();
+        BlockPos place = village.kind().shrine.altar();
+        BlockPos altar = house.at(place.getX(), place.getY(), place.getZ());
         q.note("the village is at " + village.spot() + " and its altar at " + altar.toShortString());
         // The whole village is there before anybody moves, as it is when a player comes to one.
         try (GielinorChunks land = GielinorChunks.finished(q, village.spot(), REACH + AROUND);
                 GielinorChunks life = GielinorChunks.living(q, village.spot(), REACH)) {
-            q.waitServer("the people of the village", LOADING, () -> villagers(level, village).size() >= MisthalinVillageServer.planned(village));
+            q.waitServer("the people of the village", LOADING, () -> villagers(level, village).size() >= GielinorVillageServer.planned(village));
             long begin = q.host.ticks();
             boolean found = false;
             while (!found && q.host.ticks() - begin < PATIENCE) {
@@ -98,32 +104,32 @@ final class ChurchMonkServer {
                 QaServerContext.equal(monks(level, village, altar).size(), 1, "Monks at the altar");
                 QaServerContext.check(isTaken(level, altar), "the altar would take another Monk");
             });
-            goesOut(q, level, church, q.server(() -> monks(level, village, altar).get(0)));
+            goesOut(q, level, house, q.server(() -> monks(level, village, altar).get(0)));
             return true;
         }
     }
 
-    /** The Monk can leave through the church's door, which is not much higher than a villager. */
-    private static void goesOut(QaServerContext q, ServerLevel level, MisthalinVillage.House church, Villager monk) {
-        WalkTarget outside = new WalkTarget(church.at(0, 1, church.front()), 0.5F, 1);
-        q.waitServer("the Monk to walk out of the church", PATIENCE, () -> {
+    /** The Monk can leave through the door, which is not much higher than a villager. */
+    private static void goesOut(QaServerContext q, ServerLevel level, GielinorVillage.House house, Villager monk) {
+        WalkTarget outside = new WalkTarget(house.at(0, 1, house.front()), 0.5F, 1);
+        q.waitServer("the Monk to walk out of the " + house.kind().shrine.name(), PATIENCE, () -> {
             level.resetEmptyTime();
             monk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, outside);
-            return church.local(monk.blockPosition()).getZ() > DOOR;
+            return house.local(monk.blockPosition()).getZ() > house.kind().shrine.door();
         });
     }
 
-    private static List<Villager> villagers(ServerLevel level, MisthalinVillage village) {
+    private static List<Villager> villagers(ServerLevel level, GielinorVillage village) {
         GielinorMap.Spot middle = village.spot();
         return level.getEntitiesOfClass(Villager.class, new AABB(middle.x() - REACH, 0, middle.z() - REACH, middle.x() + REACH, 256, middle.z() + REACH));
     }
 
-    private static List<Villager> monks(ServerLevel level, MisthalinVillage village, BlockPos altar) {
+    private static List<Villager> monks(ServerLevel level, GielinorVillage village, BlockPos altar) {
         return villagers(level, village).stream().filter(villager -> profession(villager).equals(MONK))
                 .filter(villager -> villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).map(GlobalPos::pos).filter(altar::equals).isPresent()).toList();
     }
 
-    private static Map<String, Integer> trades(ServerLevel level, MisthalinVillage village) {
+    private static Map<String, Integer> trades(ServerLevel level, GielinorVillage village) {
         Map<String, Integer> found = new TreeMap<>();
         villagers(level, village).forEach(villager -> found.merge(villager.isBaby() ? "baby" : profession(villager), 1, Integer::sum));
         return found;

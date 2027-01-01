@@ -549,7 +549,7 @@ class GielinorData(unittest.TestCase):
         pools = data / "template_pool/village/kharidian"
         houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
         weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-        self.assertEqual((sum(weights.values()), weights["sanctuary"], weights["nothing"]), (166, 33, 19))
+        self.assertEqual((sum(weights.values()), weights["sanctuary"], weights["nothing"]), (166, 46, 19))
         named = {each["element"]["location"].split("kharidian_village/")[1] for path in pools.glob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
         self.assertEqual(named, set(self.kharidian()))

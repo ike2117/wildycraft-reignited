@@ -45,8 +45,8 @@ Add `--packaged` to include the packaged jars of the selected targets, or
   suites, tags or tests and scoped `--pictures-for` across all three versions,
   printing why each was chosen. Add `--list-tests` to preview the selection.
 - `--pictures-for NAME`: enables extra pictures (and `only_with_pictures`
-  tests) only for the named suite or tag, avoiding a full 469-screenshot
-  `--pictures` run (382 additional pictures) when only one feature's visuals
+  tests) only for the named suite or tag, avoiding a full 484-screenshot
+  `--pictures` run (397 additional pictures) when only one feature's visuals
   changed.
 - `--skip-build`: reuses the last cached launch specs under
   `build/qa/runner-cache/` when no sources or optional-mod settings have
@@ -349,7 +349,7 @@ lands of every world have changed: give the feature a place where it moves no ot
 `gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
-of its own (`MisthalinVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
+of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
 `gielinor.misthalin_church_monk` lets everybody in a village look for work at once, and checks that the church's altar gets its Monk, who can walk out of the door. About one
@@ -402,6 +402,11 @@ leaves live as long as it stands, and that all of them fall once it is felled, v
 ordinary logs and not of those with bark on their ends.
 `gielinor.lonely_trees` grows a field where two magic trees would stand together, and `gielinor.bounded_groves` feeds the game
 groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go through every log and leaf.
+
+`gielinor.kharidian_village_plans`, `kharidian_village_lanes`, `kharidian_sanctuary_monk` and `kharidian_villages` check the same of the villages of the Kharidian Desert, with the tag `kharidian-village`.
+`VillageKind` says what differs. Those villages also have a camel, and all their villagers wear what those of a desert do. Four are walked instead of three, as dunes and cliffs are what
+goes wrong there: no step may be too high, and no house may be shut in by a raised lane. In the pictures `kharidian_village-….png` awnings should have their banners, lanes should go up in steps
+of sandstone, and no lane should climb a cliff.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

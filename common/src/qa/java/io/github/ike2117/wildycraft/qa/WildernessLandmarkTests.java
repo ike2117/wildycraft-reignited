@@ -482,7 +482,11 @@ final class WildernessLandmarkTests {
     private static void shot(QaContext q, GielinorVisit visit, WildernessLandmark landmark, String name, Vec3 eye, Vec3 target) {
         q.gameMode(GameType.SPECTATOR);
         q.view(CameraType.FIRST_PERSON, true);
-        landmark.look(visit, eye, target);
+        Vec3 from = landmark.point(eye.x, eye.y, eye.z);
+        Vec3 way = landmark.point(target.x, target.y, target.z).subtract(from);
+        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
+        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
+        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
         q.ticks(20);
         q.screenshot(name);
     }

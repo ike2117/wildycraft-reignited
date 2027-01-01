@@ -2,7 +2,7 @@
   "fallback": "wildycraft:village/kharidian/terminators",
   "elements": [
     {
-      "weight": 33,
+      "weight": 46,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/sanctuary",
@@ -11,7 +11,7 @@
       }
     },
     {
-      "weight": 10,
+      "weight": 9,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/merchant",
@@ -20,7 +20,7 @@
       }
     },
     {
-      "weight": 18,
+      "weight": 16,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/courtyard_house",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "weight": 11,
+      "weight": 10,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/smithy",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "weight": 16,
+      "weight": 14,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/spice_store",
@@ -47,7 +47,7 @@
       }
     },
     {
-      "weight": 18,
+      "weight": 16,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/terrace_house",
@@ -56,7 +56,7 @@
       }
     },
     {
-      "weight": 17,
+      "weight": 15,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/mason",
@@ -65,7 +65,7 @@
       }
     },
     {
-      "weight": 24,
+      "weight": 21,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/low_house",

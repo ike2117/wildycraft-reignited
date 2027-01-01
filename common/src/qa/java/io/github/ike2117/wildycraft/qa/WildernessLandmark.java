@@ -227,15 +227,6 @@ record WildernessLandmark(Kind kind, PoolElementStructurePiece piece, ChunkPos o
         return new GielinorMap.Spot(middle.getX(), middle.getZ());
     }
 
-    /** Looks from the eyes of someone at one point to another. */
-    void look(GielinorVisit visit, Vec3 eye, Vec3 target) {
-        Vec3 from = point(eye.x, eye.y, eye.z);
-        Vec3 way = point(target.x, target.y, target.z).subtract(from);
-        double yaw = Math.toDegrees(Math.atan2(-way.x, way.z));
-        double pitch = -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
-        visit.go(from.x, from.y - 1.62, from.z, (float) yaw, (float) pitch);
-    }
-
     @Override
     public String toString() {
         return kind.id + " at " + spot() + " " + rotation();

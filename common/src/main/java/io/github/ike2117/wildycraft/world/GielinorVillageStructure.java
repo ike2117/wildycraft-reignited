@@ -49,7 +49,8 @@ public final class GielinorVillageStructure extends Structure {
             settingsCodec(instance),
             StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(structure -> structure.startPool),
             Codec.intRange(0, MOST_PIECES_DEEP).fieldOf("size").forGetter(structure -> structure.size),
-            Codec.intRange(1, MOST_DISTANCE).fieldOf("max_distance_from_center").forGetter(structure -> structure.reach))
+            Codec.intRange(1, MOST_DISTANCE).fieldOf("max_distance_from_center").forGetter(structure -> structure.reach),
+            VillageStyle.CODEC.optionalFieldOf("style", VillageStyle.MISTHALIN).forGetter(structure -> structure.style))
             .apply(instance, GielinorVillageStructure::new));
     //? if >=1.21 {
     static final StructureType<GielinorVillageStructure> TYPE = () -> CODEC;
@@ -77,9 +78,7 @@ public final class GielinorVillageStructure extends Structure {
     private static final int ABOVE = 5;
     private static final int SAMPLES = 5;
     private static final int FEWEST_HOUSES = 6;
-    /** In the name that a piece prints, which is all that every version of the game tells about where it is from. */
-    private static final String CHURCH = "misthalin_village/houses/church";
-    /** How often the pieces are drawn at most until no more than one church is among them. About one draw in three has more. */
+    /** How often the pieces are drawn at most until no more than one house with an altar is among them. About one draw in three has more. */
     private static final int DRAWS = 12;
     /** Pieces that are not wider are villagers and animals. */
     private static final int SMALL = 3;
@@ -87,12 +86,14 @@ public final class GielinorVillageStructure extends Structure {
     private final Holder<StructureTemplatePool> startPool;
     private final int size;
     private final int reach;
+    private final VillageStyle style;
 
-    private GielinorVillageStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int size, int reach) {
+    private GielinorVillageStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int size, int reach, VillageStyle style) {
         super(settings);
         this.startPool = startPool;
         this.size = size;
         this.reach = reach;
+        this.style = style;
     }
 
     @Override
@@ -113,17 +114,18 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * A village has one church at most. Leaving out a second one would leave a gap, so all pieces are drawn again instead. The game draws them from
-     * the same row of random numbers, which goes on, so a world always gets the same villages. Only after the very last draw are churches left out.
+     * A village has one church or sanctuary at most. Leaving out a second one would leave a gap, so all pieces are drawn again instead. The game draws them from
+     * the same row of random numbers, which goes on, so a world always gets the same villages. Only after the very last draw are they left out.
      */
     private void build(GenerationContext context, BlockPos middle, GroundCells land, int sea, GenerationStub first, StructurePiecesBuilder builder) {
         Optional<GenerationStub> stub = Optional.of(first);
         for (int draw = 1; draw <= DRAWS && stub.isPresent(); draw++) {
-            List<StructurePiece> pieces = stub.get().getPiecesBuilder().build().pieces();
+            List<StructurePiece> drawn = stub.get().getPiecesBuilder().build().pieces();
+            List<StructurePiece> pieces = style.hasCliffs() ? VillageSlopes.reached(land, drawn) : drawn;
             List<StructurePiece> houses = houses(land, sea, pieces);
-            List<StructurePiece> churches = houses.stream().filter(GielinorVillageStructure::isChurch).toList();
-            if (churches.size() <= 1 || draw == DRAWS) {
-                churches.stream().skip(1).forEach(houses::remove);
+            List<StructurePiece> altars = houses.stream().filter(this::isOnlyOnce).toList();
+            if (altars.size() <= 1 || draw == DRAWS) {
+                altars.stream().skip(1).forEach(houses::remove);
                 keep(pieces, houses, builder);
                 return;
             }
@@ -145,7 +147,7 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * The middle, and most of 8 places around it: the game itself only asks about the middle, but Misthalin's plains are often narrow. The Wilderness, with
+     * The middle, and most of 8 places around it: the game itself only asks about the middle, but lands such as Misthalin's plains are often narrow. The Wilderness, with
      * its lava and its scorched ground, has to be farther away than any house.
      */
     private static boolean isInBiome(GenerationContext context, int x, int z) {
@@ -220,30 +222,37 @@ public final class GielinorVillageStructure extends Structure {
 
     /**
      * The houses that stay. The game may set two buildings wall to wall, which can shut a player in between them, as each is only open at its own edge. So
-     * where there is no free block between two houses, the larger one stays, such as the church, and none stays that touches the square or a waystone's
+     * where there is no free block between two houses, the larger one stays, such as the one with the altar, and none stays that touches the square or a waystone's
      * building. Those two are open on all sides and may touch each other.
      */
-    private static List<StructurePiece> houses(GroundCells land, int sea, List<StructurePiece> pieces) {
+    private List<StructurePiece> houses(GroundCells land, int sea, List<StructurePiece> pieces) {
         List<StructurePiece> asked = new ArrayList<>();
         List<BoundingBox> standing = new ArrayList<>();
+        List<BoundingBox> lanes = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
             if (isHouse(pieces, i)) {
                 asked.add(piece);
             } else if (isBuilding(piece)) {
                 standing.add(piece.getBoundingBox());
+            } else if (!isRigid(piece)) {
+                lanes.add(piece.getBoundingBox());
             }
         }
         asked.sort(Comparator.comparingInt(house -> -house.getBoundingBox().getXSpan() * house.getBoundingBox().getZSpan()));
         List<StructurePiece> houses = new ArrayList<>();
         for (StructurePiece house : asked) {
             BoundingBox box = house.getBoundingBox();
-            if (standing.stream().noneMatch(other -> touches(box, other)) && fits(land, sea, box)) {
+            if (standing.stream().noneMatch(other -> touches(box, other)) && fits(land, sea, box) && !isInWay(land, lanes, house)) {
                 houses.add(house);
                 standing.add(box);
             }
         }
         return houses;
+    }
+
+    private boolean isInWay(GroundCells land, List<BoundingBox> lanes, StructurePiece house) {
+        return style.hasCliffs() && (VillageSlopes.isOnLane(lanes, house.getBoundingBox()) || VillageSlopes.isBelowLane(land, lanes, house));
     }
 
     /** Whether no free block is between two buildings, be it only at their corners, however high they stand. */
@@ -257,7 +266,12 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     private static boolean isBuilding(StructurePiece piece) {
-        return isRigid(piece) && piece.getBoundingBox().getXSpan() > SMALL;
+        return isRigid(piece) && !isSmall(piece.getBoundingBox());
+    }
+
+    /** A villager or an animal. A camel's piece is longer than it is wide, whichever way it lies. */
+    private static boolean isSmall(BoundingBox box) {
+        return Math.max(box.getXSpan(), box.getZSpan()) <= SMALL;
     }
 
     private static boolean fits(GroundCells land, int sea, BoundingBox box) {
@@ -277,8 +291,8 @@ public final class GielinorVillageStructure extends Structure {
         return piece instanceof PoolElementStructurePiece part && part.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
     }
 
-    private static boolean isChurch(StructurePiece piece) {
-        return piece instanceof PoolElementStructurePiece part && part.getElement().toString().contains(CHURCH);
+    private boolean isOnlyOnce(StructurePiece piece) {
+        return piece instanceof PoolElementStructurePiece part && part.getElement().toString().contains(style.onlyOnce());
     }
 
     private static boolean isWaystone(StructurePiece piece) {
@@ -289,10 +303,10 @@ public final class GielinorVillageStructure extends Structure {
     public void afterPlace(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
             BoundingBox chunkBox, ChunkPos chunkPos, PiecesContainer pieces) {
         VillageGround ground = new VillageGround(level, level.getChunk(chunkPos.getWorldPosition()), chunkBox,
-                new VillageLanes(level, pieces.pieces(), chunkBox));
+                new VillageLanes(level, pieces.pieces(), chunkBox, style), style);
         for (StructurePiece piece : pieces.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            if (box.intersects(chunkBox) && box.getXSpan() > SMALL) {
+            if (box.intersects(chunkBox) && !isSmall(box)) {
                 ground.finish(box, isRigid(piece));
             }
         }

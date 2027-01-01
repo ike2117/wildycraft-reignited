@@ -1031,6 +1031,36 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.kharidian_village_plans",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.kharidian_village_lanes",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.kharidian_sanctuary_monk",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "prayer"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.monster_rooms",
       "tags": [
         "worldgen-chunks"
@@ -1874,9 +1904,55 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.kharidian_village_look",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "kharidian_village-overview.png",
+        "kharidian_village-above.png",
+        "kharidian_village-behind.png",
+        "kharidian_village-square.png",
+        "kharidian_village-square_back.png",
+        "kharidian_village-street.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.kharidian_village_buildings",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "kharidian_village-courtyard_house.png",
+        "kharidian_village-low_house.png",
+        "kharidian_village-mason.png",
+        "kharidian_village-merchant.png",
+        "kharidian_village-smithy.png",
+        "kharidian_village-spice_store.png",
+        "kharidian_village-terrace_house.png",
+        "kharidian_village-sanctuary_ext.png",
+        "kharidian_village-sanctuary_int.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
       "id": "gielinor.misthalin_villages",
       "tags": [
         "village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.kharidian_villages",
+      "tags": [
+        "village",
+        "kharidian-village",
         "worldgen-chunks"
       ],
       "screenshots": []
