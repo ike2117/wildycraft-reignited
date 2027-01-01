@@ -420,6 +420,26 @@ class GielinorData(unittest.TestCase):
             area = (0, 0, max(pos[0] for pos in blocks), max(pos[2] for pos in blocks))
             self.assertEqual(village_walk.check_walk(solid, area), [], name)
 
+    def test_every_desert_awning_can_be_built(self):
+        """The files have one of the kinds in desert_drawing.AWNINGS. The others stay ready to be picked."""
+        import desert_drawing
+        import desert_village
+        import village_drawing
+        import village_walk
+        picked = desert_drawing.AWNING
+        try:
+            for desert_drawing.AWNING in desert_drawing.AWNINGS:
+                for name, (cells, jigsaws, corners, _, _) in desert_village.pieces().items():
+                    if corners:
+                        continue
+                    final = {**cells, **{pos: data["final_state"] for pos, (_, data) in jigsaws.items()}}
+                    solid = {pos: block for pos, block in final.items() if block not in ("minecraft:air", "minecraft:structure_void")}
+                    xs, zs = [pos[0] for pos in final], [pos[2] for pos in final]
+                    self.assertEqual(village_drawing.loose(solid), [], (desert_drawing.AWNING, name))
+                    self.assertEqual(village_walk.check_walk(solid, (min(xs), min(zs), max(xs), max(zs))), [], (desert_drawing.AWNING, name))
+        finally:
+            desert_drawing.AWNING = picked
+
     def test_misthalin_village_church(self):
         self.check_altar(*self.misthalin()["houses/church"])
 

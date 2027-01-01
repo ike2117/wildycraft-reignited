@@ -116,7 +116,7 @@ def main():
     blocks.make(out / "assets")
     known, wrong = known_blocks(), []
     for name in wanted:
-        v = alone() if name == "blocks" else full.village(lane) if name == "full" else village(name)
+        v = alone() if name == "blocks" else full.village(lane, name) if name in full.AWNINGS else village(name)
         wrong += v.write(out / (v.name + ".txt"), known)
     if wrong:
         sys.exit("\n".join(wrong))

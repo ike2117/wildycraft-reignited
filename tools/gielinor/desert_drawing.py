@@ -12,6 +12,12 @@ from village_drawing import HUNG, WAYS, inward, octo, rim, span
 BACK = {"east": "west", "west": "east", "north": "south", "south": "north"}
 # Copper that no longer changes: green, and a browner green between the ribs of a dome.
 TEAL, WEATHERED = "waxed_oxidized_cut_copper", "waxed_weathered_cut_copper"
+# How every stall, porch and terrace is shaded: see Blocks.awning. This is the one place to change it.
+#   A  a pergola: a frame of palm with open slats, and a strip of cloth on each of them
+#   B  a thin roof of palm with banners hanging from its front edge, and from the back too where it stands free
+#   C  a tent: cloth that rises to a ridge, or to the wall behind it, and ends in a thin edge
+AWNINGS = ("A", "B", "C")
+AWNING = "B"
 
 
 def full(kind):
@@ -204,19 +210,75 @@ class Blocks(village_drawing.Blocks):
                 for (x, z), way in ways.items():
                     self.set(x, y + i, z, stairs(kind(x, z), way, "top" if edge == "under" else "bottom"))
 
-    def cloth(self, xs, y, zs, colours, across="x", posts=(), lamp=None, hem=None):
-        """Carpets on a lattice of wood at y, in stripes, on posts. lamp: where a lantern hangs below. hem: a last row that hangs lower."""
-        for x in span(xs):
-            for z in span(zs):
-                colour = colours[(x if across == "x" else z) % len(colours)]
-                self.put(x, y, z, "wood_planks" if (x, z) == lamp else trap("south"))
-                self.put(x, y + 1, z, colour + "_carpet")
-        for x, z in hem or ():
-            self.set(x, y - 1, z, colours[(x if across == "x" else z) % len(colours)] + "_wool")
+    def awning(self, xs, y, zs, front, colours, wall=True, foot=1, lamp=False):
+        """Shade with its front edge towards `front`, whose roof lies at y and whose cloth is on top of that. wall: whether something holds its back,
+        as it has posts there too otherwise. foot: where its posts begin. Posts reach up into the roof, and the cloth touches what holds it."""
+        if AWNING not in AWNINGS:
+            raise ValueError("choose from %s" % (AWNINGS,))
+        dx, dz = WAYS[front]
+        xs, zs = span(xs), span(zs)
+        deep, wide = (len(xs), len(zs)) if dx else (len(zs), len(xs))
+        corner = (xs[0] if dx >= 0 else xs[-1], zs[0] if dz >= 0 else zs[-1])
+
+        def at(along, out):
+            """A place by how far along the front it is, and how far from the back."""
+            return (corner[0] + dx * out, zs[along]) if dx else (xs[along], corner[1] + dz * out)
+        posts = [(along, out) for along in (0, wide - 1) for out in ((deep - 1,) if wall else (0, deep - 1))]
+        middle = (wide // 2, (deep - 1) // 2) if lamp else None
+        {"A": self.pergola, "B": self.hung, "C": self.tent}[AWNING](at, y, wide, deep, front, colours, wall, posts, middle, foot)
+
+    def posts(self, at, places, foot, top):
+        for place in places:
+            x, z = at(*place)
+            self.fill(x, (foot, top), z, "wood_fence", put=True)
+
+    def pergola(self, at, y, wide, deep, front, colours, wall, posts, lamp, foot):
+        self.posts(at, posts, foot, y)
+        for along in range(wide):
+            # An even width has its two outer slats and, between them, every other one.
+            slat = along % 2 == 0 or along == wide - 1
+            for out in range(deep):
+                x, z = at(along, out)
+                if (along, out) == lamp:
+                    self.set(x, y, z, "chain[axis=y]")
+                elif slat or out in (0, deep - 1):
+                    self.put(x, y, z, trap(front) if out in (0, deep - 1) or along in (0, wide - 1) else slab("wood", "top"))
+                if slat:
+                    self.set(x, y + 1, z, colours[0] + "_carpet")
         if lamp:
-            self.set(lamp[0], y - 1, lamp[1], HUNG)
-        for x, z in posts:
-            self.fill(x, (1, y - 1), z, "wood_fence", put=True)
+            x, z = at(*lamp)
+            self.set(x, y - 1, z, HUNG)
+
+    def hung(self, at, y, wide, deep, front, colours, wall, posts, lamp, foot):
+        self.posts(at, posts, foot, y - 1)
+        for along in range(wide):
+            colour = colours[along % len(colours)]
+            for out in range(deep):
+                x, z = at(along, out)
+                self.set(x, y, z, "wood_planks" if (along, out) in posts else "chain[axis=y]" if (along, out) == lamp else slab("wood", "top"))
+                self.set(x, y + 1, z, colour + "_carpet")
+            for out, side in ((deep, front),) if wall else ((deep, front), (-1, BACK[front])):
+                x, z = at(along, out)
+                self.set(x, y, z, "%s_wall_banner[facing=%s]" % (colour, side))
+        if lamp:
+            x, z = at(*lamp)
+            self.set(x, y - 1, z, HUNG)
+
+    def tent(self, at, y, wide, deep, front, colours, wall, posts, lamp, foot):
+        self.posts(at, posts, foot, y - 1)
+        for along in range(wide):
+            colour = colours[along % len(colours)]
+            for out in range(deep):
+                x, z = at(along, out)
+                ridge = out < deep // 2 if wall else 0 < out < deep - 1 and 0 < along < wide - 1
+                if ridge:
+                    self.set(x, y, z, colour + "_wool")
+                else:
+                    self.put(x, y - 1, z, trap(front))
+                    self.set(x, y, z, colour + "_carpet")
+        if lamp:
+            x, z = at(*lamp)
+            self.set(x, y - 1, z, HUNG)
 
     def vault(self, cx, y, zs, layers, kind):
         """A barrel vault that runs along z, from y up. layers: (half the width of its whole blocks, whether stairs step in beside them).

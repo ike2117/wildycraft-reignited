@@ -6,7 +6,7 @@ All domes are round: `round_dome` makes them from whole rings.
 """
 import math
 
-from desert_drawing import HUNG, TEAL, WEATHERED, Blocks, arch, full, screen, slab, stairs, star, trap
+from desert_drawing import HUNG, TEAL, WEATHERED, Blocks, arch, full, screen, slab, stairs, star
 from village_drawing import LANTERN, ROD, WAYS, inward, log, octo, rim
 
 STONE = "smooth_sandstone"
@@ -113,10 +113,7 @@ def wind_tower_small(b, cx, cz):
 
 def stall(b, cx, cz, out, colours, goods):
     """A stall of five by three. out: +1 when its counter looks south."""
-    b.cloth((cx - 2, cx + 2), 4, (min(cz, cz - out), max(cz, cz - out)), colours, lamp=(cx, cz), hem=[(cx + dx, cz + out) for dx in range(-2, 3)])
-    for dx in (-2, 2):
-        b.fill(cx + dx, (1, 3), cz - out, "wood_fence")
-        b.fill(cx + dx, (1, 2), cz + out, "wood_fence")
+    b.awning((cx - 2, cx + 2), 4, (cz - 1, cz + 1), "south" if out > 0 else "north", colours, wall=False, lamp=True)
     for dx, thing in zip((-1, 0, 1), goods):
         b.set(cx + dx, 1, cz + out, thing if thing.startswith("barrel[facing=up") else full(STONE) if dx else "barrel[facing=up]")
         if not thing.startswith("barrel"):
@@ -416,8 +413,8 @@ def merchant():
     b.carve((-1, 1), (7, 9), 3)
     b.set(0, 9, 4, HUNG)
     # Cloth over the two counters.
-    for m, colours in ((-4, ("blue", "white")), (4, ("blue", "white"))):
-        b.cloth((m - 1, m + 1), 4, (4, 5), colours, posts=((m - 1, 6), (m + 1, 6)), hem=[(x, 6) for x in range(m - 1, m + 2)])
+    for m in (-4, 4):
+        b.awning((m - 1, m + 1), 4, (4, 6), "south", ("blue", "white"))
     crown(b, xs, zs, 11, 5, [(x, 3) for x in range(-3, 4)])
     b.drop(0, 11, 3)
     b.fill((-2, 2), 11, 3, full(STONE))
@@ -453,9 +450,7 @@ def merchant():
     b.bed(2, 6, -2, "east", "cyan")
     b.set(4, 6, -4, "chest[facing=west]")
     b.set(0, 9, -1, HUNG)
-    b.cloth((1, 3), 13, (0, 1), ("blue", "white"))
-    for x in (1, 3):
-        b.fill(x, (11, 12), 1, "wood_fence")
+    b.awning((1, 3), 13, (-1, 1), "south", ("blue", "white"), wall=False, foot=11)
     b.fill((1, 3), 11, 0, stairs(STONE, "north"))
     b.pots((-6, 1, 4, "pot"), (6, 1, 2, "pot"), (6, 1, 1, "barrel[facing=up]"))
     b.ground([(x, z) for x in range(-5, 6) for z in range(4, 8)], lambda x, y, z: b.paving(x, z, z == 7))
@@ -531,7 +526,7 @@ def courtyard_house():
         b.set(x, 6, 6, LANTERN)
     b.ground([(x, z) for x in range(-4, 6) for z in range(2, 6)], lambda x, y, z: b.paving(x, z))
     b.ground([(x, 6) for x in range(-2, 1)], "smooth_sandstone")
-    b.cloth((3, 5), 4, (-1, 3), ("red", "yellow"), "z", ((3, 3), (5, 3)))
+    b.awning((3, 5), 4, (-1, 3), "south", ("red", "yellow"))
     b.fill((3, 5), 1, -1, stairs("wood", "north"))
     b.set(5, 1, 1, "water_cauldron[level=3]")
     b.pots((-4, 1, 5, "pot"), (-4, 1, 3, "cactus"), (5, 1, 5, "pot"), (4, 1, 5, "cactus"), (-4, 1, 4, "barrel[facing=up]"))
@@ -652,7 +647,7 @@ def smithy():
     b.set(-3, 5, -2, log("x"))
     b.set(-4, 4, -2, HUNG)
     # In front: what is for sale, under cloth, and fuel.
-    b.cloth((-6, -3), 4, (3, 5), ("orange", "white"), posts=((-6, 5), (-3, 5)), hem=[(x, 5) for x in range(-6, -2)])
+    b.awning((-6, -3), 4, (3, 5), "south", ("orange", "white"))
     b.set(-6, 1, 3, "barrel[facing=up]")
     b.set(-5, 1, 3, full(STONE))
     b.set(-4, 1, 3, "barrel[facing=up]")
@@ -719,7 +714,7 @@ def spice_store():
     b.fill((-5, 1), 6, -2, log("x"))
     b.set(-2, 5, -2, HUNG)
     # The porch: barrels heaped with spices.
-    b.cloth((-6, -1), 4, (2, 5), ("yellow", "white"), posts=((-6, 5), (-1, 5)), hem=[(x, 5) for x in range(-6, 0)])
+    b.awning((-6, -1), 4, (2, 5), "south", ("yellow", "white"))
     for z, spice in zip((2, 3, 4), SPICES):
         b.set(-6, 1, z, "barrel[facing=up]")
         b.set(-6, 2, z, spice + "_concrete_powder")
@@ -767,14 +762,7 @@ def terrace_house():
     b.pots((4, 1, 4, "pot"),)
     # The terrace.
     coping(b, (1, 5), (-5, 2), 6, [(3, 2), (4, 2)] + [(1, z) for z in range(-4, 2)])
-    b.fill((1, 3), 9, (-4, 0), trap("south"))
-    for x in range(1, 4):
-        for z in range(-4, 1):
-            b.set(x, 10, z, ("cyan", "white")[z % 2] + "_carpet")
-    for z in (-4, 0):
-        b.fill(3, (6, 8), z, "wood_fence")
-    for z in range(-4, 1):
-        b.set(3, 8, z, ("cyan", "white")[z % 2] + "_wool")
+    b.awning((1, 3), 9, (-4, 0), "east", ("cyan", "white"), foot=6)
     b.fill(1, 6, (-4, -3), stairs("wood", "west"))
     b.pots((4, 6, -4, "pot"), (4, 6, 1, "cactus"))
     b.carve(0, (6, 7), -1)
@@ -812,86 +800,146 @@ def terrace_house():
 
 
 def mason():
-    """A stonemason's: a workshop whose portal shows what its owner can do, and a yard with finished columns and a crane."""
+    """A stonemason's, built to show the craft: blind arcades on every side, a deep tiled portal, an upper room that steps back, and a pyramid of stone
+    for a roof. The yard beside it has a crane, and columns in front."""
     b = Blocks(71)
-    xs, zs = (-6, 1), (-6, -1)
-    room(b, xs, zs, 5)
-    crown(b, xs, zs, 6, 4, [(x, -1) for x in range(-6, 2)])
-    for z in (-5, -2):
-        b.set(-6, 3, z, screen("west"))
-    b.set(-3, 3, -6, screen("north"))
-    # The portal: a deep pointed arch lined with tiles, below a stepped gable.
-    b.fill((-6, 0), (1, 9), (-1, 0), full(STONE))
-    for x in (-6, 0):
-        b.fill(x, (1, 7), 0, "cut_sandstone")
-        b.set(x, 8, 0, "chiseled_sandstone")
-    b.fill((-5, -1), 8, 0, TEAL)
-    pointed(b, "x", 0, -3, 2, 4)
-    b.fill((-5, -1), (1, 3), -1, b.lime)
-    b.fill((-5, -1), (4, 7), -1, TEAL)
-    b.set(-3, 3, -1, star("x"))
-    b.set(-3, 5, -1, star("x"))
-    b.fill((-4, -2), 10, (-1, 0), full(STONE))
-    b.set(-3, 10, 0, "chiseled_sandstone")
-    b.fill(-3, 11, (-1, 0), slab(STONE))
-    for x in (-6, 0):
-        b.fill(x, 10, (-1, 0), slab(STONE))
-    wind_tower_small(b, 0, -5)
-    b.carve(-3, (1, 2), -1)
-    b.door(-3, 1, -1, "north")
-    # The shaded place for the work, beside the shop.
-    b.cloth((2, 5), 4, (-5, -2), ("red", "white"), posts=((5, -5), (5, -2)), lamp=(3, -3), hem=[(x, -2) for x in range(2, 6)])
-    b.set(2, 1, -4, "stonecutter[facing=east]")
-    b.set(2, 1, -5, "barrel[facing=up]")
-    b.fill((4, 5), 1, -5, "smooth_quartz")
-    b.set(4, 2, -5, "smooth_quartz")
-    # Columns: one that is done, one that is not, and a shaft that still lies there.
-    for x, high in ((2, 5), (6, 3)):
-        b.set(x, 1, 5, "chiseled_sandstone")
-        b.fill(x, (2, high), 5, "quartz_pillar[axis=y]")
-    for dx in (-1, 0, 1):
-        for dz in (-1, 0, 1):
-            b.set(2 + dx, 6, 5 + dz, stairs("smooth_quartz", inward(dx, dz), "top") if dx or dz else "chiseled_quartz_block")
-    b.fill((1, 2), 1, 2, "quartz_pillar[axis=x]")
-    # The crane: a mast, a jib that reaches over the lane with its brace, and a stone in the air.
-    b.fill(4, (1, 9), 2, log())
-    b.set(4, 0, 2, "sandstone")
+    mx, mz = -2, -2
+    xs, zs = (mx - 4, mx + 4), (mz - 4, mz + 4)
+    b.fill(xs, 0, zs, "sandstone")
+    b.fill((mx - 2, mx + 2), 0, (mz - 2, mz + 2), "smooth_sandstone")
+    # The room, and around it a second wall whose pointed arches stand one block in front of the first.
+    b.shell((mx - 3, mx + 3), (mz - 3, mz + 3), (1, 3), b.lime)
+    b.shell((mx - 3, mx + 3), (mz - 3, mz + 3), (4, 5), TEAL)
+    b.shell(xs, zs, (1, 5), b.sandstone, full(STONE))
+    for side, at, middle, out in (("x", zs[0], mx, "north"), ("z", xs[0], mz, "west"), ("z", xs[1], mz, "east")):
+        for bay in (middle - 2, middle + 2):
+            pointed(b, side, at, bay, 1, 3)
+            x, z = (bay, at + 1) if side == "x" else (at + (1 if out == "west" else -1), bay)
+            b.fill(x, (2, 3), z, screen(out))
+        for pier in (middle - 4, middle, middle + 4):
+            x, z = (pier, at) if side == "x" else (at, pier)
+            b.set(x, 1, z, "chiseled_sandstone")
+            b.fill(x, (2, 4), z, "cut_sandstone")
+            b.set(x, 5, z, "chiseled_sandstone")
+    # A cornice that hangs over, and a parapet.
+    b.fill(xs, 6, zs, full(STONE))
+    eaves(b, mx, mz, 5, 6)
+    crown(b, xs, zs, 7, 4)
+    # The upper room.
+    b.shell((mx - 2, mx + 2), (mz - 2, mz + 2), (7, 10), b.lime, full(STONE))
+    b.shell((mx - 2, mx + 2), (mz - 2, mz + 2), 10, TEAL)
     for side, (dx, dz) in WAYS.items():
-        b.set(4 + dx, 1, 2 + dz, stairs(STONE, inward(dx, dz)))
-    b.fill(4, 9, (-1, 6), log("z"))
-    b.set(4, 10, 2, "wood_fence")
-    b.set(4, 8, 1, stairs("wood", "south", "top"))
-    b.set(4, 8, 3, stairs("wood", "north", "top"))
-    b.fill(4, 8, -1, "packed_mud")
-    b.set(4, 10, -1, slab("wood"))
-    b.fill(4, (6, 8), 6, "chain[axis=y]")
-    b.set(4, 5, 6, "chiseled_sandstone")
-    # Blocks that wait for it.
-    b.fill(6, 1, (-1, 0), "cut_sandstone")
-    b.set(6, 2, 0, slab("cut_sandstone"))
-    b.set(6, 1, 1, "sandstone")
+        b.fill(mx + 2 * dx, (8, 9), mz + 2 * dz, screen(side))
+    b.fill((mx - 2, mx + 2), 11, (mz - 2, mz + 2), full(STONE))
+    eaves(b, mx, mz, 3, 11)
+    # The pyramid, with a course of tiles.
+    for r, y, kind in ((2, 12, STONE), (1, 13, TEAL), (1, 14, STONE)):
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                edge = max(abs(dx), abs(dz)) == r
+                b.set(mx + dx, y, mz + dz, stairs(kind, inward(dx, dz)) if edge and kind == STONE else full(kind))
+    finial(b, mx, 15, mz)
+    # The portal: it stands out from the front. Its deep arch has tiles in the corners above it, and stars in the wall behind.
+    px = (mx - 3, mx + 3)
+    b.fill(px, (1, 6), (3, 4), full(STONE))
+    b.fill(px, (1, 5), 2, b.lime)
+    b.fill((mx - 2, mx + 2), (4, 5), 4, TEAL)
+    b.carve((mx - 2, mx + 2), (1, 5), 3)
+    pointed(b, "x", 4, mx, 2, 2)
+    b.fill((mx - 2, mx + 2), 6, 4, "cut_sandstone")
+    for x in px:
+        b.set(x, 1, 4, "chiseled_sandstone")
+        b.fill(x, (2, 5), 4, "cut_sandstone")
+        b.set(x, 6, 4, "chiseled_sandstone")
+        b.fill(x, 7, (3, 4), full(STONE))
+        b.set(x, 8, 4, slab(STONE))
+    for x in (mx - 1, mx + 1):
+        b.fill(x, 7, (3, 4), slab(STONE))
+    b.fill(mx, 7, (3, 4), full(STONE))
+    b.set(mx, 7, 4, "chiseled_sandstone")
+    b.set(mx, 8, 4, slab(STONE))
+    b.carve(mx, (1, 2), (1, 2))
+    b.door(mx, 1, 2, "north")
+    b.fill(mx, (3, 4), 2, star("x"))
+    b.carve(mx, (3, 4), 1)
+    b.ground([(x, z) for x in range(mx - 2, mx + 3) for z in (3, 4)], lambda x, y, z: b.paving(x, z))
+    # Columns beside it: one that is done, and one that is not.
+    b.set(3, 1, 5, "chiseled_quartz_block")
+    b.fill(3, (2, 4), 5, "quartz_pillar[axis=y]")
+    b.set(3, 5, 5, "chiseled_quartz_block")
+    b.set(3, 6, 5, LANTERN)
+    b.set(-6, 1, 5, "chiseled_quartz_block")
+    b.set(-6, 2, 5, "quartz_pillar[axis=y]")
+    # The shaded place for the work.
+    b.awning((3, 5), 4, (-6, -3), "east", ("red", "white"))
+    b.set(3, 1, -4, "stonecutter[facing=east]")
+    b.set(3, 1, -5, "barrel[facing=up]")
+    b.set(3, 1, -6, "smooth_quartz")
+    b.set(3, 2, -6, slab("smooth_quartz"))
+    b.set(4, 1, -6, "smooth_quartz")
+    # The crane: a mast, a jib with its braces, and a stone in the air.
+    b.fill(5, (1, 9), 0, log())
+    b.set(5, 0, 0, "sandstone")
+    for side, (dx, dz) in WAYS.items():
+        b.set(5 + dx, 1, dz, stairs(STONE, inward(dx, dz)))
+    b.fill(5, 9, (-3, 4), log("z"))
+    b.set(5, 10, 0, "wood_fence")
+    b.set(5, 8, -1, stairs("wood", "south", "top"))
+    b.set(5, 8, 1, stairs("wood", "north", "top"))
+    b.fill(5, 8, -3, "packed_mud")
+    b.fill(5, (6, 8), 4, "chain[axis=y]")
+    b.set(5, 5, 4, "chiseled_sandstone")
+    # What waits for it.
+    b.fill((5, 6), 1, 3, "quartz_pillar[axis=x]")
+    b.set(6, 1, 5, "cut_sandstone")
+    b.set(6, 2, 5, slab("cut_sandstone"))
+    b.set(5, 1, 5, "sandstone")
     # Inside.
-    b.bed(-4, 1, -5, "west", "red")
-    b.set(-2, 1, -5, "chest[facing=south]")
-    b.fill((-1, 0), 1, -5, "barrel[facing=up]")
-    b.set(0, 2, -5, "decorated_pot[facing=south]")
-    b.set(0, 1, -2, "decorated_pot[facing=west]")
-    b.fill((-3, -2), 1, -3, "red_carpet")
-    b.set(-3, 4, -3, HUNG)
-    b.pots((-6, 1, 1, "pot"), (-6, 1, 2, "cactus"), (-1, 1, 1, "pot"))
-    b.ground([(x, z) for x in range(-5, 6) for z in range(-5, 7) if not b.has(x, 0, z)], lambda x, y, z: b.paving(x, z, z > 4))
+    b.bed(-3, 1, -4, "west", "red")
+    b.set(-2, 1, -4, "chest[facing=south]")
+    b.fill((-1, 0), 1, -4, "barrel[facing=up]")
+    b.set(0, 2, -4, "decorated_pot[facing=south]")
+    b.set(0, 1, 0, "decorated_pot[facing=west]")
+    b.fill((-3, -1), 1, (-3, -2), "red_carpet")
+    b.set(-2, 5, -2, HUNG)
+    b.pots((-6, 1, 3, "pot"), (-6, 1, 4, "cactus"))
+    b.ground([(x, z) for x in range(-6, 7) for z in range(-6, 7) if not b.has(x, 0, z)], lambda x, y, z: b.paving(x, z, z > 4 or x > 5))
     return b
 
 
+def eaves(b, cx, cz, r, y):
+    """A square ring of steps that hang over a wall."""
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            if max(abs(dx), abs(dz)) == r:
+                b.set(cx + dx, y, cz + dz, stairs(STONE, inward(dx, dz), "top"))
+
+
 def low_house():
-    """A cottage under a ribbed dome, with its door in a pointed arch."""
+    """A cottage with a flat roof to sit on, under an awning in front of the small room that the ladder comes up in. Its door is in a pointed arch."""
     b = Blocks(81)
     xs, zs = (-4, 4), (-4, 2)
     room(b, xs, zs, 4, 1)
-    b.carve((-1, 1), 4, (-2, 0))
-    b.round_dome(0, -1, 5, BULB, ribbed(0, -1))
-    b.tip(0, 10, -1, ROD)
-    coping(b, xs, zs, 5)
+    coping(b, xs, zs, 5, [(x, -4) for x in range(0, 5)] + [(4, z) for z in (-3, -2)])
+    # The room on the roof.
+    upper, deep = (0, 4), (-4, -2)
+    b.shell(upper, deep, (5, 7), b.lime, full(STONE))
+    b.shell(upper, deep, 7, TEAL)
+    b.fill(upper, 8, deep, full(STONE))
+    b.shell(upper, deep, 8, "cut_sandstone")
+    for x in upper:
+        for z in deep:
+            b.set(x, 9, z, slab(STONE))
+    b.carve(1, (5, 6), -2)
+    b.set(0, 6, -3, screen("west"))
+    b.set(4, 6, -3, screen("east"))
+    b.set(2, 6, -4, screen("north"))
+    b.carve(3, 4, -3)
+    b.fill(3, (1, 4), -3, "ladder[facing=west]")
+    # The terrace in front of it.
+    b.awning(upper, 8, (-1, 1), "south", ("yellow", "white"), foot=5)
+    b.fill((2, 3), 5, -1, stairs("wood", "north"))
+    b.pots((-3, 5, -3, "pot"), (-2, 5, -3, "cactus"), (-3, 5, -2, "barrel[facing=up]"))
     # The arch before the door.
     b.fill((-2, 2), (1, 5), 3, full(STONE))
     b.fill((-1, 1), 6, 3, slab(STONE))
@@ -901,22 +949,24 @@ def low_house():
     b.carve(0, (1, 2), 2)
     b.door(0, 1, 2, "north")
     b.set(0, 3, 2, star("x"))
-    # Cloth over the bench.
-    b.cloth((3, 5), 3, (3, 4), ("yellow", "white"), posts=((5, 4),), hem=[(x, 4) for x in range(3, 6)])
+    # A bench beside it.
     b.fill((3, 4), 1, 3, stairs("wood", "north"))
+    b.set(3, 2, 2, screen("south"))
     b.set(-3, 2, 2, screen("south"))
     for z in (-3, 0):
         b.set(-4, 2, z, screen("west"))
-        b.set(4, 2, z, screen("east"))
-    b.set(0, 2, -4, screen("north"))
+    b.set(4, 2, 0, screen("east"))
+    for x in (-2, 2):
+        b.set(x, 2, -4, screen("north"))
     for x in (-3, 0, 3):
         b.set(x, 3, -5, log("z"))
+    for z in (-3, 0):
+        b.set(-5, 3, z, log("x"))
     b.bed(-2, 1, -3, "west", "yellow")
     b.bed(-2, 1, -1, "west", "white")
     b.set(0, 1, -3, "chest[facing=south]")
-    b.set(3, 1, -3, "fletching_table")
-    b.set(3, 1, -2, "barrel[facing=up]")
-    b.fill((-1, 1), 4, -1, log("x"))
+    b.set(3, 1, 0, "fletching_table")
+    b.set(3, 1, 1, "barrel[facing=up]")
     b.set(0, 3, -1, HUNG)
     b.pots((-3, 1, 3, "pot"), (-4, 1, 3, "cactus"), (-3, 1, 1, "barrel[facing=up]"))
     b.ground([(x, z) for x in range(-3, 6) for z in range(3, 6) if not b.has(x, 0, z)], lambda x, y, z: b.paving(x, z, z == 5))

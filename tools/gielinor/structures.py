@@ -19,6 +19,7 @@ DATA_VERSION = 3465
 EMPTY = "minecraft:empty"
 ANCHOR = "wildycraft:anchor"
 WHITE, YELLOW, BLUE, BLACK = 0, 4, 11, 15
+COLOURS = {"white": WHITE, "orange": 1, "yellow": YELLOW, "cyan": 9, "blue": BLUE, "red": 14}
 
 
 def banner(*patterns):
@@ -328,6 +329,9 @@ def village_templates(module):
     made = {}
     for name, (cells, jigsaws, corners, loot, residents) in module.pieces().items():
         data = {"minecraft:blue_wall_banner[facing=%s]" % side: CASTLE_CLOTH for side in ("north", "south", "west", "east")}
+        if hasattr(module, "cloth"):
+            data = {"minecraft:%s_wall_banner[facing=%s]" % (colour, side): banner(*((kind, COLOURS[dye]) for kind, dye in patterns))
+                    for colour, patterns in module.cloth(name).items() for side in ("north", "south", "west", "east")}
         if loot:
             data.update({"minecraft:chest[facing=%s]" % side: chest_of(loot) for side in ("north", "south", "west", "east")})
         made["%s/%s" % (module.STYLE.templates, name)], _ = template(cells, lambda x, z: False, data, jigsaws=jigsaws, corners=corners, residents=residents)

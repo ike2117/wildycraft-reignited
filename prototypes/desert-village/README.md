@@ -44,6 +44,7 @@ From the repository root, with a JDK in `JAVA_HOME` (see [qa/README.md](../../qa
 python3 prototypes/desert-village/shoot.py a b c vanilla blocks   # everything
 python3 prototypes/desert-village/shoot.py a4 b5                  # the fourth picture of A and the fifth of B
 python3 prototypes/desert-village/shoot.py full                   # the village as it ships: all nine buildings
+python3 prototypes/desert-village/shoot.py full:7,x6 awninga:11  # some pictures by number, here also with awnings of kind A
 python3 prototypes/desert-village/shoot.py scout                  # photographs level places in the desert, for SITE in common.py
 python3 -B prototypes/desert-village/generate.py /tmp/lists       # only the checks, without the game
 ```
@@ -53,6 +54,8 @@ village on the same ground (`vanilla_ref.py` reads it from Loom's copy of the ga
 
 - `full` takes its blocks from `tools/gielinor/desert_village.py` (`shipped.py` reads them, `full.py` has the ground plan and the cameras), so it shows
   what the templates hold. Its pictures go to `build/look-test/desert-village/full/` with their names on them, and back sides and rooms to `full/more/`.
+- `awninga`, `awningb` and `awningc` are `full` with each kind of awning. Their pictures go to `awnings/`. `AWNING` in
+  `tools/gielinor/desert_drawing.py` is the switch for what ships. `code/Grid.java` puts pictures on a sheet.
 - `common.py` has the ground plan, the cameras, the materials and the shapes: domes, arches and leaning walls are given as formulas, and each cell
   takes the block, stair or slab that fits best.
 - `round_dome` in `common.py` makes the domes of A from whole rings, each one block wide, with stairs that the game joins by itself. A radius that

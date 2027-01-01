@@ -26,7 +26,9 @@ ASSETS = ROOT / "common/src/main/resources/assets/wildycraft"
 LENT = [CODE, PROTOTYPE, ASSETS / "models/block/desert_village", ASSETS / "textures/block/desert_village"]
 OUT = ROOT / "build/look-test/desert-village"
 NAMES = {"a": "A: Al Kharid, palm", "b": "B: mud-brick kasbah, acacia", "c": "C: white colonnade, mangrove"}
-CHOICES = ("a", "b", "c", "vanilla", "blocks", "aa", "ab", "ac", "full", "scout")
+CHOICES = ("a", "b", "c", "vanilla", "blocks", "aa", "ab", "ac", "full", "awninga", "awningb", "awningc", "scout")
+# The village as it ships, each with one kind of awning. See AWNINGS in tools/gielinor/desert_drawing.py.
+AWNINGS = ("awninga", "awningb", "awningc")
 COMPARE = ROOT / "prototypes/gielinor-village/code/Compare.java"
 JAVA = str(Path(os.environ["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in os.environ else "java"
 
@@ -66,6 +68,11 @@ def finish():
     """The pictures of the whole village get their names on them and a folder of their own, and those of the back sides and rooms another."""
     sys.path.insert(0, str(HERE))
     from full import LABELS
+    for kind in AWNINGS:
+        for f in sorted(OUT.glob(kind + "_*.png")):
+            to = OUT / "awnings" / kind / (f.stem.removeprefix(kind + "_") + ".png")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            f.replace(to)
     for f in sorted(OUT.glob("full_*.png")):
         name = f.stem.removeprefix("full_")
         to = OUT / "full" / (name + ".png") if name in LABELS else OUT / "full/more" / (name + ".png")
@@ -75,14 +82,16 @@ def finish():
 
 
 def main():
-    # "a4" is only the fourth picture of a.
+    # "a4" is only the fourth picture of a, and "full:7,x6" are two of full.
     only = {}
     for each in sys.argv[1:] or list(CHOICES[:5]):
-        name = each.rstrip("0123456789")
-        number = each[len(name):]
+        name, _, numbers = each.partition(":")
+        if not numbers:
+            name = each.rstrip("0123456789")
+            numbers = each[len(name):]
         if name not in CHOICES:
             sys.exit("choose from " + " ".join(CHOICES) + ", or one picture such as a4")
-        only.setdefault(name, []).append(number)
+        only.setdefault(name, []).extend(numbers.split(","))
     builds = OUT / "builds"
     if set(only) != {"scout"}:
         subprocess.run([sys.executable, "-B", str(HERE / "generate.py"), str(builds)] + [n for n in only if n != "scout"], check=True)
@@ -103,7 +112,7 @@ def main():
     try:
         shutil.copy(HERE / "code" / CODE.name, CODE)
         # The village as it ships has nothing that the mod lacks.
-        if set(only) - {"scout", "full"}:
+        if set(only) - {"scout", "full", *AWNINGS}:
             lend(builds)
         tests, line = json.loads(kept[WIRED[1]]), ""
         for name in only:

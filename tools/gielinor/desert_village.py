@@ -29,10 +29,19 @@ HOUSES_BY_NAME = {
     "smithy": (buildings.smithy, (-7, -6, 7, 6), 3, [(2, 0, 0)], "smithy", 11),
     "spice_store": (buildings.spice_store, (-6, -7, 6, 7), -3, [(-2, 0, -3)], "granary", 16),
     "terrace_house": (buildings.terrace_house, (-6, -6, 6, 6), -3, [(1, 0, -1)], "house", 18),
-    "mason": (buildings.mason, (-6, -6, 6, 6), -3, [(-3, 0, -3)], "house", 17),
+    "mason": (buildings.mason, (-7, -7, 6, 6), -2, [(-2, 0, -2)], "house", 17),
     "low_house": (buildings.low_house, (-5, -5, 5, 5), 0, [(0, 0, -1)], "house", 24),
 }
 NO_HOUSE = 19
+
+
+def cloth(name):
+    """What is painted on the banners of a piece: {colour: patterns}, as of 1.20.1. Those on the edge of an awning have a zigzag for a hem,
+    in the other colour of the cloth."""
+    if name == "houses/sanctuary":
+        return {"blue": (("mr", "white"), ("bo", "yellow"))}
+    hem = {"merchant": "blue", "smithy": "orange", "terrace_house": "cyan", "mason": "red"}.get(name.split("/")[1], "yellow")
+    return {"white": (("bts", hem),), **{colour: (("bts", "white"),) for colour in ("red", "yellow", "blue", "orange", "cyan")}}
 
 
 def house(name):
