@@ -191,7 +191,8 @@ def waystones(style, building):
 
 
 def element(style, name, projection, processors=NOTHING):
-    return {"element_type": "minecraft:single_pool_element", "location": "wildycraft:%s/%s%s" % (style.templates, style.variant, name), "projection": projection,
+    # The Java class VillagePiece, which asks VillagePlan whether the piece suits its place.
+    return {"element_type": "wildycraft:village_piece", "location": "wildycraft:%s/%s%s" % (style.templates, style.variant, name), "projection": projection,
             "processors": processors}
 
 

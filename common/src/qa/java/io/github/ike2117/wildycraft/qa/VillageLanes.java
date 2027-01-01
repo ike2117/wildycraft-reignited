@@ -155,7 +155,6 @@ final class VillageLanes {
         while (stones < DEEPEST && level.getBlockState(top.below(stones + 1)).is(kind.stone())) {
             stones++;
         }
-        // In the desert, the track below them is of the same stone.
-        return top.getY() - Math.max(0, kind.track().contains(kind.stone()) ? stones - 1 : stones);
+        return top.getY() - stones;
     }
 }

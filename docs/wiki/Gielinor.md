@@ -299,7 +299,7 @@ points to the closest. In about one world in ten there is none within 3,300 bloc
 Villages of sandstone and palm wood stand in the Kharidian Desert, wherever the dunes are even
 enough. They are put together like [those of Misthalin](#misthalin-villages): a market with a bell
 under a copper dome, lanes with lamps, and at least six houses. `/locate structure wildycraft:kharidian_village`
-points to the closest. Dunes leave less room for them than there is in Misthalin: in about every other world there is none
+points to the closest. Dunes leave less room for them than there is in Misthalin: in almost every other world there is none
 within 3,300 blocks of the middle of the map.
 
 - **The people.** Desert villagers, an iron golem, a camel and often a cat.

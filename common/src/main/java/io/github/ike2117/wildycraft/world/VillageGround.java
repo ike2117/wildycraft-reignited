@@ -113,12 +113,10 @@ final class VillageGround {
         BlockState ground = at(x, free - 1, z);
         if (!ground.getFluidState().isEmpty()) {
             clear(x, free, z);
-        } else if (at(x, free, z).is(style.lamp().foot()) && !(style.hasCliffs() && lanes.isLane(x, z))) {
+        } else if (at(x, free, z).is(style.lamp().foot()) && !lanes.isLane(x, z)) {
             lamp(x, free, z, towards(piece, x, z));
         } else if (lanes.isLane(x, z)) {
-            if (style.hasCliffs()) {
-                clear(x, free, z);
-            }
+            clear(x, free, z);
             step(x, free, z);
         }
     }

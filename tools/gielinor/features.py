@@ -75,7 +75,8 @@ def lake(fluid, barrier):
         if properties:
             state["Properties"] = properties
         return {"type": "minecraft:simple_state_provider", "state": state}
-    return {"type": "minecraft:lake", "config": {"fluid": simple(fluid, level="0"), "barrier": simple(barrier)}}
+    # The Java class FirmLakeFeature lets the game make the lake, and then holds up the sand over it.
+    return {"type": "wildycraft:firm_lake", "config": {"lake": {"type": "minecraft:lake", "config": {"fluid": simple(fluid, level="0"), "barrier": simple(barrier)}}}}
 
 
 def mixed(default, *others):

@@ -468,7 +468,7 @@ class GielinorData(unittest.TestCase):
         pools = ROOT / "common/src/main/resources/data/wildycraft/worldgen/template_pool/village/misthalin"
         houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
         weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (166, 33, 19))
+        self.assertEqual((sum(weights.values()), weights["church"], weights["nothing"]), (337, 49, 14))
         templates = self.misthalin()
         named = {each["element"]["location"].split("misthalin_village/")[1] for path in pools.glob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
@@ -550,13 +550,13 @@ class GielinorData(unittest.TestCase):
             self.assertEqual({blocks[(x, y + up, z + dz)] for up in range(1, 5)}, {"minecraft:air"})
 
     def test_kharidian_village_pools(self):
-        """136 draws in all, which decides how often Waystones has its one. No pool is called after a desert, as Waystones has one by that name."""
+        """278 draws in all, which decides how often Waystones has its one. No pool is called after a desert, as Waystones has one by that name."""
         data = ROOT / "common/src/main/resources/data/wildycraft/worldgen"
         pools = data / "template_pool/village/kharidian"
         for folder in (pools, pools / "zombie"):
             houses = json.loads((folder / "houses.json").read_text(encoding="utf-8"))
             weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
-            self.assertEqual((sum(weights.values()), weights["sanctuary"], weights["nothing"]), (136, 38, 16))
+            self.assertEqual((sum(weights.values()), weights["sanctuary"], weights["nothing"]), (278, 56, 13))
         named = {each["element"]["location"].split("kharidian_village/")[1] for path in pools.rglob("*.json")
                  for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
         self.assertEqual(named, {*self.kharidian(), *("zombie/" + name for name in self.kharidian(lost=True))})

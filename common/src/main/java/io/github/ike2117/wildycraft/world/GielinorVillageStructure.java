@@ -4,10 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ike2117.wildycraft.compat.VillageWaystones;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -38,8 +37,7 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 /**
  * A village of Gielinor. Its pieces are joined at random like those of vanilla's villages, but it only begins where the land is dry and even enough for
- * a square and some lanes, away from Lumbridge, and a house is left out where the ground is too steep or too wet for it, or where it would touch another
- * building. {@link VillageGround} finishes what the pieces have placed.
+ * a square and some lanes, away from Lumbridge. {@link VillagePlan} says where each piece may be, and {@link VillageGround} finishes what the pieces have placed.
  */
 public final class GielinorVillageStructure extends Structure {
     /** From the middle to where a piece may end. With the 12 blocks around it that the game shapes, this has to stay within 8 chunks. */
@@ -73,13 +71,10 @@ public final class GielinorVillageStructure extends Structure {
     private static final int BIOME_AROUND = 5;
     private static final int OFF_WILDERNESS = 100;
     private static final int AROUND_UNEVEN = 9;
-    /** How far below or above a house's floor the ground may be at 5 x 5 places of it. */
-    private static final int BELOW = 3;
-    private static final int ABOVE = 5;
     private static final int SAMPLES = 5;
     private static final int FEWEST_HOUSES = 6;
-    /** How often the pieces are drawn at most until no more than one house with an altar is among them. About one draw in three has more. */
-    private static final int DRAWS = 12;
+    /** How often the pieces are drawn at most until there are enough houses. */
+    private static final int DRAWS = 4;
     /** In the names that the pieces of an abandoned village print. Each of them has it, as they only join each other. */
     private static final String ABANDONED = "_village/zombie/";
     /** Pieces that are not wider are villagers and animals. */
@@ -116,19 +111,19 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * A village has one church or sanctuary at most. Leaving out a second one would leave a gap, so all pieces are drawn again instead. The game draws them from
-     * the same row of random numbers, which goes on, so a world always gets the same villages. Only after the very last draw are they left out.
+     * Joins the pieces as {@link VillagePlan} lets the game do it. If few houses found a place, all is drawn again. The game draws from the same row of random
+     * numbers, which goes on, so a world always gets the same villages.
      */
     private void build(GenerationContext context, BlockPos middle, GroundCells land, int sea, GenerationStub first, StructurePiecesBuilder builder) {
         Optional<GenerationStub> stub = Optional.of(first);
         for (int draw = 1; draw <= DRAWS && stub.isPresent(); draw++) {
-            List<StructurePiece> drawn = stub.get().getPiecesBuilder().build().pieces();
-            List<StructurePiece> pieces = style.hasCliffs() ? VillageSlopes.reached(land, drawn) : drawn;
-            List<StructurePiece> houses = houses(land, sea, pieces);
-            List<StructurePiece> altars = houses.stream().filter(this::isOnlyOnce).toList();
-            if (altars.size() <= 1 || draw == DRAWS) {
-                altars.stream().skip(1).forEach(houses::remove);
-                keep(pieces, houses, builder);
+            GenerationStub drawn = stub.get();
+            BlockPos start = drawn.position();
+            List<StructurePiece> joined = new VillagePlan(land, sea, style.onlyOnce(), size, start, reach).during(() -> drawn.getPiecesBuilder().build().pieces());
+            List<StructurePiece> pieces = VillageEnds.trimmed(context.structureTemplateManager(), joined);
+            List<StructurePiece> shut = besideWaystones(pieces);
+            if (IntStream.range(0, pieces.size()).filter(i -> isHouse(pieces, i)).count() - shut.size() >= FEWEST_HOUSES) {
+                keep(pieces, shut, builder);
                 return;
             }
             stub = pieces(context, middle);
@@ -203,58 +198,26 @@ public final class GielinorVillageStructure extends Structure {
     }
 
     /**
-     * Takes over the pieces of a village but for the houses that have no good ground or no room, and whoever would have appeared in those. None if few are
-     * left. The building of the Waystones mod is always kept, as in vanilla's villages, and is not one of the houses.
+     * Takes over the pieces of a village but for some houses, and whoever would have appeared in those. The building of the Waystones mod is always kept, as in
+     * vanilla's villages, and is not one of the houses.
      */
-    private static void keep(List<StructurePiece> pieces, List<StructurePiece> houses, StructurePiecesBuilder builder) {
-        if (houses.size() < FEWEST_HOUSES) {
-            return;
-        }
-        List<BoundingBox> left = new ArrayList<>();
-        for (int i = 0; i < pieces.size(); i++) {
-            StructurePiece piece = pieces.get(i);
+    private static void keep(List<StructurePiece> pieces, List<StructurePiece> without, StructurePiecesBuilder builder) {
+        for (StructurePiece piece : pieces) {
             BoundingBox box = piece.getBoundingBox();
-            if (isHouse(pieces, i) && !houses.contains(piece)) {
-                left.add(box);
-            } else if (left.stream().noneMatch(house -> house.isInside(box.minX(), box.minY(), box.minZ()))) {
+            if (without.stream().noneMatch(house -> house.getBoundingBox().isInside(box.minX(), box.minY(), box.minZ()))) {
                 builder.addPiece(piece);
             }
         }
     }
 
     /**
-     * The houses that stay. The game may set two buildings wall to wall, which can shut a player in between them, as each is only open at its own edge. So
-     * where there is no free block between two houses, the larger one stays, such as the one with the altar, and none stays that touches the square or a waystone's
-     * building. Those two are open on all sides and may touch each other.
+     * The houses that touch a waystone's building, be it only at their corners. Each house is only open at its own edge, so a player could get shut in between
+     * them. {@link VillagePlan} sees to the houses themselves, but does not hear of what other mods add.
      */
-    private List<StructurePiece> houses(GroundCells land, int sea, List<StructurePiece> pieces) {
-        List<StructurePiece> asked = new ArrayList<>();
-        List<BoundingBox> standing = new ArrayList<>();
-        List<BoundingBox> lanes = new ArrayList<>();
-        for (int i = 0; i < pieces.size(); i++) {
-            StructurePiece piece = pieces.get(i);
-            if (isHouse(pieces, i)) {
-                asked.add(piece);
-            } else if (isBuilding(piece)) {
-                standing.add(piece.getBoundingBox());
-            } else if (!isRigid(piece)) {
-                lanes.add(piece.getBoundingBox());
-            }
-        }
-        asked.sort(Comparator.comparingInt(house -> -house.getBoundingBox().getXSpan() * house.getBoundingBox().getZSpan()));
-        List<StructurePiece> houses = new ArrayList<>();
-        for (StructurePiece house : asked) {
-            BoundingBox box = house.getBoundingBox();
-            if (standing.stream().noneMatch(other -> touches(box, other)) && fits(land, sea, box) && !isInWay(land, lanes, house)) {
-                houses.add(house);
-                standing.add(box);
-            }
-        }
-        return houses;
-    }
-
-    private boolean isInWay(GroundCells land, List<BoundingBox> lanes, StructurePiece house) {
-        return style.hasCliffs() && (VillageSlopes.isOnLane(lanes, house.getBoundingBox()) || VillageSlopes.isBelowLane(land, lanes, house));
+    private static List<StructurePiece> besideWaystones(List<StructurePiece> pieces) {
+        List<BoundingBox> waystones = pieces.stream().filter(GielinorVillageStructure::isWaystone).map(StructurePiece::getBoundingBox).toList();
+        return IntStream.range(0, pieces.size()).filter(i -> isHouse(pieces, i)).mapToObj(pieces::get)
+                .filter(house -> waystones.stream().anyMatch(waystone -> touches(house.getBoundingBox(), waystone))).toList();
     }
 
     /** Whether no free block is between two buildings, be it only at their corners, however high they stand. */
@@ -276,25 +239,9 @@ public final class GielinorVillageStructure extends Structure {
         return Math.max(box.getXSpan(), box.getZSpan()) <= SMALL;
     }
 
-    private static boolean fits(GroundCells land, int sea, BoundingBox box) {
-        for (int i = 0; i < SAMPLES * SAMPLES; i++) {
-            int x = box.minX() + (box.getXSpan() - 1) * (i % SAMPLES) / (SAMPLES - 1);
-            int z = box.minZ() + (box.getZSpan() - 1) * (i / SAMPLES) / (SAMPLES - 1);
-            int height = land.height(x, z);
-            if (height <= sea || height - 1 < box.minY() - BELOW || height - 1 > box.minY() + ABOVE) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /** Whether a piece stands level, like houses do. Lanes take the height of the ground in every column. */
     static boolean isRigid(StructurePiece piece) {
         return piece instanceof PoolElementStructurePiece part && part.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
-    }
-
-    private boolean isOnlyOnce(StructurePiece piece) {
-        return piece instanceof PoolElementStructurePiece part && part.getElement().toString().contains(style.onlyOnce());
     }
 
     /** Whether only zombies live there, by the square, which is the first piece. */

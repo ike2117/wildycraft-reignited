@@ -1,7 +1,7 @@
 """The villages of Misthalin's plains: a market square, lanes, and the houses of village_buildings.py, all in oak.
 
 They are put together like vanilla's villages, from pools of pieces that jigsaw blocks join at random. The Java class GielinorVillageStructure picks the
-place, drops houses that the ground is too steep or too wet for, and finishes the lanes: it lights the lamps and lays a step where a lane rises.
+place, VillagePlan turns down pieces that the ground or a lane beside them does not suit, and VillageGround lights the lamps and lays a step where a lane rises.
 """
 import village_buildings as buildings
 import village_pieces as pieces_of
@@ -23,23 +23,24 @@ RESIDENTS = {"church": {(0, 2, -9): {"id": "minecraft:villager", "OnGround": 1, 
                                      "VillagerData": {"type": "minecraft:plains", "profession": "minecraft:none", "level": 1}}}}
 
 # Each house: how it is drawn, its ground from corner to corner, the X of the way to its door, where its villagers appear, its loot, and how many of the
-# pool's draws are for it. With 33 for the church, about 55% of all villages have one, like a temple in vanilla's plains. None has two: the Java class draws
-# all pieces of such a village again. So a change of this weight moves that share less than one would expect.
+# pool's draws are for it. With 49 for the church, about 55% of all villages have one, like a temple in vanilla's plains. None has two: the Java class VillagePlan
+# turns a second one down, and the game draws something else.
 #
-# The pool has 166 draws in all and vanilla's plains have 87. Only the shares matter for the houses, but the mod Waystones adds its building as one more draw,
-# whatever the others add up to. Our villages use up more draws than vanilla's, as larger houses more often have no room, so one among 88 would put a waystone
-# in 76% of them. One among 167 does in about 54%, as in vanilla's plains. Measure both again after a change here: the test waystones.villages prints them.
+# The pool has 337 draws in all and vanilla's plains have 87. Only the shares matter for the houses, but the mod Waystones adds its building as one more draw,
+# whatever the others add up to. Our villages use up more draws than vanilla's, as a house that the ground does not suit is turned down too, so one among 88 would
+# put a waystone in nearly all of them. One among 338 does in about as many as in vanilla's plains. Measure both again after a change here or in VillagePlan: the
+# tests waystones.villages and gielinor.misthalin_village_plans print them.
 HOUSES_BY_NAME = {
-    "church": (buildings.church, (-11, -13, 11, 11), 0, [], "church", 33),
-    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 11),
-    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 9),
-    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 16),
-    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 19),
-    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 18),
-    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 18),
-    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 23),
+    "church": (buildings.church, (-11, -13, 11, 11), 0, [], "church", 49),
+    "forge": (buildings.forge, (-7, -6, 7, 6), 1, [(-3, 0, -1)], "smithy", 31),
+    "merchant": (buildings.merchant, (-7, -6, 7, 6), -2, [(0, 0, -1)], "merchant", 27),
+    "granary": (buildings.granary, (-6, -8, 7, 8), -1, [(3, 3, 1)], "granary", 44),
+    "weaver": (buildings.weaver, (-6, -6, 6, 6), 0, [(1, 0, 1)], "house", 49),
+    "hearth": (buildings.hearth, (-6, -6, 6, 6), 1, [(1, 0, 0)], "house", 46),
+    "drover": (buildings.drover, (-6, -6, 6, 6), 0, [(1, 0, 0)], "house", 46),
+    "low_cottage": (buildings.low, (-5, -5, 5, 5), 0, [(0, 0, 0)], "house", 31),
 }
-NO_HOUSE = 19
+NO_HOUSE = 14
 
 
 def house(name):

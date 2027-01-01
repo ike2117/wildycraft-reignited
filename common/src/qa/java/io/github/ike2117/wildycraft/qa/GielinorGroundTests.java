@@ -60,10 +60,6 @@ final class GielinorGroundTests {
     /** The square around the origin that caves and lakes leave alone, and the depth to which caves do. */
     private static final int ARRIVAL = 8;
     private static final int ARRIVAL_DEPTH = 50;
-    private static final int CAVE_LAVA = 10;
-    /** How far a lake's lava can be from the air over it. */
-    private static final int LAKE = 4;
-    private static final int LAKE_DEPTH = 5;
     private static final int LINE = 6000;
     private static final int LINES = 120;
     private static final int LINE_Y = 100;
@@ -572,7 +568,7 @@ final class GielinorGroundTests {
         return rise;
     }
 
-    /** Caves are dug after the ground is made, and must not leave sand hanging over them. */
+    /** Caves and lakes are dug after the ground is made, and must not leave sand hanging over them: it would all fall as soon as somebody is near. */
     static void sandLies(QaServerContext q) {
         GielinorMap.Spot spot = GielinorMap.known(q).inside(GielinorBiome.KHARIDIAN_DESERT);
         int[] counts = new int[2];
@@ -601,26 +597,13 @@ final class GielinorGroundTests {
                 BlockState state = level.getBlockState(pos.setY(y));
                 boolean onTop = y == top && state.is(Blocks.SAND);
                 counts[0] += onTop ? 1 : 0;
-                if (state.isAir() && above.is(Blocks.SAND) && !overLake(level, pos.immutable())) {
+                if (state.isAir() && above.is(Blocks.SAND)) {
                     holes.add(pos.getX() + ", " + y + ", " + pos.getZ() + " below ground at " + top);
                 }
                 counts[1] += state.isAir() && y < top - 8 ? 1 : 0;
                 above = state;
             }
         }
-    }
-
-    /**
-     * Whether a hole belongs to one of the game's lakes, which leaves sand over itself in the overworld, too. Their lava
-     * lies above {@link #CAVE_LAVA}, where caves have none.
-     */
-    private static boolean overLake(ServerLevel level, BlockPos hole) {
-        for (BlockPos pos : BlockPos.betweenClosed(hole.offset(-LAKE, -LAKE_DEPTH, -LAKE), hole.offset(LAKE, 0, LAKE))) {
-            if (pos.getY() > CAVE_LAVA && level.getBlockState(pos).is(Blocks.LAVA)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Where people arrive, in the court of Lumbridge Castle, there is dry ground without holes below them. */

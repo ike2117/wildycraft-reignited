@@ -24,8 +24,8 @@ enum VillageKind {
             new Shrine("sanctuary", new BlockPos(0, 2, -9), 5),
             Map.of("houses/sanctuary", new BlockPos(-10, 0, -11), "houses/smithy", new BlockPos(-7, 0, -6), "houses/spice_store", new BlockPos(-6, 0, -7),
                     "houses/mason", new BlockPos(-7, 0, -7), "houses/low_house", new BlockPos(-5, 0, -5), "town_centers/market_square", new BlockPos(-9, 0, -9)),
-            new Lanes(List.of(Blocks.DIRT_PATH, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE), List.of(Blocks.SAND), Blocks.SANDSTONE,
-                    Blocks.SMOOTH_SANDSTONE_STAIRS, () -> GielinorWood.PALM.planks.get()));
+            new Lanes(List.of(Blocks.DIRT_PATH, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE), List.of(Blocks.SAND), Blocks.MUD_BRICKS,
+                    Blocks.MUD_BRICK_STAIRS, () -> GielinorWood.PALM.planks.get()));
 
     /** How many kinds of houses there are in each. */
     static final int HOUSES = 8;

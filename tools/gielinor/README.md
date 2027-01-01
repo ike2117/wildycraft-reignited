@@ -26,7 +26,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `wilderness_obelisk.py` | The blocks of the Wilderness's obelisk |
 | `cinder_keep.py` | The blocks of the Cinder Keep, the Wilderness's watchtower |
 | `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
-| `misthalin_village.py` | The villages of Misthalin: the square, the lanes, the pools and how often each house is drawn. `GielinorVillageStructure` and `VillageGround` in Java place and finish them |
+| `misthalin_village.py` | The villages of Misthalin: the square, the lanes, the pools and how often each house is drawn. In Java, `GielinorVillageStructure` places them, `VillagePlan` says which pieces may stand where, and `VillageGround` finishes them |
 | `village_buildings.py`, `village_drawing.py` | The blocks of their houses, and what those are drawn with |
 | `desert_village.py` | The villages of the Kharidian Desert, in palm, like those of Misthalin. Also the abandoned ones with zombies: the same pieces once more in `zombie/`, with pools of their own, and `WEAR`, which takes their doors and lights and adds cobwebs. What Java finishes the villages of a land with is in `VillageStyle`, which has to match |
 | `desert_buildings.py`, `desert_drawing.py` | The blocks of their houses, and the round domes, arches, cloth and sandstone that those are drawn with |

@@ -321,8 +321,8 @@ class Blocks(village_drawing.Blocks):
         return "cut_sandstone" if self.noise(x, 0, z, 3.0, 9) < 0.6 else "sandstone"
 
     def sandy_track(self, x, y, z):
-        """A lane: trodden ground, and in places the flags that it once had."""
-        return self.pick(("cut_sandstone", 3), ("sandstone", 1)) if self.noise(x, y, z, 3.5, 13) > 0.74 else "dirt_path"
+        """A lane: trodden ground, and here and there a few of the flags that it once had. They are as pale as the sand, so more of them would break the lane up."""
+        return self.pick(("cut_sandstone", 3), ("sandstone", 1)) if self.noise(x, y, z, 3.5, 13) > 0.88 else "dirt_path"
 
     # ---- Things ----
 

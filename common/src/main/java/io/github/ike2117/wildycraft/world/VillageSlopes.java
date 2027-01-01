@@ -4,80 +4,42 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 
 /**
- * Keeps a village of a land with cliffs on its own level, before anything is built. The game joins the pieces without a look at the land between them. It lets
- * lanes climb any cliff, and sets lanes and houses above each other there, which all come to lie on the same ground. See {@link VillageStyle#hasCliffs}.
+ * Which ground suits a village, before anything is built. The game joins the pieces without a look at the land between them, and would let lanes climb any
+ * cliff. {@link VillagePlan} asks here.
  */
 final class VillageSlopes {
     /** So far from where the land rises are lanes raised. What is as steep as a stair for longer than that cannot be climbed. */
     private static final int LONGEST = VillageLanes.LONGEST;
     /** A lane that would have to be raised by more than this to be climbed is none. */
-    private static final int MOST_RAISED = 6;
+    private static final int MOST_RAISED = 3;
     /** How much the ground may differ from what is known here: it is not looked at everywhere, and the game still smooths it for the village. */
     private static final int UNSURE = 2;
     /** The ground below lanes is looked at every so many blocks. */
     private static final int APART = 2;
 
+    /** One place of a lane in so many may be over water. */
+    private static final int DRY_FOR_WET = 4;
+    /** How far below or above a house's floor the ground may be at 5 x 5 places of it. */
+    private static final int BELOW = 3;
+    private static final int ABOVE = 5;
+    private static final int SAMPLES = 5;
+
     /** A place on a lane. */
-    private record Place(int x, int z, int height) {
+    record Place(int x, int z, int height) {
         /** Whether a lane from here to another place cannot be built, or only as a high wall. */
         boolean isTooSteep(Place to) {
             int away = Math.abs(x - to.x) + Math.abs(z - to.z);
-            return Math.abs(height - to.height) - away > (away >= LONGEST ? -UNSURE : MOST_RAISED);
+            return away <= LONGEST + APART && Math.abs(height - to.height) - away > (away >= LONGEST ? -UNSURE : MOST_RAISED);
         }
     }
 
     private VillageSlopes() {
     }
 
-    /** All pieces but the lanes that would have to climb a cliff, and whatever is only reached by those. The first piece is the square. */
-    static List<StructurePiece> reached(GroundCells land, List<StructurePiece> pieces) {
-        List<StructurePiece> reached = new ArrayList<>();
-        List<Place> lanes = new ArrayList<>();
-        for (int i = 0; i < pieces.size(); i++) {
-            StructurePiece piece = pieces.get(i);
-            if (i > 0 && !hasParent(reached, piece)) {
-                continue;
-            }
-            if (!GielinorVillageStructure.isRigid(piece)) {
-                List<Place> places = places(land, piece.getBoundingBox());
-                if (isTooSteep(places, places) || isTooSteep(places, lanes)) {
-                    continue;
-                }
-                lanes.addAll(places);
-            }
-            reached.add(piece);
-        }
-        return reached;
-    }
-
-    /**
-     * Whether the piece that another was joined to is among some. The first junction of a piece is the one with that. It lies in the older piece, which has its
-     * counterpart in the newer: as far down as that one is up.
-     */
-    private static boolean hasParent(List<StructurePiece> pieces, StructurePiece child) {
-        if (!(child instanceof PoolElementStructurePiece part) || part.getJunctions().isEmpty()) {
-            return true;
-        }
-        JigsawJunction to = part.getJunctions().get(0);
-        for (StructurePiece piece : pieces) {
-            if (isIn(piece.getBoundingBox(), to) && piece instanceof PoolElementStructurePiece older && older.getJunctions().stream()
-                    .anyMatch(from -> from.getDeltaY() == -to.getDeltaY() && isIn(child.getBoundingBox(), from))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isIn(BoundingBox box, JigsawJunction junction) {
-        return box.intersects(junction.getSourceX(), junction.getSourceZ(), junction.getSourceX(), junction.getSourceZ());
-    }
-
-    private static List<Place> places(GroundCells land, BoundingBox box) {
+    /** What is looked at of the ground below a lane. */
+    static List<Place> places(GroundCells land, BoundingBox box) {
         List<Place> places = new ArrayList<>();
         for (int x = box.minX(); x <= box.maxX(); x += APART) {
             for (int z = box.minZ(); z <= box.maxZ(); z += APART) {
@@ -85,6 +47,18 @@ final class VillageSlopes {
             }
         }
         return places;
+    }
+
+    /** Whether more than a part of a lane would lie over water. Boards carry it over what is narrower. */
+    static boolean isWet(GroundCells land, int sea, BoundingBox box) {
+        List<Place> places = places(land, box);
+        return places.stream().filter(place -> place.height() <= sea).count() * DRY_FOR_WET > places.size();
+    }
+
+    /** Whether a lane in a box would have to climb a cliff, be it its own or one between it and the places of the other lanes. */
+    static boolean isTooSteep(GroundCells land, BoundingBox box, List<Place> lanes) {
+        List<Place> places = places(land, box);
+        return isTooSteep(places, places) || isTooSteep(places, lanes);
     }
 
     private static boolean isTooSteep(List<Place> places, List<Place> others) {
@@ -98,21 +72,28 @@ final class VillageSlopes {
         return false;
     }
 
-    /** Whether a house would stand on a lane, or a lane lead through it. */
-    static boolean isOnLane(List<BoundingBox> lanes, BoundingBox house) {
-        return lanes.stream().anyMatch(lane -> lane.intersects(house.minX(), house.minZ(), house.maxX(), house.maxZ()));
+    /** Whether the ground below a house is dry, and nowhere too far below or above its floor. */
+    static boolean fits(GroundCells land, int sea, BoundingBox box) {
+        for (int i = 0; i < SAMPLES * SAMPLES; i++) {
+            int x = box.minX() + (box.getXSpan() - 1) * (i % SAMPLES) / (SAMPLES - 1);
+            int z = box.minZ() + (box.getZSpan() - 1) * (i / SAMPLES) / (SAMPLES - 1);
+            int height = land.height(x, z);
+            if (height <= sea || height - 1 < box.minY() - BELOW || height - 1 > box.minY() + ABOVE) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
      * Whether the lane at the front of a house may be raised above its ground by more than a block, as it goes on up a slope. Nobody could leave at the front.
      * Where the land itself is that high, the game digs the house free.
      */
-    static boolean isBelowLane(GroundCells land, List<BoundingBox> lanes, StructurePiece house) {
-        BoundingBox box = house.getBoundingBox();
-        Direction front = house.getRotation().rotate(Direction.SOUTH);
+    static boolean isBelowLane(GroundCells land, List<BoundingBox> lanes, BoundingBox box, Direction front) {
         int x = (box.minX() + box.maxX()) / 2 + front.getStepX() * (box.getXSpan() / 2 + 1);
         int z = (box.minZ() + box.maxZ()) / 2 + front.getStepZ() * (box.getZSpan() / 2 + 1);
-        int highest = box.minY() + 2;
+        // One block less than one can get up on, as the ground is not known exactly.
+        int highest = box.minY() + 1;
         if (land.height(x, z) > highest) {
             return false;
         }

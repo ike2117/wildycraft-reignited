@@ -4,7 +4,7 @@
     {
       "weight": 12,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/straight_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -13,7 +13,7 @@
     {
       "weight": 9,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/straight_02",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -22,7 +22,7 @@
     {
       "weight": 6,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/straight_03",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -31,7 +31,7 @@
     {
       "weight": 6,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/corner_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -40,7 +40,7 @@
     {
       "weight": 6,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/tee_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -49,7 +49,7 @@
     {
       "weight": 6,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/cross_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -58,7 +58,7 @@
     {
       "weight": 4,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/streets/end_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"

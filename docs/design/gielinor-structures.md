@@ -128,14 +128,24 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
 
 - **Where.** In `misthalin_plains`, 320 blocks or more from the middle of Lumbridge and 100 from any Wilderness, where the land is dry and even enough for
   the square and most of what is around it. The structure set tries one place in every 28 x 28 chunks, more than
-  vanilla's 34, as few places pass all of that. In 44 of 48 worlds there is a village within 3,300 blocks of the middle, and in 22 within 2,000.
-- **Which houses.** The pool `village/misthalin/houses` has 166 draws, with 33 for the church and 19 for nothing. That puts a church in
-  about 55% of villages (616 plans, 26.1.2), about as many as have a temple in vanilla's plains. A house whose ground is too steep
-  or too wet is left out afterwards, and a village with fewer than six houses is none.
-- **One church at most.** If two churches would stand, all pieces of the village are drawn again, up to 12 times, so that no plot is left bare for it.
-  Two villages may each have one, however close they are.
-- **Room between them.** The game may set houses wall to wall, which can shut a player in between them, so where two would touch, the smaller one is left
-  out as well. That costs one house in ten. A margin in the templates would do it too, but the church would then fit in fewer places.
+  vanilla's 34, as few places pass all of that. In 44 of 48 worlds there is a village within 3,300 blocks of the middle, and in 23 within 2,000.
+- **Which houses.** The pool `village/misthalin/houses` has 337 draws, with 49 for the church and 14 for nothing. That puts a church in
+  about 55% of villages (350 plans, 26.1.2), about as many as have a temple in vanilla's plains. A village has 14 houses on average, and vanilla's 16 on the
+  same ground.
+- **What is turned down, and when.** The game itself only asks whether the boxes of two pieces collide. Our pieces are a pool element of their own,
+  `wildycraft:village_piece` (`VillagePiece`), which asks `VillagePlan` whenever the game wants to try a piece somewhere. If the plan says no, the game tries the next
+  one right there. A piece that were taken out of a finished village would leave a bare plot, or a lane that leads nowhere. The plan turns down
+  - a house on ground that is too steep or too wet, or in front of which a lane would lie too high,
+  - a house with no free block between it and the next, as wall to wall they can shut a player in,
+  - a second church. Two villages may each have one, however close they are,
+  - a lane that is wet, too steep, or above or below another one at a cliff,
+  - a lane with plots of which none has room for the smallest house, or as deep as the game joins no more houses,
+  - a branch without room for all its arms,
+  - **a lane beside another.** Two lanes that go the same way have their middles 26 blocks or more apart. The smallest house is 11 blocks wide and a lane 7, so
+    closer than 18 no house fits between, and there were two roads side by side. Crossings that were joined straight to each other made those: their arms
+    started 9 to 14 blocks apart. Nine in ten villages had that, and none of 616 has it now.
+- **Ends.** `VillageEnds` takes off lanes at the end that got no house after all, and puts the closing piece where the last house is.
+- **Enough houses.** With fewer than six, all is drawn again, up to 4 times in all. That is rare: 1.03 times on average.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
   rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
   out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
@@ -154,8 +164,8 @@ mod looks for the pool `waystones:village/<name>/waystones` when it draws from a
 code also sees to it that no two of its village waystones are within 100 blocks. A waystone is never left out for its ground, and does not count as a house.
 
 That mod always adds one draw, whatever the pool's others add up to, so the size of our pool decides how much that is. Where a house has no room, the game tries
-the next piece that it drew, and that small building nearly always fits. Our houses are larger, so that comes up more often, and with 87 draws like vanilla's
-76% of our villages had a waystone. With 166 it is 55%, against 54% of vanilla's plains (some 300 plans each on the same ground, 26.1.2). Nothing in the code
+the next piece that it drew, and that small building nearly always fits. Our houses are larger and have to suit the ground, so that comes up more often, and with 87
+draws like vanilla's nearly every village would have a waystone. With 337 it is 55%, against 56% of vanilla's plains (some 300 plans each on the same ground, 26.1.2). Nothing in the code
 thins them out: off is still 0%, and set to put one in every village it is nearly all of them. Change the weights of all houses together to move that share.
 
 ## The villages of the Kharidian Desert
@@ -165,9 +175,13 @@ caves, and palm for the lamps and for boards over water. `tools/gielinor/desert_
 and waxed copper domes, with palm as the only wood. They differ from Misthalin's in this:
 
 - **Where.** In `kharidian_desert`, one place in every 24 x 24 chunks. Dunes and cliffs leave fewer places even enough, and with 28 chunks there were half as many on
-  as much land. In 24 of 48 worlds there is one within 3,300 blocks of the middle, and in 11 within 2,000.
-- **Cliffs.** `VillageSlopes` leaves out lanes and houses that the game has set above or below each other at a cliff.
-- **The sanctuary** is their church: a Gilded altar below a dome 15 blocks wide, in 54% of villages (110 in 48 worlds, 26.1.2), and its Monk.
+  as much land. In 27 of 48 worlds there is one within 3,300 blocks of the middle, and in 14 within 2,000.
+- **Dunes.** `VillagePlan` keeps lanes off cliffs, and a lane is hardly ever raised by more than 3 blocks, so it bends with the ground. Half of the houses used to be left out
+  afterwards, which gave ten in a village. Now it has 14, as in vanilla's desert on the same ground, along half as much lane.
+- **Steps of mud bricks.** Sandstone ones looked like gaps in the lane from afar. `VillageStyle` names them.
+- **Falling sand.** Sand fell near villages when their chunks were loaded. That was not their work: the game's lava lakes hollow out a room below the sand.
+  `FirmLakeFeature` turns the lowest loose block above it into stone or sandstone, for all lakes of Gielinor.
+- **The sanctuary** is their church: a Gilded altar below a dome 15 blocks wide, in 53% of villages (266 plans, 26.1.2), and its Monk.
 - **A camel** appears on the square, from vanilla's pool.
 - **Clothes.** The game looks up by biome what a villager wears that is born, and on 1.20.1 and 1.21.1 also a zombie villager that a structure brings.
   Lands that it does not know count as plains. The data map `villager_types` on NeoForge and `ForgeVillagers` on Forge name the desert and its oases.
@@ -178,8 +192,7 @@ which is why the templates are there twice. The processor list `zombie_kharidian
 leaves the lanterns off the lamps. In the sanctuary stands the Monk as a zombie, who does not despawn and can be cured. To do without such villages, leave
 the second square out of `town_centers` in `pools()` of `desert_village.py`.
 
-**Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 136 draws here: 48% of villages have one, and 46% of vanilla's desert on the same ground
-(794 and 956 plans). Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
+**Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 278 draws here: 46% of villages have one, as in vanilla's desert on the same ground. Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
 its own for vanilla's desert.
 
 ## Monster rooms

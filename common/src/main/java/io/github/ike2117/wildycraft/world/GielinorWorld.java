@@ -38,6 +38,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 
 /**
  * Gielinor, a dimension with its own terrain, biomes and 1.6.4 caves. Data files describe all of it; this registers the
@@ -65,6 +66,8 @@ public final class GielinorWorld {
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.PLACEMENT_MODIFIER_TYPE);
     private static final DeferredRegister<StructureType<?>> STRUCTURES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_TYPE);
+    private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
+            DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_POOL_ELEMENT);
     private static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES =
             DeferredRegister.create(WildycraftMod.MOD_ID, Registries.STRUCTURE_PIECE);
     private static final DeferredRegister<StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
@@ -96,6 +99,7 @@ public final class GielinorWorld {
         CARVERS.register("classic_cave", ClassicCaveCarver::new);
         CARVERS.register("classic_ravine", ClassicRavineCarver::new);
         FEATURES.register("crater_lava", CraterLavaFeature::new);
+        FEATURES.register("firm_lake", FirmLakeFeature::new);
         FEATURES.register("lava_river", LavaRiverFeature::new);
         FEATURES.register("lava_crack", LavaCrackFeature::new);
         FEATURES.register("war_craters", WarCratersFeature::new);
@@ -115,6 +119,7 @@ public final class GielinorWorld {
         PLACEMENTS.register("away_from_structures", () -> AwayFromStructuresFilter.TYPE);
         STRUCTURES.register("gielinor", () -> GielinorStructure.TYPE);
         STRUCTURES.register("village", () -> GielinorVillageStructure.TYPE);
+        POOL_ELEMENTS.register("village_piece", () -> VillagePiece.TYPE);
         STRUCTURES.register("lumbridge_castle", () -> LumbridgeCastleStructure.TYPE);
         STRUCTURES.register("lumbridge_bridge", () -> LumbridgeBridgeStructure.TYPE);
         STRUCTURE_PIECES.register("lumbridge_bridge", () -> LumbridgeBridgePiece.TYPE);
@@ -127,6 +132,7 @@ public final class GielinorWorld {
         FEATURES.register();
         PLACEMENTS.register();
         STRUCTURES.register();
+        POOL_ELEMENTS.register();
         STRUCTURE_PIECES.register();
         STRUCTURE_PLACEMENTS.register();
         PARTICLES.register();

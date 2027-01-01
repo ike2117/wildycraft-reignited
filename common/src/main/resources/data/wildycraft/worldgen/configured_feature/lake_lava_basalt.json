@@ -1,19 +1,24 @@
 {
-  "type": "minecraft:lake",
+  "type": "wildycraft:firm_lake",
   "config": {
-    "fluid": {
-      "type": "minecraft:simple_state_provider",
-      "state": {
-        "Name": "minecraft:lava",
-        "Properties": {
-          "level": "0"
+    "lake": {
+      "type": "minecraft:lake",
+      "config": {
+        "fluid": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:lava",
+            "Properties": {
+              "level": "0"
+            }
+          }
+        },
+        "barrier": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:basalt"
+          }
         }
-      }
-    },
-    "barrier": {
-      "type": "minecraft:simple_state_provider",
-      "state": {
-        "Name": "minecraft:basalt"
       }
     }
   }

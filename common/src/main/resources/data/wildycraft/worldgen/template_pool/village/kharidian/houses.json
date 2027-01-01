@@ -2,79 +2,79 @@
   "fallback": "wildycraft:village/kharidian/terminators",
   "elements": [
     {
-      "weight": 38,
+      "weight": 56,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/sanctuary",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 7,
+      "weight": 22,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/merchant",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 13,
+      "weight": 37,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/courtyard_house",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 8,
+      "weight": 26,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/smithy",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 12,
+      "weight": 35,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/spice_store",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 13,
+      "weight": 37,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/terrace_house",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 12,
+      "weight": 32,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/mason",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 17,
+      "weight": 20,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/houses/low_house",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
     },
     {
-      "weight": 16,
+      "weight": 13,
       "element": {
         "element_type": "minecraft:empty_pool_element"
       }

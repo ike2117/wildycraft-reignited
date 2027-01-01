@@ -13,17 +13,18 @@ import net.minecraft.world.level.block.Blocks;
  * pieces by. It has to match the land's module in tools/gielinor, such as desert_village.py.
  */
 enum VillageStyle implements StringRepresentable {
-    MISTHALIN("misthalin", "misthalin_village/houses/church", false,
+    MISTHALIN("misthalin", "misthalin_village/houses/church",
             new Ground(Blocks.COBBLESTONE, Blocks.DIRT),
             new Lane(List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT), List.of(Blocks.HAY_BLOCK, Blocks.BARREL), () -> Blocks.OAK_PLANKS),
             new Steps(Blocks.COBBLESTONE, Blocks.COBBLESTONE_STAIRS, Blocks.DIRT),
             new Lamp(Blocks.STONE_BRICK_WALL, () -> Blocks.OAK_FENCE, () -> Blocks.OAK_FENCE)),
     /** Sand would fall into any cave below it, so what lies below a building is always stone. */
-    KHARIDIAN("kharidian", "/houses/sanctuary", true,
+    KHARIDIAN("kharidian", "/houses/sanctuary",
             new Ground(Blocks.SANDSTONE, Blocks.SANDSTONE),
             new Lane(List.of(Blocks.DIRT_PATH, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE),
                     List.of(Blocks.HAY_BLOCK, Blocks.BARREL, Blocks.DECORATED_POT, Blocks.WATER_CAULDRON), () -> GielinorWood.PALM.planks.get()),
-            new Steps(Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE_STAIRS, Blocks.SANDSTONE),
+            // As brown as the track. Steps of sandstone look like the sand beside them, so on dunes a lane seemed to be in pieces.
+            new Steps(Blocks.MUD_BRICKS, Blocks.MUD_BRICK_STAIRS, Blocks.SANDSTONE),
             new Lamp(Blocks.CHISELED_SANDSTONE, () -> Blocks.SANDSTONE_WALL, () -> GielinorWood.PALM.fence.get()));
 
     /** What fills a hollow below a building's stone, and below its bare earth. */
@@ -46,16 +47,14 @@ enum VillageStyle implements StringRepresentable {
 
     private final String name;
     private final String onlyOnce;
-    private final boolean hasCliffs;
     private final Ground ground;
     private final Lane lane;
     private final Steps steps;
     private final Lamp lamp;
 
-    VillageStyle(String name, String onlyOnce, boolean hasCliffs, Ground ground, Lane lane, Steps steps, Lamp lamp) {
+    VillageStyle(String name, String onlyOnce, Ground ground, Lane lane, Steps steps, Lamp lamp) {
         this.name = name;
         this.onlyOnce = onlyOnce;
-        this.hasCliffs = hasCliffs;
         this.ground = ground;
         this.lane = lane;
         this.steps = steps;
@@ -65,14 +64,6 @@ enum VillageStyle implements StringRepresentable {
     /** The house with the altar, of which a village has one at most, by a part of the name that its piece prints. That is all that every version of the game tells. It also has to fit an abandoned one. */
     String onlyOnce() {
         return onlyOnce;
-    }
-
-    /**
-     * Whether its land has cliffs. Then {@link VillageSlopes} leaves out what does not suit them, and nothing of one lane is left standing on another that the
-     * game has set above it. Misthalin's villages are rarely that steep, and stay as they were before this was known.
-     */
-    boolean hasCliffs() {
-        return hasCliffs;
     }
 
     Ground ground() {

@@ -43,9 +43,9 @@ import net.minecraft.world.phys.AABB;
 /** A village as the game builds it: its houses, its people, its chests and its church or sanctuary. */
 final class GielinorVillageServer {
     /** This world has villages with a church and with a sanctuary, with the mod Waystones and without it, which draws other houses. The closest of those to the middle is taken. */
-    static final long WORLD = 7;
-    /** This one has an abandoned village with a sanctuary close to the middle, which the test of all plans tells. */
-    static final long LOST_WORLD = 21;
+    static final long WORLD = 3;
+    /** This one has an abandoned village with a sanctuary some 2,200 blocks from the middle. They are rare: 8 of the worlds 0 to 299 have one within 3,600. */
+    static final long LOST_WORLD = 105;
     /** From the middle to its farthest house. */
     private static final int REACH = 100;
     private static final double LIT = 3.5;

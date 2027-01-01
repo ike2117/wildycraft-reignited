@@ -347,7 +347,7 @@ Fossil Islands are joined to no other land and have three large parts, which mix
 each of these and that the tar swamp is wet, and `gielinor.tar_stays` that its water is enclosed.
 `gielinor.steady_seeds` checks that no feature has moved in the order that its seed depends on. If it fails after a new feature, the other
 lands of every world have changed: give the feature a place where it moves no other, and only then add it to the list in the test.
-`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, and about every other one has a church, but none has two. It
+`gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
 of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
@@ -407,10 +407,10 @@ groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go th
 `gielinor.kharidian_village_plans`, `kharidian_village_lanes`, `kharidian_sanctuary_monk` and `kharidian_villages` check the same of the villages of the Kharidian Desert, with the tag `kharidian-village`.
 `VillageKind` says what differs. Those villages also have a camel, and all their villagers wear what those of a desert do. Four are walked instead of three, as dunes and cliffs are what
 goes wrong there: no step may be too high, and no house may be shut in by a raised lane. In the pictures `kharidian_village-….png` awnings should have their banners, lanes should go up in steps
-of sandstone, and no lane should climb a cliff.
+of mud bricks, and no lane should climb a cliff.
 `gielinor.kharidian_abandoned_village` looks at one of the few villages with zombies in a world that has one close by (`GielinorVillageServer.LOST_WORLD`): no villager, golem, door or
-light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed that
-`gielinor.kharidian_village_plans` notes as having one. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
+light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed. `gielinor.kharidian_village_plans`
+notes those that have one, but only eight in 300 have one with a sanctuary this close, so raise its `SEEDS` for a while. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

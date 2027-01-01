@@ -4,7 +4,7 @@
     {
       "weight": 2,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/terminators/terminator_01",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"
@@ -13,7 +13,7 @@
     {
       "weight": 1,
       "element": {
-        "element_type": "minecraft:single_pool_element",
+        "element_type": "wildycraft:village_piece",
         "location": "wildycraft:kharidian_village/zombie/terminators/terminator_02",
         "projection": "terrain_matching",
         "processors": "wildycraft:street_kharidian"

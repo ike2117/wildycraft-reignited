@@ -44,6 +44,10 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
     private static final String ZOMBIE = "zombie/";
     /** What the Waystones mod adds, which is no house. */
     static final String WAYSTONE = "waystone";
+    /** A piece of a lane that is at least so long goes straight on. */
+    private static final int STRAIGHT = 13;
+    /** From the middle of a lane to that of the next: the smallest house and the two halves of the lanes have room there. */
+    private static final int LANES_APART = 18;
     /** Squares of their grid to each side of the middle in which one is looked for. */
     private static final int SQUARES = 16;
 
@@ -159,6 +163,41 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
             others.add(house.piece());
         }
         return found;
+    }
+
+    /**
+     * Lanes that are in the way of something: in one box with another lane or a building, however high those are, as all come to lie on the same ground. Or two that
+     * run side by side with no room for a house between them, as the game's own villages have them.
+     */
+    List<String> crowded() {
+        List<PoolElementStructurePiece> lanes = lanes();
+        List<PoolElementStructurePiece> others = new ArrayList<>(houses().stream().map(House::piece).toList());
+        others.add(square().piece());
+        List<String> found = new ArrayList<>();
+        for (PoolElementStructurePiece lane : lanes) {
+            BoundingBox box = lane.getBoundingBox();
+            others.stream().map(StructurePiece::getBoundingBox).filter(other -> box.intersects(other.minX(), other.minZ(), other.maxX(), other.maxZ()))
+                    .forEach(other -> found.add(name(lane) + " at " + box.getCenter().toShortString() + " is in what is at " + other.getCenter().toShortString()));
+            others.stream().filter(other -> isBeside(box, other.getBoundingBox()) && !isHouse(other))
+                    .forEach(other -> found.add(name(lane) + " at " + box.getCenter().toShortString() + " runs beside " + name(other) + " at " + other.getBoundingBox().getCenter().toShortString()));
+            others.add(lane);
+        }
+        return found;
+    }
+
+    private static boolean isHouse(PoolElementStructurePiece piece) {
+        return name(piece).startsWith("houses/") || name(piece).startsWith("town_centers/");
+    }
+
+    /** Whether two straight pieces of lanes go the same way next to each other. */
+    private static boolean isBeside(BoundingBox one, BoundingBox other) {
+        boolean isAlongX = one.getXSpan() > one.getZSpan();
+        if (Math.max(one.getXSpan(), one.getZSpan()) < STRAIGHT || Math.max(other.getXSpan(), other.getZSpan()) < STRAIGHT || isAlongX != other.getXSpan() > other.getZSpan()) {
+            return false;
+        }
+        int apart = Math.abs(isAlongX ? one.getCenter().getZ() - other.getCenter().getZ() : one.getCenter().getX() - other.getCenter().getX());
+        int along = isAlongX ? Math.min(one.maxX(), other.maxX()) - Math.max(one.minX(), other.minX()) : Math.min(one.maxZ(), other.maxZ()) - Math.max(one.minZ(), other.minZ());
+        return apart > 0 && apart < LANES_APART && along >= 0;
     }
 
     /** Its church or sanctuary. */

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class GielinorVillageLook {
     /** A village of Misthalin close to the middle of this world has every kind of house, and one of the desert in the other. The tests of all plans note such worlds. */
-    static final long WORLD = 34;
+    static final long WORLD = 15;
     static final long DESERT_WORLD = 16;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;

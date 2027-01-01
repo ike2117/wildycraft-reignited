@@ -46,8 +46,8 @@ final class WaystonesVillageTests {
     /** What the pools of houses add up to without that mod: vanilla's of the plains and the desert, and ours of both. */
     private static final int PLAINS_DRAWS = 87;
     private static final int DESERT_DRAWS = 72;
-    private static final int MISTHALIN_DRAWS = 166;
-    private static final int KHARIDIAN_DRAWS = 136;
+    private static final int MISTHALIN_DRAWS = 337;
+    private static final int KHARIDIAN_DRAWS = 278;
     private static final int WORLDS = 12;
     /** The desert has fewer places for a village. */
     private static final int DESERT_WORLDS = 48;
@@ -57,9 +57,9 @@ final class WaystonesVillageTests {
     private static final int DRAWS = 12;
     private static final int QUICK_DRAWS = 6;
     /**
-     * How far the two shares may be apart. Of some 300 villages each, 55% of ours in Misthalin had one and 54% of vanilla's. That mod has one draw in either
-     * pool, so ours is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. In the desert it was 48% of
-     * 794 and 46% of 956. A normal run plans far fewer.
+     * How far the two shares may be apart. Of some 300 villages each, 55% of ours in Misthalin had one and 56% of vanilla's. That mod has one draw in either
+     * pool, so ours is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. In the desert it was 46% of
+     * both. A normal run plans far fewer.
      */
     private static final double APART = 0.2;
     private static final double NEARLY_ALL = 0.95;

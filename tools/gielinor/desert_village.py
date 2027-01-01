@@ -38,20 +38,20 @@ RESIDENTS = {
     ABANDONED: {"sanctuary": resident("minecraft:zombie_villager", "wildycraft:monk", PersistenceRequired=1)},
 }
 
-# As HOUSES_BY_NAME in misthalin_village.py, which explains the weights. These add up to 136 draws with NO_HOUSE: one more for a waystone puts one in 48% of
-# 794 planned villages, and in 46% of 956 of vanilla's desert on the same ground. With 166 as in Misthalin it was 41% of 264. The
-# sanctuary has more of them than a church, as a building of its size is more often left out on dunes. So a good half of the villages have one, as in Misthalin.
+# As HOUSES_BY_NAME in misthalin_village.py, which explains the weights. These add up to 278 draws with NO_HOUSE: one more for a waystone puts one in 46% of
+# the villages, as in vanilla's desert on the same ground. The sanctuary has a larger share of them than the church, as dunes less often suit a building of its
+# size. So a good half of the villages have one, as in Misthalin.
 HOUSES_BY_NAME = {
-    "sanctuary": (buildings.sanctuary, (-10, -11, 10, 12), 0, [], "sanctuary", 38),
-    "merchant": (buildings.merchant, (-6, -6, 6, 7), 0, [(0, 0, -1)], "merchant", 7),
-    "courtyard_house": (buildings.courtyard_house, (-6, -6, 6, 6), -1, [(-1, 0, -2)], "house", 13),
-    "smithy": (buildings.smithy, (-7, -6, 7, 6), 3, [(2, 0, 0)], "smithy", 8),
-    "spice_store": (buildings.spice_store, (-6, -7, 6, 7), -3, [(-2, 0, -3)], "granary", 12),
-    "terrace_house": (buildings.terrace_house, (-6, -6, 6, 6), -3, [(1, 0, -1)], "house", 13),
-    "mason": (buildings.mason, (-7, -7, 6, 6), -2, [(-2, 0, -2)], "house", 12),
-    "low_house": (buildings.low_house, (-5, -5, 5, 5), 0, [(0, 0, -1)], "house", 17),
+    "sanctuary": (buildings.sanctuary, (-10, -11, 10, 12), 0, [], "sanctuary", 56),
+    "merchant": (buildings.merchant, (-6, -6, 6, 7), 0, [(0, 0, -1)], "merchant", 22),
+    "courtyard_house": (buildings.courtyard_house, (-6, -6, 6, 6), -1, [(-1, 0, -2)], "house", 37),
+    "smithy": (buildings.smithy, (-7, -6, 7, 6), 3, [(2, 0, 0)], "smithy", 26),
+    "spice_store": (buildings.spice_store, (-6, -7, 6, 7), -3, [(-2, 0, -3)], "granary", 35),
+    "terrace_house": (buildings.terrace_house, (-6, -6, 6, 6), -3, [(1, 0, -1)], "house", 37),
+    "mason": (buildings.mason, (-7, -7, 6, 6), -2, [(-2, 0, -2)], "house", 32),
+    "low_house": (buildings.low_house, (-5, -5, 5, 5), 0, [(0, 0, -1)], "house", 20),
 }
-NO_HOUSE = 16
+NO_HOUSE = 13
 
 
 def cloth(name):
