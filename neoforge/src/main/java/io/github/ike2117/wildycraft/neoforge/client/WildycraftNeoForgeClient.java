@@ -5,6 +5,7 @@ import io.github.ike2117.wildycraft.client.WildycraftClient;
 import io.github.ike2117.wildycraft.client.equipment.ScytheClient;
 import io.github.ike2117.wildycraft.client.equipment.WeaponModelPack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheSlashRenderer;
+import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
 import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.client.world.DistantFog;
 import io.github.ike2117.wildycraft.client.world.DistantFogPass;
@@ -98,6 +99,8 @@ public final class WildycraftNeoForgeClient {
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> HomeTeleportClient.INSTANCE.submit(
                 event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
+        NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> AltarAnimations.INSTANCE.submit(
+                event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState));
         modEventBus.addListener((RegisterRenderPipelinesEvent event) -> {
             event.registerPipeline(DistantFogPass.HALF_PIPELINE);
             event.registerPipeline(DistantFogPass.PIPELINE);
@@ -189,6 +192,8 @@ public final class WildycraftNeoForgeClient {
         ScytheSlashRenderer.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), partialTick);
         HomeTeleportClient.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+                event.getCamera(), partialTick);
+        AltarAnimations.INSTANCE.renderWorld(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                 event.getCamera(), partialTick);
     }
     *///?}

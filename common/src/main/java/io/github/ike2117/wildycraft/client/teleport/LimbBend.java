@@ -1,5 +1,6 @@
 package io.github.ike2117.wildycraft.client.teleport;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import org.joml.Vector3f;
 public final class LimbBend {
     /** The front and back of a sharp bend would come out thinner than the limb. They are widened up to this much. */
     private static final float WIDEST = 1.28F;
+    private static final float PIXELS = 16;
     private static final int BLOCK_LIGHT = 0xFFFF;
     private static final int LIGHT_SHIFT = 4;
     /**
@@ -39,12 +41,12 @@ public final class LimbBend {
     }
 
     /** For a part without a joint. */
-    void straight() {
+    public void straight() {
         bend(Float.MAX_VALUE, 1, 0, 0);
     }
 
     /** Everything below {@code y} turns about the joint there: about y first, then about x. */
-    void bend(float y, float longer, float pitch, float yaw) {
+    public void bend(float y, float longer, float pitch, float yaw) {
         joint = y;
         stretch = longer;
         lower.rotationX(pitch).rotateY(yaw);
@@ -53,7 +55,7 @@ public final class LimbBend {
     }
 
     /** At least so much light from blocks, of 15, and how far the part is dissolved in white, from 0 to 1. */
-    void light(int least, float whiteness) {
+    public void light(int least, float whiteness) {
         glow = least << LIGHT_SHIFT;
         white = whiteness;
     }
@@ -64,6 +66,14 @@ public final class LimbBend {
 
     public int overlay(int packed) {
         return white <= 0 ? packed : OverlayTexture.pack(OverlayTexture.u(white), OverlayTexture.v(false));
+    }
+
+    /** Takes the stack, which is at the limb, along with what is below the joint: what a hand holds. */
+    public void follow(PoseStack stack) {
+        float y = joint * stretch / PIXELS;
+        stack.translate(0, y, 0);
+        stack.mulPose(lower);
+        stack.translate(0, -y, 0);
     }
 
     float joint() {

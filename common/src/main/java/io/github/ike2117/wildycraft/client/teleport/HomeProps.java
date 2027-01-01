@@ -1,6 +1,5 @@
 package io.github.ike2117.wildycraft.client.teleport;
 
-import io.github.ike2117.wildycraft.client.teleport.HomeFigure.Limb;
 import io.github.ike2117.wildycraft.client.teleport.HomeFigure.Pose;
 import org.joml.Vector3d;
 
@@ -62,7 +61,7 @@ final class HomeProps {
         canvas.face(a, b, c, d, part[0], part[1], part[2], part[3]);
     }
 
-    private void chalk(Limb hand, double size) {
+    private void chalk(BentLimb hand, double size) {
         z.set(figure.chalkWay).mul(8 * size);
         x.set(figure.chalkWay).cross(hand.side).normalize().mul(1.7 * size);
         y.set(figure.chalkWay).cross(x).normalize().mul(1.7 * size);

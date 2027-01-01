@@ -2,6 +2,8 @@ package io.github.ike2117.wildycraft.mixin.client;
 
 //? if <26.1 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.ike2117.wildycraft.client.prayer.AltarAnimations;
+import io.github.ike2117.wildycraft.client.prayer.AltarPose;
 import io.github.ike2117.wildycraft.client.teleport.HomePose;
 import io.github.ike2117.wildycraft.client.teleport.HomeTeleportClient;
 import io.github.ike2117.wildycraft.equipment.TwoHanded;
@@ -11,6 +13,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,6 +29,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  ^/
 @Mixin(PlayerRenderer.class)
 abstract class PlayerRendererMixin {
+    @Unique
+    private final AltarPose wildycraft$altar = new AltarPose();
+
     @Inject(method = "getArmPose", at = @At("HEAD"), cancellable = true)
     private static void wildycraft$noOffHandPose(AbstractClientPlayer player, InteractionHand hand,
             CallbackInfoReturnable<HumanoidModel.ArmPose> cir) {
@@ -35,7 +41,7 @@ abstract class PlayerRendererMixin {
     }
 
     /^*
-     * Sits a player down who is in a home teleport. Invariant (1.20.1, 1.21.1): this gets the stack at the player's feet, on
+     * Sits a player down who is in a home teleport, and turns one towards the altar that they use. Invariant (1.20.1, 1.21.1): this gets the stack at the player's feet, on
      * 1.21.1 scaled, and only turns and moves the model from there. {@code ageInTicks} comes before the body's yaw and the partial tick.
      ^/
     //? if >=1.21 {
@@ -52,7 +58,10 @@ abstract class PlayerRendererMixin {
             home.applyRoot(stack, Mth.lerp(partial, player.xo, player.getX()), Mth.lerp(partial, player.yo, player.getY()),
                     Mth.lerp(partial, player.zo, player.getZ()));
             ci.cancel();
+            return;
         }
+        AltarAnimations.INSTANCE.sample(player, partial, wildycraft$altar);
+        wildycraft$altar.applyRoot(stack);
     }
 }
 *///?}

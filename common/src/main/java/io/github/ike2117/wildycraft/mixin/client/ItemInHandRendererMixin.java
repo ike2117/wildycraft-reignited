@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 //?} else {
 /*import net.minecraft.client.renderer.MultiBufferSource;
 *///?}
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +57,14 @@ abstract class ItemInHandRendererMixin {
             //?} else {
             /*float swing, ItemStack item, float equip, PoseStack stack, MultiBufferSource buffers, int light, CallbackInfo ci) {
             *///?}
+        AltarAnimations.INSTANCE.sample(player, partial, wildycraft$hand);
+        if (hand == InteractionHand.MAIN_HAND && wildycraft$hand.handsShow() && !player.isInvisible()) {
+            //? if >=26.1 {
+            wildycraft$gesture(player, stack, collector, wildycraft$hand.light(light));
+            //?} else {
+            /*wildycraft$gesture(player, stack, buffers, wildycraft$hand.light(light));
+            *///?}
+        }
         if (hand == InteractionHand.OFF_HAND && ScytheOfViturItem.isScythe(player.getMainHandItem())) {
             ci.cancel();
             return;
@@ -63,6 +72,7 @@ abstract class ItemInHandRendererMixin {
         if (RelicModels.whip(item)) {
             int side = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1 : -1;
             stack.pushPose();
+            wildycraft$hand.lowerHand(stack);
             // The fist goes up and back, then snaps down and forward ahead of the lash.
             float fist = RelicModels.fist(swing);
             stack.translate(side * RelicModels.flick(fist, .48F, .5F, .42F), RelicModels.flick(fist, -.495F, 0, -.36F),
@@ -96,9 +106,8 @@ abstract class ItemInHandRendererMixin {
             //?} else {
             /*float swing, ItemStack item, float equip, PoseStack stack, MultiBufferSource buffers, int light, CallbackInfo ci) {
             *///?}
-        AltarAnimations.INSTANCE.sample(player, partial, wildycraft$hand);
-        boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
-        wildycraft$hand.applyHand(stack, wildycraft$rotation, right ? 1 : -1);
+        // Sampled for this hand just before, at the head of the method.
+        wildycraft$hand.lowerHand(stack);
     }
 
     // Vanilla passes partial, pitch, swing and equip in that order. Its cooldown-driven equip drop would
@@ -151,20 +160,55 @@ abstract class ItemInHandRendererMixin {
         }
     }
 
+    /** Both arms in the altar gesture, in place of what the hands held. */
+    @Unique
+    //? if >=26.1 {
+    private void wildycraft$gesture(AbstractClientPlayer player, PoseStack stack, SubmitNodeCollector buffers, int light) {
+    //?} else {
+    /*private void wildycraft$gesture(AbstractClientPlayer player, PoseStack stack, MultiBufferSource buffers, int light) {
+    *///?}
+        for (int side = -1; side <= 1; side += 2) {
+            stack.pushPose();
+            wildycraft$hand.applyArm(stack, side);
+            wildycraft$arm(player, stack, buffers, light, side > 0);
+            stack.popPose();
+        }
+    }
+
+    /** Draws one bare or sleeved arm as it hangs from its shoulder. */
+    @Unique
+    //? if >=26.1 {
+    private static void wildycraft$arm(AbstractClientPlayer player, PoseStack stack, SubmitNodeCollector buffers, int light, boolean right) {
+        EntityRenderDispatcher renderers = Minecraft.getInstance().getEntityRenderDispatcher();
+        var renderer = renderers.getPlayerRenderer(player);
+        var skin = player.getSkin().body();
+        if (right) {
+            renderer.renderRightHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+        } else {
+            renderer.renderLeftHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        }
+    }
+    //?} else {
+    /*private static void wildycraft$arm(AbstractClientPlayer player, PoseStack stack, MultiBufferSource buffers, int light, boolean right) {
+        EntityRenderDispatcher renderers = Minecraft.getInstance().getEntityRenderDispatcher();
+        if (!(renderers.getRenderer(player) instanceof PlayerRenderer renderer)) {
+            return;
+        }
+        if (right) {
+            renderer.renderRightHand(stack, buffers, light, player);
+        } else {
+            renderer.renderLeftHand(stack, buffers, light, player);
+        }
+    }
+    *///?}
+
     @Unique
     private void wildycraft$arms(AbstractClientPlayer player, PoseStack stack,
             //? if >=26.1 {
             SubmitNodeCollector buffers, int light, int whipSide, float fist) {
-        Minecraft mc = Minecraft.getInstance();
-        var renderer = mc.getEntityRenderDispatcher().getPlayerRenderer(player);
-        var skin = player.getSkin().body();
-        //?} else {
-        /*MultiBufferSource buffers, int light, int whipSide, float fist) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
-            return;
-        }
-        *///?}
+            //?} else {
+            /*MultiBufferSource buffers, int light, int whipSide, float fist) {
+            *///?}
         int count = whipSide == 0 && wildycraft$scythe.reaching() ? 2 : 1;
         for (int i = 0; i < count; i++) {
             stack.pushPose();
@@ -176,19 +220,8 @@ abstract class ItemInHandRendererMixin {
                         RelicModels.flick(fist, .9F, 1, .5F), RelicModels.flick(fist, -.58F, .12F, -1)));
                 stack.translate(whipSide * .375F, -.595F, 0);
             }
-            if (whipSide == 0 ? (player.getMainArm() == HumanoidArm.RIGHT) == (i == 0) : whipSide > 0) {
-                //? if >=26.1 {
-                renderer.renderRightHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
-                //?} else {
-                /*renderer.renderRightHand(stack, buffers, light, player);
-                *///?}
-            } else {
-                //? if >=26.1 {
-                renderer.renderLeftHand(stack, buffers, light, skin.texturePath(), player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
-                //?} else {
-                /*renderer.renderLeftHand(stack, buffers, light, player);
-                *///?}
-            }
+            boolean right = whipSide == 0 ? (player.getMainArm() == HumanoidArm.RIGHT) == (i == 0) : whipSide > 0;
+            wildycraft$arm(player, stack, buffers, light, right);
             stack.popPose();
         }
     }
