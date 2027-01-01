@@ -1474,10 +1474,10 @@ class ServerClosure(unittest.TestCase):
         # Default (none): woods.other_mods expects no screenshots.
         none_sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="none")
         self.assertEqual(none_sel[0]["screenshots"], [])
-        # With planks or compat: woods.other_mods expects a picture of the altars and one of the plaster.
+        # With planks or compat: woods.other_mods expects a picture of the altars, one of the plaster and one of the windows.
         for mode in ("planks", "compat"):
             sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods=mode)
-            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png", "woods-other_mods_plaster.png"])
+            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png", "woods-other_mods_plaster.png", "woods-other_mods_windows.png"])
         # Waystones brings no planks.
         waystones = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="waystones")
         self.assertEqual(waystones[0]["screenshots"], [])

@@ -11,6 +11,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,12 +25,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The blocks that Gielinor's villages add and players craft: Timbered Plaster of every wood, and Star Windows. */
+/** The blocks that Gielinor's villages add and players craft: Timbered Plaster and Star Windows of every wood, and Star Windows of stone. */
 final class VillageBlockTests {
     private static final int GROUND = QaSuite.FLOOR;
     private static final BlockPos BENCH = new BlockPos(0, GROUND + 1, 3);
     private static final List<String> PLASTER = List.of("P/P", "/a/", "P/P");
+    private static final List<String> WINDOW = List.of("PlP", "lYl", "PlP");
     private static final String KIND = "_timbered_plaster";
+    private static final String STAR = "_star_window";
     /** The woods of vanilla's in the picture, below Gielinor's own. */
     private static final int PER_ROW = 12;
     private static final int WALL = 5;
@@ -39,7 +42,7 @@ final class VillageBlockTests {
 
     // ---- What they are ----
 
-    /** Planks of each wood make plaster of that wood, and mixed ones the oak one. All of them break, burn and drop as they should. */
+    /** Planks of each wood make plaster and windows of that wood, and mixed ones those of oak. All of them break, burn and drop as they should. */
     static void blocks(QaContext q) {
         List<String> woods = List.copyOf(VillageBlocks.timberedPlasters().keySet());
         //? if >=26.1 {
@@ -47,27 +50,58 @@ final class VillageBlockTests {
         //?} else {
         /*QaContext.equal(woods.size(), 18, "woods with Timbered Plaster");
         *///?}
+        QaContext.equal(List.copyOf(VillageBlocks.woodenStarWindows().keySet()), woods, "woods with a Star Window");
         q.server(() -> {
             for (String wood : woods) {
-                QaContext.equal(WoodSetTests.made(q, PLASTER, List.of(wood)), "4 wildycraft:" + wood + KIND, "made of planks of " + wood);
+                recipes(q, PLASTER, KIND, wood, woods);
+                recipes(q, WINDOW, STAR, wood, woods);
                 plaster(q, wood);
-                for (String other : woods) {
-                    if (!other.equals(wood)) {
-                        QaContext.equal(WoodSetTests.made(q, PLASTER, List.of(wood, other)), "4 wildycraft:oak" + KIND, "made of " + wood + " and " + other);
-                    }
-                }
+                woodenWindow(q, wood);
             }
             QaContext.equal(WoodSetTests.made(q, List.of("P/P", "/a/", "P/ "), List.of("willow", "oak")), "0 minecraft:air", "plaster without all planks");
-            window(q, "star_window", "stone_bricks");
-            window(q, "sandstone_star_window", "cut_sandstone");
+            window(q, "star_window", "stone_bricks", BlockTags.MINEABLE_WITH_PICKAXE);
+            window(q, "sandstone_star_window", "cut_sandstone", BlockTags.MINEABLE_WITH_PICKAXE);
         });
         q.note(woods.size() + " woods");
+    }
+
+    /** What planks of a wood make in a pattern, alone and mixed with each of the others. */
+    private static void recipes(QaContext q, List<String> pattern, String kind, String wood, List<String> woods) {
+        QaContext.equal(WoodSetTests.made(q, pattern, List.of(wood)), "4 wildycraft:" + wood + kind, "made of planks of " + wood);
+        for (String other : woods) {
+            if (!other.equals(wood)) {
+                QaContext.equal(WoodSetTests.made(q, pattern, List.of(wood, other)), "4 wildycraft:oak" + kind, "made of " + wood + " and " + other);
+            }
+        }
+    }
+
+    private static Block planks(String wood) {
+        return WoodSetTests.WOODS.contains(wood) ? QaItems.block(wood + "_planks") : QaItems.vanillaBlock(wood + "_planks");
+    }
+
+    /** Glass as the Star Windows of stone, in a frame that burns and breaks as wood. */
+    private static void woodenWindow(QaContext q, String wood) {
+        String name = wood + STAR;
+        Block block = QaItems.block(name);
+        BlockState state = block.defaultBlockState();
+        BlockState stone = QaItems.block("star_window").defaultBlockState();
+        BlockState like = planks(wood).defaultBlockState();
+        window(q, name, (WoodSetTests.WOODS.contains(wood) ? "wildycraft:" : "minecraft:") + wood + "_planks", BlockTags.MINEABLE_WITH_AXE);
+        QaContext.equal(block.builtInRegistryHolder().tags().map(QaCompat::id).collect(Collectors.toSet()),
+                QaItems.block("oak" + STAR).builtInRegistryHolder().tags().map(QaCompat::id).collect(Collectors.toSet()), "tags of " + name);
+        QaContext.check(!state.requiresCorrectToolForDrops(), name + " needs a tool");
+        QaContext.equal(state.getDestroySpeed(q.level(), BENCH), stone.getDestroySpeed(q.level(), BENCH), "how hard " + name + " is");
+        QaContext.check(state.getSoundType() == stone.getSoundType() && !state.canOcclude(), name + " is no glass");
+        QaContext.equal(state.getMapColor(q.level(), BENCH), like.getMapColor(q.level(), BENCH), "color of " + name + " on maps");
+        QaContext.equal(state.ignitedByLava(), like.ignitedByLava(), "whether lava lights " + name);
+        QaContext.equal(GielinorTreeTests.burns(q.level(), state), GielinorTreeTests.burns(q.level(), like), "whether fire eats " + name);
+        QaContext.equal(QaItems.burnTime(q, new ItemStack(block)), 0, "burn time of " + name);
     }
 
     private static void plaster(QaContext q, String wood) {
         String name = wood + KIND;
         Block block = QaItems.block(name);
-        Block planks = WoodSetTests.WOODS.contains(wood) ? QaItems.block(wood + "_planks") : QaItems.vanillaBlock(wood + "_planks");
+        Block planks = planks(wood);
         BlockState like = planks.defaultBlockState();
         BlockState state = block.defaultBlockState();
         QaContext.equal(state.getValue(TimberedPlasterBlock.PATTERN), Pattern.CROSS, "pattern of new " + name);
@@ -95,15 +129,15 @@ final class VillageBlockTests {
         return Block.getDrops(state, q.level(), BENCH, null, q.player(), ItemStack.EMPTY).stream().map(QaItems::label).toList();
     }
 
-    private static void window(QaContext q, String id, String frame) {
-        ItemStack corner = QaItems.vanilla(frame);
+    private static void window(QaContext q, String id, String frame, TagKey<Block> tool) {
+        ItemStack corner = frame.startsWith("wildycraft:") ? QaItems.stack(frame.substring(frame.indexOf(':') + 1)) : QaItems.vanilla(frame.substring(frame.indexOf(':') + 1));
         ItemStack blue = QaItems.vanilla("blue_stained_glass_pane");
         List<ItemStack> grid = List.of(corner, blue, corner, blue, QaItems.vanilla("yellow_stained_glass_pane"), blue, corner, blue, corner);
         QaContext.equal(QaItems.craftAll(q, 3, 3, grid).stream().map(QaItems::label).toList(), List.of("4 wildycraft:" + id), "windows of " + frame);
         Block block = QaItems.block(id);
         BlockState state = block.defaultBlockState();
         QaContext.equal(drops(q, state), List.of("1 wildycraft:" + id), "drops of " + id + " without Silk Touch");
-        QaContext.check(state.is(BlockTags.MINEABLE_WITH_PICKAXE), "a pickaxe does not dig " + id);
+        QaContext.check(state.is(tool), id + " is not in " + tool.location());
         for (Direction view : Direction.Plane.HORIZONTAL) {
             set(q, BENCH, Blocks.AIR.defaultBlockState());
             q.player().setYRot(view.toYRot());
@@ -205,6 +239,30 @@ final class VillageBlockTests {
         set(q, new BlockPos(right + 3, GROUND + 1, 3), window.setValue(StarWindowBlock.AXIS, Direction.Axis.Z));
     }
 
+    /** One window of each wood side by side from some place on, which is the left end for who looks at them. */
+    static void rowOfWindows(QaContext q, List<Block> windows, int left, int up, int z) {
+        for (int i = 0; i < windows.size(); i++) {
+            set(q, new BlockPos(left - i, GROUND + up, z), windows.get(i).defaultBlockState());
+        }
+    }
+
+    /** The windows of all woods in two rows, each on planks of its wood. */
+    private static void woodenWindows(QaContext q) {
+        List<String> names = List.copyOf(VillageBlocks.woodenStarWindows().keySet());
+        List<List<String>> rows = List.of(names.subList(0, names.size() / 2), names.subList(names.size() / 2, names.size()));
+        q.server(() -> {
+            for (int row = 0; row < rows.size(); row++) {
+                int up = 4 - 3 * row;
+                List<String> woods = rows.get(row);
+                for (int i = 0; i < woods.size(); i++) {
+                    set(q, new BlockPos(woods.size() / 2 - i, GROUND + up, WALL), planks(woods.get(i)).defaultBlockState());
+                }
+                rowOfWindows(q, woods.stream().map(wood -> QaItems.block(wood + STAR)).toList(), woods.size() / 2, up + 1, WALL);
+            }
+        });
+        WoodUseTests.picture(q, -0.6, 2.4, 0, "village-blocks_wooden_windows.png");
+    }
+
     /** All woods in all patterns, with windows beside them, and some blocks alone. */
     static void look(QaContext q) {
         List<String> names = List.copyOf(VillageBlocks.timberedPlasters().keySet());
@@ -238,6 +296,8 @@ final class VillageBlockTests {
                 windows(q, "sandstone_star_window", "cut_sandstone", -5);
             });
             WoodUseTests.picture(q, -0.6, 2, 15, "village-blocks_windows.png");
+            WoodUseTests.clear(q);
+            woodenWindows(q);
         } finally {
             WoodUseTests.clear(q);
             q.resetView();

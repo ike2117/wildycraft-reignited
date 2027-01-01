@@ -250,7 +250,8 @@ and `woods.recipes` crafts with every wood, also mixed with others. In the pictu
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
 `village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
 Windows, through which one should see the sky. `village-blocks_windows.png` has both Star Windows, the grey one and that of sandstone, in
-a wall of the block that frames them and alone.
+a wall of the block that frames them and alone. `village-blocks_wooden_windows.png` has the one of every wood on its planks, whose tones the
+frame should have.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
@@ -266,9 +267,9 @@ ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
     :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 ```
 
-Do this after a change to the altars, to Timbered Plaster or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+Do this after a change to the altars, to Timbered Plaster, to the wooden Star Windows or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
-and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and its own Star Window in `woods-other_mods_windows.png`, with the same glass as all. With `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
 `waystones.villages`, `waystones.kharidian_villages` and `waystones.fremennik_villages` count how many planned villages, and how many of vanilla's plains, desert or snow on the same ground, have a waystone with each
 setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands`,

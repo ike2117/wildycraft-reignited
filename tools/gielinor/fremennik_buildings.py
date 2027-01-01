@@ -3,8 +3,8 @@ boards, two round huts with pointed roofs, and a market of open tables. They are
 
 Each function draws one with its front to the south (+z) around its own middle; y 0 is the ground. fremennik_village.py says how much ground each has.
 """
-from fremennik_drawing import BACK, BARK, FIRE, STAVE, Blocks, less, screen
-from village_drawing import HUNG, LANTERN, log, rim, slab, stairs, star
+from fremennik_drawing import BACK, BARK, FIRE, STAVE, Blocks, less, screen, star
+from village_drawing import HUNG, LANTERN, log, rim, slab, stairs
 
 
 def square():

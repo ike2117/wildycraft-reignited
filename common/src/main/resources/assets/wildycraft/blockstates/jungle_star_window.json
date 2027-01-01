@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "wildycraft:block/jungle_star_window"
+    },
+    "axis=z": {
+      "model": "wildycraft:block/jungle_star_window",
+      "y": 90
+    }
+  }
+}

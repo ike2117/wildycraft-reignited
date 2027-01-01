@@ -9,6 +9,7 @@ import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import io.github.ike2117.wildycraft.prayer.PrayerPotions;
 import io.github.ike2117.wildycraft.prayer.WoodenAltars;
 import io.github.ike2117.wildycraft.world.block.GielinorWood;
+import io.github.ike2117.wildycraft.world.block.StarWindowBlock;
 import io.github.ike2117.wildycraft.world.block.TimberedPlasterBlock;
 import io.github.ike2117.wildycraft.world.block.VillageBlocks;
 import java.util.LinkedHashSet;
@@ -89,7 +90,7 @@ public final class WildycraftTab {
     }
 
     private static boolean isOfAnyWood(Block block) {
-        return block instanceof PrayerAltarBlock || block instanceof TimberedPlasterBlock;
+        return block instanceof PrayerAltarBlock || block instanceof TimberedPlasterBlock || block instanceof StarWindowBlock;
     }
 
     private static Set<String> names() {
@@ -123,6 +124,7 @@ public final class WildycraftTab {
         names.add("star_window");
         names.add("sandstone_star_window");
         VillageBlocks.timberedPlasters().keySet().forEach(wood -> names.add(wood + "_timbered_plaster"));
+        VillageBlocks.woodenStarWindows().keySet().forEach(wood -> names.add(wood + "_star_window"));
         return names;
     }
 

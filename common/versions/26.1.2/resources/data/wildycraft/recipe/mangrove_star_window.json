@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_star_window",
+  "key": {
+    "P": "minecraft:mangrove_planks",
+    "B": "minecraft:blue_stained_glass_pane",
+    "Y": "minecraft:yellow_stained_glass_pane"
+  },
+  "pattern": [
+    "PBP",
+    "BYB",
+    "PBP"
+  ],
+  "result": {
+    "id": "wildycraft:mangrove_star_window",
+    "count": 4
+  }
+}

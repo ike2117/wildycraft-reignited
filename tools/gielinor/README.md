@@ -18,7 +18,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `stones.py` | What Forinthry Cinder is smelted into, and the stairs, walls and so on of that. `ForinthryStone` in Java registers them |
 | `obelisk_blocks.py` | The five blocks of the Wilderness's obelisk, which drop nothing and have no recipes. `ObeliskBlocks` in Java registers them |
 | `obelisk_textures.py` | A script of its own that paints their textures. Run it after changing it: `generate.py` does not |
-| `village_blocks.py` | What villages are built with and players craft: Timbered Plaster of all woods, and Star Windows. `VillageBlocks` in Java registers them |
+| `village_blocks.py` | What villages are built with and players craft: Timbered Plaster and Star Windows of all woods, and Star Windows of stone. `VillageBlocks` in Java registers them |
 | `village_textures.py` | A script of its own that paints their textures, and the masks with which Every Compat recolors them. Run it after changing it |
 | `features.py` | Ores, lakes, springs, flowers and trees, and `STEPS`, the one order in which all biomes place features |
 | `structures.py` | Structures: templates, jigsaw pools, spacing, biome tags and chest loot. `GielinorStructure` in Java places them |
@@ -109,7 +109,7 @@ both go over into each other. `GielinorGround` has the heights.
   very first feature, and also does the edges of the chunks beside its own, or veins of ore would depend on their order.
 - Snow falls on a chunk before its neighbours have their trees. `SnowCover` moves it when a tree reaches over, and the feature
   `snow_drift` comes after `freeze_top_layer`, so that both leave the same snow.
-- A new wood goes into `WOODS` in `woods.py` and `GielinorWood.ALL`, which gives it its whole set, an altar and Timbered Plaster. It needs its
+- A new wood goes into `WOODS` in `woods.py` and `GielinorWood.ALL`, which gives it its whole set, an altar, Timbered Plaster and a Star Window. It needs its
   textures and names, and its tones in `village_textures.py`. New leaves go into `COMPOST` and `GielinorBlocks.LEAVES`.
 - `woods.py` can write vanilla's own files, with `minecraft` as the namespace. Compare them with those in Minecraft's jar after a change.
 - The blocks of `stones.py` are for builders and structures. They are not in `BLOCKS` in `blocks.py`, whose `ground` grows plants. A recipe is named after
@@ -122,7 +122,7 @@ both go over into each other. `GielinorGround` has the heights.
   Never name the pools of a land as vanilla does, such as `village/desert/`: that mod has its own by those names, which ours would replace.
 - `VILLAGER_TYPES` in `biomes.py` says what villagers that are born in a land wear. `ForgeVillagers` in Java says the same for 1.20.1, which has no file for it.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
-- A new wood of vanilla's goes into `VANILLA` in `woods.py` and `WoodenAltars.planks`, which gives it an altar and Timbered Plaster. It needs its
+- A new wood of vanilla's goes into `VANILLA` in `woods.py` and `WoodenAltars.planks`, which gives it an altar, Timbered Plaster and a Star Window. It needs its
   tones in `village_textures.py`. Until then its planks make those of oak.
 - No tree reaches farther than 7 blocks from its trunk, and a feature may not ask for
   a biome more than 12 blocks outside its chunk.

@@ -301,10 +301,12 @@ class GielinorData(unittest.TestCase):
         shared = ROOT / "common/src/main/resources"
         names = load(shared / "assets/wildycraft/lang/en_us.json")
         self.assertEqual(names["block_type.wildycraft.timbered_plaster"], "%s Timbered Plaster")
+        self.assertEqual(names["block_type.wildycraft.star_window"], "%s Star Window")
         used = set()
         for version, count in (("1.20.1", 18), ("1.21.1", 18), ("26.1.2", 19)):
             own, s = ROOT / ("common/versions/%s/resources" % version), "s" if version == "1.20.1" else ""
             plasters = ["%s_timbered_plaster" % wood for wood in village_blocks.plasters(version)]
+            framed = ["%s_star_window" % wood for wood in village_blocks.plasters(version)]
             self.assertEqual(len(set(plasters)), count)
 
             def find(path):
@@ -312,13 +314,17 @@ class GielinorData(unittest.TestCase):
                 return found
 
             for kind in ("block", "item"):
-                tag = load(own / ("data/wildycraft/tags/%s%s/timbered_plasters.json" % (kind, s)))
-                self.assertEqual(tag["values"], ["wildycraft:" + name for name in plasters])
-            self.assertIn("#wildycraft:timbered_plasters", load(own / ("data/minecraft/tags/block%s/mineable/axe.json" % s))["values"])
+                for tag, members in (("timbered_plasters", plasters), ("wooden_star_windows", framed)):
+                    values = load(own / ("data/wildycraft/tags/%s%s/%s.json" % (kind, s, tag)))["values"]
+                    self.assertEqual(values, ["wildycraft:" + name for name in members])
+            axes = load(own / ("data/minecraft/tags/block%s/mineable/axe.json" % s))["values"]
+            self.assertLessEqual({"#wildycraft:timbered_plasters", "#wildycraft:wooden_star_windows"}, set(axes))
+            kept = load(own / ("data/minecraft/tags/item%s/non_flammable_wood.json" % s))["values"]
+            self.assertLessEqual({"wildycraft:%s_star_window" % wood for wood in ("crimson", "warped", "charred")}, set(kept))
             dug = (own if s else shared) / ("data/minecraft/tags/block%s/mineable/pickaxe.json" % s)
             windows = ("star_window", "sandstone_star_window")
             self.assertLessEqual({"wildycraft:" + name for name in windows}, set(load(dug)["values"]))
-            for name in (*windows, *plasters):
+            for name in (*windows, *framed, *plasters):
                 self.assertIn("block.wildycraft." + name, names)
                 made = load(own / ("data/wildycraft/recipe%s/%s.json" % (s, name)))["result"]
                 self.assertEqual(made, {"item" if s else "id": "wildycraft:" + name, "count": 4})
@@ -331,12 +337,14 @@ class GielinorData(unittest.TestCase):
                     model = load(find("assets/wildycraft/models/block/%s.json" % look["model"].split("/")[1]))
                     for texture in model["textures"].values():
                         texture = texture["sprite"] if isinstance(texture, dict) else texture
+                        if texture.startswith("#"):
+                            continue
                         used.add(find("assets/wildycraft/textures/%s.png" % texture.split(":")[1]))
         import village_textures
         painted = set(village_textures.pictures())
         self.assertEqual(used, {path for path in painted if path.parent != village_textures.MASKS})
         there = {path for root in (shared, *(ROOT / ("common/versions/%s/resources" % version) for version in generate.VERSIONS))
-                 for path in root.rglob("*timbered_plaster*.png")}
+                 for pattern in ("*timbered_plaster*.png", "*star_window*.png") for path in root.rglob(pattern)}
         self.assertEqual(there - painted, set())
 
     def test_village_textures_are_painted(self):
@@ -407,7 +415,7 @@ class GielinorData(unittest.TestCase):
                          ["houses/" + name for name in ("church", "drover", "forge", "granary", "hearth", "low_cottage", "merchant", "weaver")]
                          + ["town_centers/market_square"])
         other = re.compile("(?<!dark_)(spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped|pale_oak|willow|yew|magic|maple|teak|mahogany)_"
-                           "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|button|pressure_plate)")
+                           "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|star_window|button|pressure_plate)")
         for name, (blocks, _) in made.items():
             for block in set(blocks.values()):
                 self.assertNotRegex(block, r"short_grass|iron_chain|copper_(lantern|chain|bars|chest)|_shelf|_frame\b|minecraft:(tuff|crafter|trial)", name)
@@ -499,7 +507,7 @@ class GielinorData(unittest.TestCase):
         self.assertEqual((sum(name.startswith("streets/") for name in made), sum(name.startswith("terminators/") for name in made)), (7, 2))
         known = {path.stem for path in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
         wood = re.compile("(oak|spruce|birch|jungle|acacia|mangrove|cherry|bamboo|crimson|warped|willow|yew|magic|maple|bleached|charred)_"
-                          "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|button|pressure_plate)")
+                          "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|star_window|button|pressure_plate)")
         for name, (blocks, _) in made.items():
             used = set(blocks.values())
             for block in used:
@@ -581,7 +589,7 @@ class GielinorData(unittest.TestCase):
         self.assertEqual((sum(name.startswith("streets/") for name in made), sum(name.startswith("terminators/") for name in made)), (7, 2))
         known = {path.stem for path in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
         wood = re.compile("(oak|birch|jungle|acacia|mangrove|cherry|bamboo|crimson|warped|willow|yew|magic|maple|palm|bleached|charred)_"
-                          "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|button|pressure_plate)")
+                          "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|star_window|button|pressure_plate)")
         for name, (blocks, _) in made.items():
             used = set(blocks.values())
             for block in used:

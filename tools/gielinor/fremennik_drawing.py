@@ -24,6 +24,11 @@ def screen(out):
     return trap(BACK[out], "bottom", True)
 
 
+def star(axis="x"):
+    """A Star Window framed with the same wood as all else."""
+    return "wildycraft:wood_star_window[axis=%s]" % axis
+
+
 def place(axis, t, s):
     """X and Z from how far something is along a ridge and aside of it."""
     return (s, t) if axis == "z" else (t, s)

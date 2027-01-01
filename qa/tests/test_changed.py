@@ -326,10 +326,13 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/world/block/StarWindowBlock.java",
             "common/src/main/java/io/github/ike2117/wildycraft/world/block/TimberedPlasterBlock.java",
             "common/src/main/java/io/github/ike2117/wildycraft/world/block/OtherPlanksTimberedPlasterRecipe.java",
+            "common/src/main/java/io/github/ike2117/wildycraft/world/block/OtherPlanksStarWindowRecipe.java",
             data + "recipes/oak_timbered_plaster.json",
             data + "recipes/star_window.json",
             data + "recipes/sandstone_star_window.json",
             data + "tags/blocks/timbered_plasters.json",
+            data + "recipes/spruce_star_window.json",
+            data + "tags/blocks/wooden_star_windows.json",
         ]
         for path in plain:
             sel = self.select([path])

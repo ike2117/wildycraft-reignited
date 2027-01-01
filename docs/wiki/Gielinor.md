@@ -114,8 +114,8 @@ fence gates, doors, trapdoors, signs, hanging signs, boats, boats with chests, s
 Minecraft 26.1.2 there are shelves, too. There are no buttons or pressure plates of them.
 
 The recipes are Minecraft's, starting with four planks from a log, and an axe strips the logs. The planks and logs also work in any
-recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) and
-[Timbered Plaster](#timbered-plaster-and-star-windows) of its own.
+recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars), and
+[Timbered Plaster and a Star Window](#timbered-plaster-and-star-windows) of its own.
 
 Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
 woods.
@@ -126,19 +126,22 @@ woods.
 
 ![A Star Window and a Sandstone Star Window, in walls and alone](images/star-windows.png)
 
+![A Star Window of every wood, on its planks](images/wooden-star-windows.png)
+
 | Block | How to make it |
 | --- | --- |
 | Timbered Plaster | 4 planks in the corners, 4 Sticks at the sides and Calcite in the middle make 4 |
 | Star Window | 4 Stone Bricks in the corners, 4 Blue Stained Glass Panes at the sides and a Yellow Stained Glass Pane in the middle make 4 |
 | Sandstone Star Window | The same with 4 Cut Sandstone in the corners |
+| Star Window of a wood | The same with 4 planks of that wood in the corners |
 
-- **Woods.** There is Timbered Plaster of each of Minecraft's woods and each of Gielinor's. Planks of other mods and mixed planks
-  make that of oak. If [Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of other mods get their own,
+- **Woods.** There is Timbered Plaster and a Star Window of each of Minecraft's woods and each of Gielinor's. Planks of other mods
+  and mixed planks make those of oak. If [Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of other mods get their own,
   too. You don't need it otherwise.
 - **Patterns.** Right-click placed Timbered Plaster with an axe to turn its brace: crossed, falling, rising, and crossed again.
   Each turn wears the axe a little. With a shield in your other hand you raise that instead.
-- **Fire.** Timbered Plaster burns if its planks do, so that of crimson, warped and charred wood does not.
-- **Windows.** A Star Window of either kind lets light through and stands across your view when you place it. It drops when you break it, without
+- **Fire.** Timbered Plaster and wooden Star Windows burn if their planks do, so those of crimson, warped and charred wood do not.
+- **Windows.** A Star Window of any kind lets light through and stands across your view when you place it. It drops when you break it, without
   Silk Touch.
 
 ### Forinthry Stone
@@ -332,7 +335,7 @@ points to the closest. In about one world in three there is none within 3,300 bl
   the spruce of the north, and nothing better than iron.
 - **Abandoned villages.** About one in fifty, as in the [desert](#kharidian-desert-villages): only zombie villagers, no doors, no
   lights, and plenty of cobwebs.
-- **What they are built with** is mostly Minecraft's. The windows with a star are [Star
+- **What they are built with** is mostly Minecraft's. The windows with a star are Spruce [Star
   Windows](#timbered-plaster-and-star-windows), which you can make yourself.
 - **Waystones.** With that mod they get its waystones, by the same rules as in Misthalin. Abandoned villages have none.
 

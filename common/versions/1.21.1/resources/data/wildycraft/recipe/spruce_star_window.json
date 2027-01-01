@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_star_window",
+  "key": {
+    "P": {
+      "item": "minecraft:spruce_planks"
+    },
+    "B": {
+      "item": "minecraft:blue_stained_glass_pane"
+    },
+    "Y": {
+      "item": "minecraft:yellow_stained_glass_pane"
+    }
+  },
+  "pattern": [
+    "PBP",
+    "BYB",
+    "PBP"
+  ],
+  "result": {
+    "id": "wildycraft:spruce_star_window",
+    "count": 4
+  }
+}

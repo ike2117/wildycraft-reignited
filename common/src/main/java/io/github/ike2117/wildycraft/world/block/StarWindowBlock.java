@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Leaded glass with a golden star in a frame of stone, half a block thick. It stands along an axis, across the view of who sets it. */
+/** Leaded glass with a golden star in a frame of stone or wood, half a block thick. It stands along an axis, across the view of who sets it. */
 public final class StarWindowBlock extends Block {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     private static final VoxelShape ALONG_X = Block.box(0, 0, 4, 16, 16, 12);

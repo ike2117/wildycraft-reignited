@@ -620,7 +620,8 @@
       "screenshots": [],
       "other_woods_screenshots": [
         "woods-other_mods.png",
-        "woods-other_mods_plaster.png"
+        "woods-other_mods_plaster.png",
+        "woods-other_mods_windows.png"
       ]
     },
     {
@@ -681,7 +682,8 @@
       "screenshots": [
         "village-blocks.png",
         "village-blocks_alone.png",
-        "village-blocks_windows.png"
+        "village-blocks_windows.png",
+        "village-blocks_wooden_windows.png"
       ],
       "only_with_pictures": true
     },
