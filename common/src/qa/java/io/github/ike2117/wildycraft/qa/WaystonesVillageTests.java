@@ -3,7 +3,6 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.compat.VillageWaystones;
 import io.github.ike2117.wildycraft.mixin.StructureTemplatePoolAccessor;
-import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,25 +34,32 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The waystones that the Waystones mod adds to villages: with each of its settings, those of Misthalin have to get them just as vanilla's do. A normal
+ * The waystones that the Waystones mod adds to villages: with each of its settings, those of Gielinor have to get them just as vanilla's do. A normal
  * run has no such mod, so there these only check that no village has any.
  */
 final class WaystonesVillageTests {
     /** One that no other test uses: the village must not be there already, built with another setting of that mod. */
     static final long WORLD = 39;
-    private static final String PLAINS = "minecraft:village/plains/houses";
-    private static final String MISTHALIN = WildycraftMod.MOD_ID + ":village/misthalin/houses";
     private static final String REGULAR = "REGULAR";
     private static final String FREQUENT = "FREQUENT";
     private static final String DISABLED = "DISABLED";
+    /** What the pools of houses add up to without that mod: vanilla's of the plains and the desert, and ours of both. */
+    private static final int PLAINS_DRAWS = 87;
+    private static final int DESERT_DRAWS = 72;
+    private static final int MISTHALIN_DRAWS = 166;
+    private static final int KHARIDIAN_DRAWS = 136;
     private static final int WORLDS = 12;
+    /** The desert has fewer places for a village. */
+    private static final int DESERT_WORLDS = 48;
+    private static final int FEWEST_PLACES = 12;
     private static final int SQUARES = 6;
     /** How often each place is drawn again, with other pieces each time. */
     private static final int DRAWS = 12;
     private static final int QUICK_DRAWS = 6;
     /**
-     * How far the two shares may be apart. Of some 300 villages each, 55% of ours had one and 54% of vanilla's. That mod has one draw in either pool, so ours
-     * is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. A normal run plans far fewer villages.
+     * How far the two shares may be apart. Of some 300 villages each, 55% of ours in Misthalin had one and 54% of vanilla's. That mod has one draw in either
+     * pool, so ours is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. In the desert it was 48% of
+     * 794 and 46% of 956. A normal run plans far fewer.
      */
     private static final double APART = 0.2;
     private static final double NEARLY_ALL = 0.95;
@@ -65,11 +71,11 @@ final class WaystonesVillageTests {
     private record Place(RandomState state, ChunkPos chunk) {
     }
 
-    /** Of villages at the same places: all of ours and of vanilla's, those that have a waystone, and how many of those have more. */
-    private record Shares(int ours, int oursWith, int oursMore, int theirs, int theirsWith, int theirsMore) {
+    /** Of villages with people at the same places: all of ours and of vanilla's, those that have a waystone, and how many of those have more. Then how many more are abandoned. */
+    private record Shares(int ours, int oursWith, int oursMore, int theirs, int theirsWith, int theirsMore, int oursLost, int theirsLost) {
         Shares plus(Shares other) {
             return new Shares(ours + other.ours, oursWith + other.oursWith, oursMore + other.oursMore, theirs + other.theirs,
-                    theirsWith + other.theirsWith, theirsMore + other.theirsMore);
+                    theirsWith + other.theirsWith, theirsMore + other.theirsMore, oursLost + other.oursLost, theirsLost + other.theirsLost);
         }
 
         double our() {
@@ -80,9 +86,9 @@ final class WaystonesVillageTests {
             return (double) theirsWith / theirs;
         }
 
-        String text() {
-            return String.format(Locale.ROOT, "%d of %d villages in Misthalin have a waystone (%.1f%%), %d more than one, and %d of %d of vanilla's plains (%.1f%%), %d more than one",
-                    oursWith, ours, 100 * our(), oursMore, theirsWith, theirs, 100 * their(), theirsMore);
+        String text(VillageKind kind) {
+            return String.format(Locale.ROOT, "%s: %d of %d villages have a waystone (%.1f%%), %d more than one, and %d of %d of vanilla's (%.1f%%), %d more than one. Besides, %d of ours and %d of vanilla's are abandoned", kind,
+                    oursWith, ours, 100 * our(), oursMore, theirsWith, theirs, 100 * their(), theirsMore, oursLost, theirsLost);
         }
     }
 
@@ -90,6 +96,16 @@ final class WaystonesVillageTests {
     }
 
     // ---- The pools ----
+
+    /** The houses of our villages of a land. */
+    private static String ours(VillageKind kind) {
+        return WildycraftMod.MOD_ID + ":village/" + kind.id.replace("_village", "") + "/houses";
+    }
+
+    /** Those of vanilla's that are most like them, whose folder is named as what their villagers wear. */
+    private static String vanilla(VillageKind kind) {
+        return kind.villagers.replace("minecraft:", "minecraft:village/") + "/houses";
+    }
 
     private static StructureTemplatePoolAccessor pool(ServerLevel level, String id) {
         //? if >=26.1 {
@@ -121,7 +137,7 @@ final class WaystonesVillageTests {
 
     /** As if a server had just started with a setting. */
     private static void start(ServerLevel level, String setting) throws ReflectiveOperationException {
-        for (String id : List.of(PLAINS, MISTHALIN)) {
+        for (String id : Stream.of(VillageKind.values()).flatMap(kind -> Stream.of(ours(kind), vanilla(kind))).toList()) {
             StructureTemplatePoolAccessor pool = pool(level, id);
             pool.wildycraft$getTemplates().removeIf(VillageWaystones::isWaystone);
             pool.wildycraft$setRawTemplates(pool.wildycraft$getRawTemplates().stream().filter(each -> !VillageWaystones.isWaystone(each.getFirst())).toList());
@@ -135,82 +151,107 @@ final class WaystonesVillageTests {
 
     // ---- How many villages have one ----
 
-    static void settings(QaContext q) {
+    static void misthalinSettings(QaContext q) {
+        settings(q, VillageKind.MISTHALIN, WORLDS);
+    }
+
+    static void kharidianSettings(QaContext q) {
+        settings(q, VillageKind.KHARIDIAN, DESERT_WORLDS);
+    }
+
+    private static void settings(QaContext q, VillageKind kind, int worlds) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        String expected = QaWaystones.present() ? "1 of 167" : "0 of 166";
-        QaContext.equal(q.server(() -> draws(level, PLAINS)), QaWaystones.present() ? "1 of 88" : "0 of 87", "the draws for a waystone in vanilla's plains");
-        QaContext.equal(q.server(() -> draws(level, MISTHALIN)), expected, "the draws for a waystone in Misthalin of a server that has started");
         q.server(() -> GielinorVillage.prepare(level));
-        List<Place> places = places(q, level);
-        q.note(places.size() + " places in " + WORLDS + " worlds");
+        q.server(() -> areDrawn(level));
+        List<Place> places = places(q, level, kind, worlds);
+        q.note(places.size() + " places in " + worlds + " worlds");
         if (!QaWaystones.present()) {
-            Shares none = shares(q, level, places, 1);
-            QaContext.equal(none.oursWith() + none.theirsWith(), 0, "villages with a waystone");
+            hasNone(q, level, kind, places);
             q.note("without Waystones, no village has one");
             return;
         }
-        Shares regular = shares(q, level, places, q.spec.exhaustive() ? DRAWS : QUICK_DRAWS);
-        q.note("regular: " + regular.text());
+        Shares regular = shares(q, level, kind, places, q.spec.exhaustive() ? DRAWS : QUICK_DRAWS);
+        q.note("regular, " + regular.text(kind));
         QaContext.check(regular.oursWith() > 0 && regular.oursWith() < regular.ours() && Math.abs(regular.our() - regular.their()) < APART,
-                "not much like in vanilla's villages: " + regular.text());
+                "not much like in vanilla's villages, " + regular.text(kind));
         try {
             q.server(() -> start(level, FREQUENT));
-            Shares frequent = shares(q, level, places, 1);
-            q.note("frequent: " + frequent.text());
-            QaContext.check(frequent.our() >= NEARLY_ALL, "not in every village: " + frequent.text());
+            Shares frequent = shares(q, level, kind, places, 1);
+            q.note("frequent, " + frequent.text(kind));
+            QaContext.check(frequent.our() >= NEARLY_ALL, "not in every village, " + frequent.text(kind));
             q.server(() -> start(level, DISABLED));
-            Shares disabled = shares(q, level, places, 1);
-            q.note("disabled: " + disabled.text());
-            QaContext.equal(disabled.oursWith() + disabled.theirsWith(), 0, "villages with a waystone although that is off");
+            hasNone(q, level, kind, places);
         } finally {
             q.server(() -> start(level, REGULAR));
         }
-        QaContext.equal(q.server(() -> draws(level, MISTHALIN)), expected, "the draws for a waystone with the usual setting");
+        q.server(() -> areDrawn(level));
+    }
+
+    private static void hasNone(QaContext q, ServerLevel level, VillageKind kind, List<Place> places) {
+        Shares none = shares(q, level, kind, places, 1);
+        q.note("none, " + none.text(kind));
+        QaContext.equal(none.oursWith() + none.theirsWith(), 0, "villages with a waystone");
+    }
+
+    /** How often a waystone is drawn on a server that has started with the usual setting. */
+    private static void areDrawn(ServerLevel level) {
+        int added = QaWaystones.present() ? 1 : 0;
+        for (VillageKind kind : VillageKind.values()) {
+            int vanilla = kind == VillageKind.KHARIDIAN ? DESERT_DRAWS : PLAINS_DRAWS;
+            QaContext.equal(draws(level, vanilla(kind)), added + " of " + (vanilla + added), "the draws for a waystone in " + vanilla(kind));
+            int ours = kind == VillageKind.KHARIDIAN ? KHARIDIAN_DRAWS : MISTHALIN_DRAWS;
+            QaContext.equal(draws(level, ours(kind)), added + " of " + (ours + added), "the draws for a waystone in " + ours(kind));
+        }
     }
 
     /** Where villages are in some worlds. */
-    private static List<Place> places(QaContext q, ServerLevel level) {
+    private static List<Place> places(QaContext q, ServerLevel level, VillageKind kind, int number) {
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);
         List<Place> places = new ArrayList<>();
-        QaWork.inOrder(q, LongStream.range(0, WORLDS).boxed().toList(), seed -> places(level, worlds.apply(seed), seed), places::addAll);
-        QaContext.check(places.size() >= WORLDS, "only " + places.size() + " places");
+        QaWork.inOrder(q, LongStream.range(0, number).boxed().toList(), seed -> places(level, worlds.apply(seed), seed, kind), places::addAll);
+        QaContext.check(places.size() >= FEWEST_PLACES, "only " + places.size() + " places");
         return places;
     }
 
-    private static List<Place> places(ServerLevel level, RandomState state, long seed) {
-        RandomSpreadStructurePlacement placement = GielinorVillage.placement(level, VillageKind.MISTHALIN);
+    private static List<Place> places(ServerLevel level, RandomState state, long seed, VillageKind kind) {
+        RandomSpreadStructurePlacement placement = GielinorVillage.placement(level, kind);
         List<Place> found = new ArrayList<>();
         for (int i = 0; i < 4 * SQUARES * SQUARES; i++) {
             ChunkPos chunk = placement.getPotentialStructureChunk(seed, (i % (2 * SQUARES) - SQUARES) * placement.spacing(), (i / (2 * SQUARES) - SQUARES) * placement.spacing());
-            boolean isPlains = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == GielinorBiome.MISTHALIN_PLAINS;
-            if (isPlains && GielinorVillage.plan(level, state, seed, chunk, VillageKind.MISTHALIN) != null) {
+            boolean isInLand = GielinorMap.biome(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), state.sampler()) == kind.land;
+            if (isInLand && GielinorVillage.plan(level, state, seed, chunk, kind) != null) {
                 found.add(new Place(state, chunk));
             }
         }
         return found;
     }
 
-    private static Shares shares(QaContext q, ServerLevel level, List<Place> places, int draws) {
+    private static Shares shares(QaContext q, ServerLevel level, VillageKind kind, List<Place> places, int draws) {
         List<Shares> all = new ArrayList<>();
-        QaWork.inOrder(q, places, place -> shares(level, place, draws), all::add);
-        return all.stream().reduce(new Shares(0, 0, 0, 0, 0, 0), Shares::plus);
+        QaWork.inOrder(q, places, place -> shares(level, kind, place, draws), all::add);
+        return all.stream().reduce(new Shares(0, 0, 0, 0, 0, 0, 0, 0), Shares::plus);
     }
 
-    /** The land stays the same, and the pieces are drawn with other seeds. */
-    private static Shares shares(ServerLevel level, Place place, int draws) {
+    /** The land stays the same, and the pieces are drawn with other seeds. Abandoned villages never have a waystone, and do not count. */
+    private static Shares shares(ServerLevel level, VillageKind kind, Place place, int draws) {
         List<Integer> ours = new ArrayList<>();
         List<Integer> theirs = new ArrayList<>();
+        int oursLost = 0;
+        int theirsLost = 0;
         for (int draw = 0; draw < draws; draw++) {
-            GielinorVillage village = GielinorVillage.plan(level, place.state(), draw, place.chunk(), VillageKind.MISTHALIN);
-            GielinorVillage other = GielinorVillage.vanilla(level, place.state(), draw, place.chunk(), VillageKind.MISTHALIN);
-            if (village != null) {
+            GielinorVillage village = GielinorVillage.plan(level, place.state(), draw, place.chunk(), kind);
+            GielinorVillage other = GielinorVillage.vanilla(level, place.state(), draw, place.chunk(), kind);
+            QaContext.check(village == null || !village.isAbandoned() || village.waystones().isEmpty(), "an abandoned village has a waystone");
+            oursLost += village != null && village.isAbandoned() ? 1 : 0;
+            theirsLost += other != null && other.isAbandoned() ? 1 : 0;
+            if (village != null && !village.isAbandoned()) {
                 ours.add(village.waystones().size());
             }
-            if (other != null) {
+            if (other != null && !other.isAbandoned()) {
                 theirs.add(other.waystones().size());
             }
         }
-        return new Shares(ours.size(), count(ours, 1), count(ours, 2), theirs.size(), count(theirs, 1), count(theirs, 2));
+        return new Shares(ours.size(), count(ours, 1), count(ours, 2), theirs.size(), count(theirs, 1), count(theirs, 2), oursLost, theirsLost);
     }
 
     private static int count(List<Integer> waystones, int least) {
@@ -220,18 +261,27 @@ final class WaystonesVillageTests {
     // ---- One that stands ----
 
     /** The game builds the village that is closest to the middle, with the setting that puts a waystone in each. */
-    static void stands(QaContext q) {
+    static void misthalin(QaContext q) {
+        stands(q, VillageKind.MISTHALIN, "waystones-village", "waystones:");
+    }
+
+    /** That of the desert is called sandy_waystone, and sandstone_waystone since 26.1. */
+    static void kharidian(QaContext q) {
+        stands(q, VillageKind.KHARIDIAN, "waystones-kharidian_village", "waystones:sand");
+    }
+
+    private static void stands(QaContext q, VillageKind kind, String picture, String block) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         if (!QaWaystones.present()) {
-            try (GielinorChunks chunks = GielinorChunks.finished(q, village(q, level).spot(), REACH)) {
-                QaContext.equal(q.server(() -> stones(level, village(q, level))), List.of(), "blocks of Waystones");
+            try (GielinorChunks chunks = GielinorChunks.finished(q, village(q, level, kind).spot(), REACH)) {
+                QaContext.equal(q.server(() -> stones(level, village(q, level, kind))), List.of(), "blocks of Waystones");
             }
             q.note("without Waystones, the village has none");
             return;
         }
         try {
             q.server(() -> QaWaystones.villages(FREQUENT));
-            GielinorVillage village = village(q, level);
+            GielinorVillage village = village(q, level, kind);
             QaContext.check(!village.waystones().isEmpty(), "no waystone is planned");
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
@@ -240,12 +290,12 @@ final class WaystonesVillageTests {
                 List<PoolElementStructurePiece> built = q.server(() -> built(level, village));
                 q.note(built.size() + " of " + village.waystones().size() + " waystones that were drawn for the village at " + village.spot() + " are built");
                 try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
-                    look(q, visit, built.get(0), "waystones-village_far.png", new Vec3(-9, 11, -15));
-                    look(q, visit, built.get(0), "waystones-village.png", new Vec3(-1.5, 4.5, -5));
+                    look(q, visit, built.get(0), picture + "_far.png", new Vec3(-9, 11, -15));
+                    look(q, visit, built.get(0), picture + ".png", new Vec3(-1.5, 4.5, -5));
                     // They only are once their chunk ticks, for which older versions of the game need a player in the dimension.
                     q.waitServer("the waystones to be ready", 100, () -> built.stream().allMatch(piece -> isValid(level, stone(piece))));
                 }
-                q.server(() -> works(q, level, village, built));
+                q.server(() -> works(q, level, village, built, block));
             }
         } finally {
             q.server(() -> QaWaystones.villages(REGULAR));
@@ -253,8 +303,8 @@ final class WaystonesVillageTests {
         }
     }
 
-    private static GielinorVillage village(QaContext q, ServerLevel level) {
-        return q.server(() -> GielinorVillage.closest(level, VillageKind.MISTHALIN, any -> true));
+    private static GielinorVillage village(QaContext q, ServerLevel level, VillageKind kind) {
+        return q.server(() -> GielinorVillage.closest(level, kind, found -> !found.isAbandoned()));
     }
 
     /** From a place in the plan of that mod's building, whose front is at Z 0. */
@@ -294,7 +344,8 @@ final class WaystonesVillageTests {
      * There is at least one waystone, none stands within 100 blocks of another, as that mod has it, and there is none that is not from the village.
      * Each has both halves and firm ground.
      */
-    private static void works(QaContext q, ServerLevel level, GielinorVillage village, List<PoolElementStructurePiece> built) throws ReflectiveOperationException {
+    private static void works(QaContext q, ServerLevel level, GielinorVillage village, List<PoolElementStructurePiece> built, String block)
+            throws ReflectiveOperationException {
         List<BlockPos> stones = built.stream().map(WaystonesVillageTests::stone).toList();
         QaContext.check(!stones.isEmpty(), "no waystone is built");
         QaContext.equal(stones(level, village), stones.stream().flatMap(pos -> Stream.of(pos, pos.above())).sorted().toList(), "blocks of Waystones");
@@ -303,6 +354,7 @@ final class WaystonesVillageTests {
             BlockPos stone = stone(piece);
             Object waystone = QaReflect.call(level.getBlockEntity(stone), "getWaystone");
             QaContext.equal(QaReflect.call(waystone, "getOrigin").toString().toUpperCase(Locale.ROOT), "VILLAGE", "where the waystone is from");
+            QaContext.check(QaWaystones.blockId(level, stone).startsWith(block), "the waystone is a " + QaWaystones.blockId(level, stone));
             q.note("a " + QaWaystones.blockId(level, stone) + " at " + stone.toShortString());
             BoundingBox box = piece.getBoundingBox();
             for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.minY(), box.maxZ())) {

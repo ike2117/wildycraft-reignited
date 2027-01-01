@@ -80,6 +80,8 @@ public final class GielinorVillageStructure extends Structure {
     private static final int FEWEST_HOUSES = 6;
     /** How often the pieces are drawn at most until no more than one house with an altar is among them. About one draw in three has more. */
     private static final int DRAWS = 12;
+    /** In the names that the pieces of an abandoned village print. Each of them has it, as they only join each other. */
+    private static final String ABANDONED = "_village/zombie/";
     /** Pieces that are not wider are villagers and animals. */
     private static final int SMALL = 3;
 
@@ -295,6 +297,11 @@ public final class GielinorVillageStructure extends Structure {
         return piece instanceof PoolElementStructurePiece part && part.getElement().toString().contains(style.onlyOnce());
     }
 
+    /** Whether only zombies live there, by the square, which is the first piece. */
+    private static boolean isAbandoned(List<StructurePiece> pieces) {
+        return !pieces.isEmpty() && pieces.get(0) instanceof PoolElementStructurePiece part && part.getElement().toString().contains(ABANDONED);
+    }
+
     private static boolean isWaystone(StructurePiece piece) {
         return piece instanceof PoolElementStructurePiece part && VillageWaystones.isWaystone(part.getElement());
     }
@@ -303,7 +310,7 @@ public final class GielinorVillageStructure extends Structure {
     public void afterPlace(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
             BoundingBox chunkBox, ChunkPos chunkPos, PiecesContainer pieces) {
         VillageGround ground = new VillageGround(level, level.getChunk(chunkPos.getWorldPosition()), chunkBox,
-                new VillageLanes(level, pieces.pieces(), chunkBox, style), style);
+                new VillageLanes(level, pieces.pieces(), chunkBox, style), style, isAbandoned(pieces.pieces()));
         for (StructurePiece piece : pieces.pieces()) {
             BoundingBox box = piece.getBoundingBox();
             if (box.intersects(chunkBox) && !isSmall(box)) {

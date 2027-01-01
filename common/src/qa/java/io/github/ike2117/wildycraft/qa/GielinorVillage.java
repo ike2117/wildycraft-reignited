@@ -41,6 +41,7 @@ import net.minecraft.world.phys.Vec3;
  */
 record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStructurePiece> pieces) {
     private static final String VILLAGE = "village/";
+    private static final String ZOMBIE = "zombie/";
     /** What the Waystones mod adds, which is no house. */
     static final String WAYSTONE = "waystone";
     /** Squares of their grid to each side of the middle in which one is looked for. */
@@ -101,7 +102,7 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
         }
     }
 
-    /** What a piece is, such as "houses/church". */
+    /** What a piece is, such as "houses/church". Those of abandoned villages are named like all others. */
     static String name(PoolElementStructurePiece piece) {
         String all = piece.getElement().toString();
         if (VillageWaystones.isWaystone(piece.getElement())) {
@@ -111,7 +112,13 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
         // Vanilla's have all lands in one folder: village/plains/houses, or village/common for a golem.
         start = all.contains("_" + VILLAGE) ? start : all.indexOf('/', start) + 1;
         int end = all.indexOf(']', start);
-        return end < 0 ? all : all.substring(start, end);
+        String name = end < 0 ? all : all.substring(start, end);
+        return name.startsWith(ZOMBIE) ? name.substring(ZOMBIE.length()) : name;
+    }
+
+    /** Whether it is a village of zombies, by its square. */
+    boolean isAbandoned() {
+        return pieces.get(0).getElement().toString().contains("/" + ZOMBIE);
     }
 
     List<House> houses() {
@@ -120,6 +127,11 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
 
     House square() {
         return new House(kind, name(pieces.get(0)), pieces.get(0));
+    }
+
+    /** Whether people live there, in every kind of house that it can have. */
+    boolean hasAllHouses() {
+        return !isAbandoned() && houses().stream().map(House::name).distinct().count() == VillageKind.HOUSES;
     }
 
     List<PoolElementStructurePiece> lanes() {

@@ -2,7 +2,7 @@
   "fallback": "wildycraft:village/kharidian/terminators",
   "elements": [
     {
-      "weight": 46,
+      "weight": 38,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/sanctuary",
@@ -11,7 +11,7 @@
       }
     },
     {
-      "weight": 9,
+      "weight": 7,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/merchant",
@@ -20,7 +20,7 @@
       }
     },
     {
-      "weight": 16,
+      "weight": 13,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/courtyard_house",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "weight": 10,
+      "weight": 8,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/smithy",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "weight": 14,
+      "weight": 12,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/spice_store",
@@ -47,7 +47,7 @@
       }
     },
     {
-      "weight": 16,
+      "weight": 13,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/terrace_house",
@@ -56,7 +56,7 @@
       }
     },
     {
-      "weight": 15,
+      "weight": 12,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/mason",
@@ -65,7 +65,7 @@
       }
     },
     {
-      "weight": 21,
+      "weight": 17,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wildycraft:kharidian_village/houses/low_house",
@@ -74,7 +74,7 @@
       }
     },
     {
-      "weight": 19,
+      "weight": 16,
       "element": {
         "element_type": "minecraft:empty_pool_element"
       }

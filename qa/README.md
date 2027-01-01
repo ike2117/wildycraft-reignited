@@ -270,9 +270,10 @@ Do this after a change to the altars, to Timbered Plaster or to the version of E
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
 and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
-`waystones.villages` counts how many planned villages of Misthalin and of vanilla's plains, on the same ground, have a waystone with each setting of that mod, and prints the
-shares. `waystones.village_stands` has the game build a village with the setting for all of them, and takes `waystones-village.png` and `waystones-village_far.png`: the
-waystone should stand level and open to a lane.
+`waystones.villages` and `waystones.kharidian_villages` count how many planned villages, and how many of vanilla's plains or desert on the same ground, have a waystone with each
+setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands` and
+`waystones.kharidian_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png` and one
+of each from afar: the waystone should stand level and open to a lane, and that of the desert should be of sandstone.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
 blocked, and work as usual everywhere else. A normal run has no Waystones, so there each of its tests only checks that nothing needs that mod.
@@ -407,6 +408,9 @@ groves with too many kinds of tree. `gielinor.compost` and `gielinor.fire` go th
 `VillageKind` says what differs. Those villages also have a camel, and all their villagers wear what those of a desert do. Four are walked instead of three, as dunes and cliffs are what
 goes wrong there: no step may be too high, and no house may be shut in by a raised lane. In the pictures `kharidian_village-….png` awnings should have their banners, lanes should go up in steps
 of sandstone, and no lane should climb a cliff.
+`gielinor.kharidian_abandoned_village` looks at one of the few villages with zombies in a world that has one close by (`GielinorVillageServer.LOST_WORLD`): no villager, golem, door or
+light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed that
+`gielinor.kharidian_village_plans` notes as having one. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin and the Kharidian Desert, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
 
 ## Approach
 
@@ -158,6 +158,30 @@ the next piece that it drew, and that small building nearly always fits. Our hou
 76% of our villages had a waystone. With 166 it is 55%, against 54% of vanilla's plains (some 300 plans each on the same ground, 26.1.2). Nothing in the code
 thins them out: off is still 0%, and set to put one in every village it is nearly all of them. Change the weights of all houses together to move that share.
 
+## The villages of the Kharidian Desert
+
+They are the same structure type with another `VillageStyle`, which says what Java finishes them with: sandstone below houses and lanes, as sand would fall into
+caves, and palm for the lamps and for boards over water. `tools/gielinor/desert_village.py` has the pieces, and `desert_buildings.py` the houses: sandstone, lime
+and waxed copper domes, with palm as the only wood. They differ from Misthalin's in this:
+
+- **Where.** In `kharidian_desert`, one place in every 24 x 24 chunks. Dunes and cliffs leave fewer places even enough, and with 28 chunks there were half as many on
+  as much land. In 24 of 48 worlds there is one within 3,300 blocks of the middle, and in 11 within 2,000.
+- **Cliffs.** `VillageSlopes` leaves out lanes and houses that the game has set above or below each other at a cliff.
+- **The sanctuary** is their church: a Gilded altar below a dome 15 blocks wide, in 54% of villages (110 in 48 worlds, 26.1.2), and its Monk.
+- **A camel** appears on the square, from vanilla's pool.
+- **Clothes.** The game looks up by biome what a villager wears that is born, and on 1.20.1 and 1.21.1 also a zombie villager that a structure brings.
+  Lands that it does not know count as plains. The data map `villager_types` on NeoForge and `ForgeVillagers` on Forge name the desert and its oases.
+
+**Abandoned villages.** One square in fifty is that of a village without people, as in vanilla's deserts (17 of 811 planned villages). Its jigsaw blocks only ask for pools in
+`village/kharidian/zombie/`, so the whole village is made of such pieces: the same buildings, with zombie villagers from vanilla's pool. 1.20.1 cannot redirect pools,
+which is why the templates are there twice. The processor list `zombie_kharidian` takes doors and lanterns, puts out the fires and turns some stones into cobwebs, and `VillageGround`
+leaves the lanterns off the lamps. In the sanctuary stands the Monk as a zombie, who does not despawn and can be cured. To do without such villages, leave
+the second square out of `town_centers` in `pools()` of `desert_village.py`.
+
+**Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 136 draws here: 48% of villages have one, and 46% of vanilla's desert on the same ground
+(794 and 956 plans). Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
+its own for vanilla's desert.
+
 ## Monster rooms
 
 As in 1.6.4, each chunk tries 8 times between Y 0 and 127 to place a dungeon, in decoration step 3. `MonsterRoomFeature` lets vanilla's
@@ -179,6 +203,7 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `wilderness` | Chaos temple ruins | Small to medium | A Dark Prayer Altar to use in place, a chest, and a swarm of wither skeletons |
 | Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
 | Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
+| Done | `kharidian_desert` | Villages | Large | The same for the desert, with camels, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some sanctuaries |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |

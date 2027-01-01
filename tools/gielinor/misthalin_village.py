@@ -92,14 +92,7 @@ def ends():
 
 
 PROCESSORS = pieces_of.bridges(STYLE)
-
-
-# If the optional mod Waystones is set to put one of its waystones in every village, it draws the first house of each from this pool instead, which it finds
-# by the name of ours. It is the same as the one it has for vanilla's plains. Without that mod, nothing ever uses it. In its usual setting it adds
-# the same building to the pool of the houses, which the Java class VillageWaystones sees to.
-WAYSTONES = {"fallback": STYLE.houses, "elements": [{"weight": 1, "element": {
-    "element_type": "minecraft:legacy_single_pool_element", "location": "waystones:village/common/waystone", "projection": "rigid",
-    "processors": {"processors": []}}}]}
+WAYSTONES = pieces_of.waystones(STYLE, "waystones:village/common/waystone")
 
 
 def pieces():

@@ -144,6 +144,7 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/java/io/github/ike2117/wildycraft/compat/VillageWaystones.java",
             "common/src/main/java/io/github/ike2117/wildycraft/mixin/StructureTemplatePoolAccessor.java",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/misthalin/waystones.json",
+            "common/src/main/resources/data/waystones/worldgen/template_pool/village/kharidian/waystones.json",
             "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
             "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
         ])
@@ -246,6 +247,11 @@ class PathSelectionTests(unittest.TestCase):
                      data + "loot_table/chests/kharidian_village_smithy.json",
                      data + "worldgen/template_pool/village/kharidian/houses.json",
                      data + "worldgen/processor_list/street_kharidian.json",
+                     data + "worldgen/processor_list/zombie_kharidian.json",
+                     data + "worldgen/template_pool/village/kharidian/zombie/houses.json",
+                     data + "structure/kharidian_village/zombie/houses/sanctuary.nbt",
+                     "common/versions/1.21.1/resources/data/neoforge/data_maps/worldgen/biome/villager_types.json",
+                     "forge/src/main/java/io/github/ike2117/wildycraft/forge/ForgeVillagers.java",
                      data + "worldgen/structure_set/kharidian_village.json",
                      data + "tags/worldgen/biome/has_structure/kharidian_village.json",
                      "common/versions/1.20.1/resources/data/wildycraft/structures/kharidian_village/streets/tee_01.nbt"):

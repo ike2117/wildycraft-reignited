@@ -54,6 +54,8 @@ final class GielinorVillageTests {
             QaServerContext.check(world.flaws().isEmpty(), "with seed " + world.seed() + ": " + world.flaws());
             villages.addAll(world.villages());
             vanilla.addAll(world.vanilla());
+            world.villages().stream().filter(GielinorVillage::hasAllHouses).forEach(village -> q.note("seed " + world.seed() + " has every house at " + village.spot()));
+            world.villages().stream().filter(GielinorVillageServer::isLost).forEach(village -> q.note("seed " + world.seed() + " has an abandoned village at " + village.spot()));
             for (int i = 0; i < AWAY.length; i++) {
                 worldsWith[i] += closest(world.villages()) <= AWAY[i] ? 1 : 0;
             }
@@ -65,6 +67,7 @@ final class GielinorVillageTests {
         q.note(worldsWith[0] + " of the worlds have one within " + AWAY[0] + " blocks of the middle, and " + worldsWith[1] + " within " + AWAY[1]);
         q.note("ours: " + sizes(villages, shrine));
         q.note("vanilla's on the same ground: " + sizes(vanilla, "temple"));
+        abandoned(q, villages, vanilla, kind);
         Map<String, Integer> kinds = kinds(villages);
         q.note("houses: " + kinds);
         QaServerContext.check(villages.size() >= seeds.size() / 2, "only " + villages.size() + " villages in " + seeds.size() + " worlds");
@@ -72,6 +75,15 @@ final class GielinorVillageTests {
         long shrines = villages.stream().filter(village -> village.shrine().isPresent()).count();
         QaServerContext.check(shrines > villages.size() / 4 && shrines < villages.size() * 4 / 5, shrines + " of " + villages.size() + " villages have a " + shrine);
         QaServerContext.equal(kinds.size(), VillageKind.HOUSES, "kinds of houses");
+    }
+
+    /** One in fifty is, in the desert as in vanilla. Of so few villages there may be none, but not many. The test waystones.kharidian_villages plans more of them. */
+    private static void abandoned(QaServerContext q, List<GielinorVillage> villages, List<GielinorVillage> vanilla, VillageKind kind) {
+        long ours = villages.stream().filter(GielinorVillage::isAbandoned).count();
+        long theirs = vanilla.stream().filter(GielinorVillage::isAbandoned).count();
+        q.note(String.format(Locale.ROOT, "abandoned: %d of ours (%.1f%%) and %d of vanilla's (%.1f%%)", ours, 100.0 * ours / villages.size(), theirs,
+                100.0 * theirs / Math.max(1, vanilla.size())));
+        QaServerContext.check(ours <= (kind == VillageKind.KHARIDIAN ? 2 + villages.size() / 10 : 0), ours + " of " + villages.size() + " villages are abandoned");
     }
 
     private static World look(ServerLevel level, RandomState state, long seed, VillageKind kind) {
@@ -92,6 +104,9 @@ final class GielinorVillageTests {
                 continue;
             }
             villages.add(village);
+            if (village.waystones().size() > 0 && village.isAbandoned()) {
+                flaws.add("the abandoned village at " + village.spot() + " has a waystone");
+            }
             if (Math.hypot(village.spot().x() - lumbridge.x(), village.spot().z() - lumbridge.z()) < OFF_LUMBRIDGE - 1) {
                 flaws.add("a village at " + village.spot() + " is too close to Lumbridge");
             }

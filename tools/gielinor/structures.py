@@ -365,7 +365,7 @@ def kharidian_village():
     return {
         "templates": village_templates(desert_village),
         "pools": desert_village.pools(),
-        "processors": {"street_kharidian": desert_village.PROCESSORS},
+        "processors": {"street_kharidian": desert_village.PROCESSORS, "zombie_kharidian": desert_village.WEAR},
         "structure": village_structure("kharidian_village", "kharidian"),
         # More places than in Misthalin, as dunes and cliffs leave fewer of them even enough: with 28 chunks there were half as many villages on the same land.
         # The two lands never border on each other, so that their villages do not meet.
@@ -412,7 +412,8 @@ def files(shared, versioned):
             result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
-    result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % misthalin_village.FOLDER] = misthalin_village.WAYSTONES
+    for module in (misthalin_village, desert_village):
+        result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % module.FOLDER] = module.WAYSTONES
     # Not a structure's: the Java class MonsterRoomFeature names it.
     result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)
     result[old + "loot_tables/chests/monster_room.json"] = monster_room_loot(True)

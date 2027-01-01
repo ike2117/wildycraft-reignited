@@ -37,6 +37,8 @@ class Style(NamedTuple):
     drawing: type
     track: str
     tracks: tuple
+    # A second set of their templates is in a folder of its own, such as zombie/.
+    variant: str = ""
 
     @property
     def streets(self):
@@ -177,11 +179,19 @@ def bridges(style):
          "output_state": {"Name": style.planks}} for track in style.tracks]}]}
 
 
+def waystones(style, building):
+    """If the optional mod Waystones is set to put one of its waystones in every village, it draws the first house of each from this pool instead, which it finds
+    by the name of ours. It is the same as the one it has for vanilla's villages of that kind. Without that mod, nothing ever uses it. In its usual setting it
+    adds the same building to the pool of the houses, which the Java class VillageWaystones sees to."""
+    return {"fallback": style.houses, "elements": [{"weight": 1, "element": {
+        "element_type": "minecraft:legacy_single_pool_element", "location": building, "projection": "rigid", "processors": {"processors": []}}}]}
+
+
 # ---- Pools ----
 
 
 def element(style, name, projection, processors=NOTHING):
-    return {"element_type": "minecraft:single_pool_element", "location": "wildycraft:%s/%s" % (style.templates, name), "projection": projection,
+    return {"element_type": "minecraft:single_pool_element", "location": "wildycraft:%s/%s%s" % (style.templates, style.variant, name), "projection": projection,
             "processors": processors}
 
 
@@ -189,13 +199,13 @@ def pool(entries, fallback=NOTHING):
     return {"fallback": fallback, "elements": [{"weight": weight, "element": each} for each, weight in entries]}
 
 
-def pools(style, center, houses, no_house, lanes, ends, processors):
-    """The four pools of a village. houses, lanes and ends: {name: how often}. no_house: how often a plot stays empty."""
+def pools(style, center, houses, no_house, lanes, ends, processors, wear=NOTHING):
+    """The four pools of a village. houses, lanes and ends: {name: how often}. no_house: how often a plot stays empty. wear: the processors of all that is no lane."""
     ending = "wildycraft:" + style.folder + "terminators"
     return {
-        style.folder + "town_centers": pool([(element(style, center, "rigid"), 1)]),
+        style.folder + "town_centers": pool([(element(style, center, "rigid", wear), 1)]),
         style.folder + "streets": pool([(element(style, "streets/" + name, "terrain_matching", processors), weight) for name, weight in lanes.items()], ending),
-        style.folder + "houses": pool([*((element(style, "houses/" + name, "rigid"), weight) for name, weight in houses.items()),
+        style.folder + "houses": pool([*((element(style, "houses/" + name, "rigid", wear), weight) for name, weight in houses.items()),
                                        ({"element_type": "minecraft:empty_pool_element"}, no_house)], ending),
         style.folder + "terminators": pool([(element(style, "terminators/" + name, "terrain_matching", processors), weight)
                                             for name, weight in ends.items()]),

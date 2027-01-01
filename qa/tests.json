@@ -1958,6 +1958,30 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.kharidian_abandoned_village",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.kharidian_abandoned_look",
+      "tags": [
+        "village",
+        "kharidian-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "kharidian_village-abandoned_overview.png",
+        "kharidian_village-abandoned_square.png",
+        "kharidian_village-abandoned_street.png",
+        "kharidian_village-abandoned_sanctuary.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
       "id": "gielinor.look_north",
       "tags": [
         "look",
@@ -2239,6 +2263,15 @@
       "screenshots": []
     },
     {
+      "id": "waystones.kharidian_villages",
+      "tags": [
+        "waystones",
+        "village",
+        "kharidian-village"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "waystones.village_stands",
       "tags": [
         "waystones",
@@ -2248,6 +2281,19 @@
       "waystones_screenshots": [
         "waystones-village.png",
         "waystones-village_far.png"
+      ]
+    },
+    {
+      "id": "waystones.kharidian_village_stands",
+      "tags": [
+        "waystones",
+        "village",
+        "kharidian-village"
+      ],
+      "screenshots": [],
+      "waystones_screenshots": [
+        "waystones-kharidian_village.png",
+        "waystones-kharidian_village_far.png"
       ]
     },
     {

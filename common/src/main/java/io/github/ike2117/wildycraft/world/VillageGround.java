@@ -31,6 +31,7 @@ final class VillageGround {
     private final BoundingBox area;
     private final VillageLanes lanes;
     private final VillageStyle style;
+    private final boolean isAbandoned;
     private final BlockState stone;
     private final BlockState earth;
     private final BlockState step;
@@ -41,12 +42,13 @@ final class VillageGround {
     private final Block boards;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes, VillageStyle style) {
+    VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes, VillageStyle style, boolean isAbandoned) {
         this.level = level;
         this.chunk = chunk;
         this.area = area;
         this.lanes = lanes;
         this.style = style;
+        this.isAbandoned = isAbandoned;
         stone = style.ground().stone().defaultBlockState();
         earth = style.ground().earth().defaultBlockState();
         step = style.steps().stone().defaultBlockState();
@@ -83,7 +85,9 @@ final class VillageGround {
     /** Takes a house's lowest layer down to the ground: earth below earth, and stone below its walls. */
     private void support(int x, int lowest, int z) {
         BlockState floor = at(x, lowest, z);
-        if (!GroundBlocks.isSolid(floor) && floor.getFluidState().isEmpty()) {
+        // The cobwebs of an abandoned village are in place of some stones, which may be in the floor.
+        boolean isWeb = isAbandoned && floor.is(Blocks.COBWEB);
+        if (!isWeb && !GroundBlocks.isSolid(floor) && floor.getFluidState().isEmpty()) {
             return;
         }
         BlockState more = isEarthen(floor) ? earth : stone;
@@ -143,7 +147,10 @@ final class VillageGround {
         return alongX > 0 ? Direction.EAST : Direction.WEST;
     }
 
-    /** A post on the foot at y, with a lantern on an arm over the lane. Where the ground there is as high as that, the lantern stands on the post. */
+    /**
+     * A post on the foot at y, with a lantern on an arm over the lane. Where the ground there is as high as that, the lantern stands on the post. Nobody has
+     * hung one up in an abandoned village.
+     */
     private void lamp(int x, int y, int z, Direction arm) {
         put(x, y + 1, z, shaft);
         for (int i = 2; i <= POST; i++) {
@@ -153,12 +160,16 @@ final class VillageGround {
         int armZ = z + arm.getStepZ();
         BlockState lantern = Blocks.LANTERN.defaultBlockState();
         if (lanes.top(armX, armZ) >= y + POST - 1) {
-            put(x, y + POST + 1, z, lantern);
+            if (!isAbandoned) {
+                put(x, y + POST + 1, z, lantern);
+            }
             return;
         }
         put(x, y + POST, z, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm), true));
         put(armX, y + POST, armZ, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm.getOpposite()), true));
-        put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
+        if (!isAbandoned) {
+            put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
+        }
     }
 
     /** Where the lane goes on higher, it is raised with stone if it has to be, and a stair lies on that. See {@link VillageLanes}. */

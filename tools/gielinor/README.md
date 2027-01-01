@@ -28,7 +28,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `lumbridge_castle.py` | The blocks of Lumbridge Castle. Its mix of stones is drawn at random from a fixed seed: one draw more or less changes all that come after it. Java builds the bridge and the dock beside it (`LumbridgeBridgeLayout`) |
 | `misthalin_village.py` | The villages of Misthalin: the square, the lanes, the pools and how often each house is drawn. `GielinorVillageStructure` and `VillageGround` in Java place and finish them |
 | `village_buildings.py`, `village_drawing.py` | The blocks of their houses, and what those are drawn with |
-| `desert_village.py` | The villages of the Kharidian Desert, in palm: templates, pools and loot only. There is no structure yet, so none appears in a world |
+| `desert_village.py` | The villages of the Kharidian Desert, in palm, like those of Misthalin. Also the abandoned ones with zombies: the same pieces once more in `zombie/`, with pools of their own, and `WEAR`, which takes their doors and lights and adds cobwebs. What Java finishes the villages of a land with is in `VillageStyle`, which has to match |
 | `desert_buildings.py`, `desert_drawing.py` | The blocks of their houses, and the round domes, arches, cloth and sandstone that those are drawn with |
 | `village_pieces.py` | What all villages are put together from: houses on their ground, lanes, jigsaw blocks and pools. A `Style` says how those of one land differ |
 | `names.py` | Which blocks are the mod's own, so that `palm_planks` gets its namespace |
@@ -116,8 +116,10 @@ both go over into each other. `GielinorGround` has the heights.
 - The chaos temple, the obelisk and the Cinder Keep draw random numbers for their wear. One draw more or less changes every stone after it.
 - The obelisk and the chaos temple share the structure set `wilderness_sites`, so that they never meet. The Cinder Keep has a set of its own, as there are more of
   them. Its placement `wildycraft:wilderness` spreads them by the land and keeps off one other set, so a new landmark of the Wilderness should go into one of the two.
-- `data/waystones/` holds one pool, for the optional mod Waystones, which finds it by its name: `village/misthalin/houses` with `waystones` for the last word.
-  Villages of another land need one like it, and `VillageWaystones` in Java has to know their houses. Nothing uses it without that mod.
+- `data/waystones/` holds a pool for the villages of each land, for the optional mod Waystones, which finds it by its name: `village/misthalin/houses` with
+  `waystones` for the last word. Those of another land need one like it, and `VillageWaystones` in Java has to know their houses. Nothing uses them without that mod.
+  Never name the pools of a land as vanilla does, such as `village/desert/`: that mod has its own by those names, which ours would replace.
+- `VILLAGER_TYPES` in `biomes.py` says what villagers that are born in a land wear. `ForgeVillagers` in Java says the same for 1.20.1, which has no file for it.
 - Compressed templates are compared by what is in them, as not every Python compresses alike.
 - A new wood of vanilla's goes into `VANILLA` in `woods.py` and `WoodenAltars.planks`, which gives it an altar and Timbered Plaster. It needs its
   tones in `village_textures.py`. Until then its planks make those of oak.

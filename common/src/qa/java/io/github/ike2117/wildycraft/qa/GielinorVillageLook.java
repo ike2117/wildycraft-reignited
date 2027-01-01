@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.qa;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
@@ -18,8 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * house that it has. One test for all of it runs out of time on 1.20.1.
  */
 final class GielinorVillageLook {
-    /** A village of Misthalin close to the middle of this world has every kind of house. One of the desert has in {@link GielinorVillageServer#WORLD}. */
+    /** A village of Misthalin close to the middle of this world has every kind of house, and one of the desert in the other. The tests of all plans note such worlds. */
     static final long WORLD = 34;
+    static final long DESERT_WORLD = 16;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;
     /** From where a house is looked at: how far to the side and in front of its door, and how high. The first with a free view is taken. */
@@ -55,23 +57,27 @@ final class GielinorVillageLook {
         visit(q, VillageKind.KHARIDIAN, GielinorVillageLook::houses);
     }
 
+    /** Zombies would burn by day, so one sees few of them. */
+    static void abandoned(QaContext q) {
+        visit(q, VillageKind.KHARIDIAN, "kharidian_village-abandoned_", GielinorVillageServer::isLost, GielinorVillageLook::lost);
+    }
+
     private static void visit(QaContext q, VillageKind kind, Consumer<GielinorVillageLook> shots) {
+        visit(q, kind, kind == VillageKind.MISTHALIN ? "village-" : kind.id + "-", GielinorVillage::hasAllHouses, shots);
+    }
+
+    private static void visit(QaContext q, VillageKind kind, String prefix, Predicate<GielinorVillage> asked, Consumer<GielinorVillageLook> shots) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, GielinorVillageLook::hasAllHouses));
+        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, asked));
         q.note("the village is at " + village.spot());
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 5000");
-            shots.accept(new GielinorVillageLook(q, visit, level, village, kind == VillageKind.MISTHALIN ? "village-" : kind.id + "-"));
+            shots.accept(new GielinorVillageLook(q, visit, level, village, prefix));
         } finally {
             q.cmd("time set 1000");
         }
-    }
-
-    /** Every kind of house gets a picture. */
-    private static boolean hasAllHouses(GielinorVillage village) {
-        return village.houses().stream().map(GielinorVillage.House::name).distinct().count() == VillageKind.HOUSES;
     }
 
     private void views() {
@@ -84,6 +90,17 @@ final class GielinorVillageLook {
         shot("square", square.point(-2.4, 5.6, 12.4), square.point(2.6, 4.4, -8));
         shot("square_back", square.point(11, 5, -10), square.point(-3, 2.5, 3));
         street();
+    }
+
+    private void lost() {
+        GielinorVillage.House square = village.square();
+        Vec3 heart = Vec3.atCenterOf(square.at(0, 0, 0));
+        shot("overview", heart.add(52, 46, 52), heart.add(4, 0, 4));
+        shot("square", square.point(-2.4, 5.6, 12.4), square.point(2.6, 4.4, -8));
+        street();
+        VillageKind.Shrine shrine = village.kind().shrine;
+        GielinorVillage.House house = village.shrine().orElseThrow();
+        shot(shrine.name(), house.point(0.5, 4.3, shrine.door() - 4.4), house.point(0.5, 4.2, shrine.altar().getZ()));
     }
 
     private void houses() {

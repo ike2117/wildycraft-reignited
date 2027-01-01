@@ -27,6 +27,8 @@ def main():
         desert_drawing.AWNING = sys.argv[1]
     made = {}
     for name, (cells, jigsaws, _, _, _) in desert_village.pieces().items():
+        if name.startswith(desert_village.ABANDONED.variant):
+            continue
         folder, name = name.split("/")
         if folder in ("streets", "terminators"):
             continue

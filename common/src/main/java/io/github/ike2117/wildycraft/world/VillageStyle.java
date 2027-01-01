@@ -19,7 +19,7 @@ enum VillageStyle implements StringRepresentable {
             new Steps(Blocks.COBBLESTONE, Blocks.COBBLESTONE_STAIRS, Blocks.DIRT),
             new Lamp(Blocks.STONE_BRICK_WALL, () -> Blocks.OAK_FENCE, () -> Blocks.OAK_FENCE)),
     /** Sand would fall into any cave below it, so what lies below a building is always stone. */
-    KHARIDIAN("kharidian", "kharidian_village/houses/sanctuary", true,
+    KHARIDIAN("kharidian", "/houses/sanctuary", true,
             new Ground(Blocks.SANDSTONE, Blocks.SANDSTONE),
             new Lane(List.of(Blocks.DIRT_PATH, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE),
                     List.of(Blocks.HAY_BLOCK, Blocks.BARREL, Blocks.DECORATED_POT, Blocks.WATER_CAULDRON), () -> GielinorWood.PALM.planks.get()),
@@ -62,7 +62,7 @@ enum VillageStyle implements StringRepresentable {
         this.lamp = lamp;
     }
 
-    /** The house with the altar, of which a village has one at most, by a part of the name that its piece prints. That is all that every version of the game tells. */
+    /** The house with the altar, of which a village has one at most, by a part of the name that its piece prints. That is all that every version of the game tells. It also has to fit an abandoned one. */
     String onlyOnce() {
         return onlyOnce;
     }

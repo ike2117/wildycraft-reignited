@@ -1,0 +1,83 @@
+{
+  "fallback": "wildycraft:village/kharidian/zombie/terminators",
+  "elements": [
+    {
+      "weight": 38,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/sanctuary",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 7,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/merchant",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 13,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/courtyard_house",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 8,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/smithy",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/spice_store",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 13,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/terrace_house",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/mason",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 17,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildycraft:kharidian_village/zombie/houses/low_house",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_kharidian"
+      }
+    },
+    {
+      "weight": 16,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

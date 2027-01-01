@@ -115,19 +115,22 @@ Minecraft 26.1.2 there are shelves, too. There are no buttons or pressure plates
 
 The recipes are Minecraft's, starting with four planks from a log, and an axe strips the logs. The planks and logs also work in any
 recipe that takes any wood, also mixed with others. Each wood makes a [Prayer Altar](Prayer.md#prayer-altars) and
-[Timbered Plaster](#timbered-plaster-and-star-window) of its own.
+[Timbered Plaster](#timbered-plaster-and-star-windows) of its own.
 
 Charred wood has burnt already. Fire and lava leave it alone, and it is no fuel and makes no charcoal. The others burn like Minecraft's
 woods.
 
-### Timbered Plaster and Star Window
+### Timbered Plaster and Star Windows
 
 ![Timbered Plaster of every wood in its three patterns, and Star Windows](images/village-blocks.png)
+
+![A Star Window and a Sandstone Star Window, in walls and alone](images/star-windows.png)
 
 | Block | How to make it |
 | --- | --- |
 | Timbered Plaster | 4 planks in the corners, 4 Sticks at the sides and Calcite in the middle make 4 |
 | Star Window | 4 Stone Bricks in the corners, 4 Blue Stained Glass Panes at the sides and a Yellow Stained Glass Pane in the middle make 4 |
+| Sandstone Star Window | The same with 4 Cut Sandstone in the corners |
 
 - **Woods.** There is Timbered Plaster of each of Minecraft's woods and each of Gielinor's. Planks of other mods and mixed planks
   make that of oak. If [Every Compat](https://modrinth.com/mod/every-compat) is installed, most woods of other mods get their own,
@@ -135,7 +138,7 @@ woods.
 - **Patterns.** Right-click placed Timbered Plaster with an axe to turn its brace: crossed, falling, rising, and crossed again.
   Each turn wears the axe a little. With a shield in your other hand you raise that instead.
 - **Fire.** Timbered Plaster burns if its planks do, so that of crimson, warped and charred wood does not.
-- **Windows.** A Star Window lets light through and stands across your view when you place it. It drops when you break it, without
+- **Windows.** A Star Window of either kind lets light through and stands across your view when you place it. It drops when you break it, without
   Silk Touch.
 
 ### Forinthry Stone
@@ -285,11 +288,33 @@ points to the closest. In about one world in ten there is none within 3,300 bloc
   and other people. Most have a chest: food and wool in the homes, seeds and crops in the granary,
   coal, iron and plain tools in the forge, and bones, candles and now and then a prayer potion in the church.
 - **What they are built with** you can make yourself: see [Timbered Plaster and Star
-  Window](#timbered-plaster-and-star-window).
+  Windows](#timbered-plaster-and-star-windows).
 - **Waystones.** With the optional mod [Waystones](https://modrinth.com/mod/waystones), these villages
   get its waystones by the same rules as Minecraft's own, and its setting for villages counts here, too:
   usually about half have one, and you can set it to nearly all or to none. They only take you to other places [within
   Gielinor](#getting-there). There are no waystones in Gielinor's wilds.
+
+## Kharidian Desert villages
+
+Villages of sandstone and palm wood stand in the Kharidian Desert, wherever the dunes are even
+enough. They are put together like [those of Misthalin](#misthalin-villages): a market with a bell
+under a copper dome, lanes with lamps, and at least six houses. `/locate structure wildycraft:kharidian_village`
+points to the closest. Dunes leave less room for them than there is in Misthalin: in about every other world there is none
+within 3,300 blocks of the middle of the map.
+
+- **The people.** Desert villagers, an iron golem, a camel and often a cat.
+- **The sanctuary.** A little more than half of all villages have one, and none has two. Under its great copper dome
+  stands a [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager
+  before it usually becomes a [Monk](Prayer.md#monk).
+- **The other houses.** A smithy, a spice store, a merchant's house, a mason's yard and homes, some around
+  a court or with a terrace on the roof. Their chests hold what those of Misthalin do, with the crops and
+  the palm wood of the desert, and nothing better than iron.
+- **Abandoned villages.** About one in fifty has nobody left but zombie villagers. It has no doors and no lights, but plenty
+  of cobwebs. The chests and the altar are still there. If there is a sanctuary, its Monk has become a zombie and waits in it:
+  [cure](https://minecraft.wiki/w/Zombie_Villager#Curing) it like any zombie villager, and it is a Monk again.
+- **What they are built with** is mostly Minecraft's. The windows with a star are [Sandstone Star
+  Windows](#timbered-plaster-and-star-windows), which you can make yourself.
+- **Waystones.** With that mod they get its waystones of sandstone, by the same rules as in Misthalin. Abandoned villages have none.
 
 ## Chaos temples
 

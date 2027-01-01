@@ -56,6 +56,9 @@ def build():
         versioned(version, "wildycraft/worldgen/noise_settings/gielinor", terrain.noise_settings(modern, rules))
         for name in biomes.BIOMES:
             versioned(version, "wildycraft/worldgen/biome/" + name, biomes.biome(name, modern))
+        if version != "1.20.1":
+            # Forge has no file for it: see ForgeVillagers.
+            versioned(version, "neoforge/data_maps/worldgen/biome/villager_types", biomes.VILLAGER_TYPES)
     files.update(blocks.files(SHARED, VERSIONED))
     files.update(structures.files(SHARED, VERSIONED))
     return files

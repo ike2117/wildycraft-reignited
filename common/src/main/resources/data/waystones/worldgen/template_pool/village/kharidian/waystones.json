@@ -1,0 +1,16 @@
+{
+  "fallback": "wildycraft:village/kharidian/houses",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "waystones:village/desert/waystone",
+        "projection": "rigid",
+        "processors": {
+          "processors": []
+        }
+      }
+    }
+  ]
+}

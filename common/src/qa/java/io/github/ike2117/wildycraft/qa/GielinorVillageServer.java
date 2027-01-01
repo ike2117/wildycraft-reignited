@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import io.github.ike2117.wildycraft.prayer.PrayerProgression;
+import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,15 +14,22 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 //? if >=26.1 {
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerDataHolder;
 //?} else {
-/*import net.minecraft.world.entity.npc.Villager;
+/*import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerDataHolder;
 *///?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -36,6 +44,8 @@ import net.minecraft.world.phys.AABB;
 final class GielinorVillageServer {
     /** This world has villages with a church and with a sanctuary, with the mod Waystones and without it, which draws other houses. The closest of those to the middle is taken. */
     static final long WORLD = 7;
+    /** This one has an abandoned village with a sanctuary close to the middle, which the test of all plans tells. */
+    static final long LOST_WORLD = 21;
     /** From the middle to its farthest house. */
     private static final int REACH = 100;
     private static final double LIT = 3.5;
@@ -53,7 +63,7 @@ final class GielinorVillageServer {
 
     private static void stands(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, found -> found.shrine().isPresent()));
+        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, found -> found.shrine().isPresent() && !found.isAbandoned()));
         q.note("the village is at " + village.spot());
         q.server(() -> isFound(level, village));
         try (GielinorChunks chunks = GielinorChunks.ticking(q, village.spot(), REACH)) {
@@ -68,6 +78,79 @@ final class GielinorVillageServer {
         }
     }
 
+    static boolean isLost(GielinorVillage village) {
+        return village.isAbandoned() && village.shrine().isPresent();
+    }
+
+    /** One that only zombies live in. They burn by day, and there are none in a peaceful world. */
+    static void abandoned(QaServerContext q) {
+        ServerLevel level = q.server(() -> GielinorMap.level(q));
+        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, VillageKind.KHARIDIAN, GielinorVillageServer::isLost));
+        q.note("the abandoned village is at " + village.spot());
+        Difficulty original = q.server(level::getDifficulty);
+        q.server(() -> level.getServer().setDifficulty(Difficulty.NORMAL, true));
+        q.cmd("time set 18000");
+        try (GielinorChunks chunks = GielinorChunks.ticking(q, village.spot(), REACH)) {
+            q.waitServer("the zombies of the village", 400, () -> entities(level, village).getOrDefault("zombie_villager", 0) >= planned(village));
+            q.server(() -> {
+                houses(level, village);
+                zombies(q, level, village);
+                chests(q, level, village);
+                shrine(level, village.kind(), village.shrine().orElseThrow());
+                isRuined(q, level, village);
+            });
+        } finally {
+            q.cmd("time set 1000");
+            q.server(() -> level.getServer().setDifficulty(original, true));
+        }
+    }
+
+    /** They wear what those of their land do, and one of them was the Monk and stays until it is cured. */
+    private static void zombies(QaServerContext q, ServerLevel level, GielinorVillage village) {
+        Map<String, Integer> found = entities(level, village);
+        q.note(village.houses().size() + " houses, and " + found);
+        for (String kind : List.of("villager", "iron_golem", "camel", "item_frame", "block_display", "item_display", "armor_stand", "painting")) {
+            QaServerContext.check(!found.containsKey(kind), "there is a " + kind);
+        }
+        List<ZombieVillager> zombies = level.getEntitiesOfClass(ZombieVillager.class, ground(village));
+        for (ZombieVillager zombie : zombies) {
+            QaServerContext.check(zombie.isPersistenceRequired(), "a zombie at " + zombie.blockPosition() + " would vanish");
+            QaServerContext.check(type(zombie).equals(village.kind().villagers) || !isInLand(level, zombie.blockPosition()),
+                    "a zombie at " + zombie.blockPosition() + " wears the clothes of " + type(zombie));
+        }
+        long monks = zombies.stream().filter(zombie -> ChurchMonkServer.profession(zombie).equals(ChurchMonkServer.MONK)).count();
+        QaServerContext.equal(monks, 1L, "zombies that were a Monk");
+    }
+
+    private static boolean isInLand(ServerLevel level, BlockPos pos) {
+        return level.getBiome(pos).is(GielinorBiome.KHARIDIAN_DESERT.key()) || level.getBiome(pos).is(GielinorBiome.KHARIDIAN_OASIS.key());
+    }
+
+    /** No doors and no lights, neither in the houses nor along the lanes, whose lamps still have their posts, and cobwebs in every house. */
+    private static void isRuined(QaServerContext q, ServerLevel level, GielinorVillage village) {
+        int posts = 0;
+        int webs = 0;
+        for (PoolElementStructurePiece piece : village.pieces()) {
+            BoundingBox box = piece.getBoundingBox();
+            int inHouse = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 1, box.minY() - 8, box.minZ() - 1, box.maxX() + 1, box.maxY() + 8, box.maxZ() + 1)) {
+                BlockState state = level.getBlockState(pos);
+                QaServerContext.check(!state.is(BlockTags.DOORS) && !state.is(Blocks.LANTERN) && !CampfireBlock.isLitCampfire(state), "there is still a " + state + " at " + pos);
+                inHouse += state.is(Blocks.COBWEB) ? 1 : 0;
+                posts += state.is(Blocks.SANDSTONE_WALL) && level.getBlockState(pos.below()).is(Blocks.CHISELED_SANDSTONE) ? 1 : 0;
+            }
+            QaServerContext.check(inHouse > 0 || !GielinorVillage.name(piece).startsWith("houses/"), "no cobweb in " + GielinorVillage.name(piece));
+            webs += inHouse;
+        }
+        q.note(webs + " cobwebs, and " + posts + " posts of lamps");
+        QaServerContext.check(posts > 0, "no lamp has a post");
+    }
+
+    private static AABB ground(GielinorVillage village) {
+        GielinorMap.Spot middle = village.spot();
+        return new AABB(middle.x() - REACH, 0, middle.z() - REACH, middle.x() + REACH, 256, middle.z() + REACH);
+    }
+
     private static void isFound(ServerLevel level, GielinorVillage village) {
         Holder<Structure> kind = LumbridgeCastle.structure(level, village.kind().id);
         BlockPos from = village.square().at(0, 0, 0);
@@ -78,9 +161,8 @@ final class GielinorVillageServer {
 
     /** How many there are of each kind of entity, such as "iron_golem". */
     private static Map<String, Integer> entities(ServerLevel level, GielinorVillage village) {
-        GielinorMap.Spot middle = village.spot();
         Map<String, Integer> found = new TreeMap<>();
-        level.getEntitiesOfClass(Entity.class, new AABB(middle.x() - REACH, 0, middle.z() - REACH, middle.x() + REACH, 256, middle.z() + REACH))
+        level.getEntitiesOfClass(Entity.class, ground(village))
                 .forEach(entity -> found.merge(entity.getType().toShortString(), 1, Integer::sum));
         return found;
     }
@@ -120,12 +202,11 @@ final class GielinorVillageServer {
 
     /** All villagers wear what those of their land do. */
     private static void areFrom(ServerLevel level, GielinorVillage village) {
-        GielinorMap.Spot middle = village.spot();
-        level.getEntitiesOfClass(Villager.class, new AABB(middle.x() - REACH, 0, middle.z() - REACH, middle.x() + REACH, 256, middle.z() + REACH))
+        level.getEntitiesOfClass(Villager.class, ground(village))
                 .forEach(villager -> QaServerContext.equal(type(villager), village.kind().villagers, "the clothes of a villager at " + villager.blockPosition()));
     }
 
-    private static String type(Villager villager) {
+    private static String type(VillagerDataHolder villager) {
         //? if >=26.1 {
         return BuiltInRegistries.VILLAGER_TYPE.getKey(villager.getVillagerData().type().value()).toString();
         //?} else {

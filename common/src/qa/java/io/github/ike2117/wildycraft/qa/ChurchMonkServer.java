@@ -64,7 +64,7 @@ final class ChurchMonkServer {
 
     private static void works(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        List<GielinorVillage> villages = q.server(() -> GielinorVillage.closest(level, kind, VILLAGES, village -> village.shrine().isPresent()));
+        List<GielinorVillage> villages = q.server(() -> GielinorVillage.closest(level, kind, VILLAGES, village -> village.shrine().isPresent() && !village.isAbandoned()));
         q.cmd("time set " + WORKING_HOURS);
         try {
             boolean found = false;

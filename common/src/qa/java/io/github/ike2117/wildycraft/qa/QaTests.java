@@ -191,6 +191,8 @@ final class QaTests {
         // After the pictures, as it lights candles.
         tests.put("gielinor.misthalin_villages", GielinorVillageServer::misthalin);
         tests.put("gielinor.kharidian_villages", GielinorVillageServer::kharidian);
+        tests.put("gielinor.kharidian_abandoned_village", GielinorVillageServer::abandoned);
+        tests.put("gielinor.kharidian_abandoned_look", GielinorVillageLook::abandoned);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -213,8 +215,10 @@ final class QaTests {
         tests.put("teleport.visuals", HomeTeleportTests::visuals);
         tests.put("teleport.gear", HomeTeleportTests::gear);
         tests.put("waystones.optional", WaystonesTests::optional);
-        tests.put("waystones.villages", WaystonesVillageTests::settings);
-        tests.put("waystones.village_stands", WaystonesVillageTests::stands);
+        tests.put("waystones.villages", WaystonesVillageTests::misthalinSettings);
+        tests.put("waystones.kharidian_villages", WaystonesVillageTests::kharidianSettings);
+        tests.put("waystones.village_stands", WaystonesVillageTests::misthalin);
+        tests.put("waystones.kharidian_village_stands", WaystonesVillageTests::kharidian);
         tests.put("waystones.blocks", WaystonesTests::blocks);
         tests.put("waystones.items", WaystonesTests::items);
         tests.put("waystones.durability", WaystonesTests::durability);
@@ -240,10 +244,10 @@ final class QaTests {
                     "gielinor.look_footpaths_ending", "gielinor.footpaths_walked" ->
                     OptionalLong.of(GielinorLookTests.BORDERS);
             case "gielinor.misthalin_village_look", "gielinor.misthalin_village_buildings" -> OptionalLong.of(GielinorVillageLook.WORLD);
-            case "gielinor.kharidian_village_look", "gielinor.kharidian_village_buildings", "gielinor.misthalin_villages",
-                    "gielinor.kharidian_villages" ->
-                    OptionalLong.of(GielinorVillageServer.WORLD);
-            case "waystones.village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
+            case "gielinor.kharidian_village_look", "gielinor.kharidian_village_buildings" -> OptionalLong.of(GielinorVillageLook.DESERT_WORLD);
+            case "gielinor.misthalin_villages", "gielinor.kharidian_villages" -> OptionalLong.of(GielinorVillageServer.WORLD);
+            case "gielinor.kharidian_abandoned_village", "gielinor.kharidian_abandoned_look" -> OptionalLong.of(GielinorVillageServer.LOST_WORLD);
+            case "waystones.village_stands", "waystones.kharidian_village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
             default -> OptionalLong.empty();
         };
     }
