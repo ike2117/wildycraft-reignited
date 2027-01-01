@@ -238,6 +238,9 @@ def stave_shrine():
     b.set(0, 2, -9, "prayer_altar[facing=south]")
     for s in (-1, 1):
         b.set(s, 2, -9, "white_candle[candles=3,lit=false]")
+        # Nobody has a reason to climb over the candles for a place behind them.
+        b.set(2 * s, 2, -9, "chiseled_deepslate")
+        b.set(2 * s, 3, -9, "lantern[hanging=false]")
         b.fill(3 * s, (4, 5), -9, star("z"))
         b.banner(3 * s, 5, -6, "south") if b.has(3 * s, 5, -7) else None
     for x in (-1, 0, 1):
