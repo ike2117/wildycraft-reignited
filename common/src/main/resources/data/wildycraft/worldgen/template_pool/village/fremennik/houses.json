@@ -1,0 +1,83 @@
+{
+  "fallback": "wildycraft:village/fremennik/terminators",
+  "elements": [
+    {
+      "weight": 54,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/stave_shrine",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 26,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/smithy",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 22,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/seer_house",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 34,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/smokehouse",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 32,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/furrier",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 28,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/quarry_shed",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 34,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/hearth_house",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 20,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/houses/turf_hut",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

@@ -131,20 +131,10 @@ PROCESSORS = pieces_of.bridges(STYLE)
 WAYSTONES = pieces_of.waystones(STYLE, "waystones:village/desert/waystone")
 
 
-def becomes(after, predicate, **more):
-    return {"input_predicate": {"predicate_type": "minecraft:" + predicate, **more}, "location_predicate": {"predicate_type": "minecraft:always_true"},
-            "output_state": {"Name": "minecraft:" + after}}
-
-
 # What time has done to an abandoned village, much as in vanilla's zombie_desert. Plain sandstone stays, as there: it is the ground around the buildings.
 WEBS = {"minecraft:smooth_sandstone": 0.08, "minecraft:cut_sandstone": 0.1, "minecraft:smooth_quartz": 0.08, "minecraft:terracotta": 0.08,
         "minecraft:smooth_sandstone_stairs": 0.08, "minecraft:smooth_sandstone_slab": 0.08, "wildycraft:palm_planks": 0.08}
-WEAR = {"processors": [{"processor_type": "minecraft:rule", "rules": [
-    becomes("air", "tag_match", tag="minecraft:doors"), becomes("air", "block_match", block="minecraft:lantern"),
-    # The fire below a chimney, whose smoke one would see from afar.
-    {**becomes("campfire", "block_match", block="minecraft:campfire"),
-     "output_state": {"Name": "minecraft:campfire", "Properties": {"facing": "south", "lit": "false", "signal_fire": "true", "waterlogged": "false"}}},
-    *(becomes("cobweb", "random_block_match", block=block, probability=share) for block, share in WEBS.items())]}]}
+WEAR = pieces_of.wear(WEBS)
 
 
 def pieces():
@@ -168,7 +158,4 @@ def pools_of(style, wear=NOTHING):
 
 def pools():
     """Those of both kinds of village, which only share the one that the square is drawn from."""
-    living, lost = pools_of(STYLE), pools_of(ABANDONED, "wildycraft:zombie_kharidian")
-    squares = [(living[FOLDER + "town_centers"], LIVING), (lost.pop(ABANDONED.folder + "town_centers"), LOST)]
-    centers = pieces_of.pool([(each["elements"][0]["element"], weight) for each, weight in squares])
-    return {**living, **lost, FOLDER + "town_centers": centers}
+    return pieces_of.both_kinds(pools_of(STYLE), pools_of(ABANDONED, "wildycraft:zombie_kharidian"), STYLE, ABANDONED, LIVING, LOST)

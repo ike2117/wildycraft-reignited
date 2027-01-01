@@ -187,6 +187,24 @@ def waystones(style, building):
         "element_type": "minecraft:legacy_single_pool_element", "location": building, "projection": "rigid", "processors": {"processors": []}}}]}
 
 
+# ---- Abandoned villages ----
+
+
+def becomes(after, predicate, **more):
+    return {"input_predicate": {"predicate_type": "minecraft:" + predicate, **more}, "location_predicate": {"predicate_type": "minecraft:always_true"},
+            "output_state": {"Name": "minecraft:" + after}}
+
+
+def wear(webs):
+    """Takes the doors and lanterns, puts out the fires and leaves cobwebs, much as vanilla's zombie_desert. webs: {block: how often one is in its place}"""
+    return {"processors": [{"processor_type": "minecraft:rule", "rules": [
+        becomes("air", "tag_match", tag="minecraft:doors"), becomes("air", "block_match", block="minecraft:lantern"),
+        # The fire below a chimney, whose smoke one would see from afar.
+        {**becomes("campfire", "block_match", block="minecraft:campfire"),
+         "output_state": {"Name": "minecraft:campfire", "Properties": {"facing": "south", "lit": "false", "signal_fire": "true", "waterlogged": "false"}}},
+        *(becomes("cobweb", "random_block_match", block=block, probability=share) for block, share in webs.items())]}]}
+
+
 # ---- Pools ----
 
 
@@ -211,3 +229,9 @@ def pools(style, center, houses, no_house, lanes, ends, processors, wear=NOTHING
         style.folder + "terminators": pool([(element(style, "terminators/" + name, "terrain_matching", processors), weight)
                                             for name, weight in ends.items()]),
     }
+
+
+def both_kinds(living, lost, style, abandoned, often, seldom):
+    """The pools of villages with people and of abandoned ones, which only share the one that the square is drawn from."""
+    squares = [(living[style.folder + "town_centers"], often), (lost.pop(abandoned.folder + "town_centers"), seldom)]
+    return {**living, **lost, style.folder + "town_centers": pool([(each["elements"][0]["element"], weight) for each, weight in squares])}

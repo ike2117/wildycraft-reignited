@@ -7,6 +7,7 @@ it up to date by itself, as it does with its own. So blocks have the names of 1.
 import chaos_temple
 import cinder_keep
 import desert_village
+import fremennik_village
 import lumbridge_castle
 import misthalin_village
 import names
@@ -231,6 +232,31 @@ KHARIDIAN_SMITHY_LOOT = chest(
           item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
 
 
+# The villages of the Fremennik have fish, furs and wool, and are worth as much.
+FREMENNIK_HOUSE_LOOT = chest(
+    rolls(3, 5, item("minecraft:cooked_cod", 14, 1, 4), item("minecraft:cooked_salmon", 12, 1, 3), item("minecraft:bread", 12, 1, 4),
+          item("minecraft:potato", 10, 2, 5), item("minecraft:sweet_berries", 12, 2, 6), item("minecraft:spruce_log", 8, 2, 5),
+          item("minecraft:spruce_planks", 8, 4, 10), item("minecraft:white_wool", 8, 1, 4), item("minecraft:light_blue_wool", 6, 1, 3),
+          item("minecraft:blue_wool", 6, 1, 3), item("minecraft:leather", 8, 1, 3), item("minecraft:rabbit_hide", 8, 1, 4), item("minecraft:string", 8, 2, 4),
+          item("minecraft:coal", 10, 2, 6)),
+    rolls(1, 1, item("minecraft:emerald", 14, 1, 2), item("minecraft:spruce_sapling", 14, 1, 2), item("minecraft:allium", 8, 1, 2), nothing=48))
+FREMENNIK_GRANARY_LOOT = chest(
+    rolls(3, 5, item("minecraft:cooked_cod", 18, 2, 6), item("minecraft:cooked_salmon", 14, 2, 5), item("minecraft:cod", 12, 2, 6), item("minecraft:salmon", 10, 2, 5),
+          item("minecraft:baked_potato", 10, 2, 5), item("minecraft:potato", 10, 3, 7), item("minecraft:sweet_berries", 10, 3, 8), item("minecraft:wheat", 12, 4, 10),
+          item("minecraft:hay_block", 8, 1, 3), item("minecraft:bread", 10, 2, 4), item("minecraft:bone_meal", 8, 3, 8)),
+    rolls(1, 1, item("minecraft:emerald", 12, 1, 2), item("minecraft:fishing_rod", 14), item("minecraft:pumpkin_seeds", 14, 2, 4), nothing=60))
+FREMENNIK_MERCHANT_LOOT = chest(
+    rolls(3, 4, item("minecraft:paper", 16, 3, 8), item("minecraft:book", 12, 1, 3), item("minecraft:map", 10, 1, 2), item("minecraft:gold_nugget", 12, 3, 9),
+          item("minecraft:bread", 10, 1, 3), item("minecraft:white_candle", 8, 2, 5), item("minecraft:blue_candle", 8, 1, 3),
+          item("minecraft:light_blue_dye", 8, 1, 4), item("minecraft:lapis_lazuli", 6, 1, 3), item("minecraft:leather", 10, 2, 4)),
+    rolls(1, 1, item("minecraft:emerald", 40, 1, 3), item("minecraft:compass", 20), nothing=40))
+FREMENNIK_SMITHY_LOOT = chest(
+    rolls(2, 4, item("minecraft:coal", 20, 3, 8), item("minecraft:iron_ingot", 16, 1, 4), item("minecraft:iron_nugget", 14, 3, 9),
+          item("minecraft:copper_ingot", 12, 2, 6), item("minecraft:spruce_planks", 10, 4, 8), item("minecraft:cooked_salmon", 12, 1, 3), item("minecraft:bread", 12, 1, 3)),
+    rolls(1, 1, item("minecraft:iron_axe", 10), item("minecraft:iron_pickaxe", 8), item("minecraft:iron_sword", 8), item("minecraft:iron_shovel", 6),
+          item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
+
+
 def monster_room_loot(old):
     """For Gielinor's monster rooms: vanilla's dungeon chest with the region's bones, potions and metals. The temple, which is guarded, has the better things."""
     book = {"function": "minecraft:enchant_randomly", **({} if old else {"options": "#minecraft:on_random_loot"})}
@@ -377,8 +403,22 @@ def kharidian_village():
     }
 
 
+def northern_village():
+    return {
+        "templates": village_templates(fremennik_village),
+        "pools": fremennik_village.pools(),
+        "processors": {"street_fremennik": fremennik_village.PROCESSORS, "zombie_fremennik": fremennik_village.WEAR},
+        "structure": village_structure("fremennik_village", "fremennik"),
+        "set": structure_set(["fremennik_village"], 28, 12, 1_733_905_267),
+        "biomes": ["wildycraft:fremennik_icelands"],
+        "loot": {"chests/fremennik_village_" + name: table for name, table in (
+            ("house", FREMENNIK_HOUSE_LOOT), ("granary", FREMENNIK_GRANARY_LOOT), ("merchant", FREMENNIK_MERCHANT_LOOT), ("smithy", FREMENNIK_SMITHY_LOOT),
+            ("shrine", VILLAGE_CHURCH_LOOT))},
+    }
+
+
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep,
-              "misthalin_village": village, "kharidian_village": kharidian_village}
+              "misthalin_village": village, "kharidian_village": kharidian_village, "fremennik_village": northern_village}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
 # Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
@@ -412,7 +452,7 @@ def files(shared, versioned):
             result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
-    for module in (misthalin_village, desert_village):
+    for module in (misthalin_village, desert_village, fremennik_village):
         result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % module.FOLDER] = module.WAYSTONES
     # Not a structure's: the Java class MonsterRoomFeature names it.
     result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)
