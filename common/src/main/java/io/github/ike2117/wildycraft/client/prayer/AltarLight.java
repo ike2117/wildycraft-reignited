@@ -7,11 +7,11 @@ import io.github.ike2117.wildycraft.client.teleport.HomeCanvas.Layer;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-/** Light on the floor and on the altar, which all looks share. */
+/** Light on the floor and on the altar, for both gestures. */
 final class AltarLight {
     private static final double ALTAR_TOP = 0.775;
     /** The foot of the altar. */
-    static final Vector3dc MIDDLE = new Vector3d();
+    private static final Vector3dc MIDDLE = new Vector3d();
 
     private AltarLight() {
     }
@@ -30,15 +30,5 @@ final class AltarLight {
 
     static void altarTop(HomeCanvas canvas, int rgb, double light) {
         canvas.flat(Layer.GLOW, HomeCanvas.DOT, 0, ALTAR_TOP, 0, 0.56, color(rgb, 0.9 * light));
-    }
-
-    /** A ring that runs outwards over the floor as {@code wave} goes from 0 to 1. Its own colour shines around the pale of the ring, which would turn green on grass. */
-    static void wave(HomeCanvas canvas, Vector3dc at, double wave, double reach, int pale, int shine, double alpha) {
-        if (wave <= 0 || wave >= 1) {
-            return;
-        }
-        double half = 0.3 + reach * wave;
-        canvas.flat(Layer.INK, HomeCanvas.RING, at.x(), at.y() + 0.028, at.z(), half, color(pale, 0.45 * alpha * (1 - wave)));
-        canvas.flat(Layer.GLOW, HomeCanvas.RING, at.x(), at.y() + 0.03, at.z(), half, color(shine, alpha * (1 - wave)));
     }
 }

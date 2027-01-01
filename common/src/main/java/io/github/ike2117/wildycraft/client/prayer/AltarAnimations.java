@@ -134,7 +134,7 @@ public final class AltarAnimations {
             if (drawn < stages.length && isSeen(slot, camera.pos)) {
                 AltarStage stage = stage(drawn++);
                 slot.stage(partial, stage.scene());
-                stage.submit(slot.style(), slot.offering(), slot.offered(), in, stack, collector, camera.pos, right, up, slot.altar(), shaderPack);
+                stage.submit(slot.offering(), slot.offered(), in, stack, collector, camera.pos, right, up, slot.altar(), shaderPack);
             }
         }
     }
@@ -151,7 +151,7 @@ public final class AltarAnimations {
             if (drawn < stages.length && isSeen(slot, camera.getPosition())) {
                 AltarStage stage = stage(drawn++);
                 slot.stage(partial, stage.scene());
-                stage.render(slot.style(), slot.offering(), slot.offered(), in, stack, buffers, camera.getPosition(), right, up, slot.altar());
+                stage.render(slot.offering(), slot.offered(), in, stack, buffers, camera.getPosition(), right, up, slot.altar());
             }
         }
     }

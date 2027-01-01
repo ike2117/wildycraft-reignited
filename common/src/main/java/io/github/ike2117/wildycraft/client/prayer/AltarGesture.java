@@ -26,7 +26,6 @@ final class AltarGesture {
     private final Vector3d start = new Vector3d();
     private @Nullable Player player;
     private ItemStack offered = ItemStack.EMPTY;
-    private AltarStyle style = AltarStyle.A;
     private long order;
     private int age;
     private int cancelled;
@@ -41,7 +40,6 @@ final class AltarGesture {
         offering = payload.offering();
         saved = payload.saved();
         offered = offering ? payload.offered() : ItemStack.EMPTY;
-        style = AltarStyle.chosen(offering);
         start.set(actor.getX(), actor.getY(), actor.getZ());
         BlockPos at = payload.altar();
         altar.set(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -62,10 +60,6 @@ final class AltarGesture {
 
     long order() {
         return order;
-    }
-
-    AltarStyle style() {
-        return style;
     }
 
     boolean offering() {

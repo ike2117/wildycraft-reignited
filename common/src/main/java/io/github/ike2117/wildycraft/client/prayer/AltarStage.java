@@ -30,6 +30,8 @@ final class AltarStage {
 
     private final HomeCanvas canvas = new HomeCanvas();
     private final AltarScene scene = new AltarScene();
+    private final AltarRibbon ribbon = new AltarRibbon();
+    private final AltarStar star = new AltarStar();
     private final Vector3d eye = new Vector3d();
     private final Quaternionf turn = new Quaternionf();
     //? if >=26.1 {
@@ -48,12 +50,12 @@ final class AltarStage {
     }
 
     /** Works out all shapes and moves the stack to the altar. */
-    private void prepare(AltarStyle style, boolean offering, PoseStack stack, Vec3 camera, Vector3d right, Vector3d up, Vector3d altar) {
+    private void prepare(boolean offering, PoseStack stack, Vec3 camera, Vector3d right, Vector3d up, Vector3d altar) {
         canvas.begin(eye.set(camera.x - altar.x, camera.y - altar.y, camera.z - altar.z), right, up);
         if (offering) {
-            style.look().offer(canvas, scene);
+            ribbon.draw(canvas, scene);
         } else {
-            style.look().restore(canvas, scene);
+            star.draw(canvas, scene);
         }
         stack.pushPose();
         stack.translate(altar.x - camera.x, altar.y - camera.y, altar.z - camera.z);
@@ -68,10 +70,10 @@ final class AltarStage {
     }
 
     //? if >=26.1 {
-    void submit(AltarStyle style, boolean offering, ItemStack offered, ClientLevel level, PoseStack stack, SubmitNodeCollector collector, Vec3 camera,
+    void submit(boolean offering, ItemStack offered, ClientLevel level, PoseStack stack, SubmitNodeCollector collector, Vec3 camera,
             Vector3d right, Vector3d up, Vector3d altar, boolean shaderPack) {
         float size = (float) scene.itemSize();
-        prepare(style, offering, stack, camera, right, up, altar);
+        prepare(offering, stack, camera, right, up, altar);
         for (LayerPainter painter : painters) {
             if (!canvas.isEmpty(painter.layer)) {
                 collector.order(painter.layer.ordinal()).submitCustomGeometry(stack, HomeRenderTypes.of(painter.layer, shaderPack), painter);
@@ -99,10 +101,10 @@ final class AltarStage {
         }
     }
     //?} else {
-    /*void render(AltarStyle style, boolean offering, ItemStack offered, ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers,
+    /*void render(boolean offering, ItemStack offered, ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers,
             Vec3 camera, Vector3d right, Vector3d up, Vector3d altar) {
         float size = (float) scene.itemSize();
-        prepare(style, offering, stack, camera, right, up, altar);
+        prepare(offering, stack, camera, right, up, altar);
         if (size > 0 && !offered.isEmpty()) {
             stack.pushPose();
             placeItem(stack, scene.item, size);
