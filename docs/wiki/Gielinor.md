@@ -316,6 +316,26 @@ within 3,300 blocks of the middle of the map.
   Windows](#timbered-plaster-and-star-windows), which you can make yourself.
 - **Waystones.** With that mod they get its waystones of sandstone, by the same rules as in Misthalin. Abandoned villages have none.
 
+## Fremennik villages
+
+Villages of dark timber and slate stand in the Fremennik Icelands, wherever the ground is even enough. Their steep roofs end
+in crossed horns and dragon heads. They are put together like [those of Misthalin](#misthalin-villages): a market with a fire and a bell
+below a roof with four gables, lanes with lamps, and at least six houses. `/locate structure wildycraft:fremennik_village`
+points to the closest. In about one world in three there is none within 3,300 blocks of the middle of the map.
+
+- **The people.** Villagers dressed for the snow, an iron golem and often a cat.
+- **The stave shrine.** About half of all villages have one, and none has two. In this tall hall of staves, roof
+  upon roof, stands a [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager
+  beside it usually becomes a [Monk](Prayer.md#monk).
+- **The other houses.** An open smithy, a seer's lodge, a smokehouse for fish, a furrier's hall, a quarry shed with a crane,
+  longhouses around a hearth and low huts below turf. Their chests hold what those of Misthalin do, with the fish, the furs and
+  the spruce of the north, and nothing better than iron.
+- **Abandoned villages.** About one in fifty, as in the [desert](#kharidian-desert-villages): only zombie villagers, no doors, no
+  lights, and plenty of cobwebs.
+- **What they are built with** is mostly Minecraft's. The windows with a star are [Star
+  Windows](#timbered-plaster-and-star-windows), which you can make yourself.
+- **Waystones.** With that mod they get its waystones, by the same rules as in Misthalin. Abandoned villages have none.
+
 ## Chaos temples
 
 Ruined temples stand in the Wilderness, anywhere in the world. They are rare: most

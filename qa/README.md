@@ -270,9 +270,9 @@ Do this after a change to the altars, to Timbered Plaster or to the version of E
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
 and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
-`waystones.villages` and `waystones.kharidian_villages` count how many planned villages, and how many of vanilla's plains or desert on the same ground, have a waystone with each
-setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands` and
-`waystones.kharidian_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png` and one
+`waystones.villages`, `waystones.kharidian_villages` and `waystones.fremennik_villages` count how many planned villages, and how many of vanilla's plains, desert or snow on the same ground, have a waystone with each
+setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands`,
+`waystones.kharidian_village_stands` and `waystones.fremennik_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png`, `waystones-fremennik_village.png` and one
 of each from afar: the waystone should stand level and open to a lane, and that of the desert should be of sandstone.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
@@ -414,6 +414,10 @@ of mud bricks, and no lane should climb a cliff.
 `gielinor.kharidian_abandoned_village` looks at one of the few villages with zombies in a world that has one close by (`GielinorVillageServer.LOST_WORLD`): no villager, golem, door or
 light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed. `gielinor.kharidian_village_plans`
 notes those that have one, but only eight in 300 have one with a sanctuary this close, so raise its `SEEDS` for a while. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
+
+`gielinor.fremennik_village_plans`, `fremennik_village_lanes`, `fremennik_shrine_monk`, `fremennik_villages` and `fremennik_abandoned_village` check the same of the villages of the Fremennik, with the tag
+`fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs should be dark
+with snow on ridges and hoods only, each gable should end in its horns, and no sky should show inside where a roof meets a wall.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

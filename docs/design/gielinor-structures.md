@@ -195,6 +195,27 @@ the second square out of `town_centers` in `pools()` of `desert_village.py`.
 **Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 278 draws here: 46% of villages have one, as in vanilla's desert on the same ground. Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
 its own for vanilla's desert.
 
+## The villages of the Fremennik
+
+The same again in the snow. `tools/gielinor/fremennik_village.py` has the pieces, `fremennik_buildings.py` the houses, and `fremennik_drawing.py` what they are drawn
+with: spruce with its bark, dark stone, and steep roofs of slate with horned gables. They differ from the others in this:
+
+- **Where.** In `fremennik_icelands`, one place in every 28 x 28 chunks. In 48 worlds that gave 101 villages, 0.73 for each square kilometer of that land. In 33 of
+  the worlds there is one within 3,300 blocks of the middle, and in 17 within 2,000. Over 192 worlds it is 383 villages, and two worlds in three have one that close.
+  They have 15 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
+- **Snow.** `SnowCover` sweeps it off stone, so the paving is of andesite and stone, and the snow that is left on it lies in patches. Stairs and bottom slabs stay bare, so
+  the slopes of the roofs are dark and only ridges and hoods are white. `VillageGround` knows snow as ground, and what shows between steps is tuff and not earth.
+- **Roofs.** A step of a roof that runs through a wall leaves a gap, as it only fills half of its block. Where a smaller roof meets a wall, put a whole block there.
+- **The stave shrine** is their church: a Gilded altar below three roofs and a turret, 36 blocks high, in 51% of villages (383 plans, 26.1.2), and its Monk.
+  The candles stand right beside the altar, as others do not count.
+- **Looks that can be switched.** `ROOF` in `fremennik_drawing.py` lays turf on the roofs of the houses instead of slate, and `LOGS` in `fremennik_village.py` bares the beams
+  between the posts. Run the generator after a change.
+
+**Abandoned villages** are made as in the desert, with `zombie_fremennik`, and as often.
+
+**Waystones.** After vanilla's snowy villages, whose waystone they share. The pool has 379 draws here: 44% of villages have one, against 42% of vanilla's snowy ones on the
+same ground (some 750 plans each, 26.1.2). With 262 it was 54%. Abandoned villages have none.
+
 ## Monster rooms
 
 As in 1.6.4, each chunk tries 8 times between Y 0 and 127 to place a dungeon, in decoration step 3. `MonsterRoomFeature` lets vanilla's
