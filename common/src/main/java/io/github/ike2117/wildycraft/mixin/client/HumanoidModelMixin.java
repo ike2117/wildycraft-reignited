@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.mixin.client;
 
 //? if >=26.1 {
-import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 import io.github.ike2117.wildycraft.client.teleport.HomeTeleportRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 //?} else {
@@ -18,6 +17,7 @@ import org.spongepowered.asm.mixin.Unique;
 *///?}
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.HumanoidArm;
+import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 import io.github.ike2117.wildycraft.client.equipment.RelicModels;
 import io.github.ike2117.wildycraft.client.equipment.ScytheRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,13 +32,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * parts afterwards; the gesture is sampled per model for player entities.
  *
  * <p>Invariant (1.20.1, 1.21.1): setupAnim sets every part's rotation and y, and the arms' and legs' z, but never the
- * head's or body's z, so the forward shift applied on the last frame is undone here before posing again.
+ * head's or body's z or the legs' x, so parts that a gesture moved on the last frame are put back before it poses them again.
  */
 @Mixin(HumanoidModel.class)
 //? if >=26.1 {
 abstract class HumanoidModelMixin {
 //?} else {
-/*abstract class HumanoidModelMixin implements ScytheRenderState {
+/*abstract class HumanoidModelMixin implements ScytheRenderState, AltarRenderState {
+    @Override
+    public AltarPose wildycraft$altarPose() {
+        return wildycraft$pose;
+    }
+
     @Override
     public ScytheSwingPose wildycraft$scythePose() {
         return wildycraft$scythe;
@@ -66,9 +71,7 @@ abstract class HumanoidModelMixin {
     private final AltarPose wildycraft$pose = new AltarPose();
     @Unique
     private final ScytheSwingPose wildycraft$scythe = new ScytheSwingPose();
-    @Unique
-    private float wildycraft$shiftZ;
-    /^* The home teleport left parts where vanilla does not put them back, such as the legs' x and the body's y and z. ^/
+    /^* The home teleport or an altar gesture left parts where vanilla does not put them back, such as the legs' x and the body's y and z. ^/
     @Unique
     private boolean wildycraft$moved;
 
@@ -92,12 +95,6 @@ abstract class HumanoidModelMixin {
     private void wildycraft$altar(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
             float netHeadYaw, float headPitch, CallbackInfo ci) {
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
-        if (wildycraft$shiftZ != 0) {
-            model.head.z += wildycraft$shiftZ;
-            model.body.z += wildycraft$shiftZ;
-            model.hat.copyFrom(model.head);
-            wildycraft$shiftZ = 0;
-        }
         wildycraft$scythe.clear();
         // First-person skin rendering calls setupAnim with a zero age and expects neutral arms.
         HomePose home = ageInTicks > 0 ? HomeTeleportClient.INSTANCE.pose(entity, ageInTicks - entity.tickCount) : null;
@@ -106,12 +103,13 @@ abstract class HumanoidModelMixin {
             wildycraft$moved = true;
             return;
         }
-        if (entity instanceof Player) {
+        // As above, first-person arms stay neutral.
+        if (entity instanceof Player && ageInTicks > 0) {
             // ageInTicks is tickCount plus the frame's partial tick.
             AltarAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$pose);
             wildycraft$pose.applyModel(model);
-            // As above, first-person arms stay neutral.
-            if (wildycraft$pose.weight() <= 0 && ageInTicks > 0) {
+            wildycraft$moved = wildycraft$pose.weight() > 0;
+            if (!wildycraft$moved) {
                 ScytheAnimations.INSTANCE.sample(entity, ageInTicks - entity.tickCount, wildycraft$scythe);
                 wildycraft$scythe.applyModel(model);
                 HumanoidArm main = entity.getMainArm();
@@ -119,7 +117,6 @@ abstract class HumanoidModelMixin {
                 RelicModels.pose(model, main, entity.getMainHandItem(), attack, model.attackTime);
                 RelicModels.pose(model, main.getOpposite(), TwoHanded.visible(entity, entity.getOffhandItem()), attack, model.attackTime);
             }
-            wildycraft$shiftZ = wildycraft$pose.forwardShift();
         }
     }
     *///?}

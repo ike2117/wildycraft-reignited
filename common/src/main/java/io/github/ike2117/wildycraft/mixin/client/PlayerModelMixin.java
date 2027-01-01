@@ -2,6 +2,7 @@ package io.github.ike2117.wildycraft.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.ike2117.wildycraft.client.equipment.ScytheRenderState;
+import io.github.ike2117.wildycraft.client.prayer.AltarRenderState;
 //? if >=26.1 {
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Turns a held scythe about the wrist, independently of the forearm. No loader has a hook between the arm and the item.
+ * Turns a held scythe about the wrist, independently of the forearm, and keeps what is held in a hand whose elbow bends at an altar. No loader has a hook between the arm and the item.
  *
  * <p>Invariant (all versions): {@code PlayerModel#translateToHand} moves the pose stack to the arm it is given, slim-arm
  * offset included, and only {@code ItemInHandLayer} and layers like it call it, right before their own fixed item
@@ -37,5 +38,6 @@ abstract class PlayerModelMixin {
     *///?}
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         pose.wildycraft$scythePose().wrist(stack, arm, arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm);
+        ((AltarRenderState) pose).wildycraft$altarPose().holdItem(stack, arm);
     }
 }

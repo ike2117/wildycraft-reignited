@@ -81,7 +81,9 @@ abstract class AvatarRendererMixin {
         if (home != null) {
             home.applyRoot(poseStack, state.x, state.y, state.z);
             ci.cancel();
+            return;
         }
+        ((AltarRenderState) state).wildycraft$altarPose().applyRoot(poseStack);
     }
 
     @Inject(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;"

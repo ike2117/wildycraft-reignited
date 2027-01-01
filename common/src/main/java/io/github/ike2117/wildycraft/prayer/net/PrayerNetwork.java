@@ -22,6 +22,8 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 //?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /**
  * Registers the Prayer packets and sends the server-to-client ones. From 1.21 they are vanilla custom payloads;
@@ -55,9 +57,10 @@ public final class PrayerNetwork {
         }
     }
 
-    public static void animate(ServerPlayer player, BlockPos altar, boolean offering, boolean saved) {
-        byte flags = (byte) ((offering ? 1 : 0) | (saved ? 2 : 0));
-        var payload = new PrayerAltarAnimationPayload(player.getId(), altar, flags);
+    /** Shows a gesture to everybody who sees the player. {@code offered} is air for praying. */
+    public static void animate(ServerPlayer player, BlockPos altar, Item offered, boolean saved) {
+        byte flags = (byte) ((offered != Items.AIR ? 1 : 0) | (saved ? 2 : 0));
+        var payload = new PrayerAltarAnimationPayload(player.getId(), altar, flags, Item.getId(offered));
         // Architectury wraps registered payloads in its own wire format on every loader.
         //? if >=26.1 {
         Packet<?> packet = NetworkManager.toPacket(NetworkManager.Side.S2C, payload, player.registryAccess());
