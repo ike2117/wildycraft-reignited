@@ -1,5 +1,5 @@
 """The buildings of the Fremennik's villages, after Rellekka and Neitiznot in Old School RuneScape: low houses of rough upright logs below shallow roofs of
-boards, two huts with hats of thatch, and a market of open tables. They are our own designs: only the kinds of walls, roofs and stalls are from there.
+boards, two round huts with pointed roofs, and a market of open tables. They are our own designs: only the kinds of walls, roofs and stalls are from there.
 
 Each function draws one with its front to the south (+z) around its own middle; y 0 is the ground. fremennik_village.py says how much ground each has.
 """
@@ -28,18 +28,20 @@ def square():
     b.set(5, 3, -4, "bell[attachment=ceiling,facing=north]")
     for x in (3, 7):
         b.set(x, 3, -4, HUNG)
-    # Two tables with the catch, one with hides, and one with odds and ends.
-    fish = {(dx, dz): "fish" for dx in range(5) for dz in range(3)}
-    b.table(3, -8, 5, 3, {**fish, (2, 2): LANTERN})
-    b.table(-7, 5, 5, 3, {**fish, (3, 1): LANTERN})
+    # Four tables: cloth in two sorts, hides, and furs.
+    b.table(3, -8, 5, 3, {(1, 0): "blue_carpet", (2, 0): "blue_carpet", (1, 1): "blue_carpet", (3, 1): "white_carpet", (4, 1): "white_carpet",
+                          (3, 2): "white_carpet", (3, 0): "flower_pot", (2, 2): LANTERN})
+    b.table(-7, 5, 5, 3, {(0, 1): "light_gray_carpet", (1, 1): "light_gray_carpet", (1, 2): "light_gray_carpet", (2, 1): "white_carpet", (2, 0): "gray_carpet",
+                          (3, 0): "gray_carpet", (3, 2): "potted_fern", (3, 1): LANTERN})
     b.table(-8, -7, 3, 5, {(1, 1): "brown_carpet", (2, 1): "brown_carpet", (1, 2): "brown_carpet", (0, 2): "white_carpet", (1, 3): "brown_carpet",
                            (2, 3): "brown_carpet", (2, 2): "flower_pot", (1, 0): LANTERN})
-    b.table(6, 3, 3, 5, {(1, 1): "brown_wool", (1, 2): "white_wool", (0, 3): "flower_pot", (1, 4): LANTERN})
+    b.table(6, 3, 3, 5, {(0, 1): "white_carpet", (1, 1): "white_carpet", (1, 2): "white_carpet", (2, 2): "brown_carpet", (2, 3): "brown_carpet",
+                          (0, 3): "flower_pot", (1, 4): LANTERN})
     b.fish_rack((-7, -3), 3, 3, "x")
-    b.crate(2, -7, "west", "south")
+    b.set(2, 1, -7, "barrel[facing=up]")
     b.fill(2, (1, 3), -8, log())
     b.banner(1, 3, -8, "west", "brown")
-    b.crate(-2, 6, "east", "north", "south")
+    b.set(-2, 1, 6, "barrel[facing=up]")
     b.set(8, 1, -6, "barrel[facing=up]")
     b.set(-8, 1, 6, "barrel[facing=up]")
     b.set(-5, 1, -7, "barrel[facing=up]")
@@ -217,16 +219,16 @@ def smithy():
 
 
 def seer_house():
-    """The seer's lodge: the great round hut, with a fire whose smoke leaves through the top of the thatch, and a porch of carved posts."""
+    """The seer's lodge: the great round hut, with a fire whose smoke leaves through the top of its pointed roof, and a porch of carved posts."""
     b = Blocks(52)
     hat = {(x, z) for x in range(-6, 7) for z in range(-6, 5) if abs(x) + abs(z + 1) <= 8}
     wall, room = rim(less(hat)), less(less(hat))
-    b.thatch(hat, (4, 5, 6, 7, 7, 8))
     for x, z in sorted(wall):
         b.logs(x, 4, z)
+    top = b.cone(hat, 4)
     for x, z in room:
         b.set(x, 0, z, "packed_mud" if abs(x) < 2 and abs(z + 1) < 2 else "wood_planks")
-    b.carve(0, (5, 12), -1)
+    b.carve(0, (5, top), -1)
     b.set(0, 1, -1, FIRE)
     b.opening(0, 3, "south")
     b.fill((-4, 4), 4, -3, log("x"))
@@ -319,7 +321,7 @@ def smokehouse():
     # The racks, and what was caught today.
     b.fish_rack(6, 3, (-5, -1), "z")
     b.fish_rack(6, 3, (1, 5), "z")
-    b.crate(1, 6, "south", "west", "east")
+    b.set(1, 1, 6, "barrel[facing=up]")
     b.set(3, 1, 6, "barrel[facing=up]")
     b.set(-4, 1, 6, "composter[level=4]")
     b.tread((-3, 7), (5, 7))
@@ -346,10 +348,10 @@ def furrier():
     b.hatch(-3, 2, -4, "north")
     b.hatch(2, 2, -4, "north")
     b.hatch(-6, 2, 0, "west")
-    # Hides between the posts of the gallery, and a bench.
-    for x, hide in ((-5, "brown_wool"), (-4, "white_wool"), (2, "brown_wool"), (4, "brown_wool")):
+    # Hides on tables between the posts of the gallery, and barrels.
+    for x, hide in ((-5, "brown_carpet"), (-4, "white_carpet"), (2, "brown_carpet"), (4, "brown_carpet")):
+        b.set(x, 1, 5, slab("wood", "top"))
         b.set(x, 2, 5, hide)
-        b.set(x, 1, 5, "wood_fence")
     for x in (-5, 4):
         b.set(x, 1, 4, "barrel[facing=up]")
     for x in (-3, 1):
@@ -485,13 +487,13 @@ def hearth_house():
 
 
 def turf_hut():
-    """The small hut: round corners and a hat of thatch that reaches far over its walls."""
+    """The small hut: round corners and a pointed roof of boards that reaches far over its walls."""
     b = Blocks(107)
     hat = {(x, z) for x in range(-5, 6) for z in range(-5, 5) if 5 - abs(x) + 4 - z > 1 and 5 - abs(x) + z + 5 > 1}
     wall, room = rim(less(hat)), less(less(hat))
-    b.thatch(hat, (3, 4, 5, 6, 6))
     for x, z in sorted(wall):
         b.logs(x, 3, z)
+    b.cone(hat, 3)
     for x, z in room:
         b.set(x, 0, z, "wood_planks")
     b.opening(-2, 3, "south")

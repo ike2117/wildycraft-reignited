@@ -352,7 +352,8 @@ lands of every world have changed: give the feature a place where it moves no ot
 find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
 `gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
-villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
+villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them.
+It also checks that the steps are joined: no notch between two stairs, corners that the game keeps, and no hole between raised columns. `gielinor.misthalin_villages` looks at one with a church in a world
 of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
@@ -417,7 +418,7 @@ notes those that have one, but only eight in 300 have one with a sanctuary this 
 
 `gielinor.fremennik_village_plans`, `fremennik_village_lanes`, `fremennik_shrine_monk`, `fremennik_villages` and `fremennik_abandoned_village` check the same of the villages of the Fremennik, with the tag
 `fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs of boards should be
-free of snow but for their horns, thatch should have only patches of it, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
+free of snow but for their horns, the seer's house and the small hut should have round, pointed ones, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

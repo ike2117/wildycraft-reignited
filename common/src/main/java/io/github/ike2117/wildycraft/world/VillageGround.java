@@ -8,7 +8,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.PipeBlock;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -37,6 +36,7 @@ final class VillageGround {
     private final BlockState step;
     private final BlockState stairs;
     private final BlockState under;
+    private final BlockState track;
     private final BlockState shaft;
     private final BlockState fence;
     private final Block boards;
@@ -54,6 +54,7 @@ final class VillageGround {
         step = style.steps().stone().defaultBlockState();
         stairs = style.steps().stairs().defaultBlockState();
         under = style.steps().under().defaultBlockState();
+        track = style.lane().track().get(0).defaultBlockState();
         shaft = style.lamp().shaft().get().defaultBlockState();
         fence = style.lamp().fence().get().defaultBlockState();
         boards = style.lane().boards().get();
@@ -111,7 +112,7 @@ final class VillageGround {
     private void lane(BoundingBox piece, int x, int z) {
         int free = lanes.land(x, z);
         BlockState ground = at(x, free - 1, z);
-        if (!ground.getFluidState().isEmpty()) {
+        if (!ground.getFluidState().isEmpty() && lanes.top(x, z) == free) {
             clear(x, free, z);
         } else if (at(x, free, z).is(style.lamp().foot()) && !lanes.isLane(x, z)) {
             lamp(x, free, z, towards(piece, x, z));
@@ -170,19 +171,22 @@ final class VillageGround {
         }
     }
 
-    /** Where the lane goes on higher, it is raised with stone if it has to be, and a stair lies on that. See {@link VillageLanes}. */
+    /** Where the lane goes on higher, it is raised with stone if it has to be, and a stair lies on that, or track if it is level there. See {@link VillageLanes}. */
     private void step(int x, int free, int z) {
         int raised = lanes.raised(x, z);
         for (int y = free; y < raised; y++) {
             put(x, y, z, step);
         }
-        Direction way = lanes.stair(x, z);
-        if (way != null) {
-            put(x, raised, z, stairs.setValue(StairBlock.FACING, way));
+        VillageStair stair = lanes.stair(x, z);
+        if (stair != null) {
+            put(x, raised, z, stair.on(stairs));
+        } else if (raised > free) {
+            put(x, raised - 1, z, track);
         }
+        BlockState ground = at(x, free - 1, z);
         // A path does not stay one below a block. Boards over water do.
-        if (lanes.top(x, z) > free && !at(x, free - 1, z).is(boards)) {
-            put(x, free - 1, z, under);
+        if (lanes.top(x, z) > free && !ground.is(boards)) {
+            put(x, free - 1, z, ground.getFluidState().isEmpty() ? under : step);
         }
     }
 }

@@ -1,5 +1,5 @@
 """What the buildings of the Fremennik's villages are drawn with, on top of village_drawing.py: walls of rough upright logs, low roofs of boards whose ends
-cross like horns, hats of thatch, and the racks, tables and stakes around them. All of the wood is spruce, as no other tree grows there.
+cross like horns, round roofs of the same boards, and the racks, tables and stakes around them. All of the wood is spruce, as no other tree grows there.
 """
 import village_drawing
 from village_drawing import AIR, WAYS, rim, slab, span, stairs
@@ -13,7 +13,6 @@ FIRE = "campfire[facing=south,lit=true,signal_fire=true]"
 TIP = "pointed_dripstone[thickness=tip,vertical_direction=up]"
 # Below cloth, which is carpet and needs something to lie on: the thinnest thing there is.
 HEM = "wood_trapdoor[facing=south,half=top,open=false]"
-FISH = "stone_button[face=floor,facing=%s]"
 
 
 def trap(facing, half="top", opened=False):
@@ -169,22 +168,22 @@ class Blocks(village_drawing.Blocks):
         x, z = place(axis, t, s)
         self.carve(x, (beam, beam + 1), z)
 
-    # ---- Roofs of thatch ----
+    # ---- Round roofs of boards ----
 
-    def reed(self, x, y, z):
-        """Old, dull thatch. Most of it is the straw-colored ground of lanes, whose sides are frayed and on which no snow lies. Nothing of it burns.
-
-        Bales of hay are a bright yellow with red bands, and even a few among the others stand out as single blocks."""
-        return self.pick(("dirt_path", 14), ("rooted_dirt", 5), ("packed_mud", 2))
-
-    def thatch(self, hat, heights):
-        """A hat of thatch: how high each ring of cells lies, from the outermost in."""
-        for k, y in enumerate(heights):
-            for x, z in sorted(hat if k == len(heights) - 1 else rim(hat)):
-                self.set(x, y, z, self.reed)
-                if k > 1:
-                    self.set(x, y - 1, z, "wood_planks")
-            hat = less(hat)
+    def cone(self, hat, y):
+        """A round, pointed roof over the cells of `hat`, whose second ring is above the walls. Each ring of steps lies one block higher than the one around it, from the
+        eaves at y. To be drawn after the walls. Returns the height of its cap, which is of slabs."""
+        k = 0
+        while hat:
+            ring, inner = rim(hat), less(hat)
+            for x, z in sorted(ring):
+                out = [way for way, (dx, dz) in WAYS.items() if (x + dx, z + dz) not in hat]
+                self.set(x, y + k, z, stairs("wood", BACK[out[0]]) if inner else slab("wood"))
+                # The eaves need no lining, and the ring on the walls only where these would show between the eaves, which is at the cut corners.
+                if k > 1 or k == 1 and len(out) > 1:
+                    self.set(x, y + k - 1, z, "wood_planks")
+            hat, k = inner, k + 1
+        return y + k - 1
 
     # ---- Things ----
 
@@ -206,10 +205,7 @@ class Blocks(village_drawing.Blocks):
             self.set(x, 1, z, "wood_fence")
 
     def table(self, x0, z0, wide, deep, goods, cloth="white"):
-        """An open stall: a table on four thin posts, which also carry the cloth over it. goods: {(x, z) from its corner: what lies there}.
-
-        "fish" lie on a tray of ice with a wide wooden edge, whose steps hide the ice from aside."""
-        icy = "fish" in goods.values()
+        """An open stall: a table on four thin posts, which also carry the cloth over it. goods: {(x, z) from its corner: what lies there}."""
         for dx in range(wide):
             for dz in range(deep):
                 x, z = x0 + dx, z0 + dz
@@ -218,14 +214,9 @@ class Blocks(village_drawing.Blocks):
                     self.fill(x, (1, 3), z, "wood_fence")
                     continue
                 self.set(x, 3, z, HEM)
-                thing = goods.get((dx, dz))
-                edge = [way for way, out in (("south", dz == 0), ("north", dz == deep - 1), ("east", dx == 0), ("west", dx == wide - 1)) if out]
-                if icy:
-                    self.set(x, 1, z, stairs("wood", edge[0], "top") if edge else "packed_ice")
-                else:
-                    self.set(x, 1, z, slab("wood", "top"))
-                if thing:
-                    self.set(x, 2, z, FISH % self.r.choice(("east", "south")) if thing == "fish" else thing)
+                self.set(x, 1, z, slab("wood", "top"))
+                if (dx, dz) in goods:
+                    self.set(x, 2, z, goods[(dx, dz)])
 
     def fish_rack(self, xs, y, zs, axis):
         """A pole on posts with split fish on both of its sides. They are banners, as fremennik_village.py paints them. xs or zs is one number, across `axis`."""
@@ -239,14 +230,6 @@ class Blocks(village_drawing.Blocks):
             for side in ("north", "south") if axis == "x" else ("west", "east"):
                 dx, dz = WAYS[side]
                 self.banner(x + dx, y, z + dz, side, "brown")
-
-    def crate(self, x, z, *sides):
-        """Fish on ice between boards. sides: where one sees those."""
-        self.set(x, 1, z, "packed_ice")
-        self.set(x, 2, z, FISH % "east")
-        for side in sides:
-            dx, dz = WAYS[side]
-            self.set(x + dx, 1, z + dz, screen(BACK[side]))
 
 
 __all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen"]

@@ -610,6 +610,24 @@ class GielinorData(unittest.TestCase):
         self.assertLess(shrine, 16)
         self.assertLess(max(high.values()), shrine)
 
+    def test_fremennik_village_roofs_and_goods(self):
+        """The owner wants no roofs that look like dirt, and neither buttons nor, on the tables, whole blocks of wool as goods."""
+        for lost in (False, True):
+            made = self.fremennik(lost)
+            for name, (blocks, _) in made.items():
+                self.assertEqual({block for block in blocks.values() if "_button" in block}, set(), name)
+                if name.startswith("houses/"):
+                    # Counted from the floor, which has the most blocks that can be earth.
+                    floor = min(y for (_, y, _), block in blocks.items() if "_door[" in block) - 1
+                    earth = {block for (_, y, _), block in blocks.items() if y > floor and re.search("dirt|mud|podzol|mycelium|grass_block", block)}
+                    self.assertEqual(earth, set(), name)
+            square = set(made["town_centers/market_square"][0].values())
+            self.assertEqual({block for block in square if re.search("_wool|packed_ice", block)}, set())
+            # Hides in front of the furrier's lie on tables as well.
+            blocks = made["houses/furrier"][0]
+            front = max(z for (_, _, z), block in blocks.items() if "spruce_log" in block)
+            self.assertEqual([pos for pos, block in blocks.items() if "_wool" in block and pos[2] >= front - 1], [])
+
     def test_fremennik_village_has_work_and_beds(self):
         self.check_work_and_beds(self.fremennik(), "houses/stave_shrine", "minecraft:village/snowy/villagers")
 

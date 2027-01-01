@@ -30,12 +30,17 @@ final class VillageSlopes {
     record Place(int x, int z, int height) {
         /** Whether a lane from here to another place cannot be built, or only as a high wall. */
         boolean isTooSteep(Place to) {
-            int away = Math.abs(x - to.x) + Math.abs(z - to.z);
+            int away = away(x - to.x, z - to.z);
             return away <= LONGEST + APART && Math.abs(height - to.height) - away > (away >= LONGEST ? -UNSURE : MOST_RAISED);
         }
     }
 
     private VillageSlopes() {
+    }
+
+    /** Steps rise by one from a column to all 8 around it: see {@link VillageLanes}. */
+    private static int away(int alongX, int alongZ) {
+        return Math.max(Math.abs(alongX), Math.abs(alongZ));
     }
 
     /** What is looked at of the ground below a lane. */
@@ -106,7 +111,7 @@ final class VillageSlopes {
     private static boolean isRaised(GroundCells land, BoundingBox lane, int x, int z, int highest) {
         for (int nearX = Math.max(lane.minX(), x - LONGEST); nearX <= Math.min(lane.maxX(), x + LONGEST); nearX += APART) {
             for (int nearZ = Math.max(lane.minZ(), z - LONGEST); nearZ <= Math.min(lane.maxZ(), z + LONGEST); nearZ += APART) {
-                if (land.height(nearX, nearZ) - Math.abs(nearX - x) - Math.abs(nearZ - z) > highest) {
+                if (land.height(nearX, nearZ) - away(nearX - x, nearZ - z) > highest) {
                     return true;
                 }
             }

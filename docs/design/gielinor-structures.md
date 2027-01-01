@@ -147,8 +147,11 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
 - **Ends.** `VillageEnds` takes off lanes at the end that got no house after all, and puts the closing piece where the last house is. Houses that touch a waystone are left out before that.
 - **Enough houses.** With fewer than six, all is drawn again, up to 4 times in all. That is rare: 1.03 times on average.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
-  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
+  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than those around it. `VillageLanes` works that
   out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
+- **Steps** count the columns at the corners as well, so that a slope aslant becomes joined bands of steps with inner and outer corners, and not rows of single stairs
+  that only touch at their edges. `VillageStair` works out each stair from which of its quarters touch a higher column. Dips are filled up, and so are the
+  notches in the ragged edge of the track where the lane rises.
 - **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
 - **The church** has a villager without work beside its Gilded altar, who usually becomes its Monk. The villager is in the template itself, not drawn from a
   pool: the game joins nothing to the last piece of a lane, which left about one church in five empty. The template also says that the villager stands on
@@ -203,17 +206,18 @@ of their wood is spruce, as no other tree grows there. They differ from the othe
 
 - **Where.** In `fremennik_icelands`, one place in every 28 x 28 chunks. In 48 worlds that gave 101 villages, 0.73 for each square kilometer of that land. In 33 of
   the worlds there is one within 3,300 blocks of the middle, and in 17 within 2,000. Over 192 worlds it is 383 villages, and two worlds in three have one that close.
-  They have 15 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
+  They have 14 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
 - **The houses** differ by their shape. The shrine is a hall with aisles, the smithy has a low room beside a high open forge, the smokehouse is of crossed logs with a
   louver, the furrier's roof comes down over a gallery, the quarry shed has a single slope, and the hearth house turns its gable to the lane. The seer's house and the
-  small hut (still called `turf_hut` in its files) are round and have thatch.
+  small hut (still called `turf_hut` in its files) are round, with pointed roofs.
 - **Snow.** It lies neither on stairs nor on bottom slabs, so roofs are of those in turns, and rise by half a block for each course. `VillageGround` knows snow as ground,
   sets houses on slopes on piles of logs, and raises lanes with logs and spruce stairs.
-- **Thatch** is mostly dirt path, which has the color of old straw, frayed sides and no snow on it. Hanging roots along its edge looked pink. Hay was tried and looked like
-  yellow stripes, and alone in the mix like single blocks. Nothing of it burns, so the seer has an open fire.
-- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. On the tables they are stone buttons on packed ice with a wooden edge. There is no block
-  that looks like a heap of fish.
-- **The shrine** is their church: a Gilded altar at the end of the longest hall, 14 blocks high, in 54% of villages (55 of 101 plans, 26.1.2), and its Monk. Its files are
+- **Round roofs** are rings of spruce stairs, each a whole block higher than the last, with a cap of slabs. They are steeper than the other roofs and have neither ridge nor
+  horns. They were of thatch once, mostly dirt path, but the owner found that it looked like dirt.
+- **The market** has four wooden tables below white cloth, with carpets, a pot and a lantern on each, and barrels beside them. Fish as stone buttons on packed ice and whole
+  blocks of wool as goods were tried and turned down.
+- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. There is no block that looks like a heap of fish.
+- **The shrine** is their church: a Gilded altar at the end of the longest hall, 14 blocks high, in 46% of villages (46 of 101 plans, 26.1.2), and its Monk. Its files are
   called `stave_shrine`. The candles stand right beside the altar, as others do not count.
 
 **Abandoned villages** are made as in the desert, with `zombie_fremennik`, and as often.

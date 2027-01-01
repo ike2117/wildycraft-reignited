@@ -65,7 +65,7 @@ final class VillagePlanTests {
         q.server(() -> {
             ServerLevel level = GielinorMap.level(q);
             for (VillageKind kind : VillageKind.values()) {
-                for (GielinorVillage village : GielinorVillage.closest(level, kind, VILLAGES, GielinorVillage::hasAllHouses)) {
+                for (GielinorVillage village : GielinorVillage.closest(level, kind, VILLAGES, GielinorVillage::hasMostHouses)) {
                     look(level, village, tried);
                 }
             }
