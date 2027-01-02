@@ -82,7 +82,7 @@ When delegating Phase 2 (`delegate_task`):
     - Add or update focused tests covering the new behavior and edge cases.
     - Run all verification commands from the spec and fix failures before finishing (especially verifying engine/library API calls against the compiler/tests when using Astra).
     - **Escalate instead of hacking**: if it hits a spec contradiction, unexpected codebase constraint, or blocker it cannot solve cleanly within the plan, stop and report the blocker clearly so Neon High can revise the plan.
-    - *"Do the work yourself. Start no subagents. Do not commit or push unless explicitly instructed."*
+    - *"Do the work yourself. Start no subagents. Do not commit or push unless explicitly instructed."* Fanned-out worktree children are the exception: they commit on their own branch, as `parallelize` says.
     - Return a concise summary: files changed, verification command output/results, any minor deviations from the spec, and any blockers.
 
 After launching an async delegate, keep its `taskId`, follow the returned `next` instruction (end your turn to wait reactively, or use `t3_background_wait` if your harness directs it), and never poll (`task_status`, `sleep`, loops). Cancel replaced or unneeded tasks with `task_cancel`.

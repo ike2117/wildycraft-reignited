@@ -12,7 +12,7 @@ Loading this skill is the user's standing authorization to delegate when the tes
 Parallelize only if ALL hold:
 
 - **Independent**: parts share no files and none needs another's output to start.
-- **Worth a child**: each part is roughly 15+ minutes of work (typically spanning multiple files, new logic, and tests within a package—not a single function, typo, or config tweak). A child starts cold, so anything smaller is faster inline.
+- **Worth a child**: each part adds new logic with its own tests, usually across several files. A single function, typo, config tweak or repetitive data change isn't enough. If unsure, do it inline.
 - **Cheap to merge**: parts live in separate packages/directories (e.g. separate item/block/entity packages, `forge/` vs. `neoforge/`, separate resource sets). Overlap in a shared file such as `WildycraftMod.java`, `settings.gradle`, or a shared registry class counts as NOT independent, unless the parent will make that edit itself afterward.
 - **At least 2 parts** after splitting.
 
@@ -30,7 +30,7 @@ Call `orchestrator_capabilities` (once per thread) to list available providers.
 
 The parent chooses one model per provider, matching both difficulty and domain fit while protecting subscription quotas:
 
-- **Routine or mechanical parts** (well-scoped features, bug fixes, data/asset JSON, boilerplate, test scaffolding, renames):
+- **Routine or mechanical parts** (well-scoped features, bug fixes, boilerplate, test scaffolding):
   - **Anthropic:** `Claude Sonnet 5.6` at `low` effort (bump to `medium` for UI/design QA; reserve `Claude Haiku 5.5` for internal subagents, not full worktree tasks).
   - **Google:** `Gemini Helium` at `medium` or `high` thought (never drop to `low` or `minimal` for code edits).
 - **Intensive, hard, or design-heavy parts** (tricky logic, concurrency, networking/worldgen architecture, complex refactors, or creative/UI systems):
@@ -47,6 +47,7 @@ Children get only `task`, with no parent history. Each brief must be self-contai
 - Goal and the exact files/packages it owns, and which it must NOT touch.
 - Relevant conventions (point to existing files to imitate), interfaces it must conform to, and how to verify its part: run the "While developing" checks under Verification in `AGENTS.md`, and add tests for new content (see `qa/README.md`). QA runs may overlap when the machine has the free memory for them; if it doesn't, the child skips `./qa/run` and says so in its report.
 - "Do the work yourself. Start no subagents."
+- "Commit your work on your worktree branch before you finish. Do not push." Include the commit ID in your report.
 - No secrets.
 
 Launch with `delegate_task`, `isolation: "worktree"`, a `role`, and a short `title`. Worktrees do not include uncommitted edits, so commit or otherwise land any prerequisite work first.
