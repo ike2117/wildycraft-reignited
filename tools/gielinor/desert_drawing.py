@@ -297,6 +297,10 @@ class Blocks(village_drawing.Blocks):
         for x, z in cells:
             self.set(x, 0, z, block)
 
+    def lintel(self, x, y, z):
+        """A carved stone over a door. Glass or a star window there would stand in the middle of the wall, and leave a slot behind the door."""
+        self.set(x, y, z, "chiseled_sandstone")
+
     # ---- Materials ----
 
     def sandstone(self, x, y, z):

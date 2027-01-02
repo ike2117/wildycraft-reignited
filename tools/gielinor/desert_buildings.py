@@ -389,7 +389,7 @@ def merchant():
         b.fill((m - 1, m + 1), 1, 3, "cut_sandstone")
     b.carve(0, (1, 2), 3)
     b.door(0, 1, 3, "north")
-    b.set(0, 3, 3, star("x"))
+    b.lintel(0, 3, 3)
     b.pots((-3, 2, 3, "pot"), (-2, 2, 3, "cactus"), (4, 2, 3, "bush"))
     # The balcony: a box of pierced screens on brackets, set back in their frames.
     b.fill((-2, 2), 6, (4, 5), "wood_planks")
@@ -480,7 +480,7 @@ def courtyard_house():
     b.fill((-3, 0), (1, 5), 1, full(STONE))
     b.carve(-1, (1, 2), 1)
     b.door(-1, 1, 1, "north")
-    b.set(-1, 3, 1, star("x"))
+    b.lintel(-1, 3, 1)
     b.set(-3, 3, 1, screen("south"))
     b.set(1, 3, 1, screen("south"))
     for z in (-4, -1):
@@ -700,7 +700,7 @@ def spice_store():
     # The hall.
     b.carve(-3, (1, 2), 1)
     b.door(-3, 1, 1, "north")
-    b.set(-3, 3, 1, star("x"))
+    b.lintel(-3, 3, 1)
     for z in (-4, -1):
         b.fill(-6, (3, 4), z, screen("west"))
     b.fill(-1, (4, 5), -6, screen("north"))
@@ -779,7 +779,7 @@ def terrace_house():
     # The lower one.
     b.carve(-3, (1, 2), 2)
     b.door(-3, 1, 2, "north")
-    b.set(-3, 3, 2, star("x"))
+    b.lintel(-3, 3, 2)
     for x in (-5, -3):
         b.set(x, 5, 3, log("z"))
     for z in (-3, 0):
@@ -839,7 +839,7 @@ def mason():
                 edge = max(abs(dx), abs(dz)) == r
                 b.set(mx + dx, y, mz + dz, stairs(kind, inward(dx, dz)) if edge and kind == STONE else full(kind))
     finial(b, mx, 15, mz)
-    # The portal: it stands out from the front. Its deep arch has tiles in the corners above it, and stars in the wall behind.
+    # The portal: it stands out from the front. Its deep arch has tiles in the corners above it, and the door in the wall behind.
     px = (mx - 3, mx + 3)
     b.fill(px, (1, 6), (3, 4), full(STONE))
     b.fill(px, (1, 5), 2, b.lime)
@@ -860,8 +860,7 @@ def mason():
     b.set(mx, 8, 4, slab(STONE))
     b.carve(mx, (1, 2), (1, 2))
     b.door(mx, 1, 2, "north")
-    b.fill(mx, (3, 4), 2, star("x"))
-    b.carve(mx, (3, 4), 1)
+    b.lintel(mx, 3, 2)
     b.ground([(x, z) for x in range(mx - 2, mx + 3) for z in (3, 4)], lambda x, y, z: b.paving(x, z))
     # Columns beside it: one that is done, and one that is not.
     b.set(3, 1, 5, "chiseled_quartz_block")
@@ -948,7 +947,7 @@ def low_house():
     pointed(b, "x", 3, 0, 1, 3)
     b.carve(0, (1, 2), 2)
     b.door(0, 1, 2, "north")
-    b.set(0, 3, 2, star("x"))
+    b.lintel(0, 3, 2)
     # A bench beside it.
     b.fill((3, 4), 1, 3, stairs("wood", "north"))
     b.set(3, 2, 2, screen("south"))

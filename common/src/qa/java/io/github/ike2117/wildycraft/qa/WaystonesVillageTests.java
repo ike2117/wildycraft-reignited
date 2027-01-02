@@ -43,14 +43,16 @@ final class WaystonesVillageTests {
     private static final String REGULAR = "REGULAR";
     private static final String FREQUENT = "FREQUENT";
     private static final String DISABLED = "DISABLED";
-    /** What the pools of houses add up to without that mod: vanilla's of the plains and the desert, and ours of both. */
+    /** What the pools of houses add up to without that mod: vanilla's of the plains, the desert and the snow, and ours of all three. */
     private static final int PLAINS_DRAWS = 87;
     private static final int DESERT_DRAWS = 72;
+    private static final int SNOWY_DRAWS = 68;
     private static final int MISTHALIN_DRAWS = 337;
     private static final int KHARIDIAN_DRAWS = 278;
+    private static final int FREMENNIK_DRAWS = 379;
     private static final int WORLDS = 12;
-    /** The desert has fewer places for a village. */
-    private static final int DESERT_WORLDS = 48;
+    /** The desert and the north have fewer places for a village. */
+    private static final int MORE_WORLDS = 48;
     private static final int FEWEST_PLACES = 12;
     private static final int SQUARES = 6;
     /** How often each place is drawn again, with other pieces each time. */
@@ -59,7 +61,7 @@ final class WaystonesVillageTests {
     /**
      * How far the two shares may be apart. Of some 300 villages each, 55% of ours in Misthalin had one and 56% of vanilla's. That mod has one draw in either
      * pool, so ours is as much larger as our villages draw more often: see HOUSES_BY_NAME in tools/gielinor/misthalin_village.py. In the desert it was 46% of
-     * both. A normal run plans far fewer.
+     * both, and in the snow 44% and 42%. A normal run plans far fewer.
      */
     private static final double APART = 0.2;
     private static final double NEARLY_ALL = 0.95;
@@ -102,9 +104,9 @@ final class WaystonesVillageTests {
         return WildycraftMod.MOD_ID + ":village/" + kind.id.replace("_village", "") + "/houses";
     }
 
-    /** Those of vanilla's that are most like them, whose folder is named as what their villagers wear. */
+    /** Those of vanilla's that are most like them, whose folder is named as what their villagers wear, except in the snow. */
     private static String vanilla(VillageKind kind) {
-        return kind.villagers.replace("minecraft:", "minecraft:village/") + "/houses";
+        return "minecraft:village/" + (kind == VillageKind.FREMENNIK ? "snowy" : kind.villagers.replace("minecraft:", "")) + "/houses";
     }
 
     private static StructureTemplatePoolAccessor pool(ServerLevel level, String id) {
@@ -156,7 +158,11 @@ final class WaystonesVillageTests {
     }
 
     static void kharidianSettings(QaContext q) {
-        settings(q, VillageKind.KHARIDIAN, DESERT_WORLDS);
+        settings(q, VillageKind.KHARIDIAN, MORE_WORLDS);
+    }
+
+    static void fremennikSettings(QaContext q) {
+        settings(q, VillageKind.FREMENNIK, MORE_WORLDS);
     }
 
     private static void settings(QaContext q, VillageKind kind, int worlds) {
@@ -197,9 +203,17 @@ final class WaystonesVillageTests {
     private static void areDrawn(ServerLevel level) {
         int added = QaWaystones.present() ? 1 : 0;
         for (VillageKind kind : VillageKind.values()) {
-            int vanilla = kind == VillageKind.KHARIDIAN ? DESERT_DRAWS : PLAINS_DRAWS;
+            int vanilla = switch (kind) {
+                case MISTHALIN -> PLAINS_DRAWS;
+                case KHARIDIAN -> DESERT_DRAWS;
+                case FREMENNIK -> SNOWY_DRAWS;
+            };
             QaContext.equal(draws(level, vanilla(kind)), added + " of " + (vanilla + added), "the draws for a waystone in " + vanilla(kind));
-            int ours = kind == VillageKind.KHARIDIAN ? KHARIDIAN_DRAWS : MISTHALIN_DRAWS;
+            int ours = switch (kind) {
+                case MISTHALIN -> MISTHALIN_DRAWS;
+                case KHARIDIAN -> KHARIDIAN_DRAWS;
+                case FREMENNIK -> FREMENNIK_DRAWS;
+            };
             QaContext.equal(draws(level, ours(kind)), added + " of " + (ours + added), "the draws for a waystone in " + ours(kind));
         }
     }
@@ -270,6 +284,10 @@ final class WaystonesVillageTests {
     /** That of the desert is called sandy_waystone, and sandstone_waystone since 26.1. */
     static void kharidian(QaContext q) {
         stands(q, VillageKind.KHARIDIAN, "waystones-kharidian_village", "waystones:sand");
+    }
+
+    static void fremennik(QaContext q) {
+        stands(q, VillageKind.FREMENNIK, "waystones-fremennik_village", "waystones:");
     }
 
     private static void stands(QaContext q, VillageKind kind, String picture, String block) {

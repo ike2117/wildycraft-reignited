@@ -1,0 +1,6 @@
+{
+  "parent": "wildycraft:block/wooden_star_window",
+  "textures": {
+    "frame": "wildycraft:block/acacia_star_window"
+  }
+}

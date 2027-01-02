@@ -52,12 +52,16 @@ final class QaServerTests {
         tests.put("gielinor.sand_lies", GielinorGroundTests::sandLies);
         tests.put("gielinor.lakes_hold", GielinorGroundTests::lakesHold);
         tests.put("gielinor.village_plan_retries", VillagePlanTests::retries);
+        tests.put("gielinor.village_steps", VillageStepTests::steps);
         tests.put("gielinor.misthalin_village_plans", GielinorVillageTests::misthalin);
         tests.put("gielinor.misthalin_village_lanes", VillageLanes::misthalin);
         tests.put("gielinor.misthalin_church_monk", ChurchMonkServer::church);
         tests.put("gielinor.kharidian_village_plans", GielinorVillageTests::kharidian);
         tests.put("gielinor.kharidian_village_lanes", VillageLanes::kharidian);
         tests.put("gielinor.kharidian_sanctuary_monk", ChurchMonkServer::sanctuary);
+        tests.put("gielinor.fremennik_village_plans", GielinorVillageTests::fremennik);
+        tests.put("gielinor.fremennik_village_lanes", VillageLanes::fremennik);
+        tests.put("gielinor.fremennik_shrine_monk", ChurchMonkServer::staveShrine);
         tests.put("gielinor.monster_rooms", MonsterRoomTests::rooms);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);

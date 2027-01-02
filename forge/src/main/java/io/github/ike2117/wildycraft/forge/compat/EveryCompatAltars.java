@@ -18,9 +18,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * An altar and Timbered Plaster of the planks of each wood that another mod adds, if Every Compat is there, which finds the woods
- * and draws, names and registers what is made of them. Only that mod loads this class. Without it, or for planks that it does not
- * know as a wood, the recipes {@code OtherPlanksAltarRecipe} and {@code OtherPlanksTimberedPlasterRecipe} make those of oak.
+ * An altar, Timbered Plaster and a Star Window of the planks of each wood that another mod adds, if Every Compat is there, which finds
+ * the woods and draws, names and registers what is made of them. Only that mod loads this class. Without it, or for planks that it does not
+ * know as a wood, the recipes {@code OtherPlanksAltarRecipe}, {@code OtherPlanksTimberedPlasterRecipe} and
+ * {@code OtherPlanksStarWindowRecipe} make those of oak.
  *
  * <p>Those of spruce are the pattern, as their pictures and recipes are files of their own.
  */
@@ -34,6 +35,7 @@ public final class EveryCompatAltars extends SimpleModule {
         super(WildycraftMod.MOD_ID, "ec", WildycraftMod.MOD_ID);
         addAltars();
         addTimberedPlaster();
+        addStarWindow();
     }
 
     private void addAltars() {
@@ -61,6 +63,19 @@ public final class EveryCompatAltars extends SimpleModule {
                 .addTextureM(WildycraftMod.id("block/spruce_timbered_plaster_right"),
                         WildycraftMod.id("every_compat/timbered_plaster_right"), PaletteStrategies.STRIPPED_LOG_SIDE_STANDARD)
                 .addTag(WildycraftMod.id("timbered_plasters"), Registries.BLOCK, Registries.ITEM)
+                .setTabKey(CreativeModeTabs.BUILDING_BLOCKS)
+                .defaultRecipe()
+                .build());
+    }
+
+    /** The frame's colors are those of Timbered Plaster, and the glass is the same for all. */
+    private void addStarWindow() {
+        Supplier<Block> spruce = VillageBlocks.woodenStarWindows().get("spruce");
+        addEntry(SimpleEntrySet.builder(WoodType.class, "star_window", spruce, () -> VanillaWoodTypes.SPRUCE, wood ->
+                        VillageBlocks.woodenWindow(wood.planks, BlockBehaviour.Properties.of()))
+                .requiresChildren("stripped_log")
+                .addTexture(WildycraftMod.id("block/spruce_star_window"), PaletteStrategies.STRIPPED_LOG_SIDE_STANDARD)
+                .addTag(WildycraftMod.id("wooden_star_windows"), Registries.BLOCK, Registries.ITEM)
                 .setTabKey(CreativeModeTabs.BUILDING_BLOCKS)
                 .defaultRecipe()
                 .build());

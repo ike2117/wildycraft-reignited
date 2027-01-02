@@ -2,6 +2,9 @@
   "values": {
     "#wildycraft:is_kharidian": {
       "villager_type": "minecraft:desert"
+    },
+    "#wildycraft:is_fremennik": {
+      "villager_type": "minecraft:snow"
     }
   }
 }

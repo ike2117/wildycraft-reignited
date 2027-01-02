@@ -106,12 +106,16 @@ final class QaTests {
         tests.put("gielinor.sand_lies", server.get("gielinor.sand_lies")::run);
         tests.put("gielinor.lakes_hold", server.get("gielinor.lakes_hold")::run);
         tests.put("gielinor.village_plan_retries", server.get("gielinor.village_plan_retries")::run);
+        tests.put("gielinor.village_steps", server.get("gielinor.village_steps")::run);
         tests.put("gielinor.misthalin_village_plans", server.get("gielinor.misthalin_village_plans")::run);
         tests.put("gielinor.misthalin_village_lanes", server.get("gielinor.misthalin_village_lanes")::run);
         tests.put("gielinor.misthalin_church_monk", server.get("gielinor.misthalin_church_monk")::run);
         tests.put("gielinor.kharidian_village_plans", server.get("gielinor.kharidian_village_plans")::run);
         tests.put("gielinor.kharidian_village_lanes", server.get("gielinor.kharidian_village_lanes")::run);
         tests.put("gielinor.kharidian_sanctuary_monk", server.get("gielinor.kharidian_sanctuary_monk")::run);
+        tests.put("gielinor.fremennik_village_plans", server.get("gielinor.fremennik_village_plans")::run);
+        tests.put("gielinor.fremennik_village_lanes", server.get("gielinor.fremennik_village_lanes")::run);
+        tests.put("gielinor.fremennik_shrine_monk", server.get("gielinor.fremennik_shrine_monk")::run);
         tests.put("gielinor.monster_rooms", server.get("gielinor.monster_rooms")::run);
         tests.put("gielinor.cinder", server.get("gielinor.cinder")::run);
         tests.put("gielinor.wasteland", server.get("gielinor.wasteland")::run);
@@ -190,11 +194,16 @@ final class QaTests {
         tests.put("gielinor.misthalin_village_buildings", GielinorVillageLook::misthalinBuildings);
         tests.put("gielinor.kharidian_village_look", GielinorVillageLook::kharidian);
         tests.put("gielinor.kharidian_village_buildings", GielinorVillageLook::kharidianBuildings);
+        tests.put("gielinor.fremennik_village_look", GielinorVillageLook::fremennik);
+        tests.put("gielinor.fremennik_village_buildings", GielinorVillageLook::fremennikBuildings);
         // After the pictures, as it lights candles.
         tests.put("gielinor.misthalin_villages", GielinorVillageServer::misthalin);
         tests.put("gielinor.kharidian_villages", GielinorVillageServer::kharidian);
-        tests.put("gielinor.kharidian_abandoned_village", GielinorVillageServer::abandoned);
-        tests.put("gielinor.kharidian_abandoned_look", GielinorVillageLook::abandoned);
+        tests.put("gielinor.fremennik_villages", GielinorVillageServer::fremennik);
+        tests.put("gielinor.kharidian_abandoned_village", GielinorVillageServer::kharidianAbandoned);
+        tests.put("gielinor.kharidian_abandoned_look", GielinorVillageLook::kharidianAbandoned);
+        tests.put("gielinor.fremennik_abandoned_village", GielinorVillageServer::fremennikAbandoned);
+        tests.put("gielinor.fremennik_abandoned_look", GielinorVillageLook::fremennikAbandoned);
         tests.put("gielinor.look_north", GielinorLookTests::north);
         tests.put("gielinor.look_varlamore", GielinorLookTests::varlamore);
         tests.put("gielinor.look_bark", GielinorLookTests::bark);
@@ -219,8 +228,10 @@ final class QaTests {
         tests.put("waystones.optional", WaystonesTests::optional);
         tests.put("waystones.villages", WaystonesVillageTests::misthalinSettings);
         tests.put("waystones.kharidian_villages", WaystonesVillageTests::kharidianSettings);
+        tests.put("waystones.fremennik_villages", WaystonesVillageTests::fremennikSettings);
         tests.put("waystones.village_stands", WaystonesVillageTests::misthalin);
         tests.put("waystones.kharidian_village_stands", WaystonesVillageTests::kharidian);
+        tests.put("waystones.fremennik_village_stands", WaystonesVillageTests::fremennik);
         tests.put("waystones.blocks", WaystonesTests::blocks);
         tests.put("waystones.items", WaystonesTests::items);
         tests.put("waystones.durability", WaystonesTests::durability);
@@ -247,9 +258,11 @@ final class QaTests {
                     OptionalLong.of(GielinorLookTests.BORDERS);
             case "gielinor.misthalin_village_look", "gielinor.misthalin_village_buildings" -> OptionalLong.of(GielinorVillageLook.WORLD);
             case "gielinor.kharidian_village_look", "gielinor.kharidian_village_buildings" -> OptionalLong.of(GielinorVillageLook.DESERT_WORLD);
-            case "gielinor.misthalin_villages", "gielinor.kharidian_villages" -> OptionalLong.of(GielinorVillageServer.WORLD);
+            case "gielinor.fremennik_village_look", "gielinor.fremennik_village_buildings" -> OptionalLong.of(GielinorVillageLook.NORTHERN_WORLD);
+            case "gielinor.misthalin_villages", "gielinor.kharidian_villages", "gielinor.fremennik_villages" -> OptionalLong.of(GielinorVillageServer.WORLD);
             case "gielinor.kharidian_abandoned_village", "gielinor.kharidian_abandoned_look" -> OptionalLong.of(GielinorVillageServer.LOST_WORLD);
-            case "waystones.village_stands", "waystones.kharidian_village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
+            case "gielinor.fremennik_abandoned_village", "gielinor.fremennik_abandoned_look" -> OptionalLong.of(GielinorVillageServer.LOST_NORTHERN_WORLD);
+            case "waystones.village_stands", "waystones.kharidian_village_stands", "waystones.fremennik_village_stands" -> OptionalLong.of(WaystonesVillageTests.WORLD);
             default -> OptionalLong.empty();
         };
     }

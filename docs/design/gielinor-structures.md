@@ -1,6 +1,6 @@
 # Structures for Gielinor
 
-A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin and the Kharidian Desert, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
+A plan. The chaos temple ruins, Lumbridge Castle, the villages of Misthalin, the Kharidian Desert and the Fremennik icelands, the Wilderness's obelisks and Cinder Keeps, and monster rooms exist. All else is still to come.
 
 ## Approach
 
@@ -147,8 +147,11 @@ has the square, the lanes and the pools, and `village_buildings.py` the houses. 
 - **Ends.** `VillageEnds` takes off lanes at the end that got no house after all, and puts the closing piece where the last house is. Houses that touch a waystone are left out before that.
 - **Enough houses.** With fewer than six, all is drawn again, up to 4 times in all. That is rare: 1.03 times on average.
 - **Finishing.** `VillageGround` puts foundations below houses, and builds the lamps and the steps of the lanes, which take the height of the ground. Before ground that
-  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than the next. `VillageLanes` works that
+  rises by more than a block, the columns of a lane are raised with cobblestone, so that none is more than a block higher than those around it. `VillageLanes` works that
   out from the templates and the bare terrain alone, so it does not matter which chunk is made first.
+- **Steps** count the columns at the corners as well, so that a slope aslant becomes joined bands of steps with inner and outer corners, and not rows of single stairs
+  that only touch at their edges. `VillageStair` works out each stair from which of its quarters touch a higher column. Dips are filled up, and so are the
+  notches in the ragged edge of the track where the lane rises.
 - **Footpaths and trees.** `NearbyStructures` counts a village piece by piece, so that trees stand between the houses. A footpath gets one spur to it.
 - **The church** has a villager without work beside its Gilded altar, who usually becomes its Monk. The villager is in the template itself, not drawn from a
   pool: the game joins nothing to the last piece of a lane, which left about one church in five empty. The template also says that the villager stands on
@@ -192,8 +195,44 @@ which is why the templates are there twice. The processor list `zombie_kharidian
 leaves the lanterns off the lamps. In the sanctuary stands the Monk as a zombie, who does not despawn and can be cured. To do without such villages, leave
 the second square out of `town_centers` in `pools()` of `desert_village.py`.
 
+**Doors.** Over six of them is a carved stone (`lintel` in `desert_drawing.py`), and so it is over the door of Misthalin's church. A star window was there first, but it
+stands in the middle of the wall and a closed door at its face, which left a slot between them. The owner chose the stone over a pierced panel in line with the door.
+
 **Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 278 draws here: 46% of villages have one, as in vanilla's desert on the same ground. Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
 its own for vanilla's desert.
+
+## The villages of the Fremennik
+
+The same again in the snow. `tools/gielinor/fremennik_village.py` has the pieces, `fremennik_buildings.py` the houses, and `fremennik_drawing.py` what they are drawn
+with. They look like Rellekka and Neitiznot in Old School RuneScape: low houses of rough upright logs below shallow roofs of boards, whose ends cross like horns. All
+of their wood is spruce, as no other tree grows there. They differ from the others in this:
+
+- **Where.** In `fremennik_icelands`, one place in every 28 x 28 chunks. In 48 worlds that gave 101 villages, 0.73 for each square kilometer of that land. In 33 of
+  the worlds there is one within 3,300 blocks of the middle, and in 17 within 2,000. Over 192 worlds it is 383 villages, and two worlds in three have one that close.
+  They have 14 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
+- **The houses** differ by their shape. The shrine is a hall with aisles, the smithy has a low room beside a high open forge, the smokehouse is of crossed logs with a
+  closed louver and a chimney through the middle of that, the furrier's roof comes down over a gallery, the quarry shed has a single slope, and the hearth house turns its gable to the lane. The seer's house and the
+  small hut (still called `turf_hut` in its files) are round, with pointed roofs.
+- **Snow.** It lies neither on stairs nor on bottom slabs, so roofs are of those in turns, and rise by half a block for each course. `VillageGround` knows snow as ground,
+  sets houses on slopes on piles of logs, and raises lanes with logs and spruce stairs.
+- **Round roofs** are rings of spruce stairs, each a whole block higher than the last, with a cap of slabs. They are steeper than the other roofs and have neither ridge nor
+  horns. They were of thatch once, mostly dirt path, but the owner found that it looked like dirt.
+- **Smoke.** The smithy, the smokehouse, the hearth house and the seer's lodge each have one fire, in a fireplace of field stones, and a hollow chimney from it up through
+  the roof (`chimney` in `fremennik_drawing.py`). Its mouth is open and stands at least two blocks above the whole roof, and no roof has any other hole. The fireplace opens
+  below a hood that is one block high, so nobody walks into the fire. A chain for a pot hangs down the whole flue: it leaves 6.5 of 16 pixels on either side, enough for smoke but not for a player,
+  a grown villager or a grown zombie. Their babies are narrow enough to drop past it. It starts right over the fire, because smoke gets stuck below the end of a chain but not beside one. The fires are drawn with the state
+  `signal_fire`, whose smoke rises some 20 blocks instead of 6, without hay below them. Holes over open fires were tried first, but one looked and fell into the houses,
+  and then closed stoves below a fire in the ridge, which looked like a hole as well.
+- **The market** has four wooden tables below white cloth, with carpets, a pot and a lantern on each, and barrels beside them. Fish as stone buttons on packed ice and whole
+  blocks of wool as goods were tried and turned down.
+- **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. There is no block that looks like a heap of fish.
+- **The shrine** is their church: a Gilded altar at the end of the longest hall, 14 blocks high, in 46% of villages (46 of 101 plans, 26.1.2), and its Monk. Its files are
+  called `stave_shrine`. The candles stand right beside the altar, as others do not count.
+
+**Abandoned villages** are made as in the desert, with `zombie_fremennik`, and as often.
+
+**Waystones.** After vanilla's snowy villages, whose waystone they share. The pool has 379 draws here: 44% of villages have one, against 42% of vanilla's snowy ones on the
+same ground (some 750 plans each, 26.1.2). With 262 it was 54%. Abandoned villages have none.
 
 ## Monster rooms
 
@@ -217,6 +256,7 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `wilderness`, `wilderness_volcanic` | Obelisk and ruined watchtower | Small | Landmarks to navigate by: see below. Bone and potion loot in the tower. Fast travel is still to come |
 | Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
 | Done | `kharidian_desert` | Villages | Large | The same for the desert, with camels, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some sanctuaries |
+| Done | `fremennik_icelands` | Villages | Large | The same for the north, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some shrines |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |

@@ -25,7 +25,14 @@ enum VillageStyle implements StringRepresentable {
                     List.of(Blocks.HAY_BLOCK, Blocks.BARREL, Blocks.DECORATED_POT, Blocks.WATER_CAULDRON), () -> GielinorWood.PALM.planks.get()),
             // As brown as the track. Steps of sandstone look like the sand beside them, so on dunes a lane seemed to be in pieces.
             new Steps(Blocks.MUD_BRICKS, Blocks.MUD_BRICK_STAIRS, Blocks.SANDSTONE),
-            new Lamp(Blocks.CHISELED_SANDSTONE, () -> Blocks.SANDSTONE_WALL, () -> GielinorWood.PALM.fence.get()));
+            new Lamp(Blocks.CHISELED_SANDSTONE, () -> Blocks.SANDSTONE_WALL, () -> GielinorWood.PALM.fence.get())),
+    /** All of logs, as its houses are: a house on a slope stands on piles, and lanes go up in steps of timber, with no earth between them. */
+    FREMENNIK("fremennik", "/houses/stave_shrine",
+            new Ground(Blocks.SPRUCE_LOG, Blocks.DIRT),
+            new Lane(List.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT), List.of(Blocks.HAY_BLOCK, Blocks.BARREL, Blocks.WATER_CAULDRON),
+                    () -> Blocks.SPRUCE_PLANKS),
+            new Steps(Blocks.SPRUCE_LOG, Blocks.SPRUCE_STAIRS, Blocks.TUFF),
+            new Lamp(Blocks.SPRUCE_LOG, () -> Blocks.SPRUCE_FENCE, () -> Blocks.SPRUCE_FENCE));
 
     /** What fills a hollow below a building's stone, and below its bare earth. */
     record Ground(Block stone, Block earth) {

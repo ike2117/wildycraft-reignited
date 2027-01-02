@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.world;
 
 import java.util.List;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -16,29 +15,26 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * How high the lanes of a village lie in one chunk, so that one can walk up them everywhere. It follows from the templates of the lanes and from the
- * terrain before anything was built alone, never from blocks. So it does not matter which column or which chunk is made first.
- *
- * <p>A lane rises by one block from column to column at most. Where the land rises by more, the columns before that are raised. Wherever a lane then rises
- * by one, a stair may lie, whose upper half is as high as the next column.
+ * terrain before anything was built alone, never from blocks. So it does not matter which column or which chunk is made first. See {@link VillageSteps}.
  */
 final class VillageLanes {
-    private static final List<Direction> WAYS = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
-    /** So many columns before a rise are raised at most. */
-    static final int LONGEST = 13;
-    /** So far beyond the chunk the columns count: a lamp's arm, two more for its stair, and those that raise them. That is as far as the terrain is known. */
-    private static final int RIM = LONGEST + 3;
+    /** So far beyond the chunk the columns count. That is as far as the terrain is known. */
+    private static final int RIM = 16;
     private static final int SIDE = 16 + 2 * RIM;
 
     private final int minX;
     private final int minZ;
     private final boolean[] isLane = new boolean[SIDE * SIDE];
-    /** The first free block over the terrain, and over what a lane is raised to. */
+    /** The boxes of the lanes, and where houses, lamps and goods are. */
+    private final boolean[] isOpen = new boolean[SIDE * SIDE];
+    private final boolean[] isTaken = new boolean[SIDE * SIDE];
+    /** The first free block over the terrain. */
     private final int[] land = new int[SIDE * SIDE];
-    private final int[] raised;
-    private final List<Block> track;
+    private final VillageSteps steps;
+    private final VillageStyle style;
 
     VillageLanes(WorldGenLevel level, List<StructurePiece> pieces, BoundingBox area, VillageStyle style) {
-        track = style.lane().track();
+        this.style = style;
         minX = area.minX() - RIM;
         minZ = area.minZ() - RIM;
         for (int i = 0; i < SIDE * SIDE; i++) {
@@ -46,54 +42,70 @@ final class VillageLanes {
         }
         StructureTemplateManager templates = level.getLevel().getStructureManager();
         for (StructurePiece piece : pieces) {
-            if (piece.getBoundingBox().intersects(minX, minZ, minX + SIDE - 1, minZ + SIDE - 1) && !GielinorVillageStructure.isRigid(piece)
-                    && piece instanceof PoolElementStructurePiece part && part.getElement() instanceof SinglePoolElement element) {
+            if (!piece.getBoundingBox().intersects(minX, minZ, minX + SIDE - 1, minZ + SIDE - 1)) {
+                continue;
+            }
+            if (GielinorVillageStructure.isRigid(piece)) {
+                fill(isTaken, piece.getBoundingBox());
+            } else if (piece instanceof PoolElementStructurePiece part && part.getElement() instanceof SinglePoolElement element) {
+                fill(isOpen, piece.getBoundingBox());
                 draw(VillagePiece.template(element, templates), part);
             }
         }
-        raised = land.clone();
-        raise();
+        closeGaps();
+        steps = new VillageSteps(SIDE, isLane, land);
     }
 
     private void draw(StructureTemplate template, PoolElementStructurePiece piece) {
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
         // See VillagePiece.template.
         synchronized (template) {
-            for (Block block : track) {
-                template.filterBlocks(piece.getPosition(), turned, block).forEach(found -> mark(found.pos().getX() - minX, found.pos().getZ() - minZ));
+            for (Block block : style.lane().track()) {
+                mark(isLane, template, piece, turned, block);
+            }
+            for (Block block : style.lane().goods()) {
+                mark(isTaken, template, piece, turned, block);
+            }
+            mark(isTaken, template, piece, turned, style.lamp().foot());
+        }
+    }
+
+    private void mark(boolean[] marks, StructureTemplate template, PoolElementStructurePiece piece, StructurePlaceSettings turned, Block block) {
+        for (StructureTemplate.StructureBlockInfo found : template.filterBlocks(piece.getPosition(), turned, block)) {
+            int x = found.pos().getX() - minX;
+            int z = found.pos().getZ() - minZ;
+            if (x >= 0 && x < SIDE && z >= 0 && z < SIDE) {
+                marks[z * SIDE + x] = true;
             }
         }
     }
 
-    private void mark(int x, int z) {
-        if (x >= 0 && x < SIDE && z >= 0 && z < SIDE) {
-            isLane[z * SIDE + x] = true;
-        }
-    }
-
-    /** Each round goes one column farther from where the land rises. */
-    private void raise() {
-        for (int round = 0; round < LONGEST; round++) {
-            raiseBeside(raised.clone());
-        }
-    }
-
-    private void raiseBeside(int[] before) {
-        for (int z = 1; z < SIDE - 1; z++) {
-            for (int x = 1; x < SIDE - 1; x++) {
-                int i = z * SIDE + x;
-                if (isLane[i]) {
-                    int alongX = Math.max(lane(before, i - 1), lane(before, i + 1));
-                    int alongZ = Math.max(lane(before, i - SIDE), lane(before, i + SIDE));
-                    raised[i] = Math.max(before[i], Math.max(alongX, alongZ));
-                }
+    private void fill(boolean[] marks, BoundingBox box) {
+        for (int z = Math.max(box.minZ() - minZ, 0); z <= Math.min(box.maxZ() - minZ, SIDE - 1); z++) {
+            for (int x = Math.max(box.minX() - minX, 0); x <= Math.min(box.maxX() - minX, SIDE - 1); x++) {
+                marks[z * SIDE + x] = true;
             }
         }
     }
 
-    /** What a lane at one place asks of the columns beside it. */
-    private int lane(int[] heights, int index) {
-        return isLane[index] ? heights[index] - 1 : Integer.MIN_VALUE;
+    /**
+     * The track is ragged. Columns that it leaves out but touches on two sides count as well, and then those that still lie between two, or there would be holes and
+     * notches in the steps. They change only where the lane rises.
+     */
+    private void closeGaps() {
+        boolean[] drawn = isLane.clone();
+        for (int i = SIDE; i < SIDE * (SIDE - 1); i++) {
+            int beside = (drawn[i - 1] ? 1 : 0) + (drawn[i + 1] ? 1 : 0) + (drawn[i - SIDE] ? 1 : 0) + (drawn[i + SIDE] ? 1 : 0);
+            isLane[i] |= canFill(i) && beside > 1;
+        }
+        boolean[] touched = isLane.clone();
+        for (int i = SIDE; i < SIDE * (SIDE - 1); i++) {
+            isLane[i] |= canFill(i) && (touched[i - 1] && touched[i + 1] || touched[i - SIDE] && touched[i + SIDE]);
+        }
+    }
+
+    private boolean canFill(int i) {
+        return i % SIDE > 0 && i % SIDE < SIDE - 1 && isOpen[i] && !isTaken[i];
     }
 
     private int index(int x, int z) {
@@ -110,38 +122,17 @@ final class VillageLanes {
 
     /** The first free block over the lane without its stair. That is the land's where no lane is. */
     int raised(int x, int z) {
-        return raised[index(x, z)];
+        return steps.raised(index(x, z));
     }
 
     /** The first free block over all that is laid there. */
     int top(int x, int z) {
-        return raised(x, z) + (stair(x, z) == null ? 0 : 1);
+        int i = index(x, z);
+        return steps.raised(i) + (steps.hasStair(i) ? 1 : 0);
     }
 
-    private boolean rises(int x, int z, Direction way) {
-        int next = index(x + way.getStepX(), z + way.getStepZ());
-        return isLane[index(x, z)] && isLane[next] && raised[next] > raised[index(x, z)];
-    }
-
-    /**
-     * Which way a stair in a column leads up, or null if there is none. A dip between two higher columns is left as it is, unless the lane rises on from one
-     * of them: the stair there would be too high to get up on.
-     */
-    @Nullable Direction stair(int x, int z) {
-        Direction dip = null;
-        boolean isNeeded = false;
-        for (Direction way : WAYS) {
-            if (!rises(x, z, way)) {
-                continue;
-            }
-            if (!rises(x, z, way.getOpposite())) {
-                return way;
-            }
-            dip = way;
-            for (Direction on : WAYS) {
-                isNeeded |= rises(x + way.getStepX(), z + way.getStepZ(), on);
-            }
-        }
-        return isNeeded ? dip : null;
+    /** The stair in a column, or null if the lane is level there. */
+    @Nullable VillageStair stair(int x, int z) {
+        return steps.stair(index(x, z));
     }
 }

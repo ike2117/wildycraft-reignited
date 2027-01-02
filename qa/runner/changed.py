@@ -54,9 +54,9 @@ _SAPLING_RE = re.compile(r"(?:^|[_/])saplings?(?:[_./]|$)")
 # The Wilderness's obelisks with their blocks, and the Cinder Keeps.
 _LANDMARK_RE = re.compile(r"wilderness_obelisk|cinder_keep|wilderness_sites|/obelisk_|/world/block/obeliskblocks?\.java$|/world/wilderness(?:placement|sites)\.java$")
 # What the villages are built with. Their recipes and pictures are in the suite of the woods.
-_VILLAGE_BLOCK_RE = re.compile(r"timbered_plaster|star_window|star_glass|dressed_(?:sand)?stone|/world/block/(?:villageblocks|starwindowblock)\.java$")
+_VILLAGE_BLOCK_RE = re.compile(r"timbered_plaster|star_window|star_glass|dressed_(?:sand)?stone|/world/block/(?:villageblocks|starwindowblock|otherplanksstarwindowrecipe)\.java$")
 # The villages themselves: their place, their pieces, their chests and the pools that they are drawn from.
-_VILLAGE_RE = re.compile(r"/mixin/singlepoolelementaccessor\.java$|/world/(?:gielinorvillagestructure|village(?:ends|ground|lanes|piece|plan|slopes|style))\.java$|misthalin_village|kharidian_village|street_kharidian|zombie_kharidian|/forgevillagers\.java$|/biome/villager_types\.json$|street_misthalin|/template_pool/village/")
+_VILLAGE_RE = re.compile(r"/mixin/singlepoolelementaccessor\.java$|/world/(?:gielinorvillagestructure|village(?:ends|ground|lanes|piece|plan|slopes|stair|steps|style))\.java$|misthalin_village|kharidian_village|fremennik_village|street_(?:kharidian|fremennik)|zombie_(?:kharidian|fremennik)|/forgevillagers\.java$|/biome/villager_types\.json$|street_misthalin|/template_pool/village/")
 _STONE_RE = re.compile(r"(?:^|[_/])(forinthry|stone|cinder)(?:[_./]|$)")
 _FOSSIL_RE = re.compile(r"(?:^|[_/])(fossil|toadstools?|mushroom_cap)(?:[_./]|$)")
 _AIR_ASSET_RE = re.compile(r"(?:^|[_/])(arctic_wind|mire_mist|swamp_bubble|arctic)(?:[_./]|$)")

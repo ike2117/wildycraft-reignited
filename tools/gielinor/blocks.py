@@ -95,7 +95,7 @@ def merged(*parts):
 def tags():
     """Block tags. The one for axes also holds the mod's other blocks, as a tag has one file."""
     return {
-        "minecraft:mineable/axe": ["#wildycraft:wooden_prayer_altars", "#wildycraft:timbered_plasters"] + CAPS,
+        "minecraft:mineable/axe": ["#wildycraft:wooden_prayer_altars", "#wildycraft:timbered_plasters", "#wildycraft:wooden_star_windows"] + CAPS,
         "minecraft:mineable/hoe": LEAVES,
         "minecraft:leaves": LEAVES,
         # Fuel for furnaces goes by this one.

@@ -79,6 +79,6 @@ public final class OtherPlanksTimberedPlasterRecipe extends OtherPlanksRecipe {
 
     @Override
     protected ItemStack made() {
-        return new ItemStack(VillageBlocks.oakTimberedPlaster(), VillageBlocks.PLASTER_PER_CRAFT);
+        return new ItemStack(VillageBlocks.oakTimberedPlaster(), VillageBlocks.PER_CRAFT);
     }
 }

@@ -250,7 +250,8 @@ and `woods.recipes` crafts with every wood, also mixed with others. In the pictu
 parts of a set should have its colours, and `woods-altars.png` shows an altar of every wood.
 `village-blocks.png` shows Timbered Plaster of every wood in its three patterns, whose frames should have the colours of the wood, and Star
 Windows, through which one should see the sky. `village-blocks_windows.png` has both Star Windows, the grey one and that of sandstone, in
-a wall of the block that frames them and alone.
+a wall of the block that frames them and alone. `village-blocks_wooden_windows.png` has the one of every wood on its planks, whose tones the
+frame should have.
 
 The `stone` suite covers Forinthry Stone. In `stone-day.png` and `stone-night.png`, with a closer and a farther view of each, the
 embers of the smouldering blocks should stay bright at night, also from afar, without lighting anything around them. In
@@ -266,13 +267,13 @@ ORG_GRADLE_PROJECT_qaOtherWoods=planks ./qa/run --quick --test woods.other_mods
     :neoforge:1.21.1:qaPackaged :neoforge:26.1.2:qaPackaged
 ```
 
-Do this after a change to the altars, to Timbered Plaster or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
+Do this after a change to the altars, to Timbered Plaster, to the wooden Star Windows or to the version of Every Compat. These mods log a few errors of their own. `OTHER_MODS_ERRORS` in
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
-and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and with `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
+and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and its own Star Window in `woods-other_mods_windows.png`, with the same glass as all. With `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
-`waystones.villages` and `waystones.kharidian_villages` count how many planned villages, and how many of vanilla's plains or desert on the same ground, have a waystone with each
-setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands` and
-`waystones.kharidian_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png` and one
+`waystones.villages`, `waystones.kharidian_villages` and `waystones.fremennik_villages` count how many planned villages, and how many of vanilla's plains, desert or snow on the same ground, have a waystone with each
+setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands`,
+`waystones.kharidian_village_stands` and `waystones.fremennik_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png`, `waystones-fremennik_village.png` and one
 of each from afar: the waystone should stand level and open to a lane, and that of the desert should be of sandstone.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
@@ -350,9 +351,13 @@ lands of every world have changed: give the feature a place where it moves no ot
 `gielinor.lakes_hold` has the game make lakes of water and lava under sand, red sand and gravel: whatever is then over a hollow or right over a lake has to have turned to stone.
 `gielinor.village_plan_retries` joins a few villages by hand and does not take a house that the mod's plan has allowed, as the game does where a waystone stands. Another house has to
 find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
+`gielinor.village_steps` lays a lane over land of every small shape, without a world, and asks the game itself whether it would keep each stair: on a wide lane all of them, and on a narrow one all
+that can be kept at all. So it does on a lane where eight corners in a row depend on each other. It also checks that two chunks agree about the steps between them, also along a row of
+corners that is longer than either of them can see.
 `gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
-villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them. `gielinor.misthalin_villages` looks at one with a church in a world
+villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them.
+It also checks that the steps are joined, also where a gap in the track is filled: no notch between two stairs, corners that the game keeps, and no hole between raised columns. `gielinor.misthalin_villages` looks at one with a church in a world
 of its own (`GielinorVillageServer.WORLD`): `/locate` finds it, no house hangs in the air, there are villagers and a golem, all chests hold undamaged loot, one gets out of every
 place in the church, and the altar's two candles are out and count once they are lit. In the pictures `village-….png` houses should stand on their ground
 without a gap, lanes should lead to their doors, each lamp should have its lantern, and the church should be open up to the altar. For other ground, change that seed.
@@ -414,6 +419,11 @@ of mud bricks, and no lane should climb a cliff.
 `gielinor.kharidian_abandoned_village` looks at one of the few villages with zombies in a world that has one close by (`GielinorVillageServer.LOST_WORLD`): no villager, golem, door or
 light, zombies in the clothes of the desert that do not vanish, one of them the Monk, and cobwebs in every house. If a change of the pools moves that village away, take another seed. `gielinor.kharidian_village_plans`
 notes those that have one, but only eight in 300 have one with a sanctuary this close, so raise its `SEEDS` for a while. In `kharidian_village-abandoned_….png` the lamps are posts without lanterns. Zombies burn by day, so hardly any are in the pictures.
+
+`gielinor.fremennik_village_plans`, `fremennik_village_lanes`, `fremennik_shrine_monk`, `fremennik_villages` and `fremennik_abandoned_village` check the same of the villages of the Fremennik, with the tag
+`fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs of boards should be
+free of snow but for their horns, the seer's house and the small hut should have round, pointed ones, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
+Smoke should rise from the smithy, the smokehouse, the hearth house and the seer's house, each out of the open mouth of a stone chimney that stands clear of its roof, with the fire in a fireplace below.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

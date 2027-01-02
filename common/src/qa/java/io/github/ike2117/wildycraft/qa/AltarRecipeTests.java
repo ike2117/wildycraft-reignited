@@ -3,6 +3,7 @@ package io.github.ike2117.wildycraft.qa;
 import io.github.ike2117.wildycraft.WildycraftMod;
 import io.github.ike2117.wildycraft.crafting.OtherPlanksRecipe;
 import io.github.ike2117.wildycraft.prayer.OtherPlanksAltarRecipe;
+import io.github.ike2117.wildycraft.world.block.OtherPlanksStarWindowRecipe;
 import io.github.ike2117.wildycraft.world.block.OtherPlanksTimberedPlasterRecipe;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -69,6 +70,13 @@ final class AltarRecipeTests {
         return List.of(willow, stick, oak, stick, new ItemStack(Items.CALCITE), stick, oak, stick, willow);
     }
 
+    private static List<ItemStack> window() {
+        ItemStack blue = QaItems.vanilla("blue_stained_glass_pane");
+        ItemStack willow = QaItems.stack("willow_planks");
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS);
+        return List.of(willow, blue, oak, blue, QaItems.vanilla("yellow_stained_glass_pane"), blue, oak, blue, willow);
+    }
+
     /** Every crafting recipe of the server. */
     private static List<CraftingRecipe> all(QaContext q) {
         RecipeManager manager = q.level().getServer().getRecipeManager();
@@ -82,6 +90,7 @@ final class AltarRecipeTests {
     static void other(QaContext q) {
         other(q, OtherPlanksAltarRecipe.class, altar(), "1 wildycraft:oak_prayer_altar");
         other(q, OtherPlanksTimberedPlasterRecipe.class, plaster(), "4 wildycraft:oak_timbered_plaster");
+        other(q, OtherPlanksStarWindowRecipe.class, window(), "4 wildycraft:oak_star_window");
     }
 
     /** It says no where the recipes are not known, and never asks a recipe of another mod that asks all recipes itself. */

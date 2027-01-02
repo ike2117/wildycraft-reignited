@@ -244,15 +244,15 @@ class Manifest(unittest.TestCase):
 
     def test_the_real_manifest(self):
         tests = manifest.load_manifest(QA / "tests.json")
-        self.assertEqual(len(tests), 209)
+        self.assertEqual(len(tests), 220)
         self.assertTrue(all(t["tags"] for t in tests), "every test must carry at least one tag")
         usual, every = manifest.select_tests(tests, [], []), manifest.select_tests(tests, [], [], True)
         self.assertEqual([t["id"] for t in every], [t["id"] for t in tests])
         self.assertTrue(set(t["id"] for t in usual) < set(t["id"] for t in every))
-        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 72)
+        self.assertEqual(sum(1 for t in tests if t["side"] == "server"), 76)
         self.assertEqual(sum(1 for t in tests if t["side"] == "server_without_pictures"), 5)
-        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 77)
-        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 72)
+        self.assertEqual(sum(1 for t in usual if manifest.can_run_on_server(t)), 81)
+        self.assertEqual(sum(1 for t in every if manifest.can_run_on_server(t)), 76)
 
     def test_unknown_selection(self):
         m = self.load(TESTS)
@@ -1474,10 +1474,10 @@ class ServerClosure(unittest.TestCase):
         # Default (none): woods.other_mods expects no screenshots.
         none_sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="none")
         self.assertEqual(none_sel[0]["screenshots"], [])
-        # With planks or compat: woods.other_mods expects a picture of the altars and one of the plaster.
+        # With planks or compat: woods.other_mods expects a picture of the altars, one of the plaster and one of the windows.
         for mode in ("planks", "compat"):
             sel = manifest.select_tests(m, [], ["woods.other_mods"], other_woods=mode)
-            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png", "woods-other_mods_plaster.png"])
+            self.assertEqual(sel[0]["screenshots"], ["woods-other_mods.png", "woods-other_mods_plaster.png", "woods-other_mods_windows.png"])
         # Waystones brings no planks.
         waystones = manifest.select_tests(m, [], ["woods.other_mods"], other_woods="waystones")
         self.assertEqual(waystones[0]["screenshots"], [])

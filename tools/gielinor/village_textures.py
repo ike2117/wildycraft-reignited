@@ -119,6 +119,15 @@ def dressed(tones, middle):
     return paint
 
 
+def window_frame(tones):
+    """A frame of beams as that of Timbered Plaster, around planks. Those show on the sides of the window and in its corners."""
+    def paint(u, v, _):
+        if min(u, 15 - u) < 2 or min(v, 15 - v) < 2:
+            return frame(tones, u, v)
+        return tones[0] if v == 8 else timber(tones, u, v, False)
+    return paint
+
+
 def pictures():
     """Every texture's painter by its file."""
     found = {
@@ -128,8 +137,9 @@ def pictures():
         FOLDER / "sandstone_star_glass.png": star_glass((TURQUOISE, PALE_TURQUOISE), LEAD, ((*SAND[3], 205), (*SAND[4], 205))),
     }
     for wood, tones in WOODS.items():
+        folder = NEW_FOLDER if wood == "pale_oak" else FOLDER
+        found[folder / ("%s_star_window.png" % wood)] = window_frame(tones)
         for pattern in PATTERNS:
-            folder = NEW_FOLDER if wood == "pale_oak" else FOLDER
             found[folder / ("%s_timbered_plaster_%s.png" % (wood, pattern))] = timbered(tones, PLASTER, pattern)
     for pattern in PATTERNS:
         # Every Compat gives other mods' woods their colors where a mask is empty, and leaves alone what it covers: the plaster.

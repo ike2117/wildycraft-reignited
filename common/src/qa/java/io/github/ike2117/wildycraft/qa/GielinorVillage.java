@@ -141,6 +141,11 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
         return !isAbandoned() && houses().stream().map(House::name).distinct().count() == VillageKind.HOUSES;
     }
 
+    /** As {@link #hasAllHouses}, but one kind may be missing. There are enough such villages in any world. */
+    boolean hasMostHouses() {
+        return !isAbandoned() && houses().stream().map(House::name).distinct().count() >= VillageKind.HOUSES - 1;
+    }
+
     List<PoolElementStructurePiece> lanes() {
         return pieces.stream().filter(piece -> name(piece).startsWith("streets/") || name(piece).startsWith("terminators/")).toList();
     }

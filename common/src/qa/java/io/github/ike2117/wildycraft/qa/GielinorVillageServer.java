@@ -2,7 +2,6 @@ package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
 import io.github.ike2117.wildycraft.prayer.PrayerProgression;
-import io.github.ike2117.wildycraft.world.GielinorBiome;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,12 +39,14 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
-/** A village as the game builds it: its houses, its people, its chests and its church or sanctuary. */
+/** A village as the game builds it: its houses, its people, its chests and its church, sanctuary or shrine. */
 final class GielinorVillageServer {
     /** This world has villages with a church and with a sanctuary, with the mod Waystones and without it, which draws other houses. The closest of those to the middle is taken. */
     static final long WORLD = 3;
     /** This one has an abandoned village with a sanctuary some 2,200 blocks from the middle. They are rare: 8 of the worlds 0 to 299 have one within 3,600. */
     static final long LOST_WORLD = 105;
+    /** The same for an abandoned village with a shrine. */
+    static final long LOST_NORTHERN_WORLD = 135;
     /** From the middle to its farthest house. */
     private static final int REACH = 100;
     private static final double LIT = 3.5;
@@ -59,6 +60,18 @@ final class GielinorVillageServer {
 
     static void kharidian(QaServerContext q) {
         stands(q, VillageKind.KHARIDIAN);
+    }
+
+    static void fremennik(QaServerContext q) {
+        stands(q, VillageKind.FREMENNIK);
+    }
+
+    static void kharidianAbandoned(QaServerContext q) {
+        abandoned(q, VillageKind.KHARIDIAN);
+    }
+
+    static void fremennikAbandoned(QaServerContext q) {
+        abandoned(q, VillageKind.FREMENNIK);
     }
 
     private static void stands(QaServerContext q, VillageKind kind) {
@@ -83,9 +96,9 @@ final class GielinorVillageServer {
     }
 
     /** One that only zombies live in. They burn by day, and there are none in a peaceful world. */
-    static void abandoned(QaServerContext q) {
+    private static void abandoned(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
-        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, VillageKind.KHARIDIAN, GielinorVillageServer::isLost));
+        GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, GielinorVillageServer::isLost));
         q.note("the abandoned village is at " + village.spot());
         Difficulty original = q.server(level::getDifficulty);
         q.server(() -> level.getServer().setDifficulty(Difficulty.NORMAL, true));
@@ -115,19 +128,16 @@ final class GielinorVillageServer {
         List<ZombieVillager> zombies = level.getEntitiesOfClass(ZombieVillager.class, ground(village));
         for (ZombieVillager zombie : zombies) {
             QaServerContext.check(zombie.isPersistenceRequired(), "a zombie at " + zombie.blockPosition() + " would vanish");
-            QaServerContext.check(type(zombie).equals(village.kind().villagers) || !isInLand(level, zombie.blockPosition()),
+            QaServerContext.check(type(zombie).equals(village.kind().villagers) || !village.kind().isInLand(level.getBiome(zombie.blockPosition())),
                     "a zombie at " + zombie.blockPosition() + " wears the clothes of " + type(zombie));
         }
         long monks = zombies.stream().filter(zombie -> ChurchMonkServer.profession(zombie).equals(ChurchMonkServer.MONK)).count();
         QaServerContext.equal(monks, 1L, "zombies that were a Monk");
     }
 
-    private static boolean isInLand(ServerLevel level, BlockPos pos) {
-        return level.getBiome(pos).is(GielinorBiome.KHARIDIAN_DESERT.key()) || level.getBiome(pos).is(GielinorBiome.KHARIDIAN_OASIS.key());
-    }
-
     /** No doors and no lights, neither in the houses nor along the lanes, whose lamps still have their posts, and cobwebs in every house. */
     private static void isRuined(QaServerContext q, ServerLevel level, GielinorVillage village) {
+        VillageKind.Lamp lamp = village.kind().lamp;
         int posts = 0;
         int webs = 0;
         for (PoolElementStructurePiece piece : village.pieces()) {
@@ -137,7 +147,7 @@ final class GielinorVillageServer {
                 BlockState state = level.getBlockState(pos);
                 QaServerContext.check(!state.is(BlockTags.DOORS) && !state.is(Blocks.LANTERN) && !CampfireBlock.isLitCampfire(state), "there is still a " + state + " at " + pos);
                 inHouse += state.is(Blocks.COBWEB) ? 1 : 0;
-                posts += state.is(Blocks.SANDSTONE_WALL) && level.getBlockState(pos.below()).is(Blocks.CHISELED_SANDSTONE) ? 1 : 0;
+                posts += state.is(lamp.post()) && level.getBlockState(pos.below()).is(lamp.foot()) ? 1 : 0;
             }
             QaServerContext.check(inHouse > 0 || !GielinorVillage.name(piece).startsWith("houses/"), "no cobweb in " + GielinorVillage.name(piece));
             webs += inHouse;
@@ -281,6 +291,13 @@ final class GielinorVillageServer {
         QaServerContext.equal(candles, 2, "candles beside the altar");
         QaServerContext.equal(PrayerProgression.litCandles(level, altar), 2, "candles that burn once they are lit");
         QaServerContext.equal(PrayerProgression.altarMultiplier(level, PrayerAltarBlock.Tier.GILDED, altar), LIT, "what the altar gives with them");
+        // Put them out again: an abandoned village's pictures are taken after this.
+        for (BlockPos pos : BlockPos.betweenClosed(altar.offset(-4, 0, -4), altar.offset(4, 0, 4))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof CandleBlock) {
+                level.setBlock(pos, state.setValue(CandleBlock.LIT, false), Block.UPDATE_ALL);
+            }
+        }
     }
 
     private static void hasNoPockets(QaServerContext q, ServerLevel level, GielinorVillage village) {

@@ -1,6 +1,7 @@
 package io.github.ike2117.wildycraft.qa;
 
 import io.github.ike2117.wildycraft.prayer.PrayerAltarBlock;
+import io.github.ike2117.wildycraft.world.block.StarWindowBlock;
 import io.github.ike2117.wildycraft.world.block.TimberedPlasterBlock;
 import java.util.Collection;
 import java.util.Comparator;
@@ -24,14 +25,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Altars and Timbered Plaster of the woods of other mods. A normal run has no such mods, so there it only checks that nothing depends on them.
+ * Altars, Timbered Plaster and Star Windows of the woods of other mods. A normal run has no such mods, so there it only checks that nothing depends on them.
  * qa/README.md says how to run it with them.
  */
 final class OtherWoodTests {
     /** Where Every Compat puts what our module makes. */
     private static final String MADE = "ec/";
     private static final List<Kind> KINDS = List.of(new Kind(PrayerAltarBlock.class, "_prayer_altar", " Prayer Altar", 1),
-            new Kind(TimberedPlasterBlock.class, "_timbered_plaster", " Timbered Plaster", 4));
+            new Kind(TimberedPlasterBlock.class, "_timbered_plaster", " Timbered Plaster", 4),
+            new Kind(StarWindowBlock.class, "_star_window", " Star Window", 4));
     private static final int GROUND = QaSuite.FLOOR;
     private static final int PER_ROW = 6;
 
@@ -54,6 +56,10 @@ final class OtherWoodTests {
             if (type == TimberedPlasterBlock.class) {
                 ItemStack stick = new ItemStack(Items.STICK);
                 return List.of(wood, stick, wood, stick, new ItemStack(Items.CALCITE), stick, wood, stick, wood);
+            }
+            if (type == StarWindowBlock.class) {
+                ItemStack blue = QaItems.vanilla("blue_stained_glass_pane");
+                return List.of(wood, blue, wood, blue, QaItems.vanilla("yellow_stained_glass_pane"), blue, wood, blue, wood);
             }
             ItemStack gold = new ItemStack(Items.GOLD_INGOT);
             return List.of(gold, QaItems.vanilla("white_wool"), gold, wood, new ItemStack(Items.BONE_BLOCK), wood, wood, wood, wood);
@@ -120,7 +126,7 @@ final class OtherWoodTests {
         }
         KINDS.forEach(kind -> check(q, kind, planks));
         if (!planks.isEmpty()) {
-            show(q, orOak(KINDS.get(0)), orOak(KINDS.get(1)));
+            show(q, orOak(KINDS.get(0)), orOak(KINDS.get(1)), orOak(KINDS.get(2)));
         }
     }
 
@@ -158,12 +164,13 @@ final class OtherWoodTests {
         String wanted = MODS.equals("compat") ? own : "wildycraft:oak" + kind.id();
         QaContext.equal(results, List.of(kind.count() + " " + wanted), "what " + id + " make of the kind" + kind.title());
         q.note(id + " -> " + results.get(0));
-        if (kind.type() == TimberedPlasterBlock.class && MODS.equals("compat")) {
+        if (kind.type() != PrayerAltarBlock.class && MODS.equals("compat")) {
             BlockState wood = Block.byItem(planks).defaultBlockState();
-            BlockState plaster = made(kind).stream().filter(block -> own.equals(BuiltInRegistries.BLOCK.getKey(block).toString())).findFirst()
+            BlockState made = made(kind).stream().filter(block -> own.equals(BuiltInRegistries.BLOCK.getKey(block).toString())).findFirst()
                     .orElseThrow().defaultBlockState();
-            QaContext.equal(GielinorTreeTests.burns(q.level(), plaster), wood.ignitedByLava(), "whether fire eats " + own);
-            QaContext.check(plaster.getSoundType() == wood.getSoundType(), "sound of " + own);
+            QaContext.equal(GielinorTreeTests.burns(q.level(), made), wood.ignitedByLava(), "whether fire eats " + own);
+            BlockState sounds = kind.type() == StarWindowBlock.class ? kind.oak().defaultBlockState() : wood;
+            QaContext.check(made.getSoundType() == sounds.getSoundType(), "sound of " + own);
         }
         return results.get(0);
     }
@@ -188,7 +195,7 @@ final class OtherWoodTests {
         QaContext.equal(state.getLightEmission(), like.getLightEmission(), "light of " + name);
     }
 
-    private static void show(QaContext q, List<Block> altars, List<Block> plasters) {
+    private static void show(QaContext q, List<Block> altars, List<Block> plasters, List<Block> windows) {
         q.gameMode(GameType.SPECTATOR);
         q.view(CameraType.FIRST_PERSON, true);
         try {
@@ -198,6 +205,9 @@ final class OtherWoodTests {
             WoodUseTests.clear(q);
             q.server(() -> VillageBlockTests.wall(q, plasters, plasters.size() / 2, 1, 6));
             WoodUseTests.picture(q, -0.5, 1, 0, "woods-other_mods_plaster.png");
+            WoodUseTests.clear(q);
+            q.server(() -> VillageBlockTests.rowOfWindows(q, windows, windows.size() / 2, 2, 6));
+            WoodUseTests.picture(q, -0.5, 1, 0, "woods-other_mods_windows.png");
         } finally {
             WoodUseTests.clear(q);
             q.resetView();

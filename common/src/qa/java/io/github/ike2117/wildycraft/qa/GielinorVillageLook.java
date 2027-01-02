@@ -11,17 +11,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a village looks like: from above, on its square and along a lane, and in a second test its church or sanctuary and each kind of
+ * What a village looks like: from above, on its square and along a lane, and in a second test its church, sanctuary or shrine and each kind of
  * house that it has. One test for all of it runs out of time on 1.20.1.
  */
 final class GielinorVillageLook {
-    /** A village of Misthalin close to the middle of this world has every kind of house, and one of the desert in the other. The tests of all plans note such worlds. */
+    /** A village of Misthalin close to the middle of this world has every kind of house, one of the desert in the second, and one of the north in the third. The tests of all plans note such worlds. */
     static final long WORLD = 15;
     static final long DESERT_WORLD = 16;
+    static final long NORTHERN_WORLD = 66;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;
     /** From where a house is looked at: how far to the side and in front of its door, and how high. The first with a free view is taken. */
@@ -57,9 +59,25 @@ final class GielinorVillageLook {
         visit(q, VillageKind.KHARIDIAN, GielinorVillageLook::houses);
     }
 
+    static void fremennik(QaContext q) {
+        visit(q, VillageKind.FREMENNIK, GielinorVillageLook::views);
+    }
+
+    static void fremennikBuildings(QaContext q) {
+        visit(q, VillageKind.FREMENNIK, GielinorVillageLook::houses);
+    }
+
+    static void kharidianAbandoned(QaContext q) {
+        abandoned(q, VillageKind.KHARIDIAN);
+    }
+
+    static void fremennikAbandoned(QaContext q) {
+        abandoned(q, VillageKind.FREMENNIK);
+    }
+
     /** Zombies would burn by day, so one sees few of them. */
-    static void abandoned(QaContext q) {
-        visit(q, VillageKind.KHARIDIAN, "kharidian_village-abandoned_", GielinorVillageServer::isLost, GielinorVillageLook::lost);
+    private static void abandoned(QaContext q, VillageKind kind) {
+        visit(q, kind, kind.id + "-abandoned_", GielinorVillageServer::isLost, GielinorVillageLook::lost);
     }
 
     private static void visit(QaContext q, VillageKind kind, Consumer<GielinorVillageLook> shots) {
@@ -84,19 +102,32 @@ final class GielinorVillageLook {
         GielinorVillage.House square = village.square();
         BlockPos middle = square.at(0, 0, 0);
         Vec3 heart = Vec3.atCenterOf(middle);
-        shot("overview", heart.add(52, 46, 52), heart.add(4, 0, 4));
-        shot("above", heart.add(0, 105, 1), heart);
-        shot("behind", heart.add(-46, 34, -46), heart);
-        shot("square", square.point(-2.4, 5.6, 12.4), square.point(2.6, 4.4, -8));
-        shot("square_back", square.point(11, 5, -10), square.point(-3, 2.5, 3));
+        overview(heart);
+        shot("above", heart.add(0, isHazy() ? 72 : 105, 1), heart);
+        shot("behind", isHazy() ? heart.add(-36, 26, -36) : heart.add(-46, 34, -46), heart);
+        square(square);
+        shot("square_back", isHazy() ? square.point(14, 7, -15) : square.point(11, 5, -10), square.point(-3, 2.5, 3));
         street();
+    }
+
+    private void overview(Vec3 heart) {
+        shot("overview", isHazy() ? heart.add(38, 30, 38) : heart.add(52, 46, 52), heart.add(4, 0, 4));
+    }
+
+    private void square(GielinorVillage.House square) {
+        shot("square", square.point(-2.4, 5.6, 12.4), isHazy() ? square.point(1, 2.5, -4) : square.point(2.6, 4.4, -8));
+    }
+
+    /** In the snow of the north one does not see as far. */
+    private boolean isHazy() {
+        return village.kind() == VillageKind.FREMENNIK;
     }
 
     private void lost() {
         GielinorVillage.House square = village.square();
         Vec3 heart = Vec3.atCenterOf(square.at(0, 0, 0));
-        shot("overview", heart.add(52, 46, 52), heart.add(4, 0, 4));
-        shot("square", square.point(-2.4, 5.6, 12.4), square.point(2.6, 4.4, -8));
+        overview(heart);
+        square(square);
         street();
         VillageKind.Shrine shrine = village.kind().shrine;
         GielinorVillage.House house = village.shrine().orElseThrow();
@@ -106,7 +137,7 @@ final class GielinorVillageLook {
     private void houses() {
         // From high above the square first, so that the chunks are there to look for a free view in.
         BlockPos middle = village.square().at(0, 0, 0);
-        visit.go(middle.getX() + 0.5, middle.getY() + 105, middle.getZ() + 0.5, 0, 90);
+        visit.go(middle.getX() + 0.5, middle.getY() + (isHazy() ? 72 : 105), middle.getZ() + 0.5, 0, 90);
         TreeSet<String> seen = new TreeSet<>();
         for (GielinorVillage.House house : village.houses()) {
             String name = house.name().substring("houses/".length());
@@ -121,16 +152,19 @@ final class GielinorVillageLook {
 
     private void house(GielinorVillage.House house, String name) {
         double front = house.front();
-        double more = name.equals(village.kind().shrine.name()) ? 5 : 0;
-        Vec3 target = house.point(0.5, more > 0 ? 8 : 4, front - 6);
+        boolean isShrine = name.equals(village.kind().shrine.name());
+        double more = isShrine ? 5 : 0;
+        // The houses of the north are low.
+        Vec3 target = house.point(0.5, (isShrine ? 8 : 4) - (isHazy() ? isShrine ? 3 : 1 : 0), front - 6);
         Vec3 eye = IntStream.range(0, VIEWS.length).mapToObj(i -> house.point(0.5 + VIEWS[i][0] * (1 + more / 12), VIEWS[i][2] + more / 2, front + VIEWS[i][1] + more))
                 .filter(from -> isFree(from, house.point(0.5, 4, front + 1))).findFirst().orElse(house.point(0.5, 7 + more, front + 6 + more));
-        shot(more > 0 ? name + "_ext" : name, eye, target);
+        shot(isShrine ? name + "_ext" : name, eye, target);
     }
 
-    /** Whether nothing is between two places. Their chunks are there, as pictures from above come first. */
+    /** Whether nothing is between two places, nor right before one's eyes, as a banner would be. Their chunks are there, as pictures from above come first. */
     private boolean isFree(Vec3 from, Vec3 to) {
-        return q.server(() -> level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, q.player())).getType() == HitResult.Type.MISS);
+        return q.server(() -> BlockPos.betweenClosedStream(AABB.ofSize(from, 4, 4, 4)).allMatch(pos -> level.getBlockState(pos).isAir())
+                && level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, q.player())).getType() == HitResult.Type.MISS);
     }
 
     /** Along the lane that leaves the square and has most houses. */

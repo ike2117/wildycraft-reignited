@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "wildycraft:block/dark_oak_star_window"
+    },
+    "axis=z": {
+      "model": "wildycraft:block/dark_oak_star_window",
+      "y": 90
+    }
+  }
+}

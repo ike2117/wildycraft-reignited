@@ -1,0 +1,83 @@
+{
+  "fallback": "wildycraft:village/fremennik/zombie/terminators",
+  "elements": [
+    {
+      "weight": 46,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/stave_shrine",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 51,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/smithy",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 38,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/seer_house",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 57,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/smokehouse",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 51,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/furrier",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 41,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/quarry_shed",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 49,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/hearth_house",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 29,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:fremennik_village/zombie/houses/turf_hut",
+        "projection": "rigid",
+        "processors": "wildycraft:zombie_fremennik"
+      }
+    },
+    {
+      "weight": 17,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}
