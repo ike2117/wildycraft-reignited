@@ -2,7 +2,7 @@
 
 ## T3 Code workflow
 
-- In a top-level T3 Code thread, load the `parallelize` skill when the task looks like it splits into 2+ independent parts. Child agents don't load it.
+- In a top-level T3 Code thread, load the `parallelize` skill when the task looks like it splits into 2+ independent parts and is not intensive (intensive work loads `orchestrator` instead, which fans out itself). Child agents don't load it.
 
 <!-- Comment out the line below to disable automatic orchestration -->
 - In a top-level T3 Code thread, load the `orchestrator` skill when the task looks intensive (see the routes below) — **except** on a built-in Antigravity Orchestrator model (any model ID containing `orchestrator` in `<runtime_info>`), where the native Orchestrator handles planning and execution unless explicitly asked otherwise.
@@ -32,7 +32,7 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
   - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
   - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
   - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.
-- **Test build versions (planned, not yet implemented):** test builds append the short commit ID to the version (for example `0.1.0+26.1.2.abc1234`), plus `-dirty` (uncommitted changes), `-unpushed` (commit not on GitHub) or `-branch` (pushed but not in `origin/main`); a commit in `origin/main` gets no extra marker. Release builds carry no suffix.
+- **Test build versions (planned, not yet implemented):** test builds append the short commit ID to the version (for example `0.1.0+26.1.2.abc1234`), plus `-dirty` (uncommitted changes), `-unpushed` (commit not on GitHub) or `-branch` (pushed but not in `origin/main`); a commit in `origin/main` gets no extra marker. Only one marker is used: `-dirty` wins over `-unpushed`, which wins over `-branch`. Release builds carry no suffix.
 
 ## Coding Standards: Power of 10 (Minecraft Modding Adaptation)
 
