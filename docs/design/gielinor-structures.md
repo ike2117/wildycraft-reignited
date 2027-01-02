@@ -195,6 +195,9 @@ which is why the templates are there twice. The processor list `zombie_kharidian
 leaves the lanterns off the lamps. In the sanctuary stands the Monk as a zombie, who does not despawn and can be cured. To do without such villages, leave
 the second square out of `town_centers` in `pools()` of `desert_village.py`.
 
+**Doors.** Over six of them is a pierced panel of palm, flush with the door (`transom` in `desert_drawing.py`). A star window was there first, but it stands in the
+middle of the wall and a closed door at its face, which left a slot between them. The door of Misthalin's church still has one.
+
 **Waystones.** As above, but after vanilla's desert, whose waystone is of sandstone. The pool has 278 draws here: 46% of villages have one, as in vanilla's desert on the same ground. Abandoned villages have none, neither vanilla's nor ours. The land's pools must not be named `village/desert/`, or the one for that mod would take the place of
 its own for vanilla's desert.
 

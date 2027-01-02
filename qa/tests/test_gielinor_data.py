@@ -521,6 +521,19 @@ class GielinorData(unittest.TestCase):
             if name.startswith("houses/"):
                 self.assertTrue(any("palm_" in block for block in used), name)
 
+    def test_no_slot_over_a_door(self):
+        """A closed door is thin and lies at the outer face of its wall. What is right above it has to reach that face: a whole block, or a panel in line with the door."""
+        for made in (self.kharidian(), self.kharidian(lost=True), self.fremennik(), self.fremennik(lost=True)):
+            for name, (blocks, _) in made.items():
+                for (x, y, z), block in blocks.items():
+                    if "_door[" not in block or "half=upper" not in block:
+                        continue
+                    above = blocks[(x, y + 1, z)]
+                    self.assertNotRegex(above, "star_window|_pane|air$", "%s at %s" % (name, (x, y, z)))
+                    if "_trapdoor" in above:
+                        self.assertIn("open=true", above)
+                        self.assertEqual(re.search("facing=([a-z]+)", above)[1], re.search("facing=([a-z]+)", block)[1], name)
+
     def test_kharidian_village_has_work_and_beds(self):
         """Every job site of vanilla's that its buildings are for, a bed for everybody, and chests of their own."""
         self.check_work_and_beds(self.kharidian(), "houses/sanctuary", "minecraft:village/desert/villagers")
