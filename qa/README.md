@@ -423,6 +423,7 @@ notes those that have one, but only eight in 300 have one with a sanctuary this 
 `gielinor.fremennik_village_plans`, `fremennik_village_lanes`, `fremennik_shrine_monk`, `fremennik_villages` and `fremennik_abandoned_village` check the same of the villages of the Fremennik, with the tag
 `fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs of boards should be
 free of snow but for their horns, the seer's house and the small hut should have round, pointed ones, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
+Smoke should rise from the smithy, the smokehouse, the hearth house and the seer's house, each out of one fire that is sunk into its chimney.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

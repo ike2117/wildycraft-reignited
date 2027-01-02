@@ -24,6 +24,11 @@ def screen(out):
     return trap(BACK[out], "bottom", True)
 
 
+def burning(kind, facing="south"):
+    """A furnace, or what is like one, that glows until somebody uses it. Old villages have it cold: see WEAR in fremennik_village.py."""
+    return "%s[facing=%s,lit=true]" % (kind, facing)
+
+
 def star(axis="x"):
     """A Star Window framed with the same wood as all else."""
     return "wildycraft:wood_star_window[axis=%s]" % axis
@@ -171,10 +176,22 @@ class Blocks(village_drawing.Blocks):
         cell(0, 3, stairs("wood", out))
         cell(1, 3, stairs("wood", back, "top"))
 
-    def smoke_hole(self, t, beam, s, axis):
-        """Lets the smoke of a hearth out through the ridge. It is as deep as the roof is thick, and whoever falls in lands beside the fire."""
-        x, z = place(axis, t, s)
-        self.carve(x, (beam, beam + 1), z)
+    def stove(self, x, z, top, facing="south", kind="furnace"):
+        """A hearth in the middle of a room: a closed stove of field stones that burns, and a thin flue from it up to `top`, below the roof."""
+        self.set(x, 1, z, burning(kind, facing))
+        dx, dz = WAYS[facing]
+        for s, way in ((-1, "east" if dz else "south"), (1, "west" if dz else "north")):
+            self.set(x + s * abs(dz), 1, z + s * abs(dx), stairs("cobblestone", way))
+        self.set(x, 2, z, "cobblestone")
+        self.fill(x, (3, top), z, "cobblestone_wall")
+
+    def smoke_box(self, x, ys, z):
+        """Where a flue leaves the roof: stones through all of it, and on them a box of boards with the fire that smokes sunk in it. So the roof stays closed.
+        ys: from the lowest stone to the fire. Below it burns a stove and never a second campfire, whose smoke would be caught under the roof."""
+        self.fill(x, (ys[0], ys[1] - 1), z, self.hearthstone)
+        self.set(x, ys[1], z, FIRE)
+        for side, (dx, dz) in WAYS.items():
+            self.set(x + dx, ys[1], z + dz, screen(BACK[side]))
 
     # ---- Round roofs of boards ----
 
@@ -240,4 +257,4 @@ class Blocks(village_drawing.Blocks):
                 self.banner(x + dx, y, z + dz, side, "brown")
 
 
-__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen"]
+__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "burning", "less", "screen"]

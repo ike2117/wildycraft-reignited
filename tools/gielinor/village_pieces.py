@@ -195,13 +195,16 @@ def becomes(after, predicate, **more):
             "output_state": {"Name": "minecraft:" + after}}
 
 
-def wear(webs):
-    """Takes the doors and lanterns, puts out the fires and leaves cobwebs, much as vanilla's zombie_desert. webs: {block: how often one is in its place}"""
+def wear(webs, cold=()):
+    """Takes the doors and lanterns, puts out the fires and leaves cobwebs, much as vanilla's zombie_desert. webs: {block: how often one is in its place}
+    cold: kinds of furnaces that burn elsewhere and no longer do here. They face south."""
     return {"processors": [{"processor_type": "minecraft:rule", "rules": [
         becomes("air", "tag_match", tag="minecraft:doors"), becomes("air", "block_match", block="minecraft:lantern"),
         # The fire below a chimney, whose smoke one would see from afar.
         {**becomes("campfire", "block_match", block="minecraft:campfire"),
          "output_state": {"Name": "minecraft:campfire", "Properties": {"facing": "south", "lit": "false", "signal_fire": "true", "waterlogged": "false"}}},
+        *({**becomes(kind, "blockstate_match", block_state={"Name": "minecraft:" + kind, "Properties": {"facing": "south", "lit": "true"}}),
+           "output_state": {"Name": "minecraft:" + kind, "Properties": {"facing": "south", "lit": "false"}}} for kind in cold),
         *(becomes("cobweb", "random_block_match", block=block, probability=share) for block, share in webs.items())]}]}
 
 

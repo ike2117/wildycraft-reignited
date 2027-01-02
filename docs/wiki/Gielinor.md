@@ -331,7 +331,7 @@ points to the closest. In about one world in three there is none within 3,300 bl
   ridge and two fires before its door stands a [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager
   beside it usually becomes a [Monk](Prayer.md#monk).
 - **The other houses.** An open smithy, a seer's round lodge, a smokehouse with racks of fish, a furrier's longhouse, a quarry shed with a crane,
-  houses around a hearth and small round huts with pointed roofs. Their chests hold what those of Misthalin do, with the fish, the furs and
+  houses around a hearth and small round huts with pointed roofs. Where a stove burns inside, smoke rises from the roof. Their chests hold what those of Misthalin do, with the fish, the furs and
   the spruce of the north, and nothing better than iron.
 - **Abandoned villages.** About one in fifty, as in the [desert](#kharidian-desert-villages): only zombie villagers, no doors, no
   lights, and plenty of cobwebs.

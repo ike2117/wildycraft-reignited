@@ -3,7 +3,7 @@ boards, two round huts with pointed roofs, and a market of open tables. They are
 
 Each function draws one with its front to the south (+z) around its own middle; y 0 is the ground. fremennik_village.py says how much ground each has.
 """
-from fremennik_drawing import BACK, BARK, FIRE, STAVE, Blocks, less, screen, star
+from fremennik_drawing import BACK, BARK, FIRE, STAVE, Blocks, burning, less, screen, star
 from village_drawing import HUNG, LANTERN, log, rim, slab, stairs
 
 
@@ -146,7 +146,7 @@ def stave_shrine():
 
 
 def smithy():
-    """The smithy: an open forge below a high roof with a stone chimney, and the low room of the smith leaning against it."""
+    """The smithy: an open forge below a high roof with a stack of field stones, and the low room of the smith leaning against it."""
     b = Blocks(41)
     b.fill((-4, -1), 0, (-2, 2), "wood_planks")
     b.fill((0, 6), 0, (-4, 4), b.trampled)
@@ -174,18 +174,17 @@ def smithy():
         b.set(x, 4, 4, stairs("wood", "west" if x > 3 else "east", "top"))
     b.fill(3, 5, (-3, 3), log("z"))
     b.lantern(3, 4, 2, 0)
-    # The hearth, whose smoke leaves through a stack of field stones.
-    b.fill((3, 5), (0, 6), (-5, -3), b.hearthstone)
-    b.fill((3, 5), 7, (-5, -4), b.hearthstone)
-    b.fill((3, 5), 7, -3, stairs("cobblestone", "north"))
-    b.fill((3, 5), (8, 9), (-5, -4), b.hearthstone)
-    b.fill(4, 10, (-5, -4), b.hearthstone)
-    for x, way in ((3, "east"), (5, "west")):
-        b.fill(x, 10, (-5, -4), stairs("cobblestone", way))
-    b.set(4, 11, -4, FIRE)
-    b.set(4, 11, -5, slab("cobblestone"))
+    # The forge, and over it a stack of field stones. The fire that smokes is sunk into the crown of that.
+    b.fill((3, 5), (0, 8), (-5, -3), b.hearthstone)
+    # Its corners end in slabs, below the crown.
+    b.fill((3, 5), 9, (-5, -3), slab("cobblestone"))
+    b.fill((3, 5), 9, -4, b.hearthstone)
+    b.fill(4, 9, (-5, -3), b.hearthstone)
+    for x, z, way in ((3, -4, "east"), (5, -4, "west"), (4, -5, "south"), (4, -3, "north")):
+        b.set(x, 10, z, stairs("cobblestone", way))
+    b.set(4, 10, -4, FIRE)
     b.carve(4, (1, 2), -3)
-    b.set(4, 1, -4, FIRE)
+    b.set(4, 1, -4, burning("furnace"))
     b.carve(4, (2, 3), -4)
     b.set(4, 3, -3, stairs("cobblestone", "north", "top"))
     b.set(2, 1, -3, "blast_furnace[facing=south]")
@@ -219,7 +218,7 @@ def smithy():
 
 
 def seer_house():
-    """The seer's lodge: the great round hut, with a fire whose smoke leaves through the top of its pointed roof, and a porch of carved posts."""
+    """The seer's lodge: the great round hut, with a stove whose flue leaves through the top of its pointed roof, and a porch of carved posts."""
     b = Blocks(52)
     hat = {(x, z) for x in range(-6, 7) for z in range(-6, 5) if abs(x) + abs(z + 1) <= 8}
     wall, room = rim(less(hat)), less(less(hat))
@@ -228,8 +227,9 @@ def seer_house():
     top = b.cone(hat, 4)
     for x, z in room:
         b.set(x, 0, z, "packed_mud" if abs(x) < 2 and abs(z + 1) < 2 else "wood_planks")
-    b.carve(0, (5, top), -1)
-    b.set(0, 1, -1, FIRE)
+    # The flue goes up through the point of the roof, which has boards below its cap.
+    b.smoke_box(0, (top - 1, top + 1), -1)
+    b.stove(0, -1, top - 2)
     b.opening(0, 3, "south")
     b.fill((-4, 4), 4, -3, log("x"))
     b.fill((-4, 4), 4, 1, log("x"))
@@ -287,30 +287,31 @@ def smokehouse():
                 b.set(x, y, z, BARK % ("x" if y % 2 else "z"))
                 if 0 < y < 4:
                     b.set(*((x + dx, y, z) if y % 2 else (x, y, z + dz)), BARK % ("x" if y % 2 else "z"))
-    # The louver, which is open along its top.
+    # The louver. It has a lid, out of which only the fire that smokes looks, between boards that rise to it.
     for x in range(-4, 3):
         end = x in (-4, 2)
         for s, out in ((-1, "north"), (1, "south")):
             b.set(x, beam + 1, s, "wood_planks" if end else screen(out))
             b.set(x, beam + 2, s, stairs("wood", BACK[out]))
-        b.set(x, beam + 1, 0, "wood_planks") if end else b.carve(x, (beam, beam + 1), 0)
-        if end:
-            b.set(x, beam + 2, 0, slab("wood"))
+        b.set(x, beam + 1, 0, "wood_planks")
+        b.set(x, beam + 2, 0, slab("wood"))
+    b.fill(-1, (beam, beam + 1), 0, b.hearthstone)
+    b.set(-1, beam + 2, 0, FIRE)
+    for x, way in ((-2, "east"), (0, "west")):
+        b.set(x, beam + 2, 0, stairs("wood", way))
     b.opening(-1, 4, "south")
     for x in (-3, 1):
         b.hatch(x, 2, 4, "south")
     b.hatch(-5, 2, 1, "west")
-    # The hearth with fish around it, and smokers.
-    b.set(-1, 1, 0, FIRE)
-    for x, z in ((-2, 0), (0, 0), (-1, -1)):
-        b.set(x, 1, z, slab("cobblestone"))
+    # The stove that smokes the fish around it, and another smoker.
+    b.stove(-1, 0, beam - 1, kind="smoker")
     for z in (-2, 2):
         b.fill((-4, 2), 4, z, log("x"))
     for x in (-4, 2):
         b.lantern(x, 3, 2, 0)
     for x in range(-3, 2):
         b.banner(x, 4, -1, "south", "brown")
-    b.set(2, 1, 1, "smoker[facing=west]")
+    b.set(2, 1, 1, "barrel[facing=up]")
     b.set(2, 1, 0, "smoker[facing=west]")
     b.set(2, 1, 2, "barrel[facing=up]")
     b.set(2, 1, 3, "barrel[facing=up]")
@@ -438,12 +439,13 @@ def quarry_shed():
 
 
 def hearth_house():
-    """A home with its gable to the lane: the roof goes on over the door, and the smoke of the hearth leaves through the ridge."""
+    """A home with its gable to the lane: the roof goes on over the door, and the flue of the stove comes out of the ridge."""
     b = Blocks(96)
     b.fill((-3, 3), 0, (-4, 2), "wood_planks")
     beam = b.boards((-6, 5), (-5, 5), 4, "z")
     b.palings((-4, 4), (-5, 3))
-    b.smoke_hole(-1, beam, 0, "z")
+    b.stove(0, -1, beam - 1)
+    b.smoke_box(0, (beam, beam + 2), -1)
     # The porch.
     b.fill((-4, 4), 0, (4, 5), "wood_planks")
     for x in (-4, 4):
@@ -460,9 +462,8 @@ def hearth_house():
     b.lantern(1, 3, 5, 0)
     b.set(3, 1, 4, stairs("wood", "north"))
     b.set(-3, 1, 4, "barrel[facing=up]")
-    # Inside: the hearth on beaten clay with benches beside it, and the beds behind.
+    # Inside: the stove on beaten clay with benches beside it, and the beds behind.
     b.fill((-1, 1), 0, (-2, 0), "packed_mud")
-    b.set(0, 1, -1, FIRE)
     for z in (-3, 1):
         b.fill((-3, 3), 4, z, log("x"))
         for x in (-2, 2):
