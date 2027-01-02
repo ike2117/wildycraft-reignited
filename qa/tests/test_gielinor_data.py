@@ -522,17 +522,20 @@ class GielinorData(unittest.TestCase):
                 self.assertTrue(any("palm_" in block for block in used), name)
 
     def test_no_slot_over_a_door(self):
-        """A closed door is thin and lies at the outer face of its wall. What is right above it has to reach that face: a whole block, or a panel in line with the door."""
-        for made in (self.kharidian(), self.kharidian(lost=True), self.fremennik(), self.fremennik(lost=True)):
+        """A closed door is thin and lies at the outer face of its wall. What is right above it has to reach that face, as a whole block does."""
+        carved = {"wildycraft:palm_door": "minecraft:chiseled_sandstone", "minecraft:oak_door": "minecraft:chiseled_stone_bricks"}
+        lintels = []
+        for made in (self.misthalin(), self.kharidian(), self.kharidian(lost=True), self.fremennik(), self.fremennik(lost=True)):
             for name, (blocks, _) in made.items():
                 for (x, y, z), block in blocks.items():
                     if "_door[" not in block or "half=upper" not in block:
                         continue
                     above = blocks[(x, y + 1, z)]
-                    self.assertNotRegex(above, "star_window|_pane|air$", "%s at %s" % (name, (x, y, z)))
-                    if "_trapdoor" in above:
-                        self.assertIn("open=true", above)
-                        self.assertEqual(re.search("facing=([a-z]+)", above)[1], re.search("facing=([a-z]+)", block)[1], name)
+                    self.assertNotRegex(above, "star_window|_pane|trapdoor|air$", "%s at %s" % (name, (x, y, z)))
+                    if above == carved.get(block.split("[")[0]):
+                        lintels.append(name.split("/")[1])
+        six = ["courtyard_house", "low_house", "mason", "merchant", "spice_store", "terrace_house"]
+        self.assertEqual(sorted(lintels), sorted(["church", *six, *six]))
 
     def test_kharidian_village_has_work_and_beds(self):
         """Every job site of vanilla's that its buildings are for, a bed for everybody, and chests of their own."""

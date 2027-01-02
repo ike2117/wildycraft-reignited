@@ -297,9 +297,9 @@ class Blocks(village_drawing.Blocks):
         for x, z in cells:
             self.set(x, 0, z, block)
 
-    def transom(self, x, ys, z, out):
-        """A pierced panel over a door, flush with it. Glass or a star window there would stand in the middle of the wall, and leave a slot behind the door."""
-        self.fill(x, ys, z, screen(out))
+    def lintel(self, x, y, z):
+        """A carved stone over a door. Glass or a star window there would stand in the middle of the wall, and leave a slot behind the door."""
+        self.set(x, y, z, "chiseled_sandstone")
 
     # ---- Materials ----
 

@@ -158,7 +158,8 @@ def church():
     # The front: a porch of wood, a rose of nine stars above it, and one star in the gable.
     b.fill((-2, 2), (1, 5), 7, b.stone)
     b.carve(0, (1, 3), 7)
-    b.set(0, 3, 7, star("x"))
+    # A carved stone over the door. A window would stand in the middle of the wall, and leave a slot behind the door.
+    b.set(0, 3, 7, "chiseled_stone_bricks")
     b.door(0, 1, 7, "north", "wood")
     for s in (-1, 1):
         b.fill(2 * s, (1, 4), 7, "stone_brick_wall")
