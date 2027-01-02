@@ -79,10 +79,13 @@ class Blocks(village_drawing.Blocks):
         near = any(self.blocks.get((x + dx, 1, z + dz)) == STAVE for dx, dz in WAYS.values())
         self.fill(x, (0, high), z, STAVE if not near and self.r.random() < 0.2 else BARK % "y")
 
+    def roof_over(self, x, z):
+        """How high the lowest roof over a column lies, which is there already. There can be more above it: horns, or the eaves of a higher roof."""
+        return min(y for (xx, y, zz), block in self.blocks.items() if (xx, zz) == (x, z) and block.startswith(("wood_stairs", "wood_slab")))
+
     def under_roof(self, x, z, block=BARK % "y"):
-        """Fills a column of a wall up to the roof that is there already."""
-        top = max(y for xx, y, zz in self.blocks if (xx, zz) == (x, z))
-        for y in range(top):
+        """Fills a column of a wall up to the roof that is there already, and never through it."""
+        for y in range(self.roof_over(x, z)):
             self.put(x, y, z, block)
 
     def palings(self, xs, zs):

@@ -636,6 +636,24 @@ class GielinorData(unittest.TestCase):
             front = max(z for (_, _, z), block in blocks.items() if "spruce_log" in block)
             self.assertEqual([pos for pos, block in blocks.items() if "_wool" in block and pos[2] >= front - 1], [])
 
+    def test_no_log_sticks_out_of_a_fremennik_roof(self):
+        """Walls and posts end below the roof over them, and nothing but boards, as those of horns, stands on a roof."""
+        for lost in (False, True):
+            for name, (blocks, _) in self.fremennik(lost).items():
+                if not name.startswith("houses/"):
+                    continue
+                solid = {pos: block for pos, block in blocks.items() if block not in ("minecraft:air", "minecraft:structure_void")}
+                top = {}
+                for x, y, z in solid:
+                    top[(x, z)] = max(y, top.get((x, z), y))
+                floor = min(y for (_, y, _), block in solid.items() if "_door[" in block) - 1
+                logs = {pos: block for pos, block in solid.items() if re.search(r"spruce_(log|wood)\[", block)}
+                # Braces are stairs as well, but upside down, and carry a beam.
+                on_roof = [pos for pos in logs if re.search(r"spruce_(stairs\[.*half=bottom|slab\[)", solid.get((pos[0], pos[1] - 1, pos[2]), ""))]
+                self.assertEqual(on_roof, [], name)
+                # Wherever there is a roof, an upright log that one sees from above has come through it. Firewood lies, and low stakes have a tip.
+                self.assertEqual([pos for pos, block in logs.items() if "axis=y" in block and pos[1] > floor + 2 and top[(pos[0], pos[2])] == pos[1]], [], name)
+
     def test_fremennik_village_has_work_and_beds(self):
         self.check_work_and_beds(self.fremennik(), "houses/stave_shrine", "minecraft:village/snowy/villagers")
 

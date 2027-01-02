@@ -151,7 +151,7 @@ def smithy():
     b.fill((-4, -1), 0, (-2, 2), "wood_planks")
     b.fill((0, 6), 0, (-4, 4), b.trampled)
     b.boards((-6, -1), (-4, 4), 3, "x", rakes=(True, False))
-    high = b.boards((0, 7), (-5, 5), 5, "x")
+    b.boards((0, 7), (-5, 5), 5, "x")
     b.palings((-5, 0), (-3, 3))
     for z in range(-4, 5):
         b.under_roof(0, z)
@@ -168,7 +168,7 @@ def smithy():
     b.fill((0, 6), 5, 4, log("x"))
     for z in range(-3, 4):
         # The gable is open below its beam.
-        for y in range(5, high + 1):
+        for y in range(5, b.roof_over(6, z)):
             b.put(6, y, z, log("z") if y == 5 else STAVE)
     for x in (2, 4):
         b.set(x, 4, 4, stairs("wood", "west" if x > 3 else "east", "top"))
@@ -291,7 +291,7 @@ def smokehouse():
     for x in range(-4, 3):
         end = x in (-4, 2)
         for s, out in ((-1, "north"), (1, "south")):
-            b.set(x, beam + 1, s, log() if end else screen(out))
+            b.set(x, beam + 1, s, "wood_planks" if end else screen(out))
             b.set(x, beam + 2, s, stairs("wood", BACK[out]))
         b.set(x, beam + 1, 0, "wood_planks") if end else b.carve(x, (beam, beam + 1), 0)
         if end:
