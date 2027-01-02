@@ -160,7 +160,7 @@ gradle.afterProject { Project p ->
             Map<String, Object> properties = [
                     'java.io.tmpdir': new File(out, 'tmp').absolutePath, 'terminal.jline': false, 'terminal.ansi': false,
                     'wildycraft.qa.results': results.absolutePath, 'wildycraft.qa.nonce': nonce,
-                    'wildycraft.qa.releaseJar': stagedJar.absolutePath, 'wildycraft.qa.version': p.version,
+                    'wildycraft.qa.releaseJar': stagedJar.absolutePath, 'wildycraft.qa.version': p.modVersion,
                     'wildycraft.qa.minecraft': minecraft, 'wildycraft.qa.requiredMods': requiredIds.join(','),
                     'wildycraft.qa.entryClasses': ['io.github.ike2117.wildycraft.WildycraftMod', forge
                             ? 'io.github.ike2117.wildycraft.forge.WildycraftForge'

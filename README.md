@@ -124,7 +124,12 @@ Requires JDK 25 (Gradle toolchains resolve it automatically or via `~/.gradle/gr
 ```bash
 # Build all loader/version jars into build/libs/
 ./gradlew collectJars
+
+# The same, for a release
+./gradlew collectJars -Prelease
 ```
+
+Without `-Prelease`, the version in the game's mod list ends with the commit it was built from, plus `-dirty`, `-unpushed` or `-branch` when that code is not yet in `origin/main`.
 
 ## Testing
 

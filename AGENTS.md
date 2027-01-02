@@ -32,7 +32,7 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
   - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
   - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
   - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.
-- **Test build versions (planned, not yet implemented):** test builds append the short commit ID to the version (for example `0.1.0+26.1.2.abc1234`), plus `-dirty` (uncommitted changes), `-unpushed` (commit not on GitHub) or `-branch` (pushed but not in `origin/main`); a commit in `origin/main` gets no extra marker. Only one marker is used: `-dirty` wins over `-unpushed`, which wins over `-branch`. Release builds carry no suffix.
+- **Test build versions** (`gradle/build-label.gradle`): test builds append the short commit ID to the version (for example `0.1.0+26.1.2.abc1234`), plus `-dirty` (uncommitted changes), `-unpushed` (commit not on GitHub) or `-branch` (pushed but not in `origin/main`); a commit in `origin/main` gets no extra marker. Only one marker is used: `-dirty` wins over `-unpushed`, which wins over `-branch`. Only the version in the mod list carries it, not jar file names. Release builds carry no suffix: build them with `./gradlew collectJars -Prelease`.
 
 ## Coding Standards: Power of 10 (Minecraft Modding Adaptation)
 

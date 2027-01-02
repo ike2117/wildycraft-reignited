@@ -75,7 +75,7 @@ processResources {
     def props = [
             mod_id                  : rootProject.mod_id,
             mod_name                : rootProject.mod_name,
-            version                 : project.version,
+            version                 : project.modVersion,
             minecraft_range         : project.minecraft_range_neoforge,
             neoforge_range          : project.neoforge_range,
             architectury_api_version: project.architectury_api_version,

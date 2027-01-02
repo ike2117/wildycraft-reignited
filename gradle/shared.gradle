@@ -22,6 +22,8 @@ ext.commonNamed = { String path -> unobfuscated ? project.project(path) : projec
 // Give each loader branch a distinct group so :neoforge:26.1.2 never resolves :common:26.1.2 to itself.
 group = "${rootProject.maven_group}.${loader}"
 version = "${rootProject.mod_version}+${project.minecraft_version}"
+// The version the game shows, with the commit label of a test build (gradle/build-label.gradle).
+ext.modVersion = "${version}${rootProject.ext.buildLabel}"
 
 // loom.platform (<loader>/versions/<version>/gradle.properties) must be set before Loom is applied.
 apply plugin: unobfuscated ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'

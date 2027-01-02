@@ -1,0 +1,36 @@
+// Marks test builds with the commit they were built from, so that two of them can be told apart in the game's mod list.
+// Applied to the root project only. Release builds pass -Prelease and get no label. Jar file names never carry it,
+// so that jars of earlier commits do not pile up in the build folders.
+
+// The output of a git command in this checkout, or null if it fails.
+def git = { String... arguments ->
+    def run = providers.exec {
+        workingDir = rootDir
+        commandLine(['git'] + arguments.toList())
+        ignoreExitValue = true
+    }
+    return run.result.get().exitValue == 0 ? run.standardOutput.asText.get().trim() : null
+}
+
+// One marker at most: -dirty wins over -unpushed, which wins over -branch. Pushed means that a remote-tracking
+// branch of origin holds the commit, as of the last fetch or push; nothing here asks GitHub.
+def label = {
+    if (providers.gradleProperty('release').present || !rootProject.file('.git').exists()) {
+        return ''
+    }
+    def commit = git('rev-parse', '--short=7', 'HEAD')
+    if (!commit) {
+        logger.warn('Build label: git cannot read the commit, so this build has no label.')
+        return ''
+    }
+    if (git('status', '--porcelain') != '') {
+        return ".${commit}-dirty"
+    }
+    def remotes = git('branch', '--remotes', '--format=%(refname:short)', '--contains', 'HEAD', '--list', 'origin/*')
+    if (!remotes) {
+        return ".${commit}-unpushed"
+    }
+    return remotes.readLines().contains('origin/main') ? ".${commit}" : ".${commit}-branch"
+}
+
+ext.buildLabel = label()
