@@ -100,9 +100,9 @@ Each client gets its own virtual display. Set `XVFB_BIN` to override the
 search for `Xvfb` on `PATH`. The number of clients that run at a time
 follows from the machine: one per two CPUs and 3.5 GiB of available RAM, plus
 1 GiB for everything else, so all three need 11.5 GiB. A client was measured to use up
-to 3.5 GiB. `--jobs` sets the number, but never to more than the memory holds. Do not start
-two runs at once. Gradle daemons left over from other builds can take several GiB:
-`./gradlew --stop` ends them.
+to 3.5 GiB. `--jobs` sets the number, but never to more than the memory holds. Runs may
+overlap if there is enough free memory for all of them. Gradle daemons left over from other
+builds can take several GiB: `./gradlew --stop` ends them.
 
 ## Speed
 

@@ -18,11 +18,21 @@ Hard fork of the Wildycraft Minecraft mod (1.7.10). GPL-3.0; keep the Licensing 
 - **`legacy`**: faithful 1.7.10 port with zero extra runtime dependencies. Targets 1.20.1 (Fabric, Forge), 1.21.1 and 26.1.2 (Fabric, NeoForge).
 - **Protected branches:** both `main` and `legacy` are permanent primary branches. Never delete or force-push either branch (locally or on `origin`).
 - **Build system:** Architectury Loom 1.17 (`loom-no-remap` on 26.1+) + Stonecutter (`vcsVersion = 26.1.2`), targeting 1.20.1 (Forge), 1.21.1 and 26.1.2 (NeoForge). Always reset the Stonecutter active version (in `stonecutter.gradle`) to `26.1.2` before committing.
-- **Verification:** CI (`.github/workflows/power-of-10.yml`) runs `checkstyleRulesTest`, `check collectJars`, and the `:qaPackaged` production server probe on every PR. While developing and during review-fix rounds, run `./gradlew check` (compile + Power of 10 checks across all 3 versions) and selective gameplay tests across **all 3 versions** with `./qa/run --quick --changed` (or `--quick --tag <name>` / `--quick --suite <name>`), adding `--pictures` only when visuals changed for the selected feature (~1–3 min); use `--skip-build` to rerun without code changes. Before opening or merging a PR (once per PR, when changes are settled), run the full `./qa/run` across all 3 versions (it includes `check collectJars`, the packaged production server probes, and all default gameplay tests, running server-only worldgen/tree tests automatically on faster headless servers in parallel with the clients). If visuals changed, add `--pictures-for <suite|tag>` to capture pictures only for the affected area, or full `--pictures` only when global visuals/terrain/assets changed. See `qa/README.md`, and add tests there with new content.
+- **Verification:** see `qa/README.md`, and add tests there with new content.
+  - **While developing and during review-fix rounds:**
+    - Run `./gradlew check` (compile + Power of 10 checks across all 3 versions).
+    - Run selective gameplay tests across **all 3 versions** with `./qa/run --quick --changed` (or `--quick --tag <name>` / `--quick --suite <name>`) (~1–3 min).
+    - Add `--pictures` only when visuals changed for the selected feature.
+    - Use `--skip-build` to rerun without code changes.
+  - **Before opening or merging a PR** (once per PR, when changes are settled):
+    - Run the full `./qa/run` across all 3 versions. It includes `check collectJars`, the packaged production server probes and all default gameplay tests, and runs server-only worldgen/tree tests automatically on faster headless servers in parallel with the clients.
+    - If visuals changed, add `--pictures-for <suite|tag>` to capture pictures only for the affected area, or full `--pictures` only when global visuals/terrain/assets changed.
+  - **CI** (`.github/workflows/power-of-10.yml`) runs `checkstyleRulesTest`, `check collectJars` and the `:qaPackaged` production server probe on every PR.
 - **Releases:** `main` and `legacy` share one GitHub release list, so every release names its line:
   - `legacy`: title `Wildycraft Legacy vX.Y.Z — <summary>`, tag `legacy-vX.Y.Z`, jars `wildycraft-legacy-…`; publish with `--latest=false` once Reignited has a release.
   - `main`: title `Wildycraft Reignited vX.Y.Z — <summary>`, tag `reignited-vX.Y.Z`, jars `wildycraft-reignited-…`; publish with `--latest`.
   - Leave the existing `v0.1.0` and `v0.1.1` tags and jars as they are.
+- **Test build versions (planned, not yet implemented):** test builds append the short commit ID to the version (for example `0.1.0+26.1.2.abc1234`), plus `-dirty` (uncommitted changes), `-unpushed` (commit not on GitHub) or `-branch` (pushed but not in `origin/main`); a commit in `origin/main` gets no extra marker. Release builds carry no suffix.
 
 ## Coding Standards: Power of 10 (Minecraft Modding Adaptation)
 

@@ -15,7 +15,7 @@ Use this workflow when ALL hold:
 
 - **Not a built-in Antigravity Orchestrator model**: **Skip this skill completely** if the model running this turn has `orchestrator` in its ID — today `gemini-pro-orchestrator-neon` (Orchestrator (Neon)), `gemini-pro-orchestrator` (Orchestrator (Carbon)), and `gemini-pro-orchestrator-argon` (Orchestrator (Argon)). The native Orchestrator already plans and hands off execution itself, so let it, and say nothing about this skill. On Antigravity, the latest `<runtime_info>` names the model (`… through the Antigravity harness, as <model-id>`); `inheritedModel` from `orchestrator_capabilities` is authoritative (it is the model selected for this thread), and Section 2 re-checks it before any delegation. The user can switch models mid-thread, so re-check on each new request.
 - The task involves real code or UI changes (features, bug fixes, refactors, game dev, UX/UI polish) — not pure Q&A or read-only research.
-- The change is **real intensive work**: a substantial feature, cross-cutting refactor, creative/game dev or UX-heavy UI system, or tricky bug where a plan, flagship implementation, and fresh review pay off. Minor edits are faster inline on Sonnet 5.6; 2+ independent parts go to `parallelize`; self-contained routine features can run inline or via **Gemini Helium (`medium`/`high`)**.
+- The change is **real intensive work**: a substantial feature, cross-cutting refactor, creative/game dev or UX-heavy UI system, or tricky bug where a plan, flagship implementation, and fresh review pay off. Minor edits are faster inline on Sonnet 5.6; work that splits into 2+ independent parts but isn't intensive goes to `parallelize`, while intensive work that splits stays here and fans out Phase 2; self-contained routine features can run inline or via **Gemini Helium (`medium`/`high`)**.
 - You are the top-level thread, not already a child agent.
 
 Auto-loading via `AGENTS.md` is **not** an explicit user invocation — always apply the gate above. Only override the gate (including on a built-in Orchestrator model) if the user explicitly asks in their prompt to use this skill or delegate implementation to Opus/Astra, failing plainly if a required provider/model is unavailable. Otherwise, if any condition fails, work normally without this skill.
@@ -73,7 +73,7 @@ Hand the Implementation Spec to the selected implementer to build cleanly and ve
 When delegating Phase 2 (`delegate_task`):
 
 - `role: "implementation"`, `target` set to the selected implementer (Medium), `mode: "async"`, short `title` (e.g. `"Implement <feature> (Opus 5.6 Medium)"` or `"Implement <feature> (Astra Medium)"`).
-- Use `isolation: "shared"` by default so the implementer edits the current checkout directly with zero merge overhead and sees any uncommitted context. Only use `isolation: "worktree"` if intentionally fanning out 2+ concurrent tasks on disjoint files (commit prerequisites first, then merge before review).
+- Use `isolation: "shared"` by default so the implementer edits the current checkout directly with zero merge overhead and sees any uncommitted context. If the spec splits into 2+ independent parts, fan out this phase: follow the `parallelize` skill for the split test, child limit, models, worktree briefs and merging, and keep Phase 3 here as the review.
 - Omit `runtimeMode` unless the user requested a supervised child. Never include secrets in `task`.
 - Because children receive **only `task`** with no parent history, make the brief self-contained:
   - Include the complete Implementation Spec verbatim.

@@ -45,7 +45,7 @@ Default flagship children to `medium` effort; escalate only if a task stalls. Pa
 Children get only `task`, with no parent history. Each brief must be self-contained:
 
 - Goal and the exact files/packages it owns, and which it must NOT touch.
-- Relevant conventions (point to existing files to imitate), interfaces it must conform to, and how to run its verification build (`./gradlew check collectJars`).
+- Relevant conventions (point to existing files to imitate), interfaces it must conform to, and how to verify its part: run the "While developing" checks under Verification in `AGENTS.md`, and add tests for new content (see `qa/README.md`). QA runs may overlap when the machine has the free memory for them; if it doesn't, the child skips `./qa/run` and says so in its report.
 - "Do the work yourself. Start no subagents."
 - No secrets.
 
@@ -56,7 +56,7 @@ Launch with `delegate_task`, `isolation: "worktree"`, a `role`, and a short `tit
 - Launch all children in one response so they run concurrently.
 - Keep each `taskId`. Do not poll (`task_status`, sleep, loops); follow each child's `next` and, when you have nothing else to do, wait via `t3_background_wait` (on Claude/OpenCode) or simply end your turn to wait reactively.
 - While they run, do the parent's own share (shared files, glue, docs).
-- When all finish: merge each worktree's branch, resolve conflicts yourself, then run the full build and test suite.
+- When all finish: merge each worktree's branch, resolve conflicts yourself, then run the "While developing" checks under Verification in `AGENTS.md` on the combined result. The "Before opening or merging a PR" run still applies once changes are settled.
 - **Review**: Review the combined diff yourself, or—for high-risk changes—spin up a single verification child (e.g. `Gemini 4 Neon` at `high` thought, or another provider that didn't write the code).
 - Cancel (`task_cancel`) any child you replace or no longer need, then hand off leftover worktree/branch removal to your cleanup skill.
 
