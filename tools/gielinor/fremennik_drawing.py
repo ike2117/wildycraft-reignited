@@ -24,11 +24,6 @@ def screen(out):
     return trap(BACK[out], "bottom", True)
 
 
-def burning(kind, facing="south"):
-    """A furnace, or what is like one, that glows until somebody uses it. Old villages have it cold: see WEAR in fremennik_village.py."""
-    return "%s[facing=%s,lit=true]" % (kind, facing)
-
-
 def star(axis="x"):
     """A Star Window framed with the same wood as all else."""
     return "wildycraft:wood_star_window[axis=%s]" % axis
@@ -176,22 +171,29 @@ class Blocks(village_drawing.Blocks):
         cell(0, 3, stairs("wood", out))
         cell(1, 3, stairs("wood", back, "top"))
 
-    def stove(self, x, z, top, facing="south", kind="furnace"):
-        """A hearth in the middle of a room: a closed stove of field stones that burns, and a thin flue from it up to `top`, below the roof."""
-        self.set(x, 1, z, burning(kind, facing))
-        dx, dz = WAYS[facing]
-        for s, way in ((-1, "east" if dz else "south"), (1, "west" if dz else "north")):
-            self.set(x + s * abs(dz), 1, z + s * abs(dx), stairs("cobblestone", way))
-        self.set(x, 2, z, "cobblestone")
-        self.fill(x, (3, top), z, "cobblestone_wall")
+    def chimney(self, x, z, top, low=1, shoulder=3):
+        """A fireplace that opens to the south below a hood, and a hollow stack of field stones from it through the roof. To be drawn after all that it goes through.
 
-    def smoke_box(self, x, ys, z):
-        """Where a flue leaves the roof: stones through all of it, and on them a box of boards with the fire that smokes sunk in it. So the roof stays closed.
-        ys: from the lowest stone to the fire. Below it burns a stove and never a second campfire, whose smoke would be caught under the roof."""
-        self.fill(x, (ys[0], ys[1] - 1), z, self.hearthstone)
-        self.set(x, ys[1], z, FIRE)
+        low: where the only fire burns. shoulder: up to where it is three wide in the room, which leaves a wall behind it as it is. top: its crown, well above the roof.
+        The space below the hood is one block high, so only who crawls gets to the fire. Down the whole flue hangs the chain for a pot: on either side of it there is
+        room for smoke, and for nobody to fall in. It starts right over the fire, as smoke that rises past a chain is not stopped by it, and smoke below the end of one is."""
+        corners = [(x + dx, z + dz) for dx in (-1, 1) for dz in (-1, 1)]
+        for cx, cz in corners:
+            # Above the roof it is square, up to right below its crown.
+            roof = max((y for xx, y, zz in self.blocks if (xx, zz) == (cx, cz)), default=0)
+            self.fill(cx, (0, shoulder - 1), cz, self.hearthstone)
+            self.put(cx, shoulder, cz, slab("cobblestone"))
+            if roof > shoulder:
+                self.fill(cx, (roof, top - 3), cz, self.hearthstone)
+                self.set(cx, top - 2, cz, slab("cobblestone"))
         for side, (dx, dz) in WAYS.items():
-            self.set(x + dx, ys[1], z + dz, screen(BACK[side]))
+            self.fill(x + dx, (0, top - 1), z + dz, self.hearthstone)
+            self.set(x + dx, top, z + dz, stairs("cobblestone", BACK[side]))
+        self.carve((x - 1, x + 1), low, z + 1)
+        self.fill((x - 1, x + 1), low + 1, z + 1, stairs("cobblestone", "north", "top"))
+        self.fill(x, (0, low - 1), z, self.hearthstone)
+        self.set(x, low, z, FIRE)
+        self.fill(x, (low + 1, top), z, "chain[axis=y]")
 
     # ---- Round roofs of boards ----
 
@@ -257,4 +259,4 @@ class Blocks(village_drawing.Blocks):
                 self.banner(x + dx, y, z + dz, side, "brown")
 
 
-__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "burning", "less", "screen"]
+__all__ = ["BACK", "BARK", "Blocks", "FIRE", "STAVE", "less", "screen"]

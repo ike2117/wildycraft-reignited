@@ -624,7 +624,7 @@ class GielinorData(unittest.TestCase):
                 solid = {pos: block for pos, block in blocks.items() if block not in ("minecraft:air", "minecraft:structure_void")}
                 high[name.split("/")[1]] = max(y for _, y, _ in solid)
                 stones = sum(bool(re.search("cobble|andesite|minecraft:stone$", block)) for block in solid.values())
-                self.assertLess(stones, {"smithy": 110, "hearth_house": 14, "seer_house": 14, "smokehouse": 14}.get(name.split("/")[1], 10), name)
+                self.assertLess(stones, {"smithy": 110, "hearth_house": 80, "seer_house": 90, "smokehouse": 90}.get(name.split("/")[1], 10), name)
                 timber = sum("spruce_" in block for block in solid.values())
                 self.assertGreater(timber, 150, name)
         shrine = high.pop("stave_shrine")
@@ -668,7 +668,7 @@ class GielinorData(unittest.TestCase):
                 self.assertEqual([pos for pos, block in logs.items() if "axis=y" in block and pos[1] > floor + 2 and top[(pos[0], pos[2])] == pos[1]], [], name)
 
     def test_fremennik_roofs_are_closed(self):
-        """Nobody sees or falls into a house from above, and no snow gets in: all columns that are open to the sky are joined to the land around."""
+        """Nobody sees or falls into a house from above, and no snow gets in: all columns that are open to the sky are joined to the land around, but for flues, in which nobody fits."""
         # What one sees or falls past, or what is too thin to be a roof.
         thin = re.compile("air$|void$|_banner|lantern|chain|fence|_wall$|_pane|_door|trapdoor|dripstone|carpet|candle|cobweb")
         for lost in (False, True):
@@ -687,36 +687,49 @@ class GielinorData(unittest.TestCase):
                         if there in opened - seen:
                             seen.add(there)
                             todo.append(there)
-                self.assertEqual(sorted(opened - seen), [], "%s has holes in its roof" % name)
+                flues = {(x, z) for (x, _, z), block in blocks.items() if "campfire[" in block}
+                self.assertEqual(sorted(opened - seen - flues), [], "%s has holes in its roof" % name)
 
-    def test_fremennik_smoke_leaves_the_houses(self):
-        """Each house with a stove has one fire that smokes: sunk into the mouth of its flue, on solid stone that closes this, and with nothing over it."""
-        stoves = {"houses/smithy", "houses/seer_house", "houses/smokehouse", "houses/hearth_house"}
+    def test_fremennik_chimneys(self):
+        """Each house with a hearth has one fire, in a fireplace, and over it a closed flue that is open at its top, well above the roof. Nobody fits into it."""
+        hearths = {"houses/smithy", "houses/seer_house", "houses/smokehouse", "houses/hearth_house"}
         whole = re.compile("minecraft:(cobblestone|andesite|stone)$")
+        sides = ((1, 0), (-1, 0), (0, 1), (0, -1))
         for lost in (False, True):
             for name, (blocks, _) in self.fremennik(lost).items():
                 if not name.startswith("houses/"):
                     continue
                 fires = [pos for pos, block in blocks.items() if "campfire[" in block]
-                lit = [pos for pos, block in blocks.items() if re.search("(furnace|smoker).*lit=true", block)]
-                for x, y, z in fires:
-                    above = {block for (bx, by, bz), block in blocks.items() if (bx, bz) == (x, z) and by > y}
-                    self.assertLessEqual(above, {"minecraft:air"}, "%s: the smoke at %s is caught" % (name, (x, y, z)))
-                if name == "houses/stave_shrine":
-                    # Two fires on stones before its door, and none within.
-                    self.assertEqual((len(fires), lit), (2, []))
+                self.assertEqual([block for block in blocks.values() if re.search("(furnace|smoker).*lit=true", block)], [], name)
+                self.assertTrue(all("signal_fire=true" in blocks[pos] for pos in fires), name)
+                if name not in hearths:
+                    # The shrine has two fires on stones before its door, under the sky.
+                    self.assertEqual(len(fires), 2 if name == "houses/stave_shrine" else 0, name)
+                    for x, y, z in fires:
+                        self.assertEqual({block for (bx, by, bz), block in blocks.items() if (bx, bz) == (x, z) and by > y}, {"minecraft:air"}, name)
                     continue
-                self.assertEqual((len(fires), len(lit)), (1, 1) if name in stoves else (0, 0), name)
-                if not fires:
-                    continue
-                (x, y, z), (sx, sy, sz) = fires[0], lit[0]
-                self.assertEqual((x, z), (sx, sz), "%s: the flue is not over the stove" % name)
+                self.assertEqual(len(fires), 1, name)
+                x, y, z = fires[0]
                 self.assertRegex(blocks[(x, y - 1, z)], whole)
-                # The ring around it is as high as its flames, so that it does not look like a fire on a roof.
-                for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    self.assertRegex(blocks[(x + dx, y, z + dz)], "trapdoor.*open=true|_stairs", name)
-                # Nobody lives above the eaves.
-                self.assertGreater(y, sy + 5, name)
+                # Only the front is open, below a hood that is one block high, so that nobody walks into the fire.
+                for dx in (-1, 0, 1):
+                    self.assertEqual(blocks[(x + dx, y, z + 1)], "minecraft:air", name)
+                    self.assertIn("cobblestone_stairs[facing=north,half=top", blocks[(x + dx, y + 1, z + 1)], name)
+                for dx, dz in sides[:2] + sides[3:]:
+                    self.assertRegex(blocks[(x + dx, y, z + dz)], whole, name)
+                # A chain leaves 6.5 of 16 pixels on either side: room for smoke, which is 4 wide, but for nobody. Smoke gets stuck below the end of one, so it starts at the fire.
+                top = y
+                while blocks.get((x, top + 1, z)) == "minecraft:chain[axis=y]":
+                    top += 1
+                    for dx, dz in sides:
+                        beside = blocks[(x + dx, top, z + dz)]
+                        if not whole.search(beside):
+                            self.assertIn("cobblestone_stairs", beside, "%s: the flue is open at %s" % (name, (x, top, z)))
+                self.assertEqual({block for (bx, by, bz), block in blocks.items() if (bx, bz) == (x, z) and by > top}, {"minecraft:air"}, "%s: the smoke is caught" % name)
+                # It stands at least two blocks above all of the roof, horns included.
+                self.assertGreaterEqual(top, 2 + max(by for (_, by, _), block in blocks.items() if "spruce_" in block), name)
+                # That smoke rises by 0.07 blocks in each of at least 280 ticks, and fades in the last 60.
+                self.assertLess(top - y, 12, name)
 
     def test_fremennik_village_has_work_and_beds(self):
         self.check_work_and_beds(self.fremennik(), "houses/stave_shrine", "minecraft:village/snowy/villagers")
@@ -778,22 +791,15 @@ class GielinorData(unittest.TestCase):
                 self.assertTrue(each["location"].startswith("wildycraft:%s_village/zombie/" % land), each)
                 self.assertEqual(each["processors"], lost if name == "houses" else "wildycraft:street_" + land)
         rules = json.loads((data / ("processor_list/zombie_%s.json" % land)).read_text(encoding="utf-8"))["processors"][0]["rules"]
-        # Stoves go cold, and stay what they were.
-        cold = [rule for rule in rules if "block_state" in rule["input_predicate"]]
-        for rule in cold:
-            self.assertEqual({**rule["input_predicate"]["block_state"]["Properties"], "lit": "false"}, rule["output_state"]["Properties"])
-            self.assertEqual(rule["input_predicate"]["block_state"]["Name"], rule["output_state"]["Name"])
-        rules = [rule for rule in rules if rule not in cold]
         after = {(rule["input_predicate"].get("tag") or rule["input_predicate"]["block"]): rule["output_state"]["Name"] for rule in rules}
         self.assertEqual({block for block, now in after.items() if now == "minecraft:air"}, {"minecraft:doors", "minecraft:lantern"})
         self.assertEqual({now for now in after.values()}, {"minecraft:air", "minecraft:campfire", "minecraft:cobweb"})
         self.assertEqual([rule["output_state"]["Properties"]["lit"] for rule in rules if rule["output_state"]["Name"] == "minecraft:campfire"], ["false"])
         self.assertTrue(all(rule["input_predicate"]["probability"] <= 0.1 for rule in rules if rule["output_state"]["Name"] == "minecraft:cobweb"))
-        # All lights that the buildings have are lanterns, campfires and the stoves that go cold.
+        # All lights that the buildings have are lanterns and campfires.
         everything = {block for blocks, _ in dead.values() for block in blocks.values()}
         self.assertEqual({block for block in everything if re.search("torch|glowstone|shroomlight|sea_lantern|soul_lantern|lit=true", block)},
-                         {"minecraft:campfire[facing=south,lit=true,signal_fire=true]",
-                          *("%s[facing=%s,lit=true]" % (each["Name"], each["Properties"]["facing"]) for each in (rule["input_predicate"]["block_state"] for rule in cold))})
+                         {"minecraft:campfire[facing=south,lit=true,signal_fire=true]"})
 
     def test_villagers_wear_the_clothes_of_their_land(self):
         """NeoForge reads a file. Forge is told by ForgeVillagers, which has to name the same lands."""

@@ -107,9 +107,8 @@ PROCESSORS = pieces_of.bridges(STYLE)
 WAYSTONES = pieces_of.waystones(STYLE, "waystones:village/common/waystone")
 # What time has done to an abandoned village: see WEAR in desert_village.py.
 WEBS = {"minecraft:spruce_planks": 0.08, "minecraft:stripped_spruce_wood": 0.06, "minecraft:spruce_log": 0.03, "minecraft:spruce_stairs": 0.06,
-        "minecraft:spruce_slab": 0.06, "minecraft:packed_mud": 0.08}
-# Stoves have gone cold as well. All of them face the front of their house.
-WEAR = pieces_of.wear(WEBS, cold=("furnace", "smoker"))
+        "minecraft:spruce_slab": 0.06}
+WEAR = pieces_of.wear(WEBS)
 
 
 def pieces():

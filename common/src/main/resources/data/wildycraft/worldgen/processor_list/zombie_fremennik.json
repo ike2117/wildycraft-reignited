@@ -47,50 +47,6 @@
         },
         {
           "input_predicate": {
-            "predicate_type": "minecraft:blockstate_match",
-            "block_state": {
-              "Name": "minecraft:furnace",
-              "Properties": {
-                "facing": "south",
-                "lit": "true"
-              }
-            }
-          },
-          "location_predicate": {
-            "predicate_type": "minecraft:always_true"
-          },
-          "output_state": {
-            "Name": "minecraft:furnace",
-            "Properties": {
-              "facing": "south",
-              "lit": "false"
-            }
-          }
-        },
-        {
-          "input_predicate": {
-            "predicate_type": "minecraft:blockstate_match",
-            "block_state": {
-              "Name": "minecraft:smoker",
-              "Properties": {
-                "facing": "south",
-                "lit": "true"
-              }
-            }
-          },
-          "location_predicate": {
-            "predicate_type": "minecraft:always_true"
-          },
-          "output_state": {
-            "Name": "minecraft:smoker",
-            "Properties": {
-              "facing": "south",
-              "lit": "false"
-            }
-          }
-        },
-        {
-          "input_predicate": {
             "predicate_type": "minecraft:random_block_match",
             "block": "minecraft:spruce_planks",
             "probability": 0.08
@@ -146,19 +102,6 @@
             "predicate_type": "minecraft:random_block_match",
             "block": "minecraft:spruce_slab",
             "probability": 0.06
-          },
-          "location_predicate": {
-            "predicate_type": "minecraft:always_true"
-          },
-          "output_state": {
-            "Name": "minecraft:cobweb"
-          }
-        },
-        {
-          "input_predicate": {
-            "predicate_type": "minecraft:random_block_match",
-            "block": "minecraft:packed_mud",
-            "probability": 0.08
           },
           "location_predicate": {
             "predicate_type": "minecraft:always_true"

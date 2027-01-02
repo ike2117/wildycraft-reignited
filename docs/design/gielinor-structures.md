@@ -211,16 +211,18 @@ of their wood is spruce, as no other tree grows there. They differ from the othe
   the worlds there is one within 3,300 blocks of the middle, and in 17 within 2,000. Over 192 worlds it is 383 villages, and two worlds in three have one that close.
   They have 14 houses on average, and vanilla's 16 on the same ground. The Peaks are too steep.
 - **The houses** differ by their shape. The shrine is a hall with aisles, the smithy has a low room beside a high open forge, the smokehouse is of crossed logs with a
-  closed louver, the furrier's roof comes down over a gallery, the quarry shed has a single slope, and the hearth house turns its gable to the lane. The seer's house and the
+  closed louver and a chimney through the middle of that, the furrier's roof comes down over a gallery, the quarry shed has a single slope, and the hearth house turns its gable to the lane. The seer's house and the
   small hut (still called `turf_hut` in its files) are round, with pointed roofs.
 - **Snow.** It lies neither on stairs nor on bottom slabs, so roofs are of those in turns, and rise by half a block for each course. `VillageGround` knows snow as ground,
   sets houses on slopes on piles of logs, and raises lanes with logs and spruce stairs.
 - **Round roofs** are rings of spruce stairs, each a whole block higher than the last, with a cap of slabs. They are steeper than the other roofs and have neither ridge nor
   horns. They were of thatch once, mostly dirt path, but the owner found that it looked like dirt.
-- **Smoke.** No roof has a hole. Where there is a fire, a closed stove of field stones burns in the room (a furnace, or a smoker in the smokehouse, that is drawn lit
-  and stays so until somebody uses it), and a flue goes up from it. The only campfire sits at the top, sunk between boards or stones, so its smoke is always free. The
-  smithy's stack is of stone, the smokehouse's fire is in the lid of its louver, and the hearth house and the seer's lodge have a small box of boards. Holes over open
-  fires were tried first, but one looked and fell into the houses.
+- **Smoke.** The smithy, the smokehouse, the hearth house and the seer's lodge each have one fire, in a fireplace of field stones, and a hollow chimney from it up through
+  the roof (`chimney` in `fremennik_drawing.py`). Its mouth is open and stands at least two blocks above the whole roof, and no roof has any other hole. The fireplace opens
+  below a hood that is one block high, so nobody walks into the fire. A chain for a pot hangs down the whole flue: it leaves 6.5 of 16 pixels on either side, enough for smoke but not for a player,
+  a villager or a zombie. It starts right over the fire, because smoke gets stuck below the end of a chain but not beside one. The fires are drawn with the state
+  `signal_fire`, whose smoke rises some 20 blocks instead of 6, without hay below them. Holes over open fires were tried first, but one looked and fell into the houses,
+  and then closed stoves below a fire in the ridge, which looked like a hole as well.
 - **The market** has four wooden tables below white cloth, with carpets, a pot and a lantern on each, and barrels beside them. Fish as stone buttons on packed ice and whole
   blocks of wool as goods were tried and turned down.
 - **Fish** are painted on brown banners, a lozenge and a triangle, along the poles on which they dry. There is no block that looks like a heap of fish.
