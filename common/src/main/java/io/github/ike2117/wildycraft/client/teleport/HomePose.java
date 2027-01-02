@@ -1,7 +1,6 @@
 package io.github.ike2117.wildycraft.client.teleport;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.ike2117.wildycraft.client.teleport.HomeFigure.Limb;
 import io.github.ike2117.wildycraft.client.teleport.HomeFigure.Pose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -71,7 +70,7 @@ public final class HomePose {
         leftLeg.light(light, (float) white);
     }
 
-    private static void bend(LimbBend bend, Limb limb, float joint, double longer) {
+    private static void bend(LimbBend bend, BentLimb limb, float joint, double longer) {
         double pitch = Math.atan2(-limb.low.dot(limb.front), limb.low.dot(limb.down));
         bend.bend(joint, (float) (limb.stretch() * longer), (float) pitch, 0);
     }
@@ -121,7 +120,7 @@ public final class HomePose {
     }
 
     /** {@code middle} is how far the middle of the limb is from the point it turns about, along x. */
-    private void limb(ModelPart part, LimbBend bend, Limb limb, float middle) {
+    private void limb(ModelPart part, LimbBend bend, BentLimb limb, float middle) {
         axis(0, limb.side, 1);
         axis(1, limb.down, 1);
         axis(2, limb.front, -1);

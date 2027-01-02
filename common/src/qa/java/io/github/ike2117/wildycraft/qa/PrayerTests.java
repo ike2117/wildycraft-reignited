@@ -202,21 +202,16 @@ final class PrayerTests {
     }
 
     private static void captureGesture(QaContext q, boolean offering, boolean third, String file) {
-        // Isolate the current gesture from long-lived vanilla end rods in previous captures.
-        //? if >=26.1 {
-        q.client(() -> q.mc.particleEngine.clearParticles());
-        //?} else {
-        /*q.client(() -> q.mc.particleEngine.setLevel(q.mc.level));
-        *///?}
         q.view(third ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON, third);
         beginGesture(q, offering);
         if (third) {
             q.client(() -> q.mc.player.setXRot(-13.0F));
         }
         // The input settles for four ticks before beginGesture returns.
-        q.ticks(offering ? 11 : 14);
+        q.ticks(offering ? 16 : 14);
         q.screenshot(file);
-        q.ticks(offering ? 17 : 22);
+        // The light outlasts the pose, which the next gesture replaces.
+        q.ticks(offering ? 14 : 22);
         inactive(q, "natural expiry");
     }
 

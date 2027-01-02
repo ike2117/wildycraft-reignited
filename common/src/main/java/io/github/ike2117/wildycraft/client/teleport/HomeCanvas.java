@@ -11,15 +11,16 @@ import org.joml.Vector3f;
 
 /**
  * Collects glowing, painted and misty shapes for one frame of one circle. Lengths are blocks from its middle: y is up, z
- * ahead of the player as they began and x to their left. An angle of 0 is ahead and goes to the left from there.
+ * ahead of the player as they began and x to their left. An angle of 0 is ahead and goes to the left from there. At an altar
+ * they are measured from its foot, along the axes of the world.
  */
-final class HomeCanvas {
+public final class HomeCanvas {
     /** Cells of soft.png. */
-    static final int DOT = 0;
-    static final int LINE = 1;
+    public static final int DOT = 0;
+    public static final int LINE = 1;
     static final int PUFF = 2;
     static final int COLUMN = 7;
-    static final int FULL = 8;
+    public static final int FULL = 8;
     static final int CURTAIN = 9;
     /** Cells of pixel.png. The first ones are glyphs. */
     static final int STAR = 14;
@@ -33,7 +34,7 @@ final class HomeCanvas {
     private static final int FULL_BRIGHT = 0xF000F0;
 
     /** In the order in which they are drawn. */
-    enum Layer {
+    public enum Layer {
         /** What the player holds, in the light of the world. */
         PROPS(1, 640),
         /** Soft, over what is behind it. */
@@ -42,6 +43,8 @@ final class HomeCanvas {
         PAINT(8, 700),
         /** Hard pixels, added to what is behind them. */
         RUNE(8, 300),
+        /** The pictures of the star over an altar, shown one after another. */
+        ART(4, 1),
         /** Soft light. */
         GLOW(4, 2000);
 
@@ -55,7 +58,7 @@ final class HomeCanvas {
         }
     }
 
-    static final List<Layer> LAYERS = List.of(Layer.values());
+    public static final List<Layer> LAYERS = List.of(Layer.values());
 
     /** The corners of one layer: places and texture places, colours, and a normal for each quad. */
     private static final class Quads {
@@ -89,14 +92,14 @@ final class HomeCanvas {
     private float u1;
     private float v1;
 
-    HomeCanvas() {
+    public HomeCanvas() {
         for (Layer layer : Layer.values()) {
             layers[layer.ordinal()] = new Quads(layer.most);
         }
     }
 
     /** Starts a frame, seen from {@code eye}, with the two directions of the screen. */
-    void begin(Vector3d eye, Vector3d screenRight, Vector3d screenUp) {
+    public void begin(Vector3d eye, Vector3d screenRight, Vector3d screenUp) {
         for (Quads quads : layers) {
             quads.count = 0;
         }
@@ -118,11 +121,11 @@ final class HomeCanvas {
         return up;
     }
 
-    boolean isEmpty(Layer layer) {
+    public boolean isEmpty(Layer layer) {
         return layers[layer.ordinal()].count == 0;
     }
 
-    void draw(Layer layer, PoseStack.Pose pose, VertexConsumer out, int propLight) {
+    public void draw(Layer layer, PoseStack.Pose pose, VertexConsumer out, int propLight) {
         Quads quads = layers[layer.ordinal()];
         int light = layer == Layer.PROPS ? propLight : FULL_BRIGHT;
         Matrix4f matrix = pose.pose();
@@ -147,11 +150,11 @@ final class HomeCanvas {
 
     // ---- Colours ----
 
-    static int color(int rgb, double alpha) {
+    public static int color(int rgb, double alpha) {
         return (int) (255 * Mth.clamp(alpha, 0, 1)) << 24 | rgb & WHITE;
     }
 
-    static int mix(int a, int b, double t) {
+    public static int mix(int a, int b, double t) {
         double f = Mth.clamp(t, 0, 1);
         int r = (int) Mth.lerp(f, a >> 16 & 255, b >> 16 & 255);
         int g = (int) Mth.lerp(f, a >> 8 & 255, b >> 8 & 255);
@@ -163,7 +166,7 @@ final class HomeCanvas {
 
     private void cell(Layer layer, int cell) {
         int n = layer.cells;
-        float inset = n == 4 ? 1 / 64F : 0.001F;
+        float inset = layer == Layer.INK || layer == Layer.GLOW ? 1 / 64F : 0.001F;
         int row = cell / n;
         int column = cell % n;
         texture((column + inset) / n, (row + inset) / n, (column + 1 - inset) / n, (row + 1 - inset) / n);
@@ -226,7 +229,7 @@ final class HomeCanvas {
     }
 
     /** A triangle of light with one corner in the air and two on the ground. */
-    void sheet(Vector3d tip, double ax, double ay, double az, double bx, double by, double bz, int high, int low) {
+    public void sheet(Vector3d tip, double ax, double ay, double az, double bx, double by, double bz, int high, int low) {
         normal.set(0, 1, 0);
         texture(0.1F, 0.6F, 0.1F, 0.6F);
         corner(0, tip.x, tip.y, tip.z);
@@ -249,12 +252,12 @@ final class HomeCanvas {
     // ---- Shapes ----
 
     /** Lies on the ground. */
-    void flat(Layer layer, int cell, double x, double y, double z, double half, int color) {
+    public void flat(Layer layer, int cell, double x, double y, double z, double half, int color) {
         plane(layer, cell, x, y, z, half, 0, 0, 0, 0, half, color);
     }
 
     /** Always faces the camera. */
-    void bill(Layer layer, int cell, double x, double y, double z, double half, double roll, int color) {
+    public void bill(Layer layer, int cell, double x, double y, double z, double half, double roll, int color) {
         double s = Math.sin(roll) * half;
         double k = Math.cos(roll) * half;
         plane(layer, cell, x, y, z, right.x * k + up.x * s, right.y * k + up.y * s, right.z * k + up.z * s,
@@ -303,6 +306,17 @@ final class HomeCanvas {
         line(Layer.INK, x, y, z, x, y + height, z, width * 2.2, color(rgb, alpha * 0.6), color(rgb, alpha * 0.6));
         line(Layer.INK, x, y, z, x, y + height, z, width, core, core);
         line(Layer.GLOW, x, y, z, x, y + height, z, width * 2.6, color(rgb, alpha * 0.55), color(rgb, alpha * 0.55));
+    }
+
+    /** One length of an upright ribbon from {@code a} to {@code b}, each with its lower and upper edge. */
+    public void ribbon(Layer layer, int cell, Vector3d a, double aHeight, Vector3d b, double bHeight, int from, int to) {
+        normal.set(0, 1, 0);
+        cell(layer, cell);
+        corner(0, a.x, a.y - aHeight / 2, a.z);
+        corner(1, a.x, a.y + aHeight / 2, a.z);
+        corner(2, b.x, b.y + bHeight / 2, b.z);
+        corner(3, b.x, b.y - bHeight / 2, b.z);
+        quad(layer, from, to, true);
     }
 
     /** Half of the length of a cell for every other piece of a band, the other half for those between. */

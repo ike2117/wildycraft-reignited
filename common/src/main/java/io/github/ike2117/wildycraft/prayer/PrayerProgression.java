@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
@@ -131,7 +132,7 @@ public final class PrayerProgression {
         }
         inventory.setChanged();
         double xp = offered * baseXp * multiplier;
-        PrayerNetwork.animate(player, altar, true, saved > 0);
+        PrayerNetwork.animate(player, altar, target, saved > 0);
         PrayerService.playSound(player, SoundEvents.SOUL_ESCAPE, saved > 0 ? 1.15F : 1.0F);
         ServerCompat.overlay(player, offeringMessage(itemName, offered, saved, xp));
         addXp(player, xp);
@@ -244,7 +245,7 @@ public final class PrayerProgression {
         }
         data.setPoints(data.level());
         data.setDrainAccumulator(0.0);
-        PrayerNetwork.animate(player, altar, false, false);
+        PrayerNetwork.animate(player, altar, Items.AIR, false);
         PrayerService.playSound(player, SoundEvents.BEACON_ACTIVATE, 1.2F);
         ServerCompat.overlay(player, Component.translatable("message.wildycraft.prayer.restored", data.points())
                 .withStyle(ChatFormatting.AQUA));

@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 //? if >=26.1 {
 public final class HomeRenderTypes {
 //?} else {
-/*final class HomeRenderTypes extends RenderType {
+/*public final class HomeRenderTypes extends RenderType {
 *///?}
     private static final int BUFFER = 1536;
     //? if >=26.1 {
@@ -37,20 +37,24 @@ public final class HomeRenderTypes {
     public static final RenderPipeline LIGHT = pipeline("home_teleport_light", BlendFunction.LIGHTNING);
     private static final Identifier SOFT = WildycraftMod.id("textures/entity/home_teleport/soft.png");
     private static final Identifier PIXEL = WildycraftMod.id("textures/entity/home_teleport/pixel.png");
+    private static final Identifier ALTAR_STAR = WildycraftMod.id("textures/entity/altar_star.png");
     private static final RenderType PROPS = RenderTypes.entityCutout(WildycraftMod.id("textures/entity/home_teleport/props.png"));
     //?} else {
     /*private static final ResourceLocation SOFT = WildycraftMod.id("textures/entity/home_teleport/soft.png");
     private static final ResourceLocation PIXEL = WildycraftMod.id("textures/entity/home_teleport/pixel.png");
+    private static final ResourceLocation ALTAR_STAR = WildycraftMod.id("textures/entity/altar_star.png");
     private static final RenderType PROPS = RenderType.entityCutout(WildycraftMod.id("textures/entity/home_teleport/props.png"));
     *///?}
     private static final RenderType INK = type("ink", SOFT, false);
     private static final RenderType PAINT = type("paint", PIXEL, false);
     private static final RenderType RUNE = type("rune", PIXEL, true);
+    private static final RenderType ART = type("art", ALTAR_STAR, false);
     private static final RenderType GLOW = type("glow", SOFT, true);
     /** The game's own types, for shader packs, which do not know other pipelines. */
     //? if >=26.1 {
     private static final RenderType KNOWN_SOFT = RenderTypes.entityTranslucentEmissive(SOFT, false);
     private static final RenderType KNOWN_PIXEL = RenderTypes.entityTranslucentEmissive(PIXEL, false);
+    private static final RenderType KNOWN_ART = RenderTypes.entityTranslucentEmissive(ALTAR_STAR, false);
     //?}
 
     //? if >=26.1 {
@@ -90,8 +94,11 @@ public final class HomeRenderTypes {
     }
     *///?}
 
-    static RenderType of(Layer layer, boolean shaderPack) {
+    public static RenderType of(Layer layer, boolean shaderPack) {
         //? if >=26.1 {
+        if (shaderPack && layer == Layer.ART) {
+            return KNOWN_ART;
+        }
         if (shaderPack && layer != Layer.PROPS) {
             return layer == Layer.INK || layer == Layer.GLOW ? KNOWN_SOFT : KNOWN_PIXEL;
         }
@@ -101,6 +108,7 @@ public final class HomeRenderTypes {
             case INK -> INK;
             case PAINT -> PAINT;
             case RUNE -> RUNE;
+            case ART -> ART;
             case GLOW -> GLOW;
         };
     }
