@@ -10,6 +10,7 @@ import desert_village
 import fremennik_village
 import lumbridge_castle
 import misthalin_village
+import morytania_village
 import names
 import nbt
 import wilderness_obelisk
@@ -20,7 +21,7 @@ DATA_VERSION = 3465
 EMPTY = "minecraft:empty"
 ANCHOR = "wildycraft:anchor"
 WHITE, YELLOW, BLUE, BLACK = 0, 4, 11, 15
-COLOURS = {"light_gray": 8, "white": WHITE, "orange": 1, "light_blue": 3, "yellow": YELLOW, "cyan": 9, "blue": BLUE, "brown": 12, "red": 14}
+COLOURS = {"light_gray": 8, "white": WHITE, "orange": 1, "light_blue": 3, "yellow": YELLOW, "cyan": 9, "blue": BLUE, "brown": 12, "red": 14, "black": BLACK}
 
 
 def banner(*patterns):
@@ -257,6 +258,30 @@ FREMENNIK_SMITHY_LOOT = chest(
           item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
 
 
+# Morytania's have meat, mushrooms and what grows in its mud, and are worth as much.
+MORYTANIA_HOUSE_LOOT = chest(
+    rolls(3, 5, item("minecraft:bread", 14, 1, 4), item("minecraft:cooked_mutton", 12, 1, 3), item("minecraft:potato", 12, 2, 5),
+          item("minecraft:brown_mushroom", 10, 1, 4), item("minecraft:red_mushroom", 8, 1, 3), item("willow_log", 8, 2, 5), item("willow_planks", 8, 4, 10),
+          item("minecraft:white_wool", 8, 1, 4), item("minecraft:brown_wool", 6, 1, 3), item("minecraft:red_wool", 6, 1, 3), item("minecraft:leather", 8, 1, 3),
+          item("minecraft:string", 10, 2, 5), item("minecraft:coal", 8, 2, 5)),
+    rolls(1, 1, item("minecraft:emerald", 14, 1, 2), item("willow_sapling", 14, 1, 2), item("minecraft:lantern", 10), nothing=48))
+MORYTANIA_GRANARY_LOOT = chest(
+    rolls(3, 5, item("minecraft:cooked_beef", 14, 1, 4), item("minecraft:beef", 12, 2, 5), item("minecraft:cooked_mutton", 12, 1, 4), item("minecraft:mutton", 10, 2, 5),
+          item("minecraft:bone", 12, 2, 6), item("minecraft:potato", 10, 3, 7), item("minecraft:beetroot", 10, 3, 7), item("minecraft:brown_mushroom", 10, 2, 5),
+          item("minecraft:pumpkin", 8, 1, 3), item("minecraft:bread", 10, 2, 4), item("minecraft:bone_meal", 8, 3, 8)),
+    rolls(1, 1, item("minecraft:emerald", 12, 1, 2), item("minecraft:pumpkin_seeds", 14, 2, 4), item("minecraft:beetroot_seeds", 14, 2, 4), nothing=60))
+MORYTANIA_MERCHANT_LOOT = chest(
+    rolls(3, 4, item("minecraft:paper", 16, 3, 8), item("minecraft:glass_bottle", 12, 1, 4), item("minecraft:book", 10, 1, 3), item("minecraft:map", 8, 1, 2),
+          item("minecraft:gold_nugget", 12, 3, 9), item("minecraft:bread", 10, 1, 3), item("minecraft:red_dye", 8, 1, 4), item("minecraft:green_dye", 8, 1, 4),
+          item("minecraft:white_candle", 8, 2, 5), item("minecraft:leather", 10, 2, 4)),
+    rolls(1, 1, item("minecraft:emerald", 40, 1, 3), item("minecraft:compass", 20), nothing=40))
+MORYTANIA_SMITHY_LOOT = chest(
+    rolls(2, 4, item("minecraft:coal", 20, 3, 8), item("minecraft:iron_ingot", 16, 1, 4), item("minecraft:iron_nugget", 14, 3, 9),
+          item("minecraft:copper_ingot", 10, 2, 6), item("minecraft:cobbled_deepslate", 10, 4, 12), item("willow_planks", 10, 4, 8), item("minecraft:bread", 12, 1, 3)),
+    rolls(1, 1, item("minecraft:iron_sword", 8), item("minecraft:iron_pickaxe", 8), item("minecraft:iron_axe", 8), item("minecraft:iron_shovel", 8),
+          item("minecraft:iron_helmet", 6), item("minecraft:iron_boots", 6), item("minecraft:bucket", 10), item("minecraft:shears", 8), nothing=38))
+
+
 def monster_room_loot(old):
     """For Gielinor's monster rooms: vanilla's dungeon chest with the region's bones, potions and metals. The temple, which is guarded, has the better things."""
     book = {"function": "minecraft:enchant_randomly", **({} if old else {"options": "#minecraft:on_random_loot"})}
@@ -364,12 +389,12 @@ def village_templates(module):
     return made
 
 
-def village_structure(name, land):
-    # Its place is up to GielinorVillageStructure in Java, and VillageStyle there says what it is finished with. Its mobs are those of any village, so it has no
+def village_structure(name, land, spawns=None):
+    # Its place is up to GielinorVillageStructure in Java, and VillageStyle there says what it is finished with. Its mobs are those of any village, so most have no
     # spawn_overrides.
     return {
         "type": "wildycraft:village", "biomes": "#wildycraft:has_structure/" + name, "step": "surface_structures", "terrain_adaptation": "beard_thin",
-        "spawn_overrides": {}, "start_pool": "wildycraft:village/%s/town_centers" % land, "size": 6, "max_distance_from_center": 96, "style": land}
+        "spawn_overrides": spawns or {}, "start_pool": "wildycraft:village/%s/town_centers" % land, "size": 6, "max_distance_from_center": 96, "style": land}
 
 
 def village():
@@ -417,8 +442,26 @@ def northern_village():
     }
 
 
+def haunted_village():
+    return {
+        "templates": village_templates(morytania_village),
+        "pools": morytania_village.pools(),
+        "processors": {"street_morytania": morytania_village.PROCESSORS},
+        # It is dark below the houses all day, so the game would fill the space between the stilts with monsters. What is outside of every piece stays as dangerous as
+        # the forest is.
+        "structure": village_structure("morytania_village", "morytania", {"monster": {"bounding_box": "piece", "spawns": []}}),
+        # More places than in Misthalin, as the forest is only a half of Morytania. The swamp beside it has too much water.
+        "set": structure_set(["morytania_village"], 20, 12, 1_656_208_847),
+        "biomes": ["wildycraft:morytania_forest"],
+        "loot": {"chests/morytania_village_" + name: table for name, table in (
+            ("house", MORYTANIA_HOUSE_LOOT), ("granary", MORYTANIA_GRANARY_LOOT), ("merchant", MORYTANIA_MERCHANT_LOOT), ("smithy", MORYTANIA_SMITHY_LOOT),
+            ("chapel", VILLAGE_CHURCH_LOOT))},
+    }
+
+
 STRUCTURES = {"chaos_temple": temple, "lumbridge_castle": castle, "lumbridge_bridge": bridge, "wilderness_obelisk": obelisk, "cinder_keep": keep,
-              "misthalin_village": village, "kharidian_village": kharidian_village, "fremennik_village": northern_village}
+              "misthalin_village": village, "kharidian_village": kharidian_village, "fremennik_village": northern_village,
+              "morytania_village": haunted_village}
 # In 1470 x 1470 blocks, which is about as large as a Wilderness is, there are some 2.6 obelisks, 6 keeps and 0.3 temples. Few places have the
 # ground for a temple, and the game puts an obelisk where a temple does not fit. So temples are rare although chance picks both as often.
 # Two of that grid are 26 chunks apart at least, of which StructureSites may take 36 blocks at either end, and never meet. Keeps
@@ -452,7 +495,7 @@ def files(shared, versioned):
             result[data + "worldgen/structure_set/%s.json" % name] = made["set"]
         for path, value in made["loot"].items():
             result[data + "loot_table/%s.json" % path] = result[old + "loot_tables/%s.json" % path] = value
-    for module in (misthalin_village, desert_village, fremennik_village):
+    for module in (misthalin_village, desert_village, fremennik_village, morytania_village):
         result[shared + "/data/waystones/worldgen/template_pool/%swaystones.json" % module.FOLDER] = module.WAYSTONES
     # Not a structure's: the Java class MonsterRoomFeature names it.
     result[data + "loot_table/chests/monster_room.json"] = monster_room_loot(False)

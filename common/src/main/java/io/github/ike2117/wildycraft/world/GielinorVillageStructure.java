@@ -261,6 +261,16 @@ public final class GielinorVillageStructure extends Structure {
                 ground.finish(box, isRigid(piece));
             }
         }
+        if (!style.hasPowderTrack()) {
+            return;
+        }
+        GroundCells natural = new GroundCells(generator, level.getLevel().getChunkSource().randomState(), level);
+        for (StructurePiece piece : pieces.pieces()) {
+            BoundingBox box = piece.getBoundingBox();
+            if (box.intersects(chunkBox) && !isSmall(box)) {
+                ground.settle(box, isRigid(piece), natural);
+            }
+        }
     }
 
     @Override

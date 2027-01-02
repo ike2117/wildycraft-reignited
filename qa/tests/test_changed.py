@@ -146,6 +146,7 @@ class PathSelectionTests(unittest.TestCase):
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/misthalin/waystones.json",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/kharidian/waystones.json",
             "common/src/main/resources/data/waystones/worldgen/template_pool/village/fremennik/waystones.json",
+            "common/src/main/resources/data/waystones/worldgen/template_pool/village/morytania/waystones.json",
             "forge/src/main/java/io/github/ike2117/wildycraft/forge/compat/WaystonesHook.java",
             "neoforge/src/main/java/io/github/ike2117/wildycraft/neoforge/compat/WaystonesHook.java",
         ])
@@ -271,6 +272,19 @@ class PathSelectionTests(unittest.TestCase):
                      data + "worldgen/structure_set/fremennik_village.json",
                      data + "tags/worldgen/biome/has_structure/fremennik_village.json",
                      "common/versions/1.20.1/resources/data/wildycraft/structures/fremennik_village/streets/tee_01.nbt"):
+            sel = self.select([path])
+            self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
+
+    def test_morytania_villages(self):
+        data = "common/src/main/resources/data/wildycraft/"
+        for path in (data + "structure/morytania_village/houses/chapel.nbt",
+                     data + "structure/morytania_village/villagers/baby.nbt",
+                     data + "loot_table/chests/morytania_village_chapel.json",
+                     data + "worldgen/template_pool/village/morytania/villagers.json",
+                     data + "worldgen/processor_list/street_morytania.json",
+                     data + "worldgen/structure_set/morytania_village.json",
+                     data + "tags/worldgen/biome/has_structure/morytania_village.json",
+                     "common/versions/1.20.1/resources/data/wildycraft/structures/morytania_village/streets/tee_01.nbt"):
             sel = self.select([path])
             self.assertEqual((sel["suites"], sel["tags"], sel["pictures_for"], sel["unmatched_paths"]), ([], ["village"], ["village"], []), path)
 

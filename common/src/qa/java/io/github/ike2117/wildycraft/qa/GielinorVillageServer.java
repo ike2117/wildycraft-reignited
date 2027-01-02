@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MobCategory;
 //? if >=26.1 {
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
-/** A village as the game builds it: its houses, its people, its chests and its church, sanctuary or shrine. */
+/** A village as the game builds it: its houses, its people, its chests and its church, sanctuary, shrine or chapel. */
 final class GielinorVillageServer {
     /** This world has villages with a church and with a sanctuary, with the mod Waystones and without it, which draws other houses. The closest of those to the middle is taken. */
     static final long WORLD = 3;
@@ -50,6 +51,8 @@ final class GielinorVillageServer {
     /** From the middle to its farthest house. */
     private static final int REACH = 100;
     private static final double LIT = 3.5;
+    /** What villagers that appear in a village of Morytania carry: see tools/gielinor/morytania_village.py. */
+    static final String BORN_THERE = "wildycraft:morytania_villager";
 
     private GielinorVillageServer() {
     }
@@ -64,6 +67,10 @@ final class GielinorVillageServer {
 
     static void fremennik(QaServerContext q) {
         stands(q, VillageKind.FREMENNIK);
+    }
+
+    static void morytania(QaServerContext q) {
+        stands(q, VillageKind.MORYTANIA);
     }
 
     static void kharidianAbandoned(QaServerContext q) {
@@ -84,6 +91,9 @@ final class GielinorVillageServer {
             q.server(() -> {
                 houses(level, village);
                 people(q, level, village);
+                if (kind == VillageKind.MORYTANIA) {
+                    isHaunted(level, village);
+                }
                 chests(q, level, village);
                 shrine(level, kind, village.shrine().orElseThrow());
                 hasNoPockets(q, level, village);
@@ -202,12 +212,30 @@ final class GielinorVillageServer {
         QaServerContext.check(planned >= village.houses().size() * 3L / 4, "only " + planned + " villagers are planned");
         QaServerContext.check(found.getOrDefault("villager", 0) >= planned, "too few villagers");
         // Whether a cat comes is up to chance, as in vanilla's villages.
-        QaServerContext.check(found.containsKey("iron_golem"), "no golem");
+        QaServerContext.equal(found.containsKey("iron_golem"), village.kind() != VillageKind.MORYTANIA, "whether there is a golem");
         QaServerContext.check(village.kind() != VillageKind.KHARIDIAN || found.containsKey("camel"), "no camel");
         areFrom(level, village);
         for (String kind : List.of("zombie_villager", "item_frame", "block_display", "item_display", "armor_stand", "painting")) {
             QaServerContext.check(!found.containsKey(kind), "there is a " + kind);
         }
+    }
+
+    /** Who was born in Morytania can be told from the Monk, and no monster appears in the dark below the houses, as some would in the forest around them. */
+    private static void isHaunted(ServerLevel level, GielinorVillage village) {
+        BlockPos altar = village.kind().shrine.altar();
+        BlockPos place = village.shrine().orElseThrow().at(altar.getX(), altar.getY(), altar.getZ());
+        List<Villager> others = level.getEntitiesOfClass(Villager.class, ground(village)).stream().filter(villager -> !QaServerCompat.entityTags(villager).contains(BORN_THERE)).toList();
+        QaServerContext.equal(others.size(), 1, "villagers that are not from Morytania");
+        QaServerContext.check(others.get(0).blockPosition().closerThan(place, village.shrine().orElseThrow().box().getZSpan()), "the one without the tag is not at the altar");
+        for (GielinorVillage.House house : village.houses()) {
+            QaServerContext.check(!canSpawn(level, house.at(0, 1, -1)), "monsters appear below " + house.name());
+        }
+        BlockPos outside = new BlockPos(village.spot().x(), village.square().box().minY() + 60, village.spot().z());
+        QaServerContext.check(canSpawn(level, outside), "no monster appears in the forest");
+    }
+
+    private static boolean canSpawn(ServerLevel level, BlockPos pos) {
+        return !level.getChunkSource().getGenerator().getMobsAt(level.getBiome(pos), level.structureManager(), MobCategory.MONSTER, pos).isEmpty();
     }
 
     /** All villagers wear what those of their land do. */

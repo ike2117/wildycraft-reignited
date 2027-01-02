@@ -9,7 +9,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 /**
- * Keeps lakes, trees and veins off structures, whose floors they would dig up or grow on and whose stone they would replace. With {@code any_height}, as
+ * Keeps lakes, springs, trees and veins off structures, whose floors they would dig up, flood or grow on and whose stone they would replace. With {@code any_height}, as
  * without a word about it, that is so from the lowest block of the world to the highest. Veins only have to stay away from a structure's own heights, so
  * that there is something to mine below it.
  */

@@ -5,6 +5,9 @@
     },
     "#wildycraft:is_fremennik": {
       "villager_type": "minecraft:snow"
+    },
+    "#wildycraft:is_morytania": {
+      "villager_type": "minecraft:swamp"
     }
   }
 }

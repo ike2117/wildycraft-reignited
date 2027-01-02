@@ -20,7 +20,7 @@ import net.minecraft.world.entity.npc.VillagerDataHolder;
 *///?}
 import net.minecraft.world.phys.AABB;
 
-/** Whether a village with a church, a sanctuary or a shrine gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
+/** Whether a village with a church, a sanctuary, a shrine or a chapel gets its Monk by itself, with everybody else in it looking for work at the same time. Server-safe. */
 final class ChurchMonkServer {
     static final String MONK = "wildycraft:monk";
     /** From the middle of a village to its farthest house. */
@@ -66,6 +66,10 @@ final class ChurchMonkServer {
         works(q, VillageKind.FREMENNIK);
     }
 
+    static void chapel(QaServerContext q) {
+        works(q, VillageKind.MORYTANIA);
+    }
+
     private static void works(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         List<GielinorVillage> villages = q.server(() -> GielinorVillage.closest(level, kind, VILLAGES, village -> village.shrine().isPresent() && !village.isAbandoned()));
@@ -108,18 +112,21 @@ final class ChurchMonkServer {
                 QaServerContext.equal(monks(level, village, altar).size(), 1, "Monks at the altar");
                 QaServerContext.check(isTaken(level, altar), "the altar would take another Monk");
             });
-            goesOut(q, level, house, q.server(() -> monks(level, village, altar).get(0)));
+            Villager monk = q.server(() -> monks(level, village, altar).get(0));
+            q.server(() -> QaServerContext.check(!QaServerCompat.entityTags(monk).contains(GielinorVillageServer.BORN_THERE), "the Monk has the tag of those born in Morytania"));
+            goesOut(q, level, house, monk);
             return true;
         }
     }
 
-    /** The Monk can leave through the door, which is not much higher than a villager. */
+    /** The Monk can leave through the door, which is not much higher than a villager, and gets down all steps to the ground before it. */
     private static void goesOut(QaServerContext q, ServerLevel level, GielinorVillage.House house, Villager monk) {
+        int last = house.kind().shrine.door() + house.kind().shrine.steps();
         WalkTarget outside = new WalkTarget(house.at(0, 1, house.front()), 0.5F, 1);
         q.waitServer("the Monk to walk out of the " + house.kind().shrine.name(), PATIENCE, () -> {
             level.resetEmptyTime();
             monk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, outside);
-            return house.local(monk.blockPosition()).getZ() > house.kind().shrine.door();
+            return monk.onGround() && house.local(monk.blockPosition()).getZ() > last;
         });
     }
 

@@ -271,9 +271,9 @@ Do this after a change to the altars, to Timbered Plaster, to the wooden Star Wi
 `qa/runner/logscan.py` lists them word for word, and they only count as harmless in such a run. With `compat`, each kind of planks should have its own altar in `woods-other_mods.png`
 and its own Timbered Plaster in `woods-other_mods_plaster.png`, with plaster as pale as that of oak, and its own Star Window in `woods-other_mods_windows.png`, with the same glass as all. With `planks` they all make those of oak. The test lists the woods of Biomes O' Plenty itself, so a new version of that may need new names.
 
-`waystones.villages`, `waystones.kharidian_villages` and `waystones.fremennik_villages` count how many planned villages, and how many of vanilla's plains, desert or snow on the same ground, have a waystone with each
+`waystones.villages`, `waystones.kharidian_villages`, `waystones.fremennik_villages` and `waystones.morytania_villages` count how many planned villages, and how many of vanilla's plains, desert, snow or taiga on the same ground, have a waystone with each
 setting of that mod, and print the shares. They also note how many are abandoned: those have none and are left out of the shares. `waystones.village_stands`,
-`waystones.kharidian_village_stands` and `waystones.fremennik_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png`, `waystones-fremennik_village.png` and one
+`waystones.kharidian_village_stands`, `waystones.fremennik_village_stands` and `waystones.morytania_village_stands` have the game build a village with the setting for all of them, and take `waystones-village.png`, `waystones-kharidian_village.png`, `waystones-fremennik_village.png`, `waystones-morytania_village.png` and one
 of each from afar: the waystone should stand level and open to a lane, and that of the desert should be of sandstone.
 
 The `waystones` suite checks that warps of the optional mod Waystones stay on their side of Gielinor's border, cost nothing when they are
@@ -424,6 +424,15 @@ notes those that have one, but only eight in 300 have one with a sanctuary this 
 `fremennik-village`, and the abandoned one is in `GielinorVillageServer.LOST_NORTHERN_WORLD`. The cameras for `fremennik_village-….png` are closer, as one does not see far in that snow. The roofs of boards should be
 free of snow but for their horns, the seer's house and the small hut should have round, pointed ones, fish should hang from the racks, and no sky should show inside where a roof meets a wall.
 Smoke should rise from the smithy, the smokehouse, the hearth house and the seer's house, each out of the open mouth of a stone chimney that stands clear of its roof, with the fire in a fireplace below.
+
+`gielinor.morytania_village_plans`, `morytania_village_lanes`, `morytania_chapel_monk` and `morytania_villages` check the same of the villages of Morytania, with the tag `morytania-village`. Those have no iron
+golem, all of their people but the Monk carry a tag, and no monsters appear below the houses. `gielinor.morytania_village_paths` looks after their path of concrete powder in 16 villages of one world, or 8 in a quick run on
+the older versions: each block needs firm ground below and no water beside it, and has to stay after everything next to it has changed. It fails rarely if something is wrong, as caves and springs
+have to meet a lane for that. It also checks that no spring of water is at a village.
+`gielinor.morytania_village_crossings` lays a lane of theirs down a slope and over water where two chunks meet, in either order of the chunks: boards have to lie over the water, and both have to
+come out the same. After a change to how lanes are laid, try other worlds as well (`level-seed` in `qa/runner/server.py`). The cameras for `morytania_village-….png` are
+the closest of all, and the pictures are taken at the brightest setting of the game, as the forest is dark by day. Houses should stand on stilts below closed roofs of dark tiles, and the path should be grey with
+ragged edges of mud.
 
 > **Warning:** `gielinor.chaos_temple_guards_return` is of doubtful worth. Now and then guards that should be out of reach are loaded, and it fails
 > in its setup (for example "10 guards are loaded from the south", where at most 8 are expected). Run it again on its own before treating a failure

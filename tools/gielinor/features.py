@@ -352,8 +352,8 @@ def placed():
         "ore_adamantite_rich": vein("ore_adamantite", varying((8, 1), (9, 1)), heights("uniform", 5, 36)),
         "ore_runite": vein("ore_runite", varying((2, 1), (3, 1)), heights("uniform", 2, 18)),
         "ore_runite_rich": vein("ore_runite", 5, heights("uniform", 2, 18)),
-        # 1.6.4's springs, which trickle into caves.
-        "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8)),
+        # 1.6.4's springs, which trickle into caves. Water hardens the path of Morytania's villages, and comes down from any height to where a cave has opened a lane.
+        "spring_water": vein("spring_water", 50, heights("biased_to_bottom", 0, HILLTOP, inner=8), OFF_STRUCTURES),
         "spring_lava": vein("spring_lava", 20, heights("very_biased_to_bottom", 0, 119, inner=8)),
         # Its name is older than what it places. Another would change its place in STEPS.
         "basalt_columns": feature("volcanic_spires", rarity(3), SQUARE, on("WORLD_SURFACE_WG"), BIOME),

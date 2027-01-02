@@ -114,6 +114,10 @@ final class VillageLanes {
         walkable(q, VillageKind.FREMENNIK);
     }
 
+    static void morytania(QaServerContext q) {
+        walkable(q, VillageKind.MORYTANIA);
+    }
+
     private static void walkable(QaServerContext q, VillageKind kind) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         int number = kind == VillageKind.MISTHALIN ? VILLAGES : VILLAGES_BY_CLIFFS;
@@ -187,7 +191,7 @@ final class VillageLanes {
     }
 
     /** The columns where a piece's template has one of some blocks. */
-    private static List<BlockPos> drawn(ServerLevel level, GielinorVillage village, PoolElementStructurePiece piece, List<Block> blocks) {
+    static List<BlockPos> drawn(ServerLevel level, GielinorVillage village, PoolElementStructurePiece piece, List<Block> blocks) {
         StructureTemplate template = level.getStructureManager().getOrCreate(WildycraftMod.id(village.kind().id + "/" + GielinorVillage.name(piece)));
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(piece.getRotation());
         return blocks.stream().flatMap(block -> template.filterBlocks(piece.getPosition(), turned, block).stream()).map(found -> found.pos().atY(0)).toList();

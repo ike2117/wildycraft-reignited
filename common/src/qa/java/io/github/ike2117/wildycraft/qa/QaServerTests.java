@@ -62,6 +62,11 @@ final class QaServerTests {
         tests.put("gielinor.fremennik_village_plans", GielinorVillageTests::fremennik);
         tests.put("gielinor.fremennik_village_lanes", VillageLanes::fremennik);
         tests.put("gielinor.fremennik_shrine_monk", ChurchMonkServer::staveShrine);
+        tests.put("gielinor.morytania_village_plans", GielinorVillageTests::morytania);
+        tests.put("gielinor.morytania_village_lanes", VillageLanes::morytania);
+        tests.put("gielinor.morytania_village_paths", VillagePathTests::morytania);
+        tests.put("gielinor.morytania_village_crossings", VillageCrossingTests::morytania);
+        tests.put("gielinor.morytania_chapel_monk", ChurchMonkServer::chapel);
         tests.put("gielinor.monster_rooms", MonsterRoomTests::rooms);
         tests.put("gielinor.cinder", GielinorGroundTests::cinder);
         tests.put("gielinor.wasteland", GielinorWastelandTests::ground);

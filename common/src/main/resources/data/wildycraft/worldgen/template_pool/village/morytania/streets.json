@@ -1,0 +1,68 @@
+{
+  "fallback": "wildycraft:village/morytania/terminators",
+  "elements": [
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/straight_01",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 9,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/straight_02",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/straight_03",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/corner_01",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/tee_01",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/cross_01",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    },
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/streets/end_01",
+        "projection": "terrain_matching",
+        "processors": "wildycraft:street_morytania"
+      }
+    }
+  ]
+}

@@ -43,13 +43,15 @@ final class WaystonesVillageTests {
     private static final String REGULAR = "REGULAR";
     private static final String FREQUENT = "FREQUENT";
     private static final String DISABLED = "DISABLED";
-    /** What the pools of houses add up to without that mod: vanilla's of the plains, the desert and the snow, and ours of all three. */
+    /** What the pools of houses add up to without that mod: vanilla's of the plains, the desert, the snow and the taiga, and ours of all four. */
     private static final int PLAINS_DRAWS = 87;
     private static final int DESERT_DRAWS = 72;
     private static final int SNOWY_DRAWS = 68;
+    private static final int TAIGA_DRAWS = 76;
     private static final int MISTHALIN_DRAWS = 337;
     private static final int KHARIDIAN_DRAWS = 278;
     private static final int FREMENNIK_DRAWS = 379;
+    private static final int MORYTANIA_DRAWS = 304;
     private static final int WORLDS = 12;
     /** The desert and the north have fewer places for a village. */
     private static final int MORE_WORLDS = 48;
@@ -104,9 +106,13 @@ final class WaystonesVillageTests {
         return WildycraftMod.MOD_ID + ":village/" + kind.id.replace("_village", "") + "/houses";
     }
 
-    /** Those of vanilla's that are most like them, whose folder is named as what their villagers wear, except in the snow. */
+    /** Those of vanilla's that are most like them, whose folder is named as what their villagers wear, except in the snow and in Morytania. */
     private static String vanilla(VillageKind kind) {
-        return "minecraft:village/" + (kind == VillageKind.FREMENNIK ? "snowy" : kind.villagers.replace("minecraft:", "")) + "/houses";
+        return "minecraft:village/" + switch (kind) {
+            case FREMENNIK -> "snowy";
+            case MORYTANIA -> "taiga";
+            default -> kind.villagers.replace("minecraft:", "");
+        } + "/houses";
     }
 
     private static StructureTemplatePoolAccessor pool(ServerLevel level, String id) {
@@ -165,6 +171,10 @@ final class WaystonesVillageTests {
         settings(q, VillageKind.FREMENNIK, MORE_WORLDS);
     }
 
+    static void morytaniaSettings(QaContext q) {
+        settings(q, VillageKind.MORYTANIA, MORE_WORLDS);
+    }
+
     private static void settings(QaContext q, VillageKind kind, int worlds) {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         q.server(() -> GielinorVillage.prepare(level));
@@ -207,12 +217,14 @@ final class WaystonesVillageTests {
                 case MISTHALIN -> PLAINS_DRAWS;
                 case KHARIDIAN -> DESERT_DRAWS;
                 case FREMENNIK -> SNOWY_DRAWS;
+                case MORYTANIA -> TAIGA_DRAWS;
             };
             QaContext.equal(draws(level, vanilla(kind)), added + " of " + (vanilla + added), "the draws for a waystone in " + vanilla(kind));
             int ours = switch (kind) {
                 case MISTHALIN -> MISTHALIN_DRAWS;
                 case KHARIDIAN -> KHARIDIAN_DRAWS;
                 case FREMENNIK -> FREMENNIK_DRAWS;
+                case MORYTANIA -> MORYTANIA_DRAWS;
             };
             QaContext.equal(draws(level, ours(kind)), added + " of " + (ours + added), "the draws for a waystone in " + ours(kind));
         }
@@ -288,6 +300,10 @@ final class WaystonesVillageTests {
 
     static void fremennik(QaContext q) {
         stands(q, VillageKind.FREMENNIK, "waystones-fremennik_village", "waystones:");
+    }
+
+    static void morytania(QaContext q) {
+        stands(q, VillageKind.MORYTANIA, "waystones-morytania_village", "waystones:");
     }
 
     private static void stands(QaContext q, VillageKind kind, String picture, String block) {

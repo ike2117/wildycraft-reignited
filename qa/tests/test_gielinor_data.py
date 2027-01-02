@@ -387,6 +387,8 @@ class GielinorData(unittest.TestCase):
                                  ("minecraft:zombie_villager", "wildycraft:monk", 1) if is_lost else ("minecraft:villager", "minecraft:none", None))
                 # One that hangs in the air when it first looks for work walks off to another place.
                 self.assertEqual((monk["nbt"]["VillagerData"]["type"], monk["nbt"]["OnGround"]), (land, 1))
+            elif path.parts[0] == "villagers":
+                self.check_villager(path.stem, template, land)
             else:
                 self.assertEqual(template["entities"], [], "nothing but blocks")
             names = []
@@ -396,6 +398,14 @@ class GielinorData(unittest.TestCase):
             found[path.with_suffix("").as_posix()] = ({tuple(each["pos"]): names[each["state"]] for each in template["blocks"]},
                                                       {tuple(each["pos"]): each["nbt"] for each in template["blocks"] if "nbt" in each})
         return found
+
+    def check_villager(self, name, template, land):
+        """A village that has people of its own, whom later changes can tell from the Monk. Otherwise they are as vanilla's."""
+        (one,) = template["entities"]
+        nbt = one["nbt"]
+        self.assertEqual((nbt["id"], nbt["OnGround"], nbt["Tags"]), ("minecraft:villager", 1, ["wildycraft:morytania_villager"]), name)
+        self.assertEqual((nbt["VillagerData"]["type"], nbt["VillagerData"]["profession"]), (land, "minecraft:nitwit" if name == "nitwit" else "minecraft:none"), name)
+        self.assertEqual(nbt.get("Age", 0) < 0, name == "baby")
 
     def misthalin(self):
         return self.village_templates("misthalin_village", "church", "minecraft:plains")
@@ -408,6 +418,11 @@ class GielinorData(unittest.TestCase):
     def fremennik(self, lost=False):
         made = self.village_templates("fremennik_village", "stave_shrine", "minecraft:snow")
         return {name.removeprefix("zombie/"): each for name, each in made.items() if name.startswith("zombie/") == lost}
+
+    def morytania(self):
+        """All but the people."""
+        made = self.village_templates("morytania_village", "chapel", "minecraft:swamp")
+        return {name: each for name, each in made.items() if not name.startswith("villagers/")}
 
     def test_misthalin_village_templates(self):
         made = self.misthalin()
@@ -428,7 +443,7 @@ class GielinorData(unittest.TestCase):
         import village_drawing
         import village_walk
         for name, (blocks, data) in [*self.misthalin().items(), *self.kharidian().items(), *self.kharidian(lost=True).items(),
-                                     *self.fremennik().items(), *self.fremennik(lost=True).items()]:
+                                     *self.fremennik().items(), *self.fremennik(lost=True).items(), *self.morytania().items()]:
             if name.startswith(("streets/", "terminators/")):
                 continue
             # As the game leaves them: jigsaw blocks become what they stand for.
@@ -488,11 +503,12 @@ class GielinorData(unittest.TestCase):
         self.assertEqual(named, set(templates))
 
     def test_village_waystones(self):
-        """The pool that Waystones looks for by the name of ours, to put one in every village. They are that mod's own ones of vanilla's plains, desert and snowy lands, but for the houses."""
+        """The pool that Waystones looks for by the name of ours, to put one in every village. They are that mod's own ones of vanilla's plains, desert, snowy lands and taiga, but for the houses."""
         data = ROOT / "common/src/main/resources/data"
         files = sorted(str(path.relative_to(data / "waystones")) for path in (data / "waystones").rglob("*") if path.is_file())
-        self.assertEqual(files, ["worldgen/template_pool/village/%s/waystones.json" % land for land in ("fremennik", "kharidian", "misthalin")])
-        for land, building in (("fremennik", "waystones:village/common/waystone"), ("kharidian", "waystones:village/desert/waystone"), ("misthalin", "waystones:village/common/waystone")):
+        self.assertEqual(files, ["worldgen/template_pool/village/%s/waystones.json" % land for land in ("fremennik", "kharidian", "misthalin", "morytania")])
+        for land, building in (("fremennik", "waystones:village/common/waystone"), ("kharidian", "waystones:village/desert/waystone"), ("misthalin", "waystones:village/common/waystone"),
+                               ("morytania", "waystones:village/common/waystone")):
             pool = json.loads((data / "waystones/worldgen/template_pool/village" / land / "waystones.json").read_text(encoding="utf-8"))
             self.assertEqual(pool["fallback"], "wildycraft:village/%s/houses" % land)
             self.assertEqual([(each["weight"], each["element"]["location"], each["element"]["projection"]) for each in pool["elements"]], [(1, building, "rigid")])
@@ -525,7 +541,7 @@ class GielinorData(unittest.TestCase):
         """A closed door is thin and lies at the outer face of its wall. What is right above it has to reach that face, as a whole block does."""
         carved = {"wildycraft:palm_door": "minecraft:chiseled_sandstone", "minecraft:oak_door": "minecraft:chiseled_stone_bricks"}
         lintels = []
-        for made in (self.misthalin(), self.kharidian(), self.kharidian(lost=True), self.fremennik(), self.fremennik(lost=True)):
+        for made in (self.misthalin(), self.kharidian(), self.kharidian(lost=True), self.fremennik(), self.fremennik(lost=True), self.morytania()):
             for name, (blocks, _) in made.items():
                 for (x, y, z), block in blocks.items():
                     if "_door[" not in block or "half=upper" not in block:
@@ -768,6 +784,83 @@ class GielinorData(unittest.TestCase):
                  for (_, y, _), block in blocks.items() if y == 0}
         self.assertEqual(track, {rule["input_predicate"]["block"] for rule in rules})
 
+    def test_morytania_village_templates(self):
+        made = self.morytania()
+        self.assertEqual(sorted(name for name in made if name.startswith(("houses/", "town_centers/"))),
+                         ["houses/" + name for name in ("butcher", "chapel", "counting_house", "general_store", "haberdasher", "smithy", "stilt_cottage", "tavern")]
+                         + ["town_centers/market_square"])
+        self.assertEqual((sum(name.startswith("streets/") for name in made), sum(name.startswith("terminators/") for name in made)), (7, 2))
+        known = {path.stem for path in (ROOT / "common/src/main/resources/assets/wildycraft/blockstates").glob("*.json")}
+        wood = re.compile("(oak|spruce|birch|jungle|acacia|mangrove|cherry|bamboo|crimson|warped|yew|magic|maple|palm|bleached|charred)_"
+                          "(planks|log|wood|stairs|slab|fence|fence_gate|door|trapdoor|sign|leaves|timbered_plaster|star_window|button|pressure_plate)")
+        for name, (blocks, _) in made.items():
+            used = set(blocks.values())
+            for block in used:
+                namespace, bare = block.split("[")[0].split(":")
+                self.assertEqual(namespace == "wildycraft", bare in known, block)
+                self.assertNotRegex(block, r"short_grass|iron_chain|copper_(lantern|chain|bars|chest)|_shelf|_frame\b|minecraft:(tuff|crafter|trial|water$)|concrete$", name)
+                self.assertNotRegex(block, wood, "%s has a second wood" % name)
+            if name.startswith("houses/"):
+                self.assertTrue(any("willow_" in block for block in used), name)
+
+    def test_morytania_village_has_work_and_beds(self):
+        self.check_work_and_beds(self.morytania(), "houses/chapel", "wildycraft:village/morytania/villagers")
+
+    def test_morytania_village_chapel(self):
+        blocks, data = self.morytania()["houses/chapel"]
+        self.check_altar(blocks, data)
+        self.assertEqual([max(pos[i] for pos in blocks) + 1 for i in (0, 2)], [19, 23])
+        door = next(pos for pos, block in blocks.items() if "_door[" in block and "half=lower" in block)
+        self.assertEqual([pos for pos, block in blocks.items() if "_carpet" in block and abs(pos[0] - door[0]) + abs(pos[2] - door[2]) < 3], [])
+
+    def test_morytania_village_square(self):
+        """No golem: the werewolves to come guard the place themselves."""
+        _, data = self.morytania()["town_centers/market_square"]
+        pools = sorted(each["pool"] for each in data.values() if each.get("id") == "minecraft:jigsaw")
+        self.assertEqual(pools, ["minecraft:village/common/cats", *["wildycraft:village/morytania/streets"] * 4, *["wildycraft:village/morytania/villagers"] * 2])
+
+    def test_morytania_village_path_is_on_the_ground(self):
+        """Concrete powder falls and hardens. In the templates it only lies in the lowest layer, which the ground is below, and by no water. VillageGround sees to the rest."""
+        found = 0
+        for name, (blocks, _) in self.morytania().items():
+            for (x, y, z), block in blocks.items():
+                if block != "minecraft:gray_concrete_powder":
+                    continue
+                found += 1
+                self.assertEqual(y, 0, name)
+                for beside in ((x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1), (x, y + 1, z)):
+                    self.assertNotRegex(blocks.get(beside, ""), "minecraft:water|waterlogged=true", name)
+        self.assertGreater(found, 300)
+
+    def test_morytania_village_pools(self):
+        """As those of the desert, but none of them are abandoned."""
+        data = ROOT / "common/src/main/resources/data/wildycraft/worldgen"
+        pools = data / "template_pool/village/morytania"
+        houses = json.loads((pools / "houses.json").read_text(encoding="utf-8"))
+        weights = {each["element"].get("location", "nothing").split("/")[-1]: each["weight"] for each in houses["elements"]}
+        self.assertEqual((sum(weights.values()), weights["chapel"], weights["nothing"]), (304, 41, 14))
+        named = {each["element"]["location"].split("morytania_village/")[1] for path in pools.rglob("*.json")
+                 for each in json.loads(path.read_text(encoding="utf-8"))["elements"] if "location" in each["element"]}
+        self.assertEqual(named, {*self.morytania(), "villagers/unemployed", "villagers/nitwit", "villagers/baby"})
+        self.assertFalse((pools / "zombie").exists())
+        gravity, rule = json.loads((data / "processor_list/street_morytania.json").read_text(encoding="utf-8"))["processors"]
+        # The game lowers a lane only after its rules, which would otherwise look for water at the height of its piece.
+        self.assertEqual(gravity, {"processor_type": "minecraft:gravity", "heightmap": "WORLD_SURFACE_WG", "offset": -1})
+        rules = rule["rules"]
+        # Water would harden the path.
+        spring = json.loads((data / "placed_feature/spring_water.json").read_text(encoding="utf-8"))
+        self.assertIn({"type": "wildycraft:away_from_structures"}, spring["placement"])
+        self.assertEqual({rule["input_predicate"]["block"]: rule["output_state"]["Name"] for rule in rules},
+                         {"minecraft:gray_concrete_powder": "wildycraft:willow_planks", "minecraft:mud": "minecraft:water"})
+        track = {block.split("[")[0] for name, (blocks, _) in self.morytania().items() if name.startswith(("streets/", "terminators/"))
+                 for (_, y, _), block in blocks.items() if y == 0} - {"minecraft:structure_void"}
+        self.assertEqual(track, {rule["input_predicate"]["block"] for rule in rules})
+
+    def test_morytania_village_has_no_monsters(self):
+        """It is dark below its houses."""
+        made = json.loads((ROOT / "common/src/main/resources/data/wildycraft/worldgen/structure/morytania_village.json").read_text(encoding="utf-8"))
+        self.assertEqual(made["spawn_overrides"], {"monster": {"bounding_box": "piece", "spawns": []}})
+
     def test_abandoned_villages(self):
         self.check_abandoned("kharidian", self.kharidian(), self.kharidian(lost=True))
         self.check_abandoned("fremennik", self.fremennik(), self.fremennik(lost=True))
@@ -809,10 +902,11 @@ class GielinorData(unittest.TestCase):
         for version in ("1.21.1", "26.1.2"):
             path = ROOT / "common/versions" / version / "resources/data/neoforge/data_maps/worldgen/biome/villager_types.json"
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"values": {"#wildycraft:is_kharidian": {"villager_type": "minecraft:desert"},
-                                                                                        "#wildycraft:is_fremennik": {"villager_type": "minecraft:snow"}}})
+                                                                                        "#wildycraft:is_fremennik": {"villager_type": "minecraft:snow"},
+                                                                                        "#wildycraft:is_morytania": {"villager_type": "minecraft:swamp"}}})
         java = (ROOT / "forge/src/main/java/io/github/ike2117/wildycraft/forge/ForgeVillagers.java").read_text(encoding="utf-8")
         told = re.findall(r"GielinorBiome\.(\w+)\.key\(\), VillagerType\.(\w+)", java)
-        for land, clothes in (("kharidian", "DESERT"), ("fremennik", "SNOW")):
+        for land, clothes in (("kharidian", "DESERT"), ("fremennik", "SNOW"), ("morytania", "SWAMP")):
             lands = json.loads((ROOT / ("common/src/main/resources/data/wildycraft/tags/worldgen/biome/is_%s.json" % land)).read_text(encoding="utf-8"))["values"]
             self.assertEqual(["wildycraft:" + name.lower() for name, kind in told if kind == clothes], lands)
 
@@ -824,6 +918,9 @@ class GielinorData(unittest.TestCase):
 
     def test_fremennik_village_loot(self):
         self.check_village_loot("fremennik", "shrine")
+
+    def test_morytania_village_loot(self):
+        self.check_village_loot("morytania", "chapel")
 
     def check_village_loot(self, land, altar_house):
         """Useful early, and nothing better than iron."""

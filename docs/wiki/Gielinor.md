@@ -339,6 +339,25 @@ points to the closest. In about one world in three there is none within 3,300 bl
   Windows](#timbered-plaster-and-star-windows), which you can make yourself.
 - **Waystones.** With that mod they get its waystones, by the same rules as in Misthalin. Abandoned villages have none.
 
+## Morytania villages
+
+Villages like Canifis stand in the forest of Morytania, wherever the ground is even enough: houses of pale willow boards and rough
+logs on stilts, below wide roofs of dark tiles. They are put together like [those of Misthalin](#misthalin-villages): a green with
+a bell and bare trees, grey paths with lamps, and at least six houses. `/locate structure wildycraft:morytania_village` points to
+the closest. In about one world in three there is none within 3,300 blocks of the middle of the map.
+
+- **The people.** Villagers dressed for the swamp, and often a cat. There is no iron golem. No monsters appear in or below the
+  houses, but the forest around them is full of them.
+- **The chapel.** About half of all villages have one, and none has two. At the end of this tall hall stands a
+  [Gilded Prayer Altar](Prayer.md#prayer-altars) with two Candles that you can light. The villager beside it usually becomes a
+  [Monk](Prayer.md#monk).
+- **The other houses.** A tavern with a terrace, a butcher, a counting house, a haberdasher, a smithy, a general store and small
+  cottages. Their chests hold what those of Misthalin do, and nothing better than iron.
+- **The path** is Gray Concrete Powder. It falls if you dig below it, and turns hard if water touches it.
+- **What they are built with** is mostly Minecraft's, with the mod's willow. The windows with a star are Willow [Star
+  Windows](#timbered-plaster-and-star-windows), which you can make yourself.
+- **Waystones.** With that mod they get its waystones, by the same rules as in Misthalin.
+
 ## Chaos temples
 
 Ruined temples stand in the Wilderness, anywhere in the world. They are rare: most

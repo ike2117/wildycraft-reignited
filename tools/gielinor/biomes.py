@@ -281,7 +281,8 @@ def biome(name, modern):
 
 
 # What villagers that are born and zombie villagers that appear in our lands wear, by the land. All others wear what those of the plains do.
-VILLAGER_TYPES = {"values": {"#wildycraft:is_kharidian": {"villager_type": "minecraft:desert"}, "#wildycraft:is_fremennik": {"villager_type": "minecraft:snow"}}}
+VILLAGER_TYPES = {"values": {"#wildycraft:is_kharidian": {"villager_type": "minecraft:desert"}, "#wildycraft:is_fremennik": {"villager_type": "minecraft:snow"},
+                             "#wildycraft:is_morytania": {"villager_type": "minecraft:swamp"}}}
 
 
 def tags():

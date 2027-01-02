@@ -343,8 +343,8 @@ def loose(blocks):
         x, y, z = todo.pop()
         for d in faces + edges:
             p = (x + d[0], y + d[1], z + d[2])
-            # Only the steps of a roof may meet at their edges.
-            if d in edges and "_stairs" not in blocks.get(p, ""):
+            # Only the steps of a roof and the limbs of Morytania's dead trees may meet at their edges.
+            if d in edges and not re.search("_stairs|willow_wood", blocks.get(p, "")):
                 continue
             if p in blocks and blocks[p] != AIR and p not in seen:
                 seen.add(p)

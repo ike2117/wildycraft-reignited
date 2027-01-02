@@ -1,0 +1,83 @@
+{
+  "fallback": "wildycraft:village/morytania/terminators",
+  "elements": [
+    {
+      "weight": 41,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/chapel",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 43,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/tavern",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 40,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/butcher",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 36,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/counting_house",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 38,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/haberdasher",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 34,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/smithy",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 34,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/general_store",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 24,
+      "element": {
+        "element_type": "wildycraft:village_piece",
+        "location": "wildycraft:morytania_village/houses/stilt_cottage",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 14,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

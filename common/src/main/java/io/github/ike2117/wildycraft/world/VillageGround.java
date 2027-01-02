@@ -1,15 +1,20 @@
 package io.github.ike2117.wildycraft.world;
 
+import io.github.ike2117.wildycraft.WildycraftMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ConcretePowderBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -22,8 +27,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 final class VillageGround {
     /** How deep a hollow below a house is filled up. */
     private static final int FOUNDATION = 12;
-    private static final int POST = 3;
     private static final int CLEARED = 3;
+    /** So much lower than it was, the ground is no longer only made even for the houses beside a lane. */
+    private static final int CAVE = 3;
 
     private final WorldGenLevel level;
     private final ChunkAccess chunk;
@@ -40,6 +46,7 @@ final class VillageGround {
     private final BlockState shaft;
     private final BlockState fence;
     private final Block boards;
+    private final int arm;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
     VillageGround(WorldGenLevel level, ChunkAccess chunk, BoundingBox area, VillageLanes lanes, VillageStyle style, boolean isAbandoned) {
@@ -49,7 +56,7 @@ final class VillageGround {
         this.lanes = lanes;
         this.style = style;
         this.isAbandoned = isAbandoned;
-        stone = style.ground().stone().defaultBlockState();
+        stone = style.ground().stone().get().defaultBlockState();
         earth = style.ground().earth().defaultBlockState();
         step = style.steps().stone().defaultBlockState();
         stairs = style.steps().stairs().defaultBlockState();
@@ -58,6 +65,7 @@ final class VillageGround {
         shaft = style.lamp().shaft().get().defaultBlockState();
         fence = style.lamp().fence().get().defaultBlockState();
         boards = style.lane().boards().get();
+        arm = style.lamp().arm();
     }
 
     void finish(BoundingBox piece, boolean isHouse) {
@@ -73,12 +81,71 @@ final class VillageGround {
         }
     }
 
+    /**
+     * To be called once all pieces in the chunk are finished. Powder that the path is made of falls where nothing firm is below it, and hardens beside water. The edge of
+     * the path goes on there instead, and so it does in a deep cave: springs keep off villages, but what flows out of one farther away may still get there.
+     *
+     * @param natural the ground as it was before the caves
+     */
+    void settle(BoundingBox piece, boolean isHouse, GroundCells natural) {
+        for (int x = Math.max(piece.minX(), area.minX()); x <= Math.min(piece.maxX(), area.maxX()); x++) {
+            for (int z = Math.max(piece.minZ(), area.minZ()); z <= Math.min(piece.maxZ(), area.maxZ()); z++) {
+                int y = isHouse ? piece.minY() : lanes.raised(x, z) - 1;
+                if (at(x, y, z).getBlock() instanceof ConcretePowderBlock && !isSafe(x, y, z, isHouse, natural)) {
+                    put(x, y, z, under);
+                }
+            }
+        }
+    }
+
+    private boolean isSafe(int x, int y, int z, boolean isHouse, GroundCells natural) {
+        return isFirm(x, y - 1, z) && !isWet(x, y, z) && (isHouse || lanes.land(x, z) >= natural.height(x, z) - CAVE);
+    }
+
+    /** Whether a block is ground that stays. Gravel may be over a cave, and falls as soon as something beside it changes. */
+    private boolean isFirm(int x, int y, int z) {
+        for (int below = 0; below < FOUNDATION; below++) {
+            BlockState state = at(x, y - below, z);
+            if (!(state.getBlock() instanceof FallingBlock)) {
+                return GroundBlocks.isEarth(state);
+            }
+        }
+        return false;
+    }
+
+    /** Whether water is beside or above a block, be it in something. Nobody knows whether the next chunk has its pieces yet, so what will be there is worked out. */
+    private boolean isWet(int x, int y, int z) {
+        for (Direction way : Direction.values()) {
+            if (way == Direction.DOWN) {
+                continue;
+            }
+            int besideX = x + way.getStepX();
+            int besideZ = z + way.getStepZ();
+            boolean isHere = besideX >= area.minX() && besideX <= area.maxX() && besideZ >= area.minZ() && besideZ <= area.maxZ();
+            if (isHere ? at(besideX, y + way.getStepY(), besideZ).getFluidState().is(FluidTags.WATER) : staysWater(besideX, y, besideZ)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the terrain has water at a place in the next chunk that no board of a lane will take. Neither depends on what has been built there. */
+    private boolean staysWater(int x, int y, int z) {
+        int surface = lanes.land(x, z);
+        boolean isWater = y < surface && y >= level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        return isWater && !(y == surface - 1 && lanes.isDrawn(x, z));
+    }
+
     private BlockState at(int x, int y, int z) {
         return level.getBlockState(pos.set(x, y, z));
     }
 
+    /** Without a word to the blocks beside it. In a world that stands, powder that is still to be replaced would harden. */
     private void put(int x, int y, int z, BlockState state) {
-        level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS);
+        // The game also says no if the block was there already.
+        if (!level.setBlock(pos.set(x, y, z), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE) && !at(x, y, z).equals(state)) {
+            WildycraftMod.LOGGER.error("Could not put {} into a village at {}, {}, {}", state, x, y, z);
+        }
     }
 
     // ---- Houses ----
@@ -104,7 +171,7 @@ final class VillageGround {
 
     private static boolean isEarthen(BlockState state) {
         return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND) || state.is(Blocks.COARSE_DIRT)
-                || state.is(Blocks.GRAVEL) || state.is(Blocks.SNOW_BLOCK) || !state.getFluidState().isEmpty();
+                || state.is(Blocks.GRAVEL) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.MUD) || state.is(Blocks.GRAY_CONCRETE_POWDER) || !state.getFluidState().isEmpty();
     }
 
     // ---- Lanes ----
@@ -126,7 +193,8 @@ final class VillageGround {
     private void clear(int x, int free, int z) {
         for (int y = free; y < free + CLEARED; y++) {
             BlockState state = at(x, y, z);
-            if (state.is(style.lamp().foot()) || style.lane().goods().contains(state.getBlock())) {
+            // The arm of a lamp that stands may be of the same block as the foot.
+            if (y == free && state.is(style.lamp().foot()) || style.lane().goods().contains(state.getBlock())) {
                 put(x, y, z, Blocks.AIR.defaultBlockState());
             }
         }
@@ -150,24 +218,24 @@ final class VillageGround {
      * A post on the foot at y, with a lantern on an arm over the lane. Where the ground there is as high as that, the lantern stands on the post. Nobody has
      * hung one up in an abandoned village.
      */
-    private void lamp(int x, int y, int z, Direction arm) {
+    private void lamp(int x, int y, int z, Direction way) {
         put(x, y + 1, z, shaft);
-        for (int i = 2; i <= POST; i++) {
+        for (int i = 2; i <= arm; i++) {
             put(x, y + i, z, fence);
         }
-        int armX = x + arm.getStepX();
-        int armZ = z + arm.getStepZ();
+        int armX = x + way.getStepX();
+        int armZ = z + way.getStepZ();
         BlockState lantern = Blocks.LANTERN.defaultBlockState();
-        if (lanes.top(armX, armZ) >= y + POST - 1) {
+        if (lanes.top(armX, armZ) >= y + arm - 1) {
             if (!isAbandoned) {
-                put(x, y + POST + 1, z, lantern);
+                put(x, y + arm + 1, z, lantern);
             }
             return;
         }
-        put(x, y + POST, z, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm), true));
-        put(armX, y + POST, armZ, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(arm.getOpposite()), true));
+        put(x, y + arm, z, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(way), true));
+        put(armX, y + arm, armZ, fence.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(way.getOpposite()), true));
         if (!isAbandoned) {
-            put(armX, y + POST - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
+            put(armX, y + arm - 1, armZ, lantern.setValue(LanternBlock.HANGING, true));
         }
     }
 

@@ -44,6 +44,10 @@ final class GielinorVillageTests {
         plans(q, VillageKind.FREMENNIK);
     }
 
+    static void morytania(QaServerContext q) {
+        plans(q, VillageKind.MORYTANIA);
+    }
+
     private static void plans(QaServerContext q, VillageKind kind) {
         String shrine = kind.shrine.name();
         LongFunction<RandomState> worlds = GielinorSeedTests.worlds(q);

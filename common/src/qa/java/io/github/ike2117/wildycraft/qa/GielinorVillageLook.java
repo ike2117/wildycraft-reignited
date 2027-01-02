@@ -16,14 +16,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a village looks like: from above, on its square and along a lane, and in a second test its church, sanctuary or shrine and each kind of
+ * What a village looks like: from above, on its square and along a lane, and in a second test its church, sanctuary, shrine or chapel and each kind of
  * house that it has. One test for all of it runs out of time on 1.20.1.
  */
 final class GielinorVillageLook {
-    /** A village of Misthalin close to the middle of this world has every kind of house, one of the desert in the second, and one of the north in the third. The tests of all plans note such worlds. */
+    /** A village of Misthalin close to the middle of this world has every kind of house, one of the desert in the second, one of the north in the third, and one of Morytania in the fourth. The tests of all plans note such worlds. */
     static final long WORLD = 15;
     static final long DESERT_WORLD = 16;
     static final long NORTHERN_WORLD = 66;
+    static final long HAUNTED_WORLD = 27;
     private static final int VIEW = 9;
     private static final double EYE = 1.62;
     /** From where a house is looked at: how far to the side and in front of its door, and how high. The first with a free view is taken. */
@@ -67,6 +68,14 @@ final class GielinorVillageLook {
         visit(q, VillageKind.FREMENNIK, GielinorVillageLook::houses);
     }
 
+    static void morytania(QaContext q) {
+        visit(q, VillageKind.MORYTANIA, GielinorVillageLook::views);
+    }
+
+    static void morytaniaBuildings(QaContext q) {
+        visit(q, VillageKind.MORYTANIA, GielinorVillageLook::houses);
+    }
+
     static void kharidianAbandoned(QaContext q) {
         abandoned(q, VillageKind.KHARIDIAN);
     }
@@ -88,12 +97,16 @@ final class GielinorVillageLook {
         ServerLevel level = q.server(() -> GielinorMap.level(q));
         GielinorVillage village = q.server(() -> GielinorVillage.closest(level, kind, asked));
         q.note("the village is at " + village.spot());
+        double gamma = q.client(() -> q.mc.options.gamma().get());
         try (GielinorVisit visit = new GielinorVisit(q, VIEW)) {
             q.gameMode(GameType.SPECTATOR);
             q.view(CameraType.FIRST_PERSON, true);
             q.cmd("time set 5000");
+            // Morytania is dim even at noon. That is the player's own setting, at "Bright".
+            q.client(() -> q.mc.options.gamma().set(kind == VillageKind.MORYTANIA ? 1 : gamma));
             shots.accept(new GielinorVillageLook(q, visit, level, village, prefix));
         } finally {
+            q.client(() -> q.mc.options.gamma().set(gamma));
             q.cmd("time set 1000");
         }
     }
@@ -103,15 +116,15 @@ final class GielinorVillageLook {
         BlockPos middle = square.at(0, 0, 0);
         Vec3 heart = Vec3.atCenterOf(middle);
         overview(heart);
-        shot("above", heart.add(0, isHazy() ? 72 : 105, 1), heart);
-        shot("behind", isHazy() ? heart.add(-36, 26, -36) : heart.add(-46, 34, -46), heart);
+        shot("above", heart.add(0, above(), 1), heart);
+        shot("behind", isMisty() ? heart.add(-28, 20, -28) : isHazy() ? heart.add(-36, 26, -36) : heart.add(-46, 34, -46), heart);
         square(square);
         shot("square_back", isHazy() ? square.point(14, 7, -15) : square.point(11, 5, -10), square.point(-3, 2.5, 3));
         street();
     }
 
     private void overview(Vec3 heart) {
-        shot("overview", isHazy() ? heart.add(38, 30, 38) : heart.add(52, 46, 52), heart.add(4, 0, 4));
+        shot("overview", isMisty() ? heart.add(28, 22, 28) : isHazy() ? heart.add(38, 30, 38) : heart.add(52, 46, 52), heart.add(4, 0, 4));
     }
 
     private void square(GielinorVillage.House square) {
@@ -120,7 +133,17 @@ final class GielinorVillageLook {
 
     /** In the snow of the north one does not see as far. */
     private boolean isHazy() {
-        return village.kind() == VillageKind.FREMENNIK;
+        return village.kind() == VillageKind.FREMENNIK || isMisty();
+    }
+
+    /** And least of all in Morytania's forest, whose mist ends after 82 blocks. */
+    private boolean isMisty() {
+        return village.kind() == VillageKind.MORYTANIA;
+    }
+
+    /** How high above the square the whole village is seen from. */
+    private int above() {
+        return isMisty() ? 44 : isHazy() ? 72 : 105;
     }
 
     private void lost() {
@@ -137,7 +160,7 @@ final class GielinorVillageLook {
     private void houses() {
         // From high above the square first, so that the chunks are there to look for a free view in.
         BlockPos middle = village.square().at(0, 0, 0);
-        visit.go(middle.getX() + 0.5, middle.getY() + (isHazy() ? 72 : 105), middle.getZ() + 0.5, 0, 90);
+        visit.go(middle.getX() + 0.5, middle.getY() + above(), middle.getZ() + 0.5, 0, 90);
         TreeSet<String> seen = new TreeSet<>();
         for (GielinorVillage.House house : village.houses()) {
             String name = house.name().substring("houses/".length());
@@ -147,7 +170,9 @@ final class GielinorVillageLook {
         }
         VillageKind.Shrine shrine = village.kind().shrine;
         Optional<GielinorVillage.House> house = village.shrine();
-        house.ifPresent(found -> shot(shrine.name() + "_int", found.point(0.5, 4.3, shrine.door() - 4.4), found.point(0.5, 4.2, shrine.altar().getZ())));
+        // Some stand on stilts. All altars are one block above the floor's level.
+        int lift = shrine.altar().getY() - 2;
+        house.ifPresent(found -> shot(shrine.name() + "_int", found.point(0.5, 4.3 + lift, shrine.door() - 4.4), found.point(0.5, 4.2 + lift, shrine.altar().getZ())));
     }
 
     private void house(GielinorVillage.House house, String name) {
@@ -155,7 +180,8 @@ final class GielinorVillageLook {
         boolean isShrine = name.equals(village.kind().shrine.name());
         double more = isShrine ? 5 : 0;
         // The houses of the north are low.
-        Vec3 target = house.point(0.5, (isShrine ? 8 : 4) - (isHazy() ? isShrine ? 3 : 1 : 0), front - 6);
+        int lower = village.kind() != VillageKind.FREMENNIK ? 0 : isShrine ? 3 : 1;
+        Vec3 target = house.point(0.5, (isShrine ? 8 : 4) - lower, front - 6);
         Vec3 eye = IntStream.range(0, VIEWS.length).mapToObj(i -> house.point(0.5 + VIEWS[i][0] * (1 + more / 12), VIEWS[i][2] + more / 2, front + VIEWS[i][1] + more))
                 .filter(from -> isFree(from, house.point(0.5, 4, front + 1))).findFirst().orElse(house.point(0.5, 7 + more, front + 6 + more));
         shot(isShrine ? name + "_ext" : name, eye, target);

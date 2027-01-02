@@ -25,6 +25,8 @@ final class VillageLanes {
     private final int minX;
     private final int minZ;
     private final boolean[] isLane = new boolean[SIDE * SIDE];
+    /** Those of them that the templates have track in. Only these get boards over water. */
+    private final boolean[] isDrawn;
     /** The boxes of the lanes, and where houses, lamps and goods are. */
     private final boolean[] isOpen = new boolean[SIDE * SIDE];
     private final boolean[] isTaken = new boolean[SIDE * SIDE];
@@ -52,6 +54,7 @@ final class VillageLanes {
                 draw(VillagePiece.template(element, templates), part);
             }
         }
+        isDrawn = isLane.clone();
         closeGaps();
         steps = new VillageSteps(SIDE, isLane, land);
     }
@@ -93,9 +96,8 @@ final class VillageLanes {
      * notches in the steps. They change only where the lane rises.
      */
     private void closeGaps() {
-        boolean[] drawn = isLane.clone();
         for (int i = SIDE; i < SIDE * (SIDE - 1); i++) {
-            int beside = (drawn[i - 1] ? 1 : 0) + (drawn[i + 1] ? 1 : 0) + (drawn[i - SIDE] ? 1 : 0) + (drawn[i + SIDE] ? 1 : 0);
+            int beside = (isDrawn[i - 1] ? 1 : 0) + (isDrawn[i + 1] ? 1 : 0) + (isDrawn[i - SIDE] ? 1 : 0) + (isDrawn[i + SIDE] ? 1 : 0);
             isLane[i] |= canFill(i) && beside > 1;
         }
         boolean[] touched = isLane.clone();
@@ -114,6 +116,11 @@ final class VillageLanes {
 
     boolean isLane(int x, int z) {
         return isLane[index(x, z)];
+    }
+
+    /** Whether the track itself is there, and not only a gap in it. */
+    boolean isDrawn(int x, int z) {
+        return isDrawn[index(x, z)];
     }
 
     int land(int x, int z) {

@@ -31,7 +31,7 @@ jigsaw pool:
 - Holes below it are filled with blackstone, up to 24 blocks deep. Walls, bars, fences and stairs are joined to what is
   beside them once the chunks around are there.
 - Craters, trenches, chasms and skeletons of the Wilderness ask `NearbyStructures` and stay 12 blocks away. Lakes and
-  trees have the placement `wildycraft:away_from_structures`, and so have the veins of dirt, gravel, coal, iron and copper. These have it with
+  trees have the placement `wildycraft:away_from_structures`, and so have springs of water and the veins of dirt, gravel, coal, iron and copper. The veins have it with
   `any_height` false, so they only keep off from 16 blocks below a structure up to 16 above it, and one can mine further down. A new feature that digs
   or builds needs one of the two.
 - `guards` names a mob and the part of the template where it appears: from its lowest corner to its highest, with no
@@ -234,6 +234,33 @@ of their wood is spruce, as no other tree grows there. They differ from the othe
 **Waystones.** After vanilla's snowy villages, whose waystone they share. The pool has 379 draws here: 44% of villages have one, against 42% of vanilla's snowy ones on the
 same ground (some 750 plans each, 26.1.2). With 262 it was 54%. Abandoned villages have none.
 
+## The villages of Morytania
+
+After Canifis in Old School RuneScape: pale boards between thick rough logs, on stilts over mud, below wide hipped roofs of dark tiles. `tools/gielinor/morytania_village.py` has
+the pieces, `morytania_buildings.py` the houses, and `morytania_drawing.py` what they are drawn with. All of their wood is willow. They differ from the others in this:
+
+- **Where.** In `morytania_forest`, one place in every 20 x 20 chunks: closer than elsewhere, as the land is uneven and wet. In 48 worlds that gave 121 villages, 1.96 for each square
+  kilometer of that land. In 32 of the worlds there is one within 3,300 blocks of the middle, and in 14 within 2,000. With 24 chunks it was 22 and 13. They have 12 houses on
+  average, and vanilla's taiga 13 on the same ground. The swamp has none.
+- **The path** is of gray concrete powder between edges of mud, as the owner picked. The powder falls where nothing holds it and hardens beside water, but only once something next
+  to it changes. `VillageGround.settle` runs when everything in a chunk stands, and puts mud in its place where the ground below is not firm, where water is beside it, and in lanes that a
+  cave has opened by more than 3 blocks. At the border of a chunk it goes by the terrain and the templates, never by what the next chunk has already built, so the order of chunks
+  does not matter. Springs are made after villages and flow later, so `spring_water` keeps 16 blocks off all structures, at any height. Boards of willow lie over water.
+  Where a lane rises it has steps of cobbled deepslate. About one column in 200 is mud for these reasons.
+- **Boards over water.** The game lowers a lane to the ground only after its rules have looked for water, at the height that the piece was joined at. So `street_morytania` has
+  the processor `minecraft:gravity` before them. The lists of the other lands do not, as vanilla's do not, so a sloping lane there may lie in the water without boards.
+- **The chapel** is their church, in 50% of villages (61 of 121 plans, 26.1.2): a Gilded altar at the end of a tall eight-sided hall with a turret, and its Monk.
+- **The other houses** are a tavern with a terrace, after the Hair of the Dog, a butcher, a counting house, a haberdasher, a smithy, a general store and small cottages on stilts.
+- **On the green** are bare trees, a bell, a sign and mushrooms of sandstone and green terracotta. The lamps are of nether brick fences, one block higher than elsewhere
+  (`arm` in `VillageStyle`).
+- **The people** come from our own pool `village/morytania/villagers`, as often as from vanilla's. Each of them has the tag `wildycraft:morytania_villager`, but the Monk of the
+  chapel has not, so that later features can tell them apart. Who is born later has none either. They wear what villagers of a swamp do. There is no iron golem.
+- **Monsters.** It is dark below the stilts, so `spawn_overrides` keeps monsters from appearing in the pieces of a village. Around it they do.
+- **None are abandoned.**
+
+**Waystones.** After vanilla's taiga, whose waystone they share. The pool has 304 draws here: 45% of villages have one, against 43% of vanilla's taiga on the
+same ground (some 400 plans each, 26.1.2). With 379 it was 36%.
+
 ## Monster rooms
 
 As in 1.6.4, each chunk tries 8 times between Y 0 and 127 to place a dungeon, in decoration step 3. `MonsterRoomFeature` lets vanilla's
@@ -257,6 +284,7 @@ The old extreme hills extras, single emeralds and infested stone, would still su
 | Done | `misthalin_plains` | Villages | Large | Villagers, beds, trades and early loot. The Gilded Prayer Altar in some churches |
 | Done | `kharidian_desert` | Villages | Large | The same for the desert, with camels, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some sanctuaries |
 | Done | `fremennik_icelands` | Villages | Large | The same for the north, and now and then an abandoned one with zombies. The Gilded Prayer Altar in some shrines |
+| Done | `morytania_forest` | Villages | Large | The same for Morytania, after Canifis, without abandoned ones. The Gilded Prayer Altar in some chapels |
 | P1 | `morytania_forest`, `morytania_swamp` | Slayer spire | Large | Gothic tower, a home for future slayer monsters |
 | P1 | `morytania_swamp` | Burial mounds | Six medium mounds | Crypts with high-value loot, and later the Barrows brothers |
 | P1 | `kharidian_desert` | Sandstone pyramid | Large | Trapped corridors and gold |

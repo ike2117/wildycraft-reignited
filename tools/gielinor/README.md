@@ -31,6 +31,7 @@ python3 -B tools/gielinor/generate.py --check    # fail if a file is not what th
 | `desert_village.py` | The villages of the Kharidian Desert, in palm, like those of Misthalin. Also the abandoned ones with zombies: the same pieces once more in `zombie/`, with pools of their own, and `WEAR`, which takes their doors and lights and adds cobwebs. What Java finishes the villages of a land with is in `VillageStyle`, which has to match |
 | `desert_buildings.py`, `desert_drawing.py` | The blocks of their houses, and the round domes, arches, cloth and sandstone that those are drawn with |
 | `fremennik_village.py`, `fremennik_buildings.py`, `fremennik_drawing.py` | The villages of the Fremennik, low houses of spruce logs and boards, made like those of the desert, with abandoned ones as well |
+| `morytania_village.py`, `morytania_buildings.py`, `morytania_drawing.py` | The villages of Morytania after Canifis, houses of willow on stilts. Their villagers come from a pool of their own, with a tag |
 | `village_pieces.py` | What all villages are put together from: houses on their ground, lanes, jigsaw blocks and pools. A `Style` says how those of one land differ |
 | `names.py` | Which blocks are the mod's own, so that `palm_planks` gets its namespace |
 | `nbt.py` | A small writer for the binary format of templates |

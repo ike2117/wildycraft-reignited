@@ -51,7 +51,7 @@ record GielinorVillage(VillageKind kind, ChunkPos origin, List<PoolElementStruct
     /** From the middle of a lane to that of the next: the smallest house and the two halves of the lanes have room there. */
     private static final int LANES_APART = 18;
     /** Squares of their grid to each side of the middle in which one is looked for. */
-    private static final int SQUARES = 16;
+    private static final int SQUARES = 40;
 
     /**
      * To be called before several threads plan villages at once. 1.20.1 fills a table of where the jigsaw blocks of each piece are when it is first needed. That

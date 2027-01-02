@@ -1117,6 +1117,55 @@
       "screenshots": []
     },
     {
+      "id": "gielinor.morytania_village_plans",
+      "tags": [
+        "village",
+        "morytania-village",
+        "worldgen-map"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.morytania_village_lanes",
+      "tags": [
+        "village",
+        "morytania-village",
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.morytania_village_paths",
+      "tags": [
+        "village",
+        "morytania-village",
+        "worldgen-chunks"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.morytania_village_crossings",
+      "tags": [
+        "village",
+        "morytania-village"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.morytania_chapel_monk",
+      "tags": [
+        "village",
+        "morytania-village",
+        "prayer"
+      ],
+      "side": "server",
+      "screenshots": []
+    },
+    {
       "id": "gielinor.monster_rooms",
       "tags": [
         "worldgen-chunks"
@@ -2034,6 +2083,43 @@
       "only_with_pictures": true
     },
     {
+      "id": "gielinor.morytania_village_look",
+      "tags": [
+        "village",
+        "morytania-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "morytania_village-overview.png",
+        "morytania_village-above.png",
+        "morytania_village-behind.png",
+        "morytania_village-square.png",
+        "morytania_village-square_back.png",
+        "morytania_village-street.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
+      "id": "gielinor.morytania_village_buildings",
+      "tags": [
+        "village",
+        "morytania-village",
+        "visuals"
+      ],
+      "screenshots": [
+        "morytania_village-butcher.png",
+        "morytania_village-counting_house.png",
+        "morytania_village-general_store.png",
+        "morytania_village-haberdasher.png",
+        "morytania_village-smithy.png",
+        "morytania_village-stilt_cottage.png",
+        "morytania_village-tavern.png",
+        "morytania_village-chapel_ext.png",
+        "morytania_village-chapel_int.png"
+      ],
+      "only_with_pictures": true
+    },
+    {
       "id": "gielinor.misthalin_villages",
       "tags": [
         "village",
@@ -2055,6 +2141,15 @@
       "tags": [
         "village",
         "fremennik-village",
+        "worldgen-chunks"
+      ],
+      "screenshots": []
+    },
+    {
+      "id": "gielinor.morytania_villages",
+      "tags": [
+        "village",
+        "morytania-village",
         "worldgen-chunks"
       ],
       "screenshots": []
@@ -2407,6 +2502,15 @@
       "screenshots": []
     },
     {
+      "id": "waystones.morytania_villages",
+      "tags": [
+        "waystones",
+        "village",
+        "morytania-village"
+      ],
+      "screenshots": []
+    },
+    {
       "id": "waystones.village_stands",
       "tags": [
         "waystones",
@@ -2442,6 +2546,19 @@
       "waystones_screenshots": [
         "waystones-fremennik_village.png",
         "waystones-fremennik_village_far.png"
+      ]
+    },
+    {
+      "id": "waystones.morytania_village_stands",
+      "tags": [
+        "waystones",
+        "village",
+        "morytania-village"
+      ],
+      "screenshots": [],
+      "waystones_screenshots": [
+        "waystones-morytania_village.png",
+        "waystones-morytania_village_far.png"
       ]
     },
     {
