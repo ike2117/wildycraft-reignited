@@ -25,7 +25,11 @@ Auto-loading via `AGENTS.md` is **not** an explicit user invocation — always a
 Call `orchestrator_capabilities` once per thread before the first `delegate_task` to confirm required providers are enabled and resolve exact IDs:
 
 - **Coordinator**: whichever model is running the thread. Preferred: **Claude Sonnet 5.6**, then **Gemini Helium** (Antigravity); the user may swap them or pick another. Any other model coordinates as it is. Never switch the thread's model or stop because it is not a preferred one.
-- **Planner / Reviewer (Brain)**: Antigravity Gemini 4 Neon at High thought
+- **Planner (Brain)** — use the first that is available, and say which one ran if it is not the first:
+  1. Antigravity Gemini 4 Neon at High thought: `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`
+  2. Claude Opus 5.6 at High effort: `target: { providerInstanceId: "claudeAgent", model: "<opus-5-6-model-id>", options: { effort: "high" } }`
+  3. GPT-6.3 Astra at High effort: `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { reasoningEffort: "high" } }`
+- **Reviewer (Brain)**: Antigravity Gemini 4 Neon at High thought
   - `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`
 - **Implementer (Hands)** — intentionally selected during Phase 1 based on domain fit:
   - **Claude Opus 5.6 (Medium)** — default for complex refactors, migrations, 3D/simulation logic, and strict state/edge-case logic:
@@ -33,25 +37,25 @@ Call `orchestrator_capabilities` once per thread before the first `delegate_task
   - **Claude Sonnet 5.6 (Medium)** — preferred for UI/design QA, static-screenshot UI fixes (T3 SnapShots), and standard multi-file features:
     - `target: { providerInstanceId: "claudeAgent", model: "<sonnet-5-6-model-id>", options: { effort: "medium" } }`
   - **GPT-6.3 Astra (Medium)** — preferred for shaders, game-dev math, heavy CLI loops, and security/crypto-adjacent code:
-    - `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { effort: "medium" } }`
+    - `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { reasoningEffort: "medium" } }`
 
-If a provider or model required for a delegated role is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model.**
+If a provider or model required for a delegated role is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model**; the planner's listed fallbacks are the only ones allowed.
 
 Check `inheritedProviderInstanceId`, `inheritedModel`, and `inheritedOptions` from `orchestrator_capabilities` first:
 
 - **Parent is a built-in Antigravity Orchestrator (`inheritedModel` contains `orchestrator`)**: Stop and let the native Orchestrator work. Only if the user explicitly asked for this skill or for Opus/Astra delegation: run **Phase 1 (Plan)** inline, then delegate **Phase 2 (Implement)** to the chosen implementer (Medium) and **Phase 3 (Review)** to a fresh Neon High task.
-- **Parent is `claude-sonnet-5-6`** *(preferred coordinator)*: Delegate **Phase 1 (Plan)** to Neon High; run **Phase 2 (Implement)** inline if Sonnet 5.6 (Medium) is chosen (or delegate to Opus 5.6 Medium / Astra 6.3 Medium); delegate **Phase 3 (Review)** to a fresh Neon High task.
-- **Parent matches the chosen implementer at `medium` effort** (Opus 5.6 Medium or Astra 6.3 Medium): Delegate **Phase 1 (Plan)** to Neon High, run **Phase 2 (Implement)** inline, and delegate **Phase 3 (Review)** to a fresh Neon High task.
+- **Parent is `claude-sonnet-5-6`** *(preferred coordinator)*: Delegate **Phase 1 (Plan)** to the planner; run **Phase 2 (Implement)** inline if Sonnet 5.6 (Medium) is chosen (or delegate to Opus 5.6 Medium / Astra 6.3 Medium); delegate **Phase 3 (Review)** to a fresh Neon High task.
+- **Parent matches the chosen implementer at `medium` effort** (Opus 5.6 Medium or Astra 6.3 Medium): Delegate **Phase 1 (Plan)** to the planner, run **Phase 2 (Implement)** inline, and delegate **Phase 3 (Review)** to a fresh Neon High task.
 - **Parent is standalone `gemini-4-neon` (`high` or `xhigh`)** *(distinct from `gemini-pro-orchestrator-neon`)*: Run **Phase 1 (Plan)** and **Phase 3 (Review)** inline; delegate **Phase 2 (Implement)** to the chosen implementer (Medium).
-- **Parent is `gemini-helium` (second choice) or any other non-orchestrator model/setting**: Coordinate all three phases via `delegate_task` — Neon High for Plan, chosen implementer (Medium) for Implement, fresh Neon High for Review.
+- **Parent is `gemini-helium` (second choice) or any other non-orchestrator model/setting**: Coordinate all three phases via `delegate_task` — the planner for Plan, chosen implementer (Medium) for Implement, fresh Neon High for Review.
 
-## 3. Phase 1 — Research & Plan (Neon High)
+## 3. Phase 1 — Research & Plan (Planner)
 
 Explore before writing any code. **Do not edit implementation files in this phase.**
 
 - Inspect the relevant code, architecture, types/interfaces, UI patterns, styles, and test setup.
 - Work through UX flows, UI states (loading, empty, error, mobile/responsive when applicable), edge cases, and compatibility constraints.
-- If a missing product or UX decision would materially change the result, ask the user a concise question **now** before delegating implementation.
+- If a missing product or UX decision would materially change the result, get it answered before implementation. A delegated planner cannot ask the user: it returns its open questions with the spec, and the coordinator asks them, then passes the answers to the planner or adds them to the spec.
 - Produce a compact, self-contained **Implementation Spec**:
   1. **Selected Implementer**: Explicitly state **Opus 5.6 (Medium)**, **Sonnet 5.6 (Medium)**, or **Astra 6.3 (Medium)** with a one-line reason. If the work splits into 2+ independent parts, instead list each part, its files, and its model and effort, following the split test, child limit and model choices in `.claude/skills/parallelize/SKILL.md`.
   2. **Goal & UX behavior**: user flow, UI states, and concrete acceptance criteria.
@@ -62,8 +66,9 @@ Explore before writing any code. **Do not edit implementation files in this phas
 
 When delegating Phase 1 (`delegate_task`):
 
-- `role: "design"`, `target` set to Neon High, `isolation: "shared"`, `mode: "async"`, short `title` (e.g. `"Plan <feature> (Neon High)"`).
-- Omit `runtimeMode` (narrow modes pause for human approval rather than enforcing read-only). State explicitly in `task`: *"Read-only planning pass: inspect the codebase and return the Implementation Spec; do not modify files. Do the work yourself. Start no subagents."*
+- `role: "design"`, `target` set to the planner, `isolation: "shared"`, `mode: "async"`, short `title` (e.g. `"Plan <feature> (<planner model>)"`).
+- The planner sees only `task`, so include the user's request in their own words, the decisions and answers so far, constraints, and any files, screenshots or errors they pointed to.
+- Omit `runtimeMode` (narrow modes pause for human approval rather than enforcing read-only). State explicitly in `task`: *"Read-only planning pass: inspect the codebase and return the Implementation Spec; do not modify files. List any open questions for the user instead of guessing. Do the work yourself. Start no subagents."*
 
 If the thread is in `plan` interaction mode or the user asked to approve the plan first, present the spec and wait for approval before Phase 2. Otherwise proceed directly.
 
@@ -82,7 +87,7 @@ When delegating Phase 2 (`delegate_task`):
     - Implement the spec cleanly and idiomatically, with polished UI/feel where applicable.
     - Add or update focused tests covering the new behavior and edge cases.
     - Run all verification commands from the spec and fix failures before finishing (especially verifying engine/library API calls against the compiler/tests when using Astra).
-    - **Escalate instead of hacking**: if it hits a spec contradiction, unexpected codebase constraint, or blocker it cannot solve cleanly within the plan, stop and report the blocker clearly so Neon High can revise the plan.
+    - **Escalate instead of hacking**: if it hits a spec contradiction, unexpected codebase constraint, or blocker it cannot solve cleanly within the plan, stop and report the blocker clearly so the planner can revise the plan.
     - *"Do the work yourself. Start no subagents. Do not commit or push unless explicitly instructed."* Fanned-out worktree children are the exception: they commit on their own branch, as `parallelize` says.
     - Return a concise summary: files changed, verification command output/results, any minor deviations from the spec, and any blockers.
 
