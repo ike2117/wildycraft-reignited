@@ -34,8 +34,8 @@ The parent chooses one model per provider, matching both difficulty and domain f
   - **Anthropic:** `Claude Sonnet 5.6` at `low` effort (bump to `medium` for UI/design QA; reserve `Claude Haiku 5.5` for internal subagents, not full worktree tasks).
   - **Google:** `Gemini Helium` at `medium` or `high` thought (never drop to `low` or `minimal` for code edits).
 - **Intensive, hard, or design-heavy parts** (tricky logic, concurrency, networking/worldgen architecture, complex refactors, or creative/UI systems):
-  - **Anthropic:** `Claude Opus 5.6` at `medium` effort — best for gnarly refactors, migrations, 3D/simulation logic, and strict state/edge-case logic.
-  - **OpenAI:** `GPT-6.3 Astra` at `medium` effort — best for shaders, game-dev math, heavy CLI loops, and security/crypto code.
+  - **Anthropic:** `Claude Opus 5.6` at `medium` effort — best for new features, security/crypto code, gnarly refactors, migrations, 3D/simulation logic, and strict state/edge-case logic.
+  - **OpenAI:** `GPT-6.3 Astra` at `medium` effort — best for shaders, game-dev math, and heavy CLI loops. Not for new features or security code.
   - **Google:** `Gemini 4 Neon` at `high` thought — best for architectural planning, heavy cross-file debugging, or context-heavy synthesis.
 
 Default flagship children to `medium` effort; escalate only if a task stalls. Pass `target: { driverKind / providerInstanceId, model, options }`. If a provider or model is unavailable, say so and drop that child. Never silently fall back to another provider.
