@@ -89,8 +89,7 @@ public final class PrayerBookItem extends Item {
     *///?}
 
     private static void tooltip(Consumer<Component> builder) {
-        builder.accept(Component.translatable("item.wildycraft.prayer_book.tooltip.slot").withStyle(ChatFormatting.GOLD));
-        builder.accept(Component.translatable("item.wildycraft.prayer_book.tooltip.equip").withStyle(ChatFormatting.GRAY));
+        builder.accept(Component.translatable("item.wildycraft.prayer_book.tooltip.equip").withStyle(ChatFormatting.GOLD));
         builder.accept(Component.translatable("item.wildycraft.prayer_book.tooltip.use").withStyle(ChatFormatting.GRAY));
     }
 }
