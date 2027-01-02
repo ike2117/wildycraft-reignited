@@ -352,7 +352,8 @@ lands of every world have changed: give the feature a place where it moves no ot
 `gielinor.village_plan_retries` joins a few villages by hand and does not take a house that the mod's plan has allowed, as the game does where a waystone stands. Another house has to
 find the same room there as if the first had never been asked for, and an empty plot has to be free again later.
 `gielinor.village_steps` lays a lane over land of every small shape, without a world, and asks the game itself whether it would keep each stair: on a wide lane all of them, and on a narrow one all
-that can be kept at all. It also checks that two chunks agree about the steps between them.
+that can be kept at all. So it does on a lane where eight corners in a row depend on each other. It also checks that two chunks agree about the steps between them, also along a row of
+corners that is longer than either of them can see.
 `gielinor.misthalin_village_plans` plans the villages of many worlds without making a chunk: they are off Lumbridge, have six houses or more, none of which touches another building, no lane lies in another one or close beside it, each leads to a house, and about every other one has a church, but none has two. It
 notes how many there are, how many worlds have one close to the middle, how large they are, and how large vanilla's would be on the same ground. `gielinor.misthalin_village_lanes` has three
 villages built, and checks that one can walk every step of their lanes both ways, and out of the houses onto them.

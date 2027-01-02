@@ -67,22 +67,27 @@ public record VillageStair(Direction facing, StairsShape shape) {
         return Math.max(ofOne, ofOther) < most ? null : ofOne > ofOther ? one : other;
     }
 
-    /** Which way a stair looks, or the first of the two that a corner can look. Null if there is none. */
+    /**
+     * Which way a stair looks, or the first of the two that a corner can look. Null if there is none. Along the edge of a step, with the higher ground to the left, a
+     * corner that looks its first way needs only the next stair to look its first way as well, and with the other one it is the stair before.
+     */
     static @Nullable Direction usual(int high) {
         if (!isStair(high)) {
             return null;
         }
         Direction alongZ = high(high, Direction.NORTH, Direction.SOUTH);
         Direction alongX = high(high, Direction.EAST, Direction.WEST);
-        if (isInner(high)) {
-            return alongZ;
+        if (alongZ == null || alongX == null) {
+            return alongZ == null ? alongX : alongZ;
         }
-        return alongX == null ? alongZ : alongX;
+        boolean isAlongXNext = alongZ.getClockWise() == alongX;
+        return isAlongXNext == isInner(high) ? alongZ : alongX;
     }
 
     /** The other way that a corner can look. */
     static Direction other(int high) {
-        Direction other = isInner(high) ? high(high, Direction.EAST, Direction.WEST) : high(high, Direction.NORTH, Direction.SOUTH);
+        Direction alongZ = high(high, Direction.NORTH, Direction.SOUTH);
+        Direction other = usual(high) == alongZ ? high(high, Direction.EAST, Direction.WEST) : alongZ;
         if (other == null || !isCorner(high)) {
             throw new IllegalArgumentException("no corner: " + high);
         }

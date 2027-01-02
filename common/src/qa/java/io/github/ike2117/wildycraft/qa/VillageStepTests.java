@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +30,10 @@ final class VillageStepTests {
     private static final int CHUNK = 16;
     private static final int WINDOW = 3 * CHUNK;
     private static final int SLOPES = 300;
+    /** Two ways to run, two sides to be high, and three widths. */
+    private static final int LONG_STEPS = 2 * 2 * 3;
+    /** A lane on which eight corners in a row depend on each other, each row from west to east, and how much higher than the lowest its columns are. */
+    private static final String[] LONG_ROW = {"000", "100", "001", "000", "000", "001", "100", "000"};
 
     /** What the game makes of a stair between four blocks, asked only once for each. */
     private static final class Game {
@@ -127,8 +132,36 @@ final class VillageStepTests {
         // Four corners that each depend on the next, all the way around.
         raisedCorners(game);
         everyLand(game);
+        longRow(game);
         q.note(narrowLanes(game) + " of " + (1 << NARROW * NARROW) + " narrow lanes have a corner that cannot be kept");
-        chunksAgree();
+        for (int seed = 0; seed < SLOPES; seed++) {
+            Ground ground = Ground.flat();
+            slope(new Random(seed), ground);
+            chunksAgree("slope " + seed, ground);
+        }
+        for (int kind = 0; kind < LONG_STEPS; kind++) {
+            chunksAgree("long step " + kind, longStep(kind));
+        }
+    }
+
+    /** Every stair of it can be kept, though more corners depend on each other than one could try out. */
+    private static void longRow(Game game) {
+        for (boolean isMirrored : new boolean[] {false, true}) {
+            int side = LONG_ROW.length + 2;
+            boolean[] isLane = new boolean[side * side];
+            int[] land = new int[side * side];
+            for (int z = 0; z < LONG_ROW.length; z++) {
+                String row = isMirrored ? new StringBuilder(LONG_ROW[z]).reverse().toString() : LONG_ROW[z];
+                for (int x = 0; x < row.length(); x++) {
+                    int i = (z + 1) * side + x + 1;
+                    isLane[i] = true;
+                    land[i] = row.charAt(x) - '0';
+                }
+            }
+            Lane lane = Lane.of(side, isLane, land);
+            List<Integer> loose = lane.loose(game);
+            QaServerContext.check(loose.isEmpty(), "with many corners in a row, the game changes " + loose.stream().map(lane::describe).toList());
+        }
     }
 
     private static void raisedCorners(Game game) {
@@ -177,41 +210,65 @@ final class VillageStepTests {
         return lost;
     }
 
-    /** Two chunks side by side, each of which sees only one chunk farther, have to make the steps of a crossing that lies between them as if they saw all of it. */
-    private static void chunksAgree() {
-        int side = WINDOW + CHUNK;
-        for (int seed = 0; seed < SLOPES; seed++) {
-            Random random = new Random(seed);
-            boolean[] isLane = new boolean[side * side];
-            int[] land = new int[side * side];
-            slope(random, side, isLane, land);
-            VillageSteps all = new VillageSteps(side, isLane, land);
-            for (int chunk = 0; chunk < 2; chunk++) {
-                VillageSteps seen = window(side, isLane, land, chunk * CHUNK);
-                // From the last column to the first, as the order does not matter either.
-                for (int i = CHUNK * CHUNK - 1; i >= 0; i--) {
-                    int x = CHUNK + i % CHUNK;
-                    int z = CHUNK + i / CHUNK;
-                    BlockState stair = Lane.stair(seen, z * WINDOW + x);
-                    BlockState expected = Lane.stair(all, z * side + x + chunk * CHUNK);
-                    QaServerContext.check(stair == expected, "chunk " + chunk + " of slope " + seed + " has " + stair + " at " + x + ", " + z + ", not " + expected);
-                }
+    /** Land that reaches one chunk beyond two chunks side by side, and the lanes on it. */
+    private record Ground(boolean[] isLane, int[] land) {
+        static final int SIDE = WINDOW + CHUNK;
+
+        static Ground flat() {
+            return new Ground(new boolean[SIDE * SIDE], new int[SIDE * SIDE]);
+        }
+
+        static boolean isInside(int i) {
+            int x = i % SIDE;
+            int z = i / SIDE;
+            return x > 0 && x < SIDE - 1 && z > 0 && z < SIDE - 1;
+        }
+    }
+
+    /** Two chunks side by side, each of which sees only one chunk farther, have to make the steps of a lane on both as if they saw all of it. */
+    private static void chunksAgree(String name, Ground ground) {
+        VillageSteps all = new VillageSteps(Ground.SIDE, ground.isLane(), ground.land());
+        for (int chunk = 0; chunk < 2; chunk++) {
+            VillageSteps seen = window(Ground.SIDE, ground.isLane(), ground.land(), chunk * CHUNK);
+            // From the last column to the first, as the order does not matter either.
+            for (int i = CHUNK * CHUNK - 1; i >= 0; i--) {
+                int x = CHUNK + i % CHUNK;
+                int z = CHUNK + i / CHUNK;
+                BlockState stair = Lane.stair(seen, z * WINDOW + x);
+                BlockState expected = Lane.stair(all, z * Ground.SIDE + x + chunk * CHUNK);
+                QaServerContext.check(stair == expected, "chunk " + chunk + " of " + name + " has " + stair + " at " + x + ", " + z + ", not " + expected);
             }
         }
     }
 
-    private static void slope(Random random, int side, boolean[] isLane, int[] land) {
+    private static void slope(Random random, Ground ground) {
         int wide = 2 + random.nextInt(4);
         int middle = WINDOW / 2 + CHUNK / 2 - wide / 2;
         double alongX = random.nextDouble() * 1.6 - 0.8;
         double alongZ = random.nextDouble() * 1.6 - 0.8;
-        for (int i = 0; i < side * side; i++) {
-            int x = i % side;
-            int z = i / side;
-            boolean isInside = x > 0 && x < side - 1 && z > 0 && z < side - 1;
-            isLane[i] = isInside && (x >= middle && x < middle + wide || z >= CHUNK + 4 && z < CHUNK + 4 + wide);
-            land[i] = (int) Math.floor(alongX * x + alongZ * z + random.nextDouble() * 0.5);
+        for (int i = 0; i < ground.land().length; i++) {
+            int x = i % Ground.SIDE;
+            int z = i / Ground.SIDE;
+            ground.isLane()[i] = Ground.isInside(i) && (x >= middle && x < middle + wide || z >= CHUNK + 4 && z < CHUNK + 4 + wide);
+            ground.land()[i] = (int) Math.floor(alongX * x + alongZ * z + random.nextDouble() * 0.5);
         }
+    }
+
+    /**
+     * A lane that runs aslant over both chunks, with a step along its middle: a row of corners each of which depends on the next. It goes on straight at both ends, and each chunk
+     * sees only one of them. At the other its land ends, which would turn all the corners if that reached so far. Then the two chunks would disagree.
+     * kind: which way the lane runs, which side of it is high, and how wide it is.
+     */
+    private static Ground longStep(int kind) {
+        Ground ground = Ground.flat();
+        int wide = 2 + (kind >> 2);
+        for (int i = 0; i < ground.land().length; i++) {
+            int x = (kind & 1) == 0 ? i % Ground.SIDE : Ground.SIDE - 1 - i % Ground.SIDE;
+            int across = Mth.clamp(x - CHUNK / 2, 6, WINDOW - CHUNK / 2) - i / Ground.SIDE;
+            ground.isLane()[i] = Ground.isInside(i) && Math.abs(across) < wide;
+            ground.land()[i] = across > 0 == ((kind & 2) == 0) ? 1 : 0;
+        }
+        return ground;
     }
 
     /** What is known of the land around one chunk. */
