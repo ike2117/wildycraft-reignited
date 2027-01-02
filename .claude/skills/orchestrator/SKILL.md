@@ -1,11 +1,11 @@
 ---
 name: orchestrator
-description: Orchestrates intensive coding tasks in a plan-implement-review loop modeled on Antigravity Orchestrator models — the thread's model coordinates (preferably Claude Sonnet 5.6, then Gemini Helium), Gemini 4 Neon (high thought) researches, plans, and selects the best implementer; Claude Opus 5.6, Claude Sonnet 5.6, Gemini 4 Neon, or GPT-6.3 Astra (all at medium) implements the code; and Gemini 4 Neon (high thought) reviews and verifies the output, with Claude Opus 5.6 reviewing when Neon implemented. Use for real intensive work — substantial features, cross-cutting refactors, creative/game dev or UI/UX systems, or tricky bug fixes — where separating planning/review from high-quality implementation pays off. Skip for trivial edits, pure Q&A, single-thread routine features (handle inline or with Gemini Helium), or when already running on a built-in Antigravity Orchestrator model (any model ID containing orchestrator, e.g. gemini-pro-orchestrator-neon).
+description: Orchestrates intensive coding tasks in a plan-implement-review loop modeled on Antigravity Orchestrator models — the thread's model coordinates (preferably Claude Sonnet 5.6, then Gemini Helium), Gemini 4 Neon (high thought) researches, plans, and selects the best implementer; Claude Opus 5.6, Claude Sonnet 5.6, Gemini 4 Neon, or GPT-6.3 Astra (all at medium) implements the code; and a model that did not write the code (GPT-6.3 Astra, then Gemini 4 Neon, then Claude Opus 5.6, all at medium) reviews and verifies the output. Use for real intensive work — substantial features, cross-cutting refactors, creative/game dev or UI/UX systems, or tricky bug fixes — where separating planning/review from high-quality implementation pays off. Skip for trivial edits, pure Q&A, single-thread routine features (handle inline or with Gemini Helium), or when already running on a built-in Antigravity Orchestrator model (any model ID containing orchestrator, e.g. gemini-pro-orchestrator-neon).
 ---
 
 # Orchestrator
 
-A cross-provider orchestrator loop modeled on Antigravity's Orchestrator models: the thread's model coordinates (preferably **Claude Sonnet 5.6**, then **Gemini Helium** on Antigravity), **Gemini 4 Neon (High)** acts as the brain (research, architecture, implementer selection, and final review), and **Claude Opus 5.6**, **Claude Sonnet 5.6**, **Gemini 4 Neon**, or **GPT-6.3 Astra** (all at Medium) acts as the hands. **Claude Opus 5.6 (High)** reviews instead when Neon implemented.
+A cross-provider orchestrator loop modeled on Antigravity's Orchestrator models: the thread's model coordinates (preferably **Claude Sonnet 5.6**, then **Gemini Helium** on Antigravity), **Gemini 4 Neon (High)** acts as the brain (research, architecture, and implementer selection), and **Claude Opus 5.6**, **Claude Sonnet 5.6**, **Gemini 4 Neon**, or **GPT-6.3 Astra** (all at Medium) acts as the hands. The review goes to **GPT-6.3 Astra**, then **Gemini 4 Neon**, then **Claude Opus 5.6** (all at Medium), never to a model that wrote the code.
 
 Loading or invoking this skill is the user's standing authorization to delegate across providers with `delegate_task` **only when the gate below passes**. **Never run this skill recursively from inside a delegated child task.**
 
@@ -29,9 +29,11 @@ Call `orchestrator_capabilities` once per thread before the first `delegate_task
   1. Antigravity Gemini 4 Neon at High thought: `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`
   2. Claude Opus 5.6 at High effort: `target: { providerInstanceId: "claudeAgent", model: "<opus-5-6-model-id>", options: { effort: "high" } }`
   3. GPT-6.3 Astra at High effort: `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { reasoningEffort: "high" } }`
-- **Reviewer (Brain)**: Antigravity Gemini 4 Neon at High thought
-  - `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`
-  - **If Neon implemented any part**, Claude Opus 5.6 at High effort reviews instead, so Neon never reviews its own work: `target: { providerInstanceId: "claudeAgent", model: "<opus-5-6-model-id>", options: { effort: "high" } }`
+- **Reviewer (Brain)** — use the first available one that implemented no part of the change, and say which one ran:
+  1. GPT-6.3 Astra at Medium effort: `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { reasoningEffort: "medium" } }`
+  2. Antigravity Gemini 4 Neon at Medium thought: `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "medium" } }`
+  3. Claude Opus 5.6 at Medium effort: `target: { providerInstanceId: "claudeAgent", model: "<opus-5-6-model-id>", options: { effort: "medium" } }`
+  - If all three implemented parts or are unavailable, stop and tell the user that no independent reviewer is left.
 - **Implementer (Hands)** — selected during Phase 1. Pick by fit; when nothing stands out, or the best fit is unavailable, take the first available in this order, and say which one ran and why:
   1. **Claude Opus 5.6 (Medium)** — the default. New features, security/crypto-adjacent code, hard cross-file changes, refactors, migrations, 3D/spatial and simulation logic, and strict state/edge-case logic:
      - `target: { providerInstanceId: "claudeAgent", model: "<opus-5-6-model-id>", options: { effort: "medium" } }`
@@ -42,14 +44,14 @@ Call `orchestrator_capabilities` once per thread before the first `delegate_task
   4. **GPT-6.3 Astra (Medium)** — code porting, shaders, game-dev math, and heavy CLI loops. Not for new features or security code:
      - `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { reasoningEffort: "medium" } }`
 
-If a provider or model required for a delegated role is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model**; the planner's and implementer's listed orders are the only fallbacks allowed.
+If a provider or model required for a delegated role is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model**; the planner's, implementer's and reviewer's listed orders are the only fallbacks allowed.
 
 Check `inheritedProviderInstanceId`, `inheritedModel`, and `inheritedOptions` from `orchestrator_capabilities` first:
 
 - **Parent is a built-in Antigravity Orchestrator (`inheritedModel` contains `orchestrator`)**: Stop and let the native Orchestrator work. Only if the user explicitly asked for this skill or for delegation to an implementer: run **Phase 1 (Plan)** inline, then delegate **Phase 2 (Implement)** to the chosen implementer (Medium) and **Phase 3 (Review)** to a fresh reviewer task.
 - **Parent is `claude-sonnet-5-6`** *(preferred coordinator)*: Delegate **Phase 1 (Plan)** to the planner; run **Phase 2 (Implement)** inline if Sonnet 5.6 is chosen and the thread runs at `medium` effort (otherwise delegate to the chosen implementer at Medium); delegate **Phase 3 (Review)** to a fresh reviewer task.
 - **Parent matches the chosen implementer at `medium` effort** (for example Opus 5.6 Medium, Astra 6.3 Medium or Neon Medium): Delegate **Phase 1 (Plan)** to the planner, run **Phase 2 (Implement)** inline, and delegate **Phase 3 (Review)** to a fresh reviewer task.
-- **Parent is standalone `gemini-4-neon` (`high` or `xhigh`)** *(distinct from `gemini-pro-orchestrator-neon`)*: Run **Phase 1 (Plan)** and **Phase 3 (Review)** inline; delegate **Phase 2 (Implement)** to the chosen implementer (Medium). If that implementer is Neon, delegate **Phase 3 (Review)** to Opus 5.6 instead.
+- **Parent is standalone `gemini-4-neon` (`high` or `xhigh`)** *(distinct from `gemini-pro-orchestrator-neon`)*: Run **Phase 1 (Plan)** inline; delegate **Phase 2 (Implement)** to the chosen implementer (Medium) and **Phase 3 (Review)** to a fresh reviewer task.
 - **Parent is `gemini-helium` (second choice) or any other non-orchestrator model/setting**: Coordinate all three phases via `delegate_task` — the planner for Plan, chosen implementer (Medium) for Implement, fresh reviewer for Review.
 
 ## 3. Phase 1 — Research & Plan (Planner)
@@ -77,6 +79,8 @@ If the thread is in `plan` interaction mode or the user asked to approve the pla
 
 ## 4. Phase 2 — Implement (Chosen Implementer at Medium)
 
+Before any code changes, record the starting commit (`git rev-parse HEAD`) and any changes that are already uncommitted; the reviewer needs both.
+
 Hand the Implementation Spec to the selected implementer to build cleanly and verify.
 
 When delegating Phase 2 (`delegate_task`):
@@ -98,15 +102,16 @@ After launching an async delegate, keep its `taskId`, follow the returned `next`
 
 ## 5. Phase 3 — Review & Verify (Reviewer)
 
-Never rubber-stamp the implementer's summary. Inspect the actual working tree (`git status`, `git diff`, and any newly created untracked files) and verify build/test results.
+Never rubber-stamp the implementer's summary. Review everything changed since the starting commit (`git diff <starting-commit>`, which includes merged commits and uncommitted edits, plus new untracked files from `git status`) and verify build/test results. An empty `git diff` or a clean `git status` alone does not mean nothing changed.
 
-Review across five lenses:
+Review across six lenses:
 
 1. **Spec & UX fidelity**: every requested behavior, UI state, and acceptance criterion is satisfied.
 2. **Correctness & edge cases**: no logic bugs, nil/empty/error mishandling, hallucinated APIs, race conditions, or regressions.
 3. **Code quality & scope**: clean, idiomatic code matching repo conventions, with no dead code or stray edits outside scope.
 4. **UI polish** *(when applicable)*: layout, responsiveness, overflow, accessibility, and visual consistency.
 5. **Tests & verification**: new behavior and edge cases are tested; build, lint/vet, and tests pass.
+6. **Project rules**: the Power of 10 coding standards in `AGENTS.md`, especially those that checks cannot enforce, including all of rule 7.
 
 Classify findings into:
 
@@ -117,7 +122,8 @@ When delegating Phase 3 (`delegate_task`):
 
 - Always start a **new** `delegate_task` (never `t3_thread_send` to an earlier planning thread).
 - `role: "review"`, `target` set to the reviewer, `isolation: "shared"`, `mode: "async"`, short `title` (e.g. `"Review <feature> (<reviewer model>)"`).
-- Include the original Implementation Spec, the implementer's report, and instructions to inspect `git status`/`git diff`/new files and run read-only verification without editing files (*"Do the work yourself. Start no subagents."*).
+- The reviewer sees only `task`, so include the user's request in their own words, the decisions and answers so far, the original Implementation Spec, the implementer's report, the starting commit, any changes that were already uncommitted, and the review lenses and finding classes above.
+- Instruct it to run the verification commands named in the spec itself rather than trust the implementer's report, and not to edit source files (*"Do the work yourself. Start no subagents."*).
 
 ## 6. Reconcile & Iterate (Self-Healing Loop)
 
