@@ -52,12 +52,12 @@ Explore before writing any code. **Do not edit implementation files in this phas
 - Work through UX flows, UI states (loading, empty, error, mobile/responsive when applicable), edge cases, and compatibility constraints.
 - If a missing product or UX decision would materially change the result, ask the user a concise question **now** before delegating implementation.
 - Produce a compact, self-contained **Implementation Spec**:
-  1. **Selected Implementer**: Explicitly state **Opus 5.6 (Medium)**, **Sonnet 5.6 (Medium)**, or **Astra 6.3 (Medium)** with a one-line reason.
+  1. **Selected Implementer**: Explicitly state **Opus 5.6 (Medium)**, **Sonnet 5.6 (Medium)**, or **Astra 6.3 (Medium)** with a one-line reason. If the work splits into 2+ independent parts, instead list each part, its files, and its model and effort, following the split test, child limit and model choices in `.claude/skills/parallelize/SKILL.md`.
   2. **Goal & UX behavior**: user flow, UI states, and concrete acceptance criteria.
   3. **Files to create/modify** (and files NOT to touch), with each file's responsibility.
   4. **Contracts & conventions**: exact signatures, data shapes, and existing files to imitate.
   5. **Edge cases & non-goals**: invariants to preserve and explicit scope boundaries.
-  6. **Verification commands**: exact build, lint/vet, and test commands to run.
+  6. **Verification commands**: the "While developing" checks under Verification in `AGENTS.md`, with the exact commands and test tags or suites for this change. The "Before opening or merging a PR" run still applies once changes are settled.
 
 When delegating Phase 1 (`delegate_task`):
 
@@ -73,7 +73,7 @@ Hand the Implementation Spec to the selected implementer to build cleanly and ve
 When delegating Phase 2 (`delegate_task`):
 
 - `role: "implementation"`, `target` set to the selected implementer (Medium), `mode: "async"`, short `title` (e.g. `"Implement <feature> (Opus 5.6 Medium)"` or `"Implement <feature> (Astra Medium)"`).
-- Use `isolation: "shared"` by default so the implementer edits the current checkout directly with zero merge overhead and sees any uncommitted context. If the spec splits into 2+ independent parts, fan out this phase: follow the `parallelize` skill for the split test, child limit, models, worktree briefs and merging, and keep Phase 3 here as the review.
+- Use `isolation: "shared"` by default so the implementer edits the current checkout directly with zero merge overhead and sees any uncommitted context. If the spec splits into 2+ independent parts, fan out this phase: follow the `parallelize` skill for worktree briefs and merging, use the parts and models named in the spec, and keep Phase 3 here as the review.
 - Omit `runtimeMode` unless the user requested a supervised child. Never include secrets in `task`.
 - Because children receive **only `task`** with no parent history, make the brief self-contained:
   - Include the complete Implementation Spec verbatim.
