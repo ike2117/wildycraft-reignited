@@ -1,5 +1,7 @@
 # Sends the resolved Gradle dependencies to GitHub, so Dependabot can alert on them.
 # GitHub cannot read them from the build scripts itself.
+# Only what we choose is sent: the build tools and whatever the mod jars bundle. The game and the loaders supply
+# their own libraries, so an alert on one of those is not something this repository can fix.
 name: Dependency Submission
 
 on:
@@ -25,3 +27,6 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/dependency-submission@v6
+        with:
+          # classpath: Gradle plugins. shadowBundle: what goes into the mod jars.
+          dependency-graph-include-configurations: 'classpath|checkstyle|shadowBundle'
