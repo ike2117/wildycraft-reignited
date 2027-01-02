@@ -18,8 +18,9 @@ import org.jetbrains.annotations.Nullable;
  * <li>{@link #turn}: where no way is right for all, as on a lane that ends at a corner on both sides, corners are turned as long as fewer stairs are lost by it.
  * </ol>
  *
- * <p>From round to round, news gets one column farther along a row, and so some 14 columns in all. That is as far as the stairs around a chunk are known. A row with more
- * corners than that, whose far end forces all of them to look their other way, loses one stair on the way: the game straightens it. Both chunks still agree about it.
+ * <p>From round to round, news gets about one column farther along a row, and so some 14 columns in all, which is about as far as the stairs around a chunk are known. That is
+ * an estimate and not a proven bound, as some rounds look farther than one column. A row with more corners than that, whose far end forces all of them to look their other
+ * way, loses one stair on the way: the game straightens it.
  */
 final class VillageCorners {
     private static final int NARROWINGS = 4;

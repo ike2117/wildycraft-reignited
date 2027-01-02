@@ -34,6 +34,8 @@ final class VillageStepTests {
     private static final int LONG_STEPS = 2 * 2 * 3;
     /** A lane on which eight corners in a row depend on each other, each row from west to east, and how much higher than the lowest its columns are. */
     private static final String[] LONG_ROW = {"000", "100", "001", "000", "000", "001", "100", "000"};
+    /** Land on which all eight corners of a row have to look their other way. */
+    private static final String[] FORCED_ROW = {"0011111", "0011111", "0011111", "0001111", "0000111", "0000011", "0000001"};
 
     /** What the game makes of a stair between four blocks, asked only once for each. */
     private static final class Game {
@@ -146,12 +148,18 @@ final class VillageStepTests {
 
     /** Every stair of it can be kept, though more corners depend on each other than one could try out. */
     private static void longRow(Game game) {
+        for (String[] rows : List.of(LONG_ROW, FORCED_ROW)) {
+            row(game, rows);
+        }
+    }
+
+    private static void row(Game game, String[] rows) {
         for (boolean isMirrored : new boolean[] {false, true}) {
-            int side = LONG_ROW.length + 2;
+            int side = rows.length + 2;
             boolean[] isLane = new boolean[side * side];
             int[] land = new int[side * side];
-            for (int z = 0; z < LONG_ROW.length; z++) {
-                String row = isMirrored ? new StringBuilder(LONG_ROW[z]).reverse().toString() : LONG_ROW[z];
+            for (int z = 0; z < rows.length; z++) {
+                String row = isMirrored ? new StringBuilder(rows[z]).reverse().toString() : rows[z];
                 for (int x = 0; x < row.length(); x++) {
                     int i = (z + 1) * side + x + 1;
                     isLane[i] = true;

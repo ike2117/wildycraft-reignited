@@ -176,7 +176,7 @@ class Blocks(village_drawing.Blocks):
 
         low: where the only fire burns. shoulder: up to where it is three wide in the room, which leaves a wall behind it as it is. top: its crown, well above the roof.
         The space below the hood is one block high, so only who crawls gets to the fire. Down the whole flue hangs the chain for a pot: on either side of it there is
-        room for smoke, and for nobody to fall in. It starts right over the fire, as smoke that rises past a chain is not stopped by it, and smoke below the end of one is."""
+        room for smoke, but not for a player or a grown villager or zombie. It starts right over the fire, as smoke that rises past a chain is not stopped by it, and smoke below the end of one is."""
         corners = [(x + dx, z + dz) for dx in (-1, 1) for dz in (-1, 1)]
         for cx, cz in corners:
             # Above the roof it is square, up to right below its crown.

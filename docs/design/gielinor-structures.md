@@ -220,7 +220,7 @@ of their wood is spruce, as no other tree grows there. They differ from the othe
 - **Smoke.** The smithy, the smokehouse, the hearth house and the seer's lodge each have one fire, in a fireplace of field stones, and a hollow chimney from it up through
   the roof (`chimney` in `fremennik_drawing.py`). Its mouth is open and stands at least two blocks above the whole roof, and no roof has any other hole. The fireplace opens
   below a hood that is one block high, so nobody walks into the fire. A chain for a pot hangs down the whole flue: it leaves 6.5 of 16 pixels on either side, enough for smoke but not for a player,
-  a villager or a zombie. It starts right over the fire, because smoke gets stuck below the end of a chain but not beside one. The fires are drawn with the state
+  a grown villager or a grown zombie. Their babies are narrow enough to drop past it. It starts right over the fire, because smoke gets stuck below the end of a chain but not beside one. The fires are drawn with the state
   `signal_fire`, whose smoke rises some 20 blocks instead of 6, without hay below them. Holes over open fires were tried first, but one looked and fell into the houses,
   and then closed stoves below a fire in the ridge, which looked like a hole as well.
 - **The market** has four wooden tables below white cloth, with carpets, a pot and a lantern on each, and barrels beside them. Fish as stone buttons on packed ice and whole
