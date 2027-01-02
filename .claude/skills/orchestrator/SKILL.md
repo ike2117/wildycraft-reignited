@@ -1,11 +1,11 @@
 ---
 name: orchestrator
-description: Orchestrates intensive coding tasks in a plan-implement-review loop modeled on Antigravity Orchestrator models — Claude Sonnet 5.6 coordinates the thread, Gemini 4 Neon (high thought) researches, plans, and selects the best implementer; Claude Opus 5.6 (medium effort), Claude Sonnet 5.6 (medium effort), or GPT-6.3 Astra (medium effort) implements the code; and Gemini 4 Neon (high thought) reviews and verifies the output. Use for real intensive work — substantial features, cross-cutting refactors, creative/game dev or UI/UX systems, or tricky bug fixes — where separating planning/review from high-quality implementation pays off. Skip for trivial edits, pure Q&A, single-thread routine features (handle inline or with Gemini Helium), or when already running on a built-in Antigravity Orchestrator model (any model ID containing orchestrator, e.g. gemini-pro-orchestrator-neon).
+description: Orchestrates intensive coding tasks in a plan-implement-review loop modeled on Antigravity Orchestrator models — the thread's model coordinates (preferably Claude Sonnet 5.6, then Gemini Helium), Gemini 4 Neon (high thought) researches, plans, and selects the best implementer; Claude Opus 5.6 (medium effort), Claude Sonnet 5.6 (medium effort), or GPT-6.3 Astra (medium effort) implements the code; and Gemini 4 Neon (high thought) reviews and verifies the output. Use for real intensive work — substantial features, cross-cutting refactors, creative/game dev or UI/UX systems, or tricky bug fixes — where separating planning/review from high-quality implementation pays off. Skip for trivial edits, pure Q&A, single-thread routine features (handle inline or with Gemini Helium), or when already running on a built-in Antigravity Orchestrator model (any model ID containing orchestrator, e.g. gemini-pro-orchestrator-neon).
 ---
 
 # Orchestrator
 
-A cross-provider orchestrator loop modeled on Antigravity's Orchestrator models: **Claude Sonnet 5.6** coordinates the thread, **Gemini 4 Neon (High)** acts as the brain (research, architecture, implementer selection, and final review), and **Claude Opus 5.6 (Medium)**, **Claude Sonnet 5.6 (Medium)**, or **GPT-6.3 Astra (Medium)** acts as the hands.
+A cross-provider orchestrator loop modeled on Antigravity's Orchestrator models: the thread's model coordinates (preferably **Claude Sonnet 5.6**, then **Gemini Helium** on Antigravity), **Gemini 4 Neon (High)** acts as the brain (research, architecture, implementer selection, and final review), and **Claude Opus 5.6 (Medium)**, **Claude Sonnet 5.6 (Medium)**, or **GPT-6.3 Astra (Medium)** acts as the hands.
 
 Loading or invoking this skill is the user's standing authorization to delegate across providers with `delegate_task` **only when the gate below passes**. **Never run this skill recursively from inside a delegated child task.**
 
@@ -24,6 +24,7 @@ Auto-loading via `AGENTS.md` is **not** an explicit user invocation — always a
 
 Call `orchestrator_capabilities` once per thread before the first `delegate_task` to confirm required providers are enabled and resolve exact IDs:
 
+- **Coordinator**: whichever model is running the thread. Preferred: **Claude Sonnet 5.6**, then **Gemini Helium** (Antigravity); the user may swap them or pick another. Any other model coordinates as it is. Never switch the thread's model or stop because it is not a preferred one.
 - **Planner / Reviewer (Brain)**: Antigravity Gemini 4 Neon at High thought
   - `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`
 - **Implementer (Hands)** — intentionally selected during Phase 1 based on domain fit:
@@ -34,15 +35,15 @@ Call `orchestrator_capabilities` once per thread before the first `delegate_task
   - **GPT-6.3 Astra (Medium)** — preferred for shaders, game-dev math, heavy CLI loops, and security/crypto-adjacent code:
     - `target: { providerInstanceId: "<codex-provider-id>", model: "<astra-model-id>", options: { effort: "medium" } }`
 
-If a required provider or model is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model.**
+If a provider or model required for a delegated role is unavailable or disabled, stop and report it plainly. **Never silently fall back to another provider or model.**
 
 Check `inheritedProviderInstanceId`, `inheritedModel`, and `inheritedOptions` from `orchestrator_capabilities` first:
 
 - **Parent is a built-in Antigravity Orchestrator (`inheritedModel` contains `orchestrator`)**: Stop and let the native Orchestrator work. Only if the user explicitly asked for this skill or for Opus/Astra delegation: run **Phase 1 (Plan)** inline, then delegate **Phase 2 (Implement)** to the chosen implementer (Medium) and **Phase 3 (Review)** to a fresh Neon High task.
-- **Parent is `claude-sonnet-5-6`** *(recommended thread lead)*: Delegate **Phase 1 (Plan)** to Neon High; run **Phase 2 (Implement)** inline if Sonnet 5.6 (Medium) is chosen (or delegate to Opus 5.6 Medium / Astra 6.3 Medium); delegate **Phase 3 (Review)** to a fresh Neon High task.
+- **Parent is `claude-sonnet-5-6`** *(preferred coordinator)*: Delegate **Phase 1 (Plan)** to Neon High; run **Phase 2 (Implement)** inline if Sonnet 5.6 (Medium) is chosen (or delegate to Opus 5.6 Medium / Astra 6.3 Medium); delegate **Phase 3 (Review)** to a fresh Neon High task.
 - **Parent matches the chosen implementer at `medium` effort** (Opus 5.6 Medium or Astra 6.3 Medium): Delegate **Phase 1 (Plan)** to Neon High, run **Phase 2 (Implement)** inline, and delegate **Phase 3 (Review)** to a fresh Neon High task.
 - **Parent is standalone `gemini-4-neon` (`high` or `xhigh`)** *(distinct from `gemini-pro-orchestrator-neon`)*: Run **Phase 1 (Plan)** and **Phase 3 (Review)** inline; delegate **Phase 2 (Implement)** to the chosen implementer (Medium).
-- **Parent is any other non-orchestrator model/setting**: Coordinate all three phases via `delegate_task` — Neon High for Plan, chosen implementer (Medium) for Implement, fresh Neon High for Review.
+- **Parent is `gemini-helium` (second choice) or any other non-orchestrator model/setting**: Coordinate all three phases via `delegate_task` — Neon High for Plan, chosen implementer (Medium) for Implement, fresh Neon High for Review.
 
 ## 3. Phase 1 — Research & Plan (Neon High)
 
