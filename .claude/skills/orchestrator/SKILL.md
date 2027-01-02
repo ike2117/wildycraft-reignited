@@ -85,7 +85,7 @@ When delegating Phase 2 (`delegate_task`):
     - *"Do the work yourself. Start no subagents. Do not commit or push unless explicitly instructed."* Fanned-out worktree children are the exception: they commit on their own branch, as `parallelize` says.
     - Return a concise summary: files changed, verification command output/results, any minor deviations from the spec, and any blockers.
 
-After launching an async delegate, keep its `taskId`, follow the returned `next` instruction (end your turn to wait reactively, or use `t3_background_wait` if your harness directs it), and never poll (`task_status`, `sleep`, loops). Cancel replaced or unneeded tasks with `task_cancel`.
+After launching an async delegate, keep its `taskId`, follow the returned `next` instruction (end your turn to wait), and never poll (`task_status`, `sleep`, loops). Cancel replaced or unneeded tasks with `task_cancel`.
 
 ## 5. Phase 3 — Review & Verify (Neon High)
 

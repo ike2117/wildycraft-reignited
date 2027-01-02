@@ -55,11 +55,11 @@ Launch with `delegate_task`, `isolation: "worktree"`, a `role`, and a short `tit
 ## 5. Run, integrate, and verify
 
 - Launch all children in one response so they run concurrently.
-- Keep each `taskId`. Do not poll (`task_status`, sleep, loops); follow each child's `next` and, when you have nothing else to do, wait via `t3_background_wait` (on Claude/OpenCode) or simply end your turn to wait reactively.
+- Keep each `taskId`. Do not poll (`task_status`, sleep, loops); follow each child's `next` and, when you have nothing else to do, end your turn to wait.
 - While they run, do the parent's own share (shared files, glue, docs).
 - When all finish: merge each worktree's branch, resolve conflicts yourself, then run the "While developing" checks under Verification in `AGENTS.md` on the combined result. The "Before opening or merging a PR" run still applies once changes are settled.
 - **Review**: Review the combined diff yourself, or—for high-risk changes—spin up a single verification child (e.g. `Gemini 4 Neon` at `high` thought, or another provider that didn't write the code).
-- Cancel (`task_cancel`) any child you replace or no longer need, then hand off leftover worktree/branch removal to your cleanup skill.
+- Cancel (`task_cancel`) any child you replace or no longer need, then hand off leftover worktree/branch removal to the `repo-cleanup` skill.
 
 ## 6. Report
 
